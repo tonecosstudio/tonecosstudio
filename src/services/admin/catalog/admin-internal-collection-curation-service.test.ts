@@ -82,7 +82,7 @@ describe("internal catalog curation service", () => {
 
   it("keeps the character-first RPC private and idempotent without publishing a model", () => {
     const migration = readRepositorySource(
-      "supabase/migrations/20261122213621_private_character_vocabulary.sql",
+      "supabase/migrations/20261129231222_private_character_vocabulary.sql",
     );
     expect(migration).toContain("private_api.assert_tonart_curation_service_role()");
     expect(migration).toContain("ON CONFLICT (identity_key) DO NOTHING");
