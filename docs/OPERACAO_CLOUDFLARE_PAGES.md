@@ -12,7 +12,7 @@
 - API: **CATALOG_WORKER** aponta ao Worker existente **tonecos-catalogo-api** em preview e produção. Não há binding direto D1/R2 na Pages Function.
 - Previews privados sob **Cloudflare Access**.
 - Outro Worker chamado **tonecosstudio** foi identificado na conta (Workers Builds redundante desconectado antes); não confundi-lo com o Pages ou Worker API, não recriá-lo, não removê-lo sem análise.
-- SEO: scripts/seo/generate-public-index.mjs. Sem flag de release, gerar Disallow:/, HTML noindex,nofollow e ausência de sitemap. TONECOS_PUBLIC_INDEXING_RELEASE não está configurada na produção; hostname permitido na regra atual é https://tonecosstudio.pages.dev, exigindo Pages main/readonly e flag explícita.
+- SEO: scripts/seo/generate-public-index.mjs. Sem flag de release, gerar Disallow:/, HTML noindex,nofollow e ausência de sitemap. TONECOS_PUBLIC_INDEXING_RELEASE não está configurada na produção. O gate aceita dois caminhos, ambos exigindo a flag explícita e origem HTTPS exata: (a) Cloudflare Pages main/readonly com https://tonecosstudio.pages.dev; (b) Vercel produção (VERCEL=1, VERCEL_ENV=production) com https://tonartstudio.com.br. Preview e qualquer outro ambiente falham fechados. Ao liberar, o meta noindex do index.html é removido; o header X-Robots-Tag do vercel.json vale apenas para catalogo.tonartstudio.com.br e *.vercel.app.
 
 ## O que fazer com a Vercel antiga
 
