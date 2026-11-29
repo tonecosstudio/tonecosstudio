@@ -106,7 +106,7 @@ export function TermsArcadeView({ settings }: { settings?: SystemSettings }) {
       <ArcadeHero
         badge="TONART STUDIO"
         title="TERMOS DE USO"
-        subtitle={publicMvp ? "Informações sobre o uso do catálogo" : commercialMvp ? `Versão ${TONART_LEGAL_DOCUMENT_VERSIONS.terms} · Condições para contas e orçamentos` : "Última atualização: 03/02/2026"}
+        subtitle={publicMvp ? "Informações sobre o uso do catálogo" : `Versão ${TONART_LEGAL_DOCUMENT_VERSIONS.terms} · Condições de uso do TONART Studio`}
         compact
       />
 
