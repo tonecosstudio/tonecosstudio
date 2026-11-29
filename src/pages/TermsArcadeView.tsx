@@ -21,7 +21,7 @@ export function TermsArcadeView({ settings }: { settings?: SystemSettings }) {
     { num: "02", title: "Modelos e disponibilidade", icon: <FileText className="w-4 h-4" />, content: "Imagens, nomes e descrições são referências do catálogo e podem ser atualizados. A presença de um modelo não garante disponibilidade de produção ou preço." },
     { num: "03", title: "Sem transações no site", icon: <AlertTriangle className="w-4 h-4" />, content: "O catálogo não permite concluir compras, pagamentos ou encomendas diretamente pelo site.", highlight: true },
     { num: "04", title: "Contato", icon: <FileText className="w-4 h-4" />, content: "A página Contato oferece comunicação por e-mail. O envio de um e-mail não confirma pedido, preço, disponibilidade ou prazo." },
-    { num: "05", title: "Marcas e personagens", icon: <Scale className="w-4 h-4" />, content: "Marcas, nomes e personagens de franquias podem pertencer a seus respectivos titulares. O uso como referência no catálogo não transfere direitos sobre essas obras." },
+    { num: "05", title: "Imagens e renders 3D", icon: <Scale className="w-4 h-4" />, content: "As imagens e os renders 3D exibidos no catálogo podem não ter sido criados pela TONART Studio e servem apenas como referência." },
     { num: "06", title: "Uso responsável", icon: <Shield className="w-4 h-4" />, content: "Não são permitidos acesso não autorizado, exploração abusiva do serviço, envio de conteúdo malicioso ou violação de direitos de terceiros." },
     { num: "07", title: "Mudanças", icon: <FileText className="w-4 h-4" />, content: "Estes termos se aplicam aos recursos disponíveis no site. Eventuais serviços adicionais terão condições específicas antes de sua utilização." },
   ] : commercialMvp ? [
@@ -30,7 +30,7 @@ export function TermsArcadeView({ settings }: { settings?: SystemSettings }) {
     { num: "03", title: "Orçamento", icon: <FileText className="w-4 h-4" />, content: "A solicitação registrada reúne modelos, quantidades e preferências. O estúdio pode responder com disponibilidade, valores e prazos. Consultas por e-mail seguem atendimento externo ao portal. Nenhum desses contatos gera cobrança ou contratação automática." },
     { num: "04", title: "Pagamento e pré-venda", icon: <AlertTriangle className="w-4 h-4" />, content: "O recebimento e a resposta de orçamentos não autorizam cobranças. Recursos de PIX, links de pagamento, envio de comprovantes e pré-venda somente podem ser usados quando a operação correspondente estiver habilitada e suas condições forem apresentadas expressamente ao cliente antes da contratação.", highlight: true },
     { num: "05", title: "TONART Coins", icon: <AlertTriangle className="w-4 h-4" />, content: "Coins são créditos virtuais da conta, sem saque ou transferência. A visualização de saldo não significa que compras, créditos ou abatimentos estejam liberados. Uso e eventual equivalência dependem de habilitação, elegibilidade e condições da oferta confirmadas antes da contratação; não presumir desconto por esta página. Frete, orçamentos, entrada de pré-venda e parcelas de planos não são elegíveis para abatimento." },
-    { num: "06", title: "Direitos de terceiros", icon: <Scale className="w-4 h-4" />, content: "Marcas, personagens e obras de terceiros permanecem sob os direitos de seus titulares. O catálogo não transfere tais direitos." },
+    { num: "06", title: "Imagens e renders 3D", icon: <Scale className="w-4 h-4" />, content: "As imagens e os renders 3D exibidos no catálogo podem não ter sido criados pela TONART Studio e servem apenas como referência." },
     { num: "07", title: "Uso adequado", icon: <Shield className="w-4 h-4" />, content: "São vedados acesso não autorizado, fraude, abuso de sistemas e uso indevido de conteúdo ou dados." },
   ] : [
     {
@@ -66,9 +66,9 @@ export function TermsArcadeView({ settings }: { settings?: SystemSettings }) {
     },
     {
       num: "06",
-      title: "Propriedade Intelectual",
+      title: "Imagens e renders 3D",
       icon: <Scale className="w-4 h-4" />,
-      content: "Textos, identidade visual e conteúdos originais pertencem à TONART Studio ou a seus respectivos titulares. Marcas e personagens de terceiros permanecem sob os direitos de seus proprietários.",
+      content: "As imagens e os renders 3D exibidos no catálogo podem não ter sido criados pela TONART Studio e servem apenas como referência.",
     },
     {
       num: "07",
