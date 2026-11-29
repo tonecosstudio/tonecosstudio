@@ -181,6 +181,7 @@ describe("Tonecos authenticated MVP account", () => {
       email: "  Client@example.com ",
       password: "StrongPass123!",
       fullName: "  Cliente  ",
+      legalAcceptance: { termsAccepted: true, privacyAccepted: true },
       returnTo: "/solicitar-orcamento",
     })).resolves.toEqual({ userId: USER, emailConfirmationRequired: true });
     expect(mocks.signUpWithPasswordCredentials).toHaveBeenCalledWith({
@@ -219,6 +220,7 @@ describe("Tonecos authenticated MVP account", () => {
       email: "client@example.com",
       password: "StrongPass123!",
       fullName: "Cliente",
+      legalAcceptance: { termsAccepted: true, privacyAccepted: true },
       returnTo: "https://evil.example/phish",
     });
     expect(mocks.signUpWithPasswordCredentials).toHaveBeenCalledWith(
