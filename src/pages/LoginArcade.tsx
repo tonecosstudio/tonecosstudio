@@ -304,9 +304,51 @@ export default function LoginArcade() {
                   )}
                 </div>
 
+                {mode === "signup" && (
+                  <div className="space-y-4 border-t border-[hsl(0,0%,12%)] pt-5">
+                    <label className="flex items-start gap-3 text-xs leading-relaxed text-[hsl(0,0%,65%)]">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={termsAccepted}
+                        onChange={(event) => setTermsAccepted(event.target.checked)}
+                        disabled={isLoading}
+                        className="mt-0.5 h-4 w-4 accent-[hsl(var(--gold-accent))]"
+                      />
+                      <span>
+                        Li e aceito os{" "}
+                        <Link to={PUBLIC_ROUTES.terms} className="text-[hsl(var(--gold-accent))] underline">
+                          Termos de Uso
+                        </Link>{" "}
+                        (versão {TONART_LEGAL_DOCUMENT_VERSIONS.terms}).
+                      </span>
+                    </label>
+                    <label className="flex items-start gap-3 text-xs leading-relaxed text-[hsl(0,0%,65%)]">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={privacyAccepted}
+                        onChange={(event) => setPrivacyAccepted(event.target.checked)}
+                        disabled={isLoading}
+                        className="mt-0.5 h-4 w-4 accent-[hsl(var(--gold-accent))]"
+                      />
+                      <span>
+                        Li e aceito a{" "}
+                        <Link to={PUBLIC_ROUTES.privacy} className="text-[hsl(var(--gold-accent))] underline">
+                          Política de Privacidade
+                        </Link>{" "}
+                        (versão {TONART_LEGAL_DOCUMENT_VERSIONS.privacy}).
+                      </span>
+                    </label>
+                    <p className="text-[hsl(0,0%,35%)] font-mono text-[9px] leading-relaxed">
+                      Esses aceites são necessários para criar a conta e não autorizam mensagens promocionais.
+                    </p>
+                  </div>
+                )}
+
                 <button
                   type="submit"
-                  disabled={isLoading || !formData.email || !password || !isSignupPasswordValid}
+                  disabled={isLoading || !formData.email || !password || !isSignupPasswordValid || (mode === "signup" && (!termsAccepted || !privacyAccepted))}
                   className="w-full h-12 flex items-center justify-center gap-2 bg-[hsl(var(--gold-accent))] text-[hsl(0,0%,5%)] font-mono uppercase tracking-[0.15em] text-sm hover:brightness-110 shadow-[0_0_15px_hsl(var(--gold-accent)/0.2)] hover:shadow-[0_0_25px_hsl(var(--gold-accent)/0.4)] transition-all disabled:opacity-40 disabled:shadow-none"
                 >
                   {isLoading ? (
