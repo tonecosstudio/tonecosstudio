@@ -4,6 +4,7 @@ import type { Database as TonecosMvpDatabase } from "@/integrations/supabase/ton
 import { assertTonecosCommercialEnabled } from "@/config/tonecos-commercial-authority";
 import { LOCAL_SUPABASE_FALLBACK } from "@/config/supabase-environment";
 import { isPasswordPolicyCompliant } from "@/config/auth";
+import type { TonartLegalAcceptance } from "@/config/legal-document-versions";
 import {
   resolveTonecosCustomerReturnPath,
   tonecosLoginReturnPath,
@@ -178,13 +179,18 @@ export async function registerTonecosAccount(input: {
   email: string;
   password: string;
   fullName: string;
+  legalAcceptance: TonartLegalAcceptance;
   returnTo?: string;
 }): Promise<{ userId: string | null; emailConfirmationRequired: boolean }> {
   assertTonecosCommercialEnabled();
+  if (input.legalAcceptance?.termsAccepted !== true || input.legalAcceptance?.privacyAccepted !== true) {
+    throw new Error("tonart_legal_acceptance_required");
+  }
   const credentials = validateRegistrationCredentials(input.email, input.password);
   const fullName = cleanText(input.fullName, 160, true)!;
   return signUpWithPasswordCredentials({
     ...credentials, fullName,
+    legalAcceptance: input.legalAcceptance,
     emailRedirectTo: confirmationRedirect(input.returnTo),
   });
 }
