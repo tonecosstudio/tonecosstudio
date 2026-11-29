@@ -40,3 +40,35 @@ test("rejects remote URLs and path traversal without opening local media",async 
     });
   }
 });
+test("opt-in image base makes the viewer's browser load covers; script stays offline and keeps evidence",async t=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),"specialstl-remote-"));
+  t.after(async()=>fs.rm(dir,{recursive:true,force:true}));
+  const key="media/"+ace+"/img_1ccf2edb6736ca445dea/card.webp";
+  const manifest=path.join(dir,"quarantine.json");
+  await fs.writeFile(manifest,JSON.stringify({version:1,confirmed:[{modelId:ace,slug:"ace-duck",coverStorageKey:key,evidence:"Marca d'água visível."}]}));
+  const out=path.join(dir,"sheet.html");
+  const base="https://catalog.example/";
+  const summary=JSON.parse(execFileSync(process.execPath,[script,"--manifest="+manifest,"--image-base="+base,"--out="+out],{encoding:"utf8"}));
+  assert.equal(summary.models,1);
+  assert.equal(summary.networkRequests,0);
+  assert.equal(summary.imageSource,"viewer-browser:https://catalog.example");
+  const html=await fs.readFile(out,"utf8");
+  assert.ok(html.includes(base+key));
+  assert.doesNotMatch(html,/file:\/\//);
+  assert.match(html,/Marca d'água visível/);
+  assert.match(html,/referrerPolicy/);
+  assert.doesNotMatch(html,/<script[^>]+src=/);
+});
+test("image base must be one https origin and exclusive with assets-root",async t=>{
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),"specialstl-base-"));
+  t.after(async()=>fs.rm(dir,{recursive:true,force:true}));
+  const manifest=path.join(dir,"snapshot.json");
+  const key="media/"+ace+"/img_1ccf2edb6736ca445dea/card.webp";
+  await fs.writeFile(manifest,JSON.stringify({items:[{id:ace,slug:"ace-duck",cover_storage_key:key}]}));
+  const run=extra=>execFileSync(process.execPath,[script,"--manifest="+manifest,"--out="+path.join(dir,"o.html"),...extra],{stdio:"pipe"});
+  for(const bad of ["http://catalog.example/","https://catalog.example","https://catalog.example/x/","https://u@catalog.example/","https://catalog.example/?a=1","javascript:alert(1)"]){
+    assert.throws(()=>run(["--image-base="+bad]),bad);
+  }
+  assert.throws(()=>run(["--image-base=https://catalog.example/","--assets-root="+dir]));
+  assert.throws(()=>run([]));
+});

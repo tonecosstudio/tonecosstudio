@@ -6,7 +6,7 @@ import {
   ArcadeSectionTitle,
   ArcadeCTA,
 } from "@/components/arcade/ArcadeLayout";
-import { Eye, Database, Lock, Users, UserCheck, Cookie, Baby, RefreshCw, Building } from "lucide-react";
+import { Eye, Database, Lock, Users, UserCheck, Cookie, Baby, RefreshCw } from "lucide-react";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { CONTACT } from "@/config/constants";
 import { isCatalogPublicMvpEnabled } from "@/config/catalog-public-mvp";
@@ -42,7 +42,6 @@ export function PrivacyArcadeView({ settings }: { settings?: SystemSettings }) {
     { num: "07", title: "Cookies", icon: <Cookie className="w-4 h-4" />, content: "Manter sessão • Lembrar preferências • Analisar uso • Melhorar experiência. Gerencie nas configurações do navegador." },
     { num: "08", title: "Menores", icon: <Baby className="w-4 h-4" />, content: "Plataforma não destinada a menores de 18 anos. Não coletamos dados de menores intencionalmente." },
     { num: "09", title: "Alterações", icon: <RefreshCw className="w-4 h-4" />, content: "Política atualizada periodicamente. Notificamos mudanças significativas por email ou plataforma." },
-    { num: "10", title: "DPO & ANPD", icon: <Building className="w-4 h-4" />, content: `DPO: ${settings?.dpo_email || CONTACT.DPO_EMAIL} • ANPD: www.gov.br/anpd • Conformidade LGPD 13.709/2018` },
   ];
 
   return (

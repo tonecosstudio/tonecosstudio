@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyIndexHold, PUBLIC_STATIC_PATHS, renderRobots, renderSitemap, resolveIndexingRelease } from "./generate-public-index.mjs";
+import { applyIndexHold, PUBLIC_STATIC_PATHS, removeIndexHold, renderRobots, renderSitemap, resolveIndexingRelease } from "./generate-public-index.mjs";
 
 const production = {
   CF_PAGES: "1", CF_PAGES_BRANCH: "main",
@@ -63,4 +63,48 @@ test("sitemap covers only static catalog and informational routes without queryi
   }
   assert.doesNotMatch(sitemap, /\/login|\/admin|\/pedido|\/modelos\/[^<]/);
   assert.match(sitemap, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
+});
+
+const vercelProduction = {
+  VERCEL: "1", VERCEL_ENV: "production",
+  TONECOS_PUBLIC_INDEXING_RELEASE: "true",
+  TONECOS_PUBLIC_ORIGIN: "https://tonartstudio.com.br",
+};
+
+test("Vercel production releases indexing only with the exact public origin and flag", () => {
+  assert.deepEqual(resolveIndexingRelease({ ...vercelProduction, TONECOS_PUBLIC_INDEXING_RELEASE: undefined }),
+    { enabled: false, origin: null });
+  assert.deepEqual(resolveIndexingRelease({ ...vercelProduction, TONECOS_PUBLIC_INDEXING_RELEASE: "false" }),
+    { enabled: false, origin: null });
+  const mode = resolveIndexingRelease(vercelProduction);
+  assert.deepEqual(mode, { enabled: true, origin: "https://tonartstudio.com.br" });
+  assert.match(renderRobots(mode), /Sitemap: https:\/\/tonartstudio.com.br\/sitemap.xml/);
+  for (const changed of [
+    { VERCEL_ENV: "preview" },
+    { VERCEL_ENV: "development" },
+    { VERCEL_ENV: undefined },
+    { TONECOS_PUBLIC_ORIGIN: undefined },
+    { TONECOS_PUBLIC_ORIGIN: "https://www.tonartstudio.com.br" },
+    { TONECOS_PUBLIC_ORIGIN: "https://catalogo.tonartstudio.com.br" },
+    { TONECOS_PUBLIC_ORIGIN: "https://tonecosstudio.pages.dev" },
+    { TONECOS_PUBLIC_ORIGIN: "https://tonartstudio.com.br.evil.test" },
+    { TONECOS_PUBLIC_ORIGIN: "http://tonartstudio.com.br" },
+    { TONECOS_PUBLIC_ORIGIN: "https://tonartstudio.com.br/login" },
+    { TONECOS_PUBLIC_ORIGIN: "https://tonartstudio.com.br:8443" },
+    { TONECOS_PUBLIC_ORIGIN: "https://user@tonartstudio.com.br" },
+    { TONECOS_PUBLIC_INDEXING_RELEASE: "yes" },
+  ]) {
+    assert.throws(() => resolveIndexingRelease({ ...vercelProduction, ...changed }), JSON.stringify(changed));
+  }
+});
+
+test("release removes only the exact noindex meta; the hold is restored when closed", () => {
+  const html = '<!doctype html><html><head>\n    <meta name="robots" content="noindex,nofollow" />\n    <title>T</title></head><body></body></html>';
+  const released = removeIndexHold(html);
+  assert.doesNotMatch(released, /name="robots"/);
+  assert.match(released, /<title>T<\/title>/);
+  assert.equal(removeIndexHold(released), released);
+  assert.equal(applyIndexHold(released).match(/noindex,nofollow/g)?.length, 1);
+  const other = '<head><meta name="robots" content="index,follow"></head>';
+  assert.equal(removeIndexHold(other), other);
 });
