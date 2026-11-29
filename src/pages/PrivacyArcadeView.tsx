@@ -10,6 +10,7 @@ import { Eye, Database, Lock, Users, UserCheck, Cookie, Baby, RefreshCw, Buildin
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { CONTACT } from "@/config/constants";
 import { isCatalogPublicMvpEnabled } from "@/config/catalog-public-mvp";
+import { TONART_LEGAL_DOCUMENT_VERSIONS } from "@/config/legal-document-versions";
 
 export function PrivacyArcadeView({ settings }: { settings?: SystemSettings }) {
   const readOnly = import.meta.env.VITE_PREVIEW_READ_ONLY === "true";
@@ -54,7 +55,7 @@ export function PrivacyArcadeView({ settings }: { settings?: SystemSettings }) {
       <ArcadeHero
         badge="TONART STUDIO"
         title="PRIVACIDADE"
-        subtitle={publicMvp ? "Informações sobre a navegação no catálogo" : "Seus dados estão protegidos"}
+        subtitle={publicMvp ? "Informações sobre a navegação no catálogo" : `Versão ${TONART_LEGAL_DOCUMENT_VERSIONS.privacy} · Tratamento de dados pessoais`}
         compact
       />
 
