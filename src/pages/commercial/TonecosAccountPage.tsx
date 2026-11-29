@@ -33,6 +33,8 @@ import { TonecosCustomerWorkspace } from "./TonecosCustomerSections";
 import { commercialAccountErrorText } from "./commercial-account-error-text";
 import { LOCAL_SUPABASE_FALLBACK } from "@/config/supabase-environment";
 import { useTonecosSignupAvailability } from "@/hooks/auth/useTonecosSignupAvailability";
+import { PUBLIC_ROUTES } from "@/config/routes";
+import { TONART_LEGAL_DOCUMENT_VERSIONS } from "@/config/legal-document-versions";
 
 type Identity = { id: string; email: string | null };
 const safeNext = new Set<string>([
@@ -79,6 +81,8 @@ export default function TonecosAccountPage() {
   const [adminCheckAttempt, setAdminCheckAttempt] = useState(0);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -183,6 +187,10 @@ export default function TonecosAccountPage() {
   async function submitAccess(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    if (signupMode && (!termsAccepted || !privacyAccepted)) {
+      setError("Para criar a conta, leia e aceite os Termos de Uso e a Política de Privacidade.");
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
@@ -192,6 +200,7 @@ export default function TonecosAccountPage() {
           email,
           password,
           fullName: name,
+          legalAcceptance: { termsAccepted, privacyAccepted },
           returnTo: next,
         });
         setPassword("");
@@ -561,6 +570,8 @@ export default function TonecosAccountPage() {
                 type="button"
                 onClick={() => {
                   setMode("login");
+                  setTermsAccepted(false);
+                  setPrivacyAccepted(false);
                   setConfirmationPending(false);
                   setError("");
                   setNotice("");
@@ -574,6 +585,8 @@ export default function TonecosAccountPage() {
                 type="button"
                 onClick={() => {
                   setMode("signup");
+                  setTermsAccepted(false);
+                  setPrivacyAccepted(false);
                   setConfirmationPending(false);
                   setError("");
                   setNotice("");
@@ -642,12 +655,53 @@ export default function TonecosAccountPage() {
                 </div>
               )}
               {signupMode && (
-                <p className="text-xs text-white/55">
-                  Use pelo menos 12 caracteres, incluindo maiúscula, minúscula,
-                  número e símbolo.
-                </p>
+                <>
+                  <p className="text-xs text-white/55">
+                    Use pelo menos 12 caracteres, incluindo maiúscula, minúscula,
+                    número e símbolo.
+                  </p>
+                  <div className="space-y-4 border-t border-white/15 pt-5">
+                    <label className="flex items-start gap-3 text-sm leading-relaxed text-white/70">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={termsAccepted}
+                        onChange={(event) => setTermsAccepted(event.target.checked)}
+                        disabled={busy}
+                        className="mt-1 h-4 w-4 accent-[hsl(var(--gold-accent))]"
+                      />
+                      <span>
+                        Li e aceito os{" "}
+                        <Link to={PUBLIC_ROUTES.terms} className="text-[hsl(var(--gold-accent))] underline">
+                          Termos de Uso
+                        </Link>{" "}
+                        (versão {TONART_LEGAL_DOCUMENT_VERSIONS.terms}).
+                      </span>
+                    </label>
+                    <label className="flex items-start gap-3 text-sm leading-relaxed text-white/70">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={privacyAccepted}
+                        onChange={(event) => setPrivacyAccepted(event.target.checked)}
+                        disabled={busy}
+                        className="mt-1 h-4 w-4 accent-[hsl(var(--gold-accent))]"
+                      />
+                      <span>
+                        Li e aceito a{" "}
+                        <Link to={PUBLIC_ROUTES.privacy} className="text-[hsl(var(--gold-accent))] underline">
+                          Política de Privacidade
+                        </Link>{" "}
+                        (versão {TONART_LEGAL_DOCUMENT_VERSIONS.privacy}).
+                      </span>
+                    </label>
+                    <p className="text-xs text-white/45">
+                      O aceite é necessário para criar a conta e não autoriza comunicações promocionais.
+                    </p>
+                  </div>
+                </>
               )}
-              <button type="submit" disabled={busy} className={actionClass}>
+              <button type="submit" disabled={busy || (signupMode && (!termsAccepted || !privacyAccepted))} className={actionClass}>
                 {busy
                   ? "Processando..."
                   : signupMode
