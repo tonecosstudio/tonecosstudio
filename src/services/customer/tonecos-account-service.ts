@@ -183,11 +183,11 @@ export async function registerTonecosAccount(input: {
   returnTo?: string;
 }): Promise<{ userId: string | null; emailConfirmationRequired: boolean }> {
   assertTonecosCommercialEnabled();
+  const credentials = validateRegistrationCredentials(input.email, input.password);
+  const fullName = cleanText(input.fullName, 160, true)!;
   if (input.legalAcceptance?.termsAccepted !== true || input.legalAcceptance?.privacyAccepted !== true) {
     throw new Error("tonart_legal_acceptance_required");
   }
-  const credentials = validateRegistrationCredentials(input.email, input.password);
-  const fullName = cleanText(input.fullName, 160, true)!;
   return signUpWithPasswordCredentials({
     ...credentials, fullName,
     legalAcceptance: input.legalAcceptance,
