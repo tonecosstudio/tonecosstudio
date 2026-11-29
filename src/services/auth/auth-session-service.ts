@@ -10,6 +10,7 @@ import {
   type RateLimitConfig,
 } from "@/lib/security/rate-limiter";
 import type { Session } from "@supabase/supabase-js";
+import { TONART_LEGAL_DOCUMENT_VERSIONS } from "@/config/legal-document-versions";
 
 type AuthRateLimitedAction =
   | "login"
@@ -123,7 +124,11 @@ export async function signUpWithPasswordCredentials(params: {
   fullName: string;
   phone?: string;
   emailRedirectTo: string;
+  legalAcceptance: { termsAccepted: boolean; privacyAccepted: boolean };
 }) {
+  if (params.legalAcceptance?.termsAccepted !== true || params.legalAcceptance?.privacyAccepted !== true) {
+    throw new Error("tonart_legal_acceptance_required");
+  }
   assertAuthRateLimit("signup", params.email, RATE_LIMITS.register);
   const { data, error } = await supabase.auth.signUp({
     email: normalizeAuthSubject(params.email),
@@ -133,6 +138,10 @@ export async function signUpWithPasswordCredentials(params: {
       data: {
         full_name: params.fullName,
         ...(params.phone ? { phone: params.phone } : {}),
+        tonart_terms_accepted: true,
+        tonart_privacy_accepted: true,
+        tonart_terms_version: TONART_LEGAL_DOCUMENT_VERSIONS.terms,
+        tonart_privacy_version: TONART_LEGAL_DOCUMENT_VERSIONS.privacy,
       },
     },
   });
