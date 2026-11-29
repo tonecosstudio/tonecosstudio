@@ -6,6 +6,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import {
+  PUBLIC_ROUTES,
   TONECOS_COMMERCIAL_ROUTES,
   tonecosRecoveryPath,
   resolveTonecosCustomerReturnPath,
@@ -33,7 +34,6 @@ import { TonecosCustomerWorkspace } from "./TonecosCustomerSections";
 import { commercialAccountErrorText } from "./commercial-account-error-text";
 import { LOCAL_SUPABASE_FALLBACK } from "@/config/supabase-environment";
 import { useTonecosSignupAvailability } from "@/hooks/auth/useTonecosSignupAvailability";
-import { PUBLIC_ROUTES } from "@/config/routes";
 import { TONART_LEGAL_DOCUMENT_VERSIONS } from "@/config/legal-document-versions";
 
 type Identity = { id: string; email: string | null };
