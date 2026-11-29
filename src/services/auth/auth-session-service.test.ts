@@ -244,6 +244,7 @@ describe("auth-session-service rate limits", () => {
       email: "newuser@example.com",
       password: "Aaaaaaaa111!",
       fullName: "Cliente TONART",
+      legalAcceptance: { termsAccepted: true, privacyAccepted: true },
       emailRedirectTo: "https://tonartstudio.com.br/login",
     };
     for (let attempt = 0; attempt < RATE_LIMITS.register.maxRequests; attempt++) {
