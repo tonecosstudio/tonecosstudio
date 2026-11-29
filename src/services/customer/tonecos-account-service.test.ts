@@ -188,6 +188,7 @@ describe("Tonecos authenticated MVP account", () => {
       email: "client@example.com",
       password: "StrongPass123!",
       fullName: "Cliente",
+      legalAcceptance: { termsAccepted: true, privacyAccepted: true },
       emailRedirectTo: expect.stringMatching(
         /\/login\?next=%2Fsolicitar-orcamento$/,
       ),
