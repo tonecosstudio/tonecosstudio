@@ -1,3 +1,29 @@
+## CHECKPOINT DE SINCRONIZAÇÃO — TONART (30/11/2026)
+
+**Estado verificado; sem liberação de produção.** A main local e origin/main estavam alinhadas em b8dc9a65a5d48a3420ad87cc2093533fbc414667, árvore limpa. A branch antiga divergente permanece preservada em archive/main-diverged-20261130. A worktree temporária de validação criada nesta retomada foi removida e confirmada ausente; a main continuou limpa. Não fazer limpeza em massa das demais worktrees: o inventário tem 37 worktrees registradas (incluindo main), cinco com locked initializing e diretórios de curadoria/provas com alterações únicas. Preservar tonecosstudio-pr33-editorial, tonecosstudio-curadoria*, tonecosstudio-catalogo-ssot, _tonart_studio_missions_20261123, _tonart_wal_probe_20261123, tonecosstudio-promotion-selection-20261126 e o clone tonecosstudio-blackfriday-drive-20261126; não removê-los por parecerem temporários.
+
+### Produção e código
+
+- GitHub main: b8dc9a65a5d48a3420ad87cc2093533fbc414667.
+- Vercel tonart-studio-public: produção READY, mas ainda no commit 1c731e0fdff2bfad1dd2164923f3dde5f0efa84c (30 commits atrás de main). Projeto sem vínculo Git (repo=null); não presumir deploy automático. Nenhum deploy foi feito nesta retomada.
+- Worker único tonecos-catalogo-api: versão 66 (8f961abf-8c0d-499a-9d40-ef2a4ec5dd60), 100% do tráfego, publicação de 26/11, anotada com 6aee45e8f5bb1dda8c4036a9ae0860e54df03994. A main está 47 commits à frente desse pin. Não fazer wrangler deploy, não aplicar migrations 0034+, não escrever diretamente em D1/R2; usar somente o Quality Gate/publicador canônico após gates e autorização específicos.
+- Último smoke público registrado: API de catálogo comercial HTTP 200; API Telegram retorna 4.262 fichas e 96 estúdios. O recibo M5 de 25/11 registra 2.575 registros comerciais publicados. Isso não equivale a aprovar direitos nem a importar a fila privada.
+- PR #206 (navegação pública única) está 3 commits à frente e 30 atrás de main; seu Quality Gate aprovado pertence ao HEAD antigo 83652456. PR #207 (layout da coleção por estúdio) está empilhada sobre #206, 9 commits à frente e 30 atrás de main; não recebeu run de CI no HEAD 6e3d0185 porque a base é a branch do PR anterior. A reconciliação temporária de #207 com main atual foi limpa (sem conflito), mas os três testes Vitest dirigidos não terminaram em 180 s; não há resultado aprovado. A worktree temporária foi removida; não repetir essa suíte pesada sem plano de diagnóstico. Nenhum dos PRs foi integrado. #211 SEO continua draft e fechado por padrão; sem autorização para indexação/deploy.
+
+### Curadoria e Drive
+
+- SQLite vivo da Curadoria: C:\Users\ordax\Documents\TONART-Telegram-Import\espelho-telegram\curadoria-local\curadoria.sqlite3, 132.984.832 bytes, última alteração observada em 30/11/2026 05:03:27 UTC. WAL observado com 0 bytes e SHM com 32.768 bytes. Nesta verificação foram lidos apenas metadados; não foi executado PRAGMA quick_check nem qualquer escrita.
+- G:\Meu Drive\Catalogo e suas categorias têm últimas alterações observadas entre 26 e 27/11; TONART - Gestão interna também consta com alteração em 27/11. O snapshot de SQLite documentado no Drive é datado de 21/11 e é backup fixo, não sincronização contínua. Portanto, Drive NÃO está comprovadamente reconciliado com a Curadoria viva de 30/11. Não copiar a SQLite para Catalogo, não despejar mídia Telegram no Drive e não mover/excluir arquivos sem plano/recibo canônico e prova de sincronização.
+- A diretriz vigente exige o mesmo modelo estável e duas vistas (/catalogo/em-revisao e /catalogo/a-identificar); a fila privada de 1.701 fichas e 513 retidas continua não importada no último recibo. Importação requer sessão Supabase JWT administrativa real, preflight atual, CAS, verificação de R2 e importador Worker autenticado. Não extrair token local, não contornar 403 admin_required, não marcar direitos como aprovados.
+
+### Próximas ações / não repetir
+
+1. Reconciliar a Curadoria viva e Drive por leitura incremental e pelo exportador/reconciliador já existente, produzindo plano e recibo antes de qualquer movimentação; não usar cópia manual nem inventário integral sem necessidade.
+2. Revalidar produção pelo gate canônico e smoke do proxy/Worker. A defasagem Vercel/Worker é conhecida, mas não autoriza publicação, migração ou mudança de tráfego.
+3. Reconciliar as bases dos PRs #206/#207 e rodar validações proporcionais com diagnóstico do timeout; não declarar o CI antigo como validação do HEAD atual nem integrar enquanto a dependência de produção do #206 não estiver comprovada.
+4. Não apagar worktrees bloqueadas, diretórios com mudanças locais, bases de curadoria, branches exclusivas ou recibos. Não repetir varreduras amplas do Drive, DINO, lotes de curadoria, M5 ou verificações já cobertas por recibos.
+
+---
 ## PRIORIDADE EDITORIAL GLOBAL — TELEGRAM SEM NOME, SEM IDENTIDADE OU COM TÍTULO GENÉRICO (25/11/2026)
 
 **Decisão do proprietário com precedência imediata sobre a ordem editorial anterior.** Percorrer todo o acervo Telegram elegível e priorizar imagens/modelos sem nome, sem identidade ou com título genérico. Não aguardar o encerramento de Wicked nem qualquer etapa de DINO. Esta decisão substitui exclusivamente a prioridade antiga de estúdio fixo e a dependência de similaridade; não revoga gates, owners, privacidade, direitos, cobertura ou importação pendente.
@@ -417,7 +443,7 @@ O plano de continuidade segue conforme as instruções de WICKED ATÉ CONCLUSÃO
 - **Interface real:** painel **Missões visuais por estúdio** no mesmo `http://127.0.0.1:8769`. Missão **1. Mesmo modelo/galeria** permite selecionar fotos sem grupo e **preparar** o formulário canônico, sem fusão automática. Missão **2. Nome/personagem/franquia** reutiliza as mesmas fotos, miniaturas, IDs e regras de revisão. Número de pranchas é proporcional às fotos de cada estúdio, **não cinco fixas**. O OrdaX MCP usa a mesma implementação e serviços, com jobs supervisionados sem duplicação.
 - **Validação editorial AINDA PENDENTE:** os 406 JPEGs significam **acervo visual pronto para revisão**, NÃO 8.443 nomes confirmados, nem 857 fotos sem grupo agrupadas automaticamente, nem 92 estúdios publicados. Autorias mistas, esculturas distintas, direitos e tags permanecem sujeitos a evidência e CAS do banco canônico. Para novas alterações, consultar o SQLite vivo e regenerar **somente páginas cujas assinaturas mudaram**; jamais reiniciar download/reprocessamento global desnecessário.
 - **Código na main:** [PR #104](https://github.com/tonecosstudio/tonecosstudio/pull/104), [#105](https://github.com/tonecosstudio/tonecosstudio/pull/105), [#106](https://github.com/tonecosstudio/tonecosstudio/pull/106), [#107](https://github.com/tonecosstudio/tonecosstudio/pull/107). A integração física, tests e retomada ficam documentados nos arquivos existentes em `scripts/catalog/curadoria-local/`. Nenhum deploy ao site, Worker, D1, R2, Supabase ou modificação comercial/autorizações.
- 
+
 ---
 
 ## CHECKPOINT OPERACIONAL — 23/11/2026 — duas missões e pranchas dos estúdios Telegram
