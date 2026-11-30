@@ -3,6 +3,16 @@
 **Estado:** catálogo público separado e integração progressiva com a Curadoria.
 **Fonte única de código:** `tonecosstudio/tonecosstudio`, `main`. Sem repositório paralelo.
 
+## Curadoria de arquivos WebP — regra canônica (30/11/2026)
+
+As mensagens/legendas/álbuns do Telegram servem à primeira descoberta de nome, personagem, franquia e estúdio. Após confirmação visual da imagem, não reanalisar essas mensagens por rotina: o registro canônico da Curadoria passa a ser a fonte da verdade.
+
+A fila é sequencial: **Fase A**, concluir todos os WebP sem nome ou não identificados pelas mensagens; **Fase B**, somente depois de zerar a Fase A, revisar visualmente os WebP que receberam nomes iniciais do Telegram. Para cada item, examinar o WebP, identificar personagem/franquia/estúdio, consultar referência oficial quando necessário, classificar como escultura completa, busto, diorama ou acessório, registrar no SQLite e renomear somente o WebP de curadoria.
+
+Todos os WebP de curadoria ficam fisicamente separados por estúdio em G:\Meu Drive\TONART - Gestão interna\00 - WEBP EM ORGANIZAÇÃO\<ESTÚDIO>. Os originais baixados do Telegram permanecem exatamente como foram baixados: não renomear, mover, converter ou excluir. Cada renomeação preserva SHA-256 do original e do WebP, nome/caminho anterior e vínculo estável com a origem. Exigir leitura física do destino e SHA igual antes de declarar concluído.
+
+Esta regra prevalece sobre descrições antigas de análise paralela de legendas, hardlinks/JPEG como entrega final ou revisão recorrente de mensagens. Não criar outro banco, fila, serviço ou exportador. O Drive contém a cópia operacional detalhada em POLITICA-CURADORIA-WEBP.md.
+
 ## Prioridade operacional — Telegram principal, histórico complementar (25/11/2026)
 
 **Decisão do proprietário em 25/11/2026 — prevalece sobre a ordem de trabalho anterior.** A missão é completar a cobertura dos modelos de estúdios do Telegram, fonte prioritária de mídia atualizada. O catálogo histórico permanece disponível como fallback de cobertura e acervo complementar; não é uma fila autônoma de reorganização e não deve atrasar a integração. O SQLite vivo da Curadoria continua SSOT editorial; D1 e R2 mantêm as autoridades online, e o Drive é uma projeção de consulta/contingência, não outro escritor.

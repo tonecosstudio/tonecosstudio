@@ -3,6 +3,8 @@ Total output lines: 659
 
 # Curadoria Visual TONART — aplicativo local
 
+Regra vigente: consultar a seção Curadoria de arquivos WebP no SSOT. Fase A (todos os WebP sem nome/não identificados) deve ser concluída antes da Fase B (revisão visual dos WebP nomeados inicialmente pelo Telegram). Mensagens servem à descoberta inicial; após confirmação visual não são reanalisadas por rotina. Originais Telegram permanecem intactos. Somente WebP de curadoria são renomeados e separados por estúdio; cada alteração preserva SHA-256 e nome anterior. Este README descreve recursos técnicos do host, não substitui a ordem operacional do SSOT.
+
 ## Separar esculturas distintas em galeria já auditada — Wicked
 
 O `POST /api/split-audited-variant` corrige uma galeria *já auditada* de **exatamente duas fotos** que na verdade são variantes/esculturas diferentes (ex.: uma imagem de Busto e outra de Full Size). Não modifica o endpoint legado nem cria outro banco/serviço. Corpo: `group_key`, `revision`, `selected_message_id`, `proofs` (todos os dois `message_id`/`sha256`/`revision`), `corrected_variant`, `official_url` individual `https://3dwicked.gumroad.com/l/...` e `note` com descrição de ambas as esculturas.
