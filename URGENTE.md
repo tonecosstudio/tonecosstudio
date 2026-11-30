@@ -30,6 +30,19 @@
 - O inventário canônico original permanece parado, geração `1796018119176746800`, com 100 hashes novos concluídos e 10.693 pendentes no último checkpoint. Não foi iniciado novo inventário nem reconciliação. O reconciliador continua bloqueado enquanto houver erro de `stat` ou hashes pendentes.
 - Nenhuma operação de escrita, cópia, movimento, renomeação ou exclusão no Drive. Curadoria SQLite, D1 e R2 não foram alterados. Preservar `inventory.sqlite3-journal`; não removê-lo nem forçar recuperação.
 - **Próxima ação:** tratar o objeto exato pelo cliente/fluxo canônico do Drive e revisar seu estado remoto sem apagar ou substituir. Depois que o item puder ser classificado com evidência e a leitura de toda a árvore não tiver erros, retomar o mesmo inventário canônico e concluir SHA-256; só então executar o reconciliador read-only. Não repetir as sondagens de contagem, o inventário integral interrompido, as buscas expiradas ou a sondagem recursiva que excedeu o retorno.
+
+### Estado transversal Curadoria → R2 → D1 → site — 30/11/2026
+
+- SQLite Curadoria lido em modo somente leitura: 57.233 assets/mensagens, 55.628 SHA distintos e 4.913 grupos. São mídias/mensagens, não modelos públicos.
+- WebPs locais: manifesto 9.167 linhas; 8.918 arquivos display e 8.918 thumbs. Todas as referências deduplicadas verificadas existem e têm tamanho esperado; zero ausências/divergências de tamanho.
+- R2 privado `tonecos-catalogo-staging`: delta de 287 mensagens concluído com 574 objetos enviados e 574 HEAD remotos verificados; zero pendentes/falhas. Outro checkpoint de supervisão de 1.935 mensagens registra 3.870 objetos (3.402 reutilizados, 464 enviados, 4 reparados), sem pendências/falhas no relatório final. Ambos seguem privados (`public_release_authorized=false`).
+- D1 permanece na migration 0033; Worker v66 `8f961abf-8c0d-499a-9d40-ef2a4ec5dd60` a 100%, pin M5 `6aee45e8f5bb1dda8c4036a9ae0860e54df03994`. A vitrine pública retorna 4.262 fichas e 96 estúdios. A fila privada de 1.701 fichas e 513 retidas continua não importada.
+- No Worker direto, `identity=identified` retorna 4.261 e `identity=unidentified` retorna 1 (HTTP 200). Na rota pública intermediada `catalogo.tonartstudio.com.br/catalogo-api`, os mesmos filtros retornam HTTP 400; a causa exata no caminho intermediado permanece pendente.
+- Vercel produção READY está em `1c731e0fdff2bfad1dd2164923f3dde5f0efa84c` (33 commits atrás de `main@41166e3a`); Worker está pinado em `6aee45e` (50 commits atrás). Página principal e listagem geral respondem HTTP 200; isso não comprova integração completa.
+- Drive não recebeu estes WebPs e segue sem reconciliação. Inventário parcial: 10.823 caminhos descobertos, 10.822 linhas indexadas, 129 hashes verificados, 10.693 pendentes e um erro DriveFS já identificado acima.
+- **Conclusão:** SSOT arquitetural está definido, mas a execução não está integralmente alinhada: WebPs recentes estão em staging R2, não no Drive nem importados no D1; a Curadoria viva não propaga automaticamente cada revisão; o catálogo público não reflete a fila privada; a rota pública intermediada falha nos filtros de identidade. Nenhuma escrita em Drive/Curadoria/D1/R2 ou publicação foi feita nesta auditoria.
+- **Próxima sequência:** corrigir e testar o proxy usando o Worker direto como referência; resolver a entrada DriveFS e concluir SHA/inventário; regenerar preflight D1 com snapshots vivos para os lotes privados; importar somente pelo endpoint administrativo autenticado; atualizar site pelo fluxo de publicação autorizado após gates.
+
 ### Curadoria e Drive
 
 - SQLite vivo da Curadoria: C:\Users\ordax\Documents\TONART-Telegram-Import\espelho-telegram\curadoria-local\curadoria.sqlite3, 132.984.832 bytes, última alteração observada em 30/11/2026 05:03:27 UTC. WAL observado com 0 bytes e SHM com 32.768 bytes. Nesta verificação foram lidos apenas metadados; não foi executado PRAGMA quick_check nem qualquer escrita.
