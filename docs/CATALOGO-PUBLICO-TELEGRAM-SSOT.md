@@ -13,6 +13,10 @@ Todos os WebP de curadoria ficam fisicamente separados por estúdio em G:\Meu Dr
 
 Esta regra prevalece sobre descrições antigas de análise paralela de legendas, hardlinks/JPEG como entrega final ou revisão recorrente de mensagens. Não criar outro banco, fila, serviço ou exportador. O Drive contém a cópia operacional detalhada em POLITICA-CURADORIA-WEBP.md.
 
+## Checkpoint operacional — 30/11/2026
+
+479 WebP organizados por estúdio, zero na raiz. Fase A: 273 itens inicialmente; 2 já confirmados e renomeados, 271 restantes. Fase B: 206 itens inicialmente; 9 já confirmados e renomeados, 197 restantes; revisar somente após zerar A. Total renomeado: 11 (9 Wicked, 2 StepanovSculpts); 468 ainda sem rename editorial concluído. Elegibilidade: estado confirmado e estúdio, título, variante e referência oficial preenchidos. Guardar separadamente SHA físico do WebP e SHA da mídia original Telegram, mais nome/caminho anterior e novo. Originais Telegram permanecem intocados. Recibos: AUDITORIA-MOVIMENTACAO-WEBP-2026-11-30.csv e AUDITORIA-RENOMEACAO-WEBP-2026-11-30.csv.
+
 ## Prioridade operacional — Telegram principal, histórico complementar (25/11/2026)
 
 **Decisão do proprietário em 25/11/2026 — prevalece sobre a ordem de trabalho anterior.** A missão é completar a cobertura dos modelos de estúdios do Telegram, fonte prioritária de mídia atualizada. O catálogo histórico permanece disponível como fallback de cobertura e acervo complementar; não é uma fila autônoma de reorganização e não deve atrasar a integração. O SQLite vivo da Curadoria continua SSOT editorial; D1 e R2 mantêm as autoridades online, e o Drive é uma projeção de consulta/contingência, não outro escritor.
