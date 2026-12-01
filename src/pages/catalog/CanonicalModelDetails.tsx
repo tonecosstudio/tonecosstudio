@@ -12,7 +12,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
-import { CatalogImageDownload } from "@/components/catalog/CatalogImageDownload";
+import { CatalogCopyLink } from "@/components/catalog/CatalogCopyLink";
 import {
   catalogModelDisplayName,
   catalogTagLabel,
@@ -41,6 +41,7 @@ import {
   isCatalogMediaUnderReview,
   isCatalogPublicMvpEnabled,
 } from "@/config/catalog-public-mvp";
+import { isTonartCoinsPubliclyVisible } from "@/config/tonart-launch-visibility";
 import {
   findApprovedPublicRender,
   isApprovedPublicCover,
@@ -676,13 +677,6 @@ export default function CanonicalModelDetails() {
                       momento.
                     </p>
                   ) : null}
-                  <CatalogImageDownload
-                    src={activeImageUrl}
-                    name={model.name}
-                    id={model.id + "-" + (activeImage?.id ?? "capa")}
-                    modelSlug={model.slug}
-                    className="mb-3"
-                  />
                   <ArcadeCard className="flex min-h-[clamp(18rem,58svh,30rem)] items-center justify-center sm:min-h-[22.5rem] md:min-h-[35rem]">
                     <CanonicalCatalogImage
                       src={activeImageUrl}
@@ -1006,6 +1000,21 @@ export default function CanonicalModelDetails() {
                         {MAX_CANONICAL_SELECTION} modelos. Nenhum pedido é
                         enviado automaticamente.
                       </p>
+                      <div className="border-t border-[hsl(0,0%,15%)] pt-4">
+                        <p className="mb-3 text-xs leading-relaxed text-[hsl(0,0%,60%)]">
+                          Quer mostrar esta referência a alguém? Copie o link e
+                          cole em uma conversa do Instagram Direct ou no adesivo
+                          de link dos Stories. A pessoa poderá abrir esta ficha
+                          e consultar os detalhes do modelo.
+                        </p>
+                        <CatalogCopyLink slug={model.slug} />
+                        <p className="mt-4 text-xs leading-relaxed text-[hsl(0,0%,52%)]">
+                          Em breve, a TONART terá uma área do cliente para
+                          reunir seus orçamentos e atualizações do atendimento.
+                          Por enquanto, você pode solicitar um orçamento sem
+                          criar cadastro.
+                        </p>
+                      </div>
                       <Link
                         to={catalogReturnTo}
                         className="inline-flex min-h-11 w-full items-center justify-center gap-2 border border-[hsl(0,0%,20%)] px-4 py-3 text-sm text-[hsl(0,0%,80%)] hover:bg-[hsl(0,0%,9%)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -1014,7 +1023,7 @@ export default function CanonicalModelDetails() {
                         Continuar explorando
                       </Link>
                     </div>
-                    {quoteRequestsEnabled ? (
+                    {quoteRequestsEnabled && isTonartCoinsPubliclyVisible() ? (
                       <details className="border-t border-[hsl(0,0%,15%)] pt-4">
                         <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                           Como funcionam as Coins

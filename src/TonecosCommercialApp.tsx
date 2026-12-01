@@ -23,9 +23,16 @@ import {
 } from "@/config/supabase-environment";
 import TonecosCommercialNav from "@/pages/commercial/TonecosCommercialNav";
 import { PromotionSelectionProvider } from "@/components/catalog/PromotionSelectionProvider";
-import { isTonartCoinsPubliclyVisible } from "@/config/tonart-launch-visibility";
+import {
+  isTonartCoinsPubliclyVisible,
+  isTonartCustomerAccountsPubliclyVisible,
+} from "@/config/tonart-launch-visibility";
 
 const Account = lazy(() => import("@/pages/commercial/TonecosAccountPage"));
+const CustomerAccountComingSoon = lazy(
+  () => import("@/pages/commercial/TonecosCustomerAccountComingSoonPage"),
+);
+const CUSTOMER_ACCOUNTS_VISIBLE = isTonartCustomerAccountsPubliclyVisible();
 const Recovery = lazy(
   () => import("@/pages/commercial/TonecosPasswordRecoveryPage"),
 );
@@ -113,8 +120,8 @@ function AdminAccessGate({ children }: { children: ReactNode }) {
           : "Não foi possível validar a autorização neste momento."
       }
     >
-      <Link className={secondaryClass} to={TONECOS_COMMERCIAL_ROUTES.account}>
-        Minha conta
+      <Link className={secondaryClass} to={PUBLIC_ROUTES.contact}>
+        Falar com a TONART
       </Link>
     </CommercialPage>
   );
@@ -122,17 +129,38 @@ function AdminAccessGate({ children }: { children: ReactNode }) {
 
 const commercialRoutes: ReactNode = (
   <>
+    {/* Keep direct sign-in available for existing administrators; public sign-up is separately disabled. */}
     <Route path={TONECOS_COMMERCIAL_ROUTES.login} element={<Account />} />
-    <Route path={TONECOS_COMMERCIAL_ROUTES.account} element={<Account />} />
+    <Route
+      path={TONECOS_COMMERCIAL_ROUTES.account}
+      element={
+        CUSTOMER_ACCOUNTS_VISIBLE ? <Account /> : <CustomerAccountComingSoon />
+      }
+    />
     <Route
       path={TONECOS_COMMERCIAL_ROUTES.account + "/conta"}
       element={<Navigate to={TONECOS_COMMERCIAL_ROUTES.account} replace />}
     />
     <Route
       path={TONECOS_COMMERCIAL_ROUTES.account + "/:section"}
-      element={<CustomerSections />}
+      element={
+        CUSTOMER_ACCOUNTS_VISIBLE ? (
+          <CustomerSections />
+        ) : (
+          <CustomerAccountComingSoon />
+        )
+      }
     />
-    <Route path={AUTH_ROUTES.paymentDetails} element={<PaymentDetails />} />
+    <Route
+      path={AUTH_ROUTES.paymentDetails}
+      element={
+        CUSTOMER_ACCOUNTS_VISIBLE ? (
+          <PaymentDetails />
+        ) : (
+          <CustomerAccountComingSoon />
+        )
+      }
+    />
     <Route path={TONECOS_COMMERCIAL_ROUTES.recovery} element={<Recovery />} />
     <Route
       path={TONECOS_COMMERCIAL_ROUTES.adminHome}
@@ -212,7 +240,12 @@ const commercialRoutes: ReactNode = (
       }
     />
     <Route path={PUBLIC_ROUTES.quoteRequest} element={<Request />} />
-    <Route path={TONECOS_COMMERCIAL_ROUTES.history} element={<Quotes />} />
+    <Route
+      path={TONECOS_COMMERCIAL_ROUTES.history}
+      element={
+        CUSTOMER_ACCOUNTS_VISIBLE ? <Quotes /> : <CustomerAccountComingSoon />
+      }
+    />
     <Route
       path={TONECOS_COMMERCIAL_ROUTES.adminQuotes}
       element={

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { PUBLIC_ROUTES, TONECOS_COMMERCIAL_ROUTES } from "@/config/routes";
+import { CatalogCopyLink } from "@/components/catalog/CatalogCopyLink";
 import { CONTACT } from "@/config/constants";
 import { buildSafeMailtoHref } from "@/lib/security/safe-open";
 import type { PublicCatalogModel } from "@/services/catalog/public-catalog-gateway";
 import { useCatalogBrowsing } from "@/services/catalog/catalog-browsing-context";
-import { isTonartPreorderEntryPubliclyVisible } from "@/config/tonart-launch-visibility";
+import {
+  isTonartCustomerAccountsPubliclyVisible,
+  isTonartPreorderEntryPubliclyVisible,
+} from "@/config/tonart-launch-visibility";
 import {
   quoteItemsFromSelection,
   submitCatalogQuoteRequest,
@@ -86,9 +90,15 @@ export default function TonecosQuoteRequestPage() {
   const [searchParams] = useSearchParams();
   const [user, setUser] = useState<Identity | null | undefined>(undefined);
   const [authError, setAuthError] = useState(false);
-  const signupAvailability = useTonecosSignupAvailability(
-    user === null && !authError && selectedModels.length > 0,
+  const signupAvailabilityFromAuth = useTonecosSignupAvailability(
+    isTonartCustomerAccountsPubliclyVisible() &&
+      user === null &&
+      !authError &&
+      selectedModels.length > 0,
   );
+  const signupAvailability = isTonartCustomerAccountsPubliclyVisible()
+    ? signupAvailabilityFromAuth
+    : "disabled";
   const [authAttempt, setAuthAttempt] = useState(0);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [notes, setNotes] = useState("");
@@ -229,6 +239,29 @@ export default function TonecosQuoteRequestPage() {
       }
     >
       <div className="max-w-3xl">
+        <section className="mb-6 border border-[hsl(var(--gold-accent)/0.25)] bg-white/[0.02] p-4 sm:p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-white">
+            Compartilhe a referência no Instagram
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-white/65">
+            Na lista de modelos selecionados, use{" "}
+            <strong>Copiar link para Instagram</strong>
+            ao lado de cada peça. Depois, cole o link em uma conversa do Direct
+            ou no adesivo de link dos Stories. Quem receber poderá abrir a ficha
+            original e consultar os detalhes da referência.
+          </p>
+          <div className="mt-4 border-t border-white/10 pt-4">
+            <p className="text-xs leading-relaxed text-white/60">
+              <strong className="text-white/80">
+                Sistema de conta em preparação:
+              </strong>{" "}
+              estamos preparando uma área do cliente para reunir seus dados,
+              solicitações de orçamento e atualizações do atendimento. Em breve,
+              essa experiência estará disponível. Por enquanto, você pode pedir
+              seu orçamento por e-mail sem criar conta.
+            </p>
+          </div>
+        </section>
         {error && (
           <p
             role="alert"
@@ -243,60 +276,90 @@ export default function TonecosQuoteRequestPage() {
         {authError ? (
           <div role="alert" className={panelClass}>
             <p className="mb-4 text-sm text-white/70">
-              Não foi possível verificar sua sessão. Tente novamente antes de
-              entrar na conta.
+              Não foi possível validar sua sessão. Você ainda pode pedir o
+              orçamento por e-mail, sem criar cadastro.
             </p>
-            <button
-              type="button"
-              className={secondaryClass}
-              onClick={() => setAuthAttempt((n) => n + 1)}
-            >
-              Tentar novamente
-            </button>
-            <Link
-              className={secondaryClass + " ml-3"}
-              to={PUBLIC_ROUTES.contact}
-            >
-              Contato por e-mail
-            </Link>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                className={secondaryClass}
+                onClick={() => setAuthAttempt((n) => n + 1)}
+              >
+                Tentar novamente
+              </button>
+              {guestEmailDraft ? (
+                <a className={actionClass} href={guestEmailDraft.href}>
+                  Pedir orçamento por e-mail
+                </a>
+              ) : (
+                <Link className={secondaryClass} to={PUBLIC_ROUTES.contact}>
+                  Contato por e-mail
+                </Link>
+              )}
+            </div>
           </div>
         ) : user === null && selectedModels.length > 0 ? (
           <div className={panelClass}>
             <p className="mb-5 text-sm leading-relaxed text-white/70">
               {guestEmailDraft
-                ? "Você pode solicitar um orçamento por e-mail, sem criar conta. Para acompanhar pedidos em Meus Orçamentos, entre com sua conta existente."
-                : "Entre com sua conta para enviar a seleção e acompanhar a resposta da TONART Studio."}
-              {signupAvailability === "disabled" &&
-                " Novos cadastros estão fechados nesta etapa."}
+                ? "Você pode solicitar um orçamento por e-mail, sem criar conta. Em breve, a TONART terá uma área do cliente para reunir solicitações e atualizações do atendimento."
+                : "O atendimento por e-mail continua disponível enquanto a nova área do cliente é preparada."}
             </p>
+            {selectedModels.length > 0 && (
+              <ul className="mb-5 space-y-4 border-y border-white/10 py-4">
+                {selectedModels.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        className="font-medium text-white/90 hover:underline"
+                        to={"/modelos/" + encodeURIComponent(item.slug)}
+                      >
+                        {item.name}
+                      </Link>
+                      <p className="text-xs text-white/50">{item.code}</p>
+                    </div>
+                    <CatalogCopyLink
+                      slug={item.slug}
+                      className="w-full max-w-[15rem] sm:w-auto"
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="flex flex-wrap gap-3">
               {guestEmailDraft && (
                 <a className={actionClass} href={guestEmailDraft.href}>
                   Pedir orçamento por e-mail
                 </a>
               )}
-              <Link
-                className={guestEmailDraft ? secondaryClass : actionClass}
-                to={
-                  TONECOS_COMMERCIAL_ROUTES.login +
-                  "?next=" +
-                  encodeURIComponent(TONECOS_COMMERCIAL_ROUTES.request)
-                }
-              >
-                Entrar
-              </Link>
-              {signupAvailability === "enabled" && (
+              {isTonartCustomerAccountsPubliclyVisible() && (
                 <Link
-                  className={secondaryClass}
+                  className={guestEmailDraft ? secondaryClass : actionClass}
                   to={
                     TONECOS_COMMERCIAL_ROUTES.login +
-                    "?mode=signup&next=" +
+                    "?next=" +
                     encodeURIComponent(TONECOS_COMMERCIAL_ROUTES.request)
                   }
                 >
-                  Criar conta
+                  Entrar
                 </Link>
               )}
+              {isTonartCustomerAccountsPubliclyVisible() &&
+                signupAvailability === "enabled" && (
+                  <Link
+                    className={secondaryClass}
+                    to={
+                      TONECOS_COMMERCIAL_ROUTES.login +
+                      "?mode=signup&next=" +
+                      encodeURIComponent(TONECOS_COMMERCIAL_ROUTES.request)
+                    }
+                  >
+                    Criar conta
+                  </Link>
+                )}
             </div>
             {guestEmailDraft && (
               <>
@@ -304,7 +367,8 @@ export default function TonecosQuoteRequestPage() {
                   {guestEmailDraft.prefilled
                     ? "O e-mail inclui as referências selecionadas. Revise e envie a mensagem no seu aplicativo de e-mail."
                     : "A seleção é extensa para um link de e-mail preenchido. Abra seu aplicativo de e-mail e copie o texto completo abaixo; nenhuma referência será omitida."}{" "}
-                  A resposta será por e-mail, sem protocolo em Meus Orçamentos.
+                  Nesta etapa, o retorno é feito por e-mail. O histórico online
+                  de solicitações fará parte da futura área do cliente.
                 </p>
                 <details className="mt-4 border-t border-white/15 pt-4">
                   <summary className="cursor-pointer text-sm text-white/80 underline-offset-4 hover:underline">
@@ -365,29 +429,40 @@ export default function TonecosQuoteRequestPage() {
         ) : user && !authError && profileError ? (
           <div role="alert" className={panelClass}>
             <p className="mb-4 text-sm text-white/70">
-              Não foi possível carregar seus dados. A solicitação não será
-              enviada sem conferir sua conta.
+              Não foi possível carregar seus dados. A área do cliente está em
+              preparação; você pode concluir esta solicitação por e-mail.
             </p>
-            <button
-              type="button"
-              className={secondaryClass}
-              onClick={() => setProfileAttempt((n) => n + 1)}
-            >
-              Tentar carregar dados
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                className={secondaryClass}
+                onClick={() => setProfileAttempt((n) => n + 1)}
+              >
+                Tentar carregar dados
+              </button>
+              {guestEmailDraft && (
+                <a className={actionClass} href={guestEmailDraft.href}>
+                  Pedir orçamento por e-mail
+                </a>
+              )}
+            </div>
           </div>
         ) : user && !authError && profile && !profile.full_name?.trim() ? (
           <div className={panelClass}>
             <p className="mb-4 text-sm text-white/70">
-              Complete seu nome na Minha Conta antes de solicitar o orçamento.
-              Seus dados são cadastrados apenas uma vez.
+              A área do cliente está em preparação. Para não interromper seu
+              atendimento, envie esta seleção por e-mail e informe seu nome e
+              contato na mensagem.
             </p>
-            <Link
-              className={actionClass}
-              to={TONECOS_COMMERCIAL_ROUTES.account}
-            >
-              Completar Minha Conta
-            </Link>
+            {guestEmailDraft ? (
+              <a className={actionClass} href={guestEmailDraft.href}>
+                Pedir orçamento por e-mail
+              </a>
+            ) : (
+              <Link className={actionClass} to={PUBLIC_ROUTES.contact}>
+                Falar com a TONART
+              </Link>
+            )}
           </div>
         ) : user && !authError && profile ? (
           <form
@@ -474,6 +549,10 @@ export default function TonecosQuoteRequestPage() {
                       {item.name}
                     </Link>
                     <p className="text-xs text-white/50">{item.code}</p>
+                    <CatalogCopyLink
+                      slug={item.slug}
+                      className="mt-3 max-w-[15rem]"
+                    />
                   </div>
                   <label className="flex items-center gap-2 text-xs">
                     <span>Quantidade</span>
