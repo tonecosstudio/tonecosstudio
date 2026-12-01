@@ -1654,7 +1654,9 @@ describe("TONART commercial screens: account → request → history → respons
       target: { value: "StrongPass123!" },
     });
     fireEvent.click(screen.getByLabelText(/Li e aceito os Termos de Uso/));
-    fireEvent.click(screen.getByLabelText(/Li e aceito a Política de Privacidade/));
+    fireEvent.click(
+      screen.getByLabelText(/Li e aceito a Política de Privacidade/),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
     expect(
       await screen.findByText(
