@@ -23,7 +23,9 @@ vi.mock("@/integrations/supabase/client", () => ({
             gte: vi.fn(() => ({
               lte: vi.fn(() => ({
                 or: vi.fn(() => ({
-                  order: vi.fn(() => Promise.resolve({ data: [], error: null })),
+                  order: vi.fn(() =>
+                    Promise.resolve({ data: [], error: null }),
+                  ),
                 })),
               })),
             })),
@@ -80,7 +82,9 @@ describe("AdminPaymentService", () => {
         .mockReturnValueOnce({
           select: vi.fn().mockReturnValue({
             in: vi.fn().mockReturnValue({
-              order: vi.fn().mockResolvedValue({ data: mockPayments, error: null }),
+              order: vi
+                .fn()
+                .mockResolvedValue({ data: mockPayments, error: null }),
             }),
           }),
         })
@@ -88,8 +92,16 @@ describe("AdminPaymentService", () => {
           select: vi.fn().mockReturnValue({
             in: vi.fn().mockResolvedValue({
               data: [
-                { id: "user-1", full_name: "Ana Cliente", email: "ana@example.com" },
-                { id: "user-2", full_name: "Bruno Cliente", email: "bruno@example.com" },
+                {
+                  id: "user-1",
+                  full_name: "Ana Cliente",
+                  email: "ana@example.com",
+                },
+                {
+                  id: "user-2",
+                  full_name: "Bruno Cliente",
+                  email: "bruno@example.com",
+                },
               ],
               error: null,
             }),
@@ -226,7 +238,11 @@ describe("AdminPaymentService", () => {
           }),
         });
 
-      const result = await bulkApprovePayments(paymentIds, adminId, progressCallback);
+      const result = await bulkApprovePayments(
+        paymentIds,
+        adminId,
+        progressCallback,
+      );
 
       expect(progressCallback).toHaveBeenCalled();
       expect(result.success_count).toBe(2);
@@ -259,17 +275,25 @@ describe("AdminPaymentService", () => {
         .mockReturnValueOnce({
           select: vi.fn().mockReturnValue({
             in: vi.fn().mockResolvedValue({
-              data: [{ id: "user-1", full_name: "John Doe", email: "john@example.com" }],
+              data: [
+                {
+                  id: "user-1",
+                  full_name: "John Doe",
+                  email: "john@example.com",
+                },
+              ],
               error: null,
             }),
           }),
         });
 
       const nativeBlob = globalThis.Blob;
-      const blobConstructor = vi.fn((parts: BlobPart[], options?: BlobPropertyBag) => ({
-        parts,
-        options,
-      }));
+      const blobConstructor = vi.fn(function BlobMock(
+        parts: BlobPart[],
+        options?: BlobPropertyBag,
+      ) {
+        return { parts, options };
+      });
       vi.stubGlobal("Blob", blobConstructor);
 
       try {
@@ -340,7 +364,12 @@ describe("AdminPaymentService", () => {
         }),
       });
 
-      const result = await bulkSendMessage(paymentIds, message, adminId, progressCallback);
+      const result = await bulkSendMessage(
+        paymentIds,
+        message,
+        adminId,
+        progressCallback,
+      );
 
       expect(progressCallback).toHaveBeenCalled();
       expect(result.success_count).toBe(1);
