@@ -35,7 +35,7 @@ import { commercialAccountErrorText } from "./commercial-account-error-text";
 import { LOCAL_SUPABASE_FALLBACK } from "@/config/supabase-environment";
 import { useTonecosSignupAvailability } from "@/hooks/auth/useTonecosSignupAvailability";
 import { TONART_LEGAL_DOCUMENT_VERSIONS } from "@/config/legal-document-versions";
-import { TONART_COINS_PUBLICLY_VISIBLE } from "@/config/tonart-launch-visibility";
+import { isTonartCoinsPubliclyVisible } from "@/config/tonart-launch-visibility";
 
 type Identity = { id: string; email: string | null };
 const safeNext = new Set<string>([
@@ -534,7 +534,7 @@ export default function TonecosAccountPage() {
               >
                 Meus orçamentos
               </Link>
-              {TONART_COINS_PUBLICLY_VISIBLE && (
+              {isTonartCoinsPubliclyVisible() && (
                 <Link
                   className={secondaryClass}
                   to={TONECOS_COMMERCIAL_ROUTES.coins}
