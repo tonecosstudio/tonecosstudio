@@ -52,6 +52,7 @@ function renderPreview() {
 describe("TonartOfferCoinsPreview", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("VITE_TONART_COINS_PUBLICLY_VISIBLE", "true");
   });
 
   it("separa Coins, saldo em reais e frete e permite simular sem Coins", async () => {
