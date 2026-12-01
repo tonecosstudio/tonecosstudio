@@ -150,7 +150,9 @@ describe("Telegram-only public studio gallery", () => {
     render(<TelegramStudioCatalog />);
     expect(await screen.findByText("Aang")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /baixar imagem|adicionar à black friday/i }),
+      screen.queryByRole("button", {
+        name: /baixar imagem|adicionar à black friday/i,
+      }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(/solicitar orçamento|carrinho|cadastro|login/i),
@@ -166,7 +168,9 @@ describe("Telegram-only public studio gallery", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).queryByRole("button", { name: /baixar imagem|adicionar à black friday/i }),
+      within(dialog).queryByRole("button", {
+        name: /baixar imagem|adicionar à black friday/i,
+      }),
     ).not.toBeInTheDocument();
     fireEvent.click(
       within(dialog).getByRole("button", { name: /próxima foto/i }),
