@@ -405,7 +405,9 @@ describe("Tonecos canonical model discovery UI", () => {
     );
     const selection = screen.getByRole("dialog");
     expect(selection).toHaveTextContent("0 de 50 modelos selecionados.");
-    expect(selection).toHaveTextContent("Sua sele\u00e7\u00e3o est\u00e1 vazia.");
+    expect(selection).toHaveTextContent(
+    "Sua sele\u00e7\u00e3o est\u00e1 vazia.",
+  );
     expect(calls.every((call) => call.init.method === "GET")).toBe(true);
   });
 
@@ -865,7 +867,9 @@ it("hides card selection and preserves page two across model detail navigation",
     }),
   ).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("button", { name: /Pr\u00f3xima p\u00e1gina/ }));
+  fireEvent.click(
+    screen.getByRole("button", { name: /Pr\u00f3xima p\u00e1gina/ }),
+  );
   const nextCard = await screen.findByRole("link", {
     name: "Ver detalhes de Escultura seguinte",
   });
@@ -876,7 +880,9 @@ it("hides card selection and preserves page two across model detail navigation",
   ).not.toBeInTheDocument();
 
   fireEvent.click(nextCard);
-  const back = await screen.findByRole("link", { name: /Voltar ao cat\u00e1logo/ });
+  const back = await screen.findByRole("link", {
+    name: /Voltar ao cat\u00e1logo/,
+  });
   expect(back).toHaveAttribute("href", "/modelos");
   fireEvent.click(back);
 
@@ -884,8 +890,12 @@ it("hides card selection and preserves page two across model detail navigation",
     name: "Ver detalhes de Escultura seguinte",
   });
   await waitFor(() => expect(returnedCard).toHaveFocus());
-  expect(screen.getByText(/P\u00e1gina 2 \u00b7 1 modelo nesta p\u00e1gina/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /P\u00e1gina anterior/ })).toBeEnabled();
+  expect(
+    screen.getByText(/P\u00e1gina 2 \u00b7 1 modelo nesta p\u00e1gina/),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: /P\u00e1gina anterior/ }),
+  ).toBeEnabled();
   fireEvent.click(
     screen.getByRole("button", {
       name: /Abrir sele\u00e7\u00e3o para or\u00e7amento com 0 modelos/i,
