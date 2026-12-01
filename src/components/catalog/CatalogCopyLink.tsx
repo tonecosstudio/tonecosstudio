@@ -63,14 +63,14 @@ export function CatalogCopyLink({
             ? "Link copiado para compartilhar no Instagram"
             : "Copiar link para Instagram"
         }
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 border border-[hsl(var(--gold-accent)/0.45)] px-4 py-3 text-sm font-semibold text-[hsl(var(--gold-accent))] transition-colors hover:bg-[hsl(0,0%,9%)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--gold-accent))]"
+        className="mx-auto flex min-h-9 w-fit items-center justify-center gap-1.5 border border-[hsl(var(--gold-accent)/0.45)] px-3 py-1.5 text-xs font-semibold text-[hsl(var(--gold-accent))] transition-colors hover:bg-[hsl(0,0%,9%)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--gold-accent))]"
       >
         {status === "copied" ? (
-          <Check size={16} aria-hidden="true" />
+          <Check size={14} aria-hidden="true" />
         ) : (
-          <Copy size={16} aria-hidden="true" />
+          <Copy size={14} aria-hidden="true" />
         )}
-        {status === "copied" ? "Link copiado" : "Copiar link para Instagram"}
+        {status === "copied" ? "Link copiado" : "Copiar link"}
       </button>
       {status !== "idle" && (
         <p
