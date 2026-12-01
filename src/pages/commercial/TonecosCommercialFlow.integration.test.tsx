@@ -1672,6 +1672,10 @@ describe("TONART commercial screens: account → request → history → respons
       password: "StrongPass123!",
       fullName: "Cliente",
       returnTo: "/solicitar-orcamento",
+      legalAcceptance: {
+        termsAccepted: true,
+        privacyAccepted: true,
+      },
     });
 
     fireEvent.click(
