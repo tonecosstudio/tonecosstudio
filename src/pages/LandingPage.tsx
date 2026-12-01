@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Page } from "@/components/layouts/Page";
 import { ArcadeSectionTitle } from "@/components/arcade/ArcadeLayout";
 import { CollectorBenefits } from "@/components/arcade/CollectorBenefits";
+import { TONART_COINS_PUBLICLY_VISIBLE, TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE } from "@/config/tonart-launch-visibility";
 import { FloatingParticles } from "@/components/arcade/ArcadeEffects";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import {
@@ -401,7 +402,7 @@ export default function LandingPage() {
         </section>
       )}
 
-      {commercialMvpAvailable && (
+      {commercialMvpAvailable && TONART_COINS_PUBLICLY_VISIBLE && TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE && (
         <CollectorBenefits coinsAvailable={coinsAvailable} />
       )}
 
