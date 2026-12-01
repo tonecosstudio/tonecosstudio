@@ -866,7 +866,7 @@ export default function CanonicalModelDetails() {
                     <p className="text-sm leading-relaxed text-[hsl(0,0%,56%)]">
                       {publicMediaHold
                         ? "Imagem digital de referência. Este catálogo é somente para consulta e não recebe pedidos ou pagamentos."
-                        : "Quando houver uma condição comercial cadastrada abaixo, ela identifica a variante e o valor da peça. A equipe confirma disponibilidade, frete e prazo antes de qualquer contratação."}
+                        : "Esta ficha apresenta uma referência digital do acervo. Detalhes da peça e condições de produção são confirmados pela equipe TONART."}
                     </p>
                     <div className="border-l-2 border-[hsl(var(--gold-accent))] bg-[hsl(0,0%,9%)] p-4">
                       <h2 className="text-sm font-semibold uppercase tracking-wide">
