@@ -392,12 +392,12 @@ describe("published model/gallery identity on the public detail page", () => {
       screen.getByText(/Elegível para Coins no valor da peça/),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/Entre para consultar seu saldo e simular o abatimento de Coins/),
+      screen.queryByText(
+        /Entre para consultar seu saldo e simular o abatimento de Coins/,
+      ),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        /Nenhum pedido é enviado automaticamente/,
-      ),
+      screen.getByText(/Nenhum pedido é enviado automaticamente/),
     ).toBeInTheDocument();
     expect(offerServiceMocks.list).toHaveBeenCalledWith("animal-original");
     expect(io).toHaveBeenCalled();
