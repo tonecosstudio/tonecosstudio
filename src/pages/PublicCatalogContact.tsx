@@ -11,7 +11,10 @@ import {
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { CONTACT } from "@/config/constants";
 import { buildSafeMailtoHref } from "@/lib/security/safe-open";
-import { isTonartCoinsPubliclyVisible, isTonartPreorderEntryPubliclyVisible } from "@/config/tonart-launch-visibility";
+import {
+  isTonartCoinsPubliclyVisible,
+  isTonartPreorderEntryPubliclyVisible,
+} from "@/config/tonart-launch-visibility";
 
 const contactTopics = {
   "pre-venda": {
@@ -91,7 +94,8 @@ export default function PublicCatalogContact() {
                   ? "Gostou de algum modelo? Selecione as referências no catálogo e envie uma solicitação de orçamento para análise de valor e prazo. Para dúvidas gerais, você também pode escrever por e-mail. Nenhum pagamento é realizado nesta etapa."
                   : "Gostou de algum modelo ou tem dúvidas sobre referências, escalas e acabamentos? Escreva diretamente para a TONART Studio. Este catálogo é para consulta; o contato não formaliza uma encomenda."}
             </p>
-            {subject === "pre-venda" && isTonartPreorderEntryPubliclyVisible() ? (
+            {subject === "pre-venda" &&
+            isTonartPreorderEntryPubliclyVisible() ? (
               <dl className="grid grid-cols-2 gap-4 border-y border-[hsl(var(--gold-accent)/0.2)] py-5 text-left">
                 <div>
                   <dt className="text-xs text-[hsl(0,0%,65%)]">No pedido</dt>
@@ -108,7 +112,9 @@ export default function PublicCatalogContact() {
               </dl>
             ) : null}
             <div className="flex flex-col items-center gap-3">
-              {quotesAvailable && subject !== "coins" && subject !== "pre-venda" ? (
+              {quotesAvailable &&
+              subject !== "coins" &&
+              subject !== "pre-venda" ? (
                 <Link
                   to={
                     subject === "pre-venda"
