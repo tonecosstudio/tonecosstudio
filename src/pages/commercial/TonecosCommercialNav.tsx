@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { BRAND_SHORT_NAME } from "@/config/brand";
 import { TONECOS_COMMERCIAL_ROUTES } from "@/config/routes";
-import { TONART_COINS_PUBLICLY_VISIBLE } from "@/config/tonart-launch-visibility";
 import { useCatalogBrowsing } from "@/services/catalog/catalog-browsing-context";
 
 const links = [
