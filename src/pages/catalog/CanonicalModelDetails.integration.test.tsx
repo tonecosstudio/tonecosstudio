@@ -356,7 +356,7 @@ describe("published model/gallery identity on the public detail page", () => {
     expect(io).toHaveBeenCalled();
   });
 
-  it("shows configured price and variant while keeping Coins simulation hidden until launch", async () => {
+  it("keeps all commercial offer details hidden while the model page is consultation-only", async () => {
     vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
@@ -380,10 +380,10 @@ describe("published model/gallery identity on the public detail page", () => {
     const { io } = mountGallery({ total: 1 });
 
     expect(
-      await screen.findByRole("heading", { name: "Condições da peça" }),
+      await screen.findByRole("heading", { name: "Peça sob consulta" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Escala 1/10 · Pintado")).toBeInTheDocument();
-    expect(screen.getByText(/R\$\s*237,50/)).toBeInTheDocument();
+    expect(screen.queryByText("Escala 1/10 · Pintado")).not.toBeInTheDocument();
+    expect(screen.queryByText(/R\$\s*237,50/)).not.toBeInTheDocument();
     expect(
       screen.queryByText(/Elegível para Coins no valor da peça/),
     ).not.toBeInTheDocument();
@@ -410,7 +410,7 @@ describe("published model/gallery identity on the public detail page", () => {
     expect(
       screen.getByText(/Nenhum pedido é enviado automaticamente/),
     ).toBeInTheDocument();
-    expect(offerServiceMocks.list).toHaveBeenCalledWith("animal-original");
+    expect(offerServiceMocks.list).not.toHaveBeenCalled();
     expect(io).toHaveBeenCalled();
   });
 
