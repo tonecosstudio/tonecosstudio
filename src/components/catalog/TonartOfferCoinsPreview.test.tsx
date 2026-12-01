@@ -81,7 +81,9 @@ describe("TonartOfferCoinsPreview", () => {
     expect(screen.getByText(/Redução configurada: R\$\s?12,50/)).toBeTruthy();
     expect(screen.getByText(/219,99/)).toBeTruthy();
     expect(
-      screen.getByText(/O cenário de assinante depende de um contrato elegível confirmado/i),
+      screen.getByText(
+        /O cenário de assinante depende de um contrato elegível confirmado/i,
+      ),
     ).toBeTruthy();
 
     fireEvent.click(
