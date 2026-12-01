@@ -32,10 +32,6 @@ import {
   catalogBrowsingScope,
   useCatalogBrowsing,
 } from "@/services/catalog/catalog-browsing-context";
-import {
-  MAX_CANONICAL_SELECTION,
-  toggleCanonicalSelection,
-} from "@/services/catalog/public-catalog-selection";
 import { CANONICAL_CATALOG_API_BASE } from "@/config/canonical-catalog-endpoint";
 import {
   isCatalogMediaUnderReview,
@@ -119,16 +115,6 @@ function catalogReturnPath(state: unknown): string {
   return search ? `${base}?${search}` : base;
 }
 
-function shouldRequestPreorder(state: unknown): boolean {
-  if (!state || typeof state !== "object" || Array.isArray(state)) return false;
-  const raw = (state as Record<string, unknown>).catalogReturnSearch;
-  if (typeof raw !== "string" || raw.length > 1024) return false;
-  const params = new URLSearchParams(raw);
-  return (
-    params.getAll("tipo").length === 1 && params.get("tipo") === "pre-venda"
-  );
-}
-
 /** Use only a bounded same-page snapshot for adjacent-model links. */
 function adjacentCatalogModels(
   state: unknown,
@@ -201,9 +187,6 @@ export default function CanonicalModelDetails() {
   const location = useLocation();
   const navigate = useNavigate();
   const catalogReturnTo = catalogReturnPath(location.state);
-  const quoteRequestPath =
-    PUBLIC_ROUTES.quoteRequest +
-    (shouldRequestPreorder(location.state) ? "?tipo=pre-venda" : "");
   const adjacentModels = adjacentCatalogModels(
     location.state,
     slug,
@@ -237,12 +220,7 @@ export default function CanonicalModelDetails() {
     import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true" &&
     import.meta.env.VITE_PREVIEW_READ_ONLY !== "true" &&
     !isCatalogPublicMvpEnabled();
-  const {
-    selectedModels,
-    setSelectedModels,
-    setPaging,
-    setUniverseReturnFocus,
-  } = useCatalogBrowsing();
+  const { setPaging, setUniverseReturnFocus } = useCatalogBrowsing();
   // Record the return target AFTER navigation, not on the outgoing link:
   // otherwise a same-turn render can consume it before the list unmounts.
   // Catalog return filters were already validated by catalogReturnPath.
@@ -329,11 +307,6 @@ export default function CanonicalModelDetails() {
     modelQuery.isError &&
     modelQuery.error instanceof Error &&
     modelQuery.error.message === "catalog_model_media_restricted";
-  const isSelected = Boolean(
-    model && selectedModels.some((entry) => entry.id === model.id),
-  );
-  const selectionAtCapacity =
-    !isSelected && selectedModels.length >= MAX_CANONICAL_SELECTION;
   const galleryQuery = useInfiniteQuery({
     queryKey: ["tonecos-catalog-gallery", model?.slug, model?.galleryVersion],
     initialPageParam: "",
@@ -937,69 +910,6 @@ export default function CanonicalModelDetails() {
                       </Suspense>
                     ) : null}
                     <div className="space-y-3">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSelectedModels((current) =>
-                            toggleCanonicalSelection(current, model),
-                          )
-                        }
-                        aria-pressed={isSelected}
-                        disabled={
-                          !isSelected &&
-                          selectedModels.length >= MAX_CANONICAL_SELECTION
-                        }
-                        className="inline-flex min-h-11 w-full items-center justify-center rounded-none border border-[hsl(var(--gold-accent))] px-4 py-3 text-sm font-semibold text-[hsl(var(--gold-accent))] transition-colors hover:bg-[hsl(0,0%,9%)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        {isSelected
-                          ? "Remover da seleção"
-                          : "Adicionar à seleção"}
-                      </button>
-                      {quoteRequestsEnabled &&
-                        (selectionAtCapacity ? (
-                          <button
-                            type="button"
-                            disabled
-                            aria-describedby="catalog-selection-capacity"
-                            className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center bg-[hsl(var(--gold-accent))] px-4 py-3 text-sm font-semibold text-black opacity-50"
-                          >
-                            Solicitar orçamento deste modelo
-                          </button>
-                        ) : (
-                          <Link
-                            to={quoteRequestPath}
-                            onClick={() =>
-                              setSelectedModels((current) =>
-                                current.some((entry) => entry.id === model.id)
-                                  ? current
-                                  : toggleCanonicalSelection(current, model),
-                              )
-                            }
-                            className="inline-flex min-h-11 w-full items-center justify-center bg-[hsl(var(--gold-accent))] px-4 py-3 text-sm font-semibold text-black hover:brightness-110"
-                          >
-                            Solicitar orçamento deste modelo
-                          </Link>
-                        ))}
-                      {selectionAtCapacity ? (
-                        <p
-                          id="catalog-selection-capacity"
-                          role="status"
-                          className="text-xs leading-relaxed text-[hsl(0,0%,66%)]"
-                        >
-                          Sua seleção já tem {MAX_CANONICAL_SELECTION} modelos.
-                          Remova um modelo antes de incluir esta referência no
-                          orçamento.
-                        </p>
-                      ) : null}
-                      <p
-                        role="status"
-                        aria-live="polite"
-                        className="text-xs text-[hsl(0,0%,56%)]"
-                      >
-                        Minha seleção: {selectedModels.length} de{" "}
-                        {MAX_CANONICAL_SELECTION} modelos. Nenhum pedido é
-                        enviado automaticamente.
-                      </p>
                       <div className="border-t border-[hsl(0,0%,15%)] pt-4">
                         <p className="mb-3 text-xs leading-relaxed text-[hsl(0,0%,60%)]">
                           Quer mostrar esta referência a alguém? Copie o link e
@@ -1009,10 +919,8 @@ export default function CanonicalModelDetails() {
                         </p>
                         <CatalogCopyLink slug={model.slug} />
                         <p className="mt-4 text-xs leading-relaxed text-[hsl(0,0%,52%)]">
-                          Em breve, a TONART terá uma área do cliente para
-                          reunir seus orçamentos e atualizações do atendimento.
-                          Por enquanto, você pode solicitar um orçamento sem
-                          criar cadastro.
+                          Esta ficha é para consulta. Copie o link para
+                          compartilhar a referência com outras pessoas.
                         </p>
                       </div>
                       <Link
@@ -1054,16 +962,13 @@ export default function CanonicalModelDetails() {
                     ) : null}
                     <details className="border-t border-[hsl(0,0%,15%)] pt-4">
                       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                        Como preparar sua solicitação
+                        Sobre as imagens e a peça
                       </summary>
                       <p className="pb-3 text-sm leading-relaxed text-[hsl(0,0%,70%)]">
-                        Anote o tamanho desejado, suas preferências de
-                        acabamento e o CEP de entrega. Essas informações ajudam
-                        a equipe a avaliar as possibilidades para esta
-                        referência.
-                        {quoteRequestsEnabled
-                          ? " Ao solicitar o orçamento, você poderá complementar sua seleção no formulário."
-                          : " Neste catálogo de consulta, a seleção não é enviada à equipe."}
+                        As imagens são renders digitais de referência, não fotos
+                        de peças finalizadas. Valor, tamanho, acabamento, prazo
+                        de produção e entrega precisam ser confirmados pela
+                        equipe TONART.
                       </p>
                     </details>
                   </div>
