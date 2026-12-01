@@ -159,6 +159,7 @@ function renderApp(
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("VITE_CATALOG_QUOTES_ENABLED", "true");
+  vi.stubEnv("VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE", "true");
   mocks.getUser.mockResolvedValue({ id: USER, email: "cliente@example.com" });
   mocks.hasAdmin.mockResolvedValue(false);
   mocks.signupAvailability.mockReturnValue("enabled");
