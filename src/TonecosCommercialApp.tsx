@@ -23,7 +23,7 @@ import {
 } from "@/config/supabase-environment";
 import TonecosCommercialNav from "@/pages/commercial/TonecosCommercialNav";
 import { PromotionSelectionProvider } from "@/components/catalog/PromotionSelectionProvider";
-import { TONART_COINS_PUBLICLY_VISIBLE } from "@/config/tonart-launch-visibility";
+import { isTonartCoinsPubliclyVisible } from "@/config/tonart-launch-visibility";
 
 const Account = lazy(() => import("@/pages/commercial/TonecosAccountPage"));
 const Recovery = lazy(
@@ -221,7 +221,7 @@ const commercialRoutes: ReactNode = (
         </AdminAccessGate>
       }
     />
-    <Route path={TONECOS_COMMERCIAL_ROUTES.coins} element={TONART_COINS_PUBLICLY_VISIBLE ? <Coins /> : <Navigate to="/" replace />} />
+    <Route path={TONECOS_COMMERCIAL_ROUTES.coins} element={isTonartCoinsPubliclyVisible() ? <Coins /> : <Navigate to="/" replace />} />
     <Route
       path={TONECOS_COMMERCIAL_ROUTES.adminCoins}
       element={
