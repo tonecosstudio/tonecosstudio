@@ -7,7 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Bookmark } from "lucide-react";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
-import { CatalogImageDownload } from "@/components/catalog/CatalogImageDownload";
 import { CatalogCopyLink } from "@/components/catalog/CatalogCopyLink";
 import {
   CatalogExplorerHeader,
@@ -871,22 +870,6 @@ export default function CatalogModelsArcade() {
                             )}
                           </div>
                         </Link>
-                        <CatalogImageDownload
-                          src={
-                            model.telegramPreview
-                              ? model.telegramPreview.cover
-                                ? "/catalogo-api" +
-                                  model.telegramPreview.cover.replace(
-                                    /\/thumb$/,
-                                    "/display",
-                                  )
-                                : null
-                              : gateway.mediaUrl(model.coverStorageKey)
-                          }
-                          name={model.name}
-                          id={model.id}
-                          className="mx-3 mb-2"
-                        />
                         {!model.telegramPreview && (
                           <CatalogCopyLink
                             slug={model.slug}

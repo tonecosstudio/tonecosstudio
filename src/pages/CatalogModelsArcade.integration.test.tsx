@@ -185,6 +185,9 @@ describe("Tonecos canonical model discovery UI", () => {
         name: "Copiar link para Instagram",
       }),
     ).toBeInTheDocument();
+    expect(
+      within(historicalCard).queryByRole("button", { name: /Baixar imagem/ }),
+    ).not.toBeInTheDocument();
     const card = preview.closest("article")!;
     expect(within(card).getByText("Em revisão")).toBeInTheDocument();
     expect(
