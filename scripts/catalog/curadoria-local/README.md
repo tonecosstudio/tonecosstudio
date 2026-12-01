@@ -437,3 +437,7 @@ Se a origem retornar erro ou dados incompletos, o host responde HTTP 503 e o có
 - **MCP com contrato comum:** `/api/capabilities` declara a operação `images.thumbnail` e `system.performance`; `/api/performance` mostra acertos, falhas, bytes e evicções da cache. O MCP deve usar esses contratos de host sem serviços, pastas, banco ou indexadores paralelos.
 - **Fonte e limites:** o download Telegram e a publicação do catálogo pertencem aos owners existentes; manter `Geral +50k` e outros estúdios fora de intervenções concorrentes; jamais publicar propostas como direitos verificados. Os controles funcionam mesmo com dezenas de milhares de mensagens porque não varrem/reexportam a coleção por clique.
 
+## Checkpoint operacional — 30/11/2026
+
+479 WebP organizados por estúdio, zero na raiz. Fase A: 273 itens inicialmente; 2 já confirmados e renomeados, 271 restantes. Fase B: 206 itens inicialmente; 9 já confirmados e renomeados, 197 restantes; revisar somente após zerar A. Total renomeado: 11 (9 Wicked, 2 StepanovSculpts); 468 ainda sem rename editorial concluído. Elegibilidade: estado confirmado e estúdio, título, variante e referência oficial preenchidos. Guardar separadamente SHA físico do WebP e SHA da mídia original Telegram, mais nome/caminho anterior e novo. Originais Telegram permanecem intocados. Recibos: AUDITORIA-MOVIMENTACAO-WEBP-2026-11-30.csv e AUDITORIA-RENOMEACAO-WEBP-2026-11-30.csv.
+
