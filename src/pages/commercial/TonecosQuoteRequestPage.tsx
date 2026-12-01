@@ -5,6 +5,7 @@ import { CONTACT } from "@/config/constants";
 import { buildSafeMailtoHref } from "@/lib/security/safe-open";
 import type { PublicCatalogModel } from "@/services/catalog/public-catalog-gateway";
 import { useCatalogBrowsing } from "@/services/catalog/catalog-browsing-context";
+import { isTonartPreorderEntryPubliclyVisible } from "@/config/tonart-launch-visibility";
 import {
   quoteItemsFromSelection,
   submitCatalogQuoteRequest,
@@ -105,7 +106,10 @@ export default function TonecosQuoteRequestPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [intent, setIntent] = useState<CatalogQuoteIntent>(() =>
-    searchParams.get("tipo") === "pre-venda" ? "preorder" : "quote",
+    searchParams.get("tipo") === "pre-venda" &&
+    isTonartPreorderEntryPubliclyVisible()
+      ? "preorder"
+      : "quote",
   );
 
   useEffect(() => {
@@ -426,24 +430,26 @@ export default function TonecosQuoteRequestPage() {
                     </span>
                   </span>
                 </label>
-                <label className="flex cursor-pointer items-start gap-3 border border-white/15 p-4 has-[:checked]:border-[hsl(var(--gold-accent))]">
-                  <input
-                    type="radio"
-                    name="quote-intent"
-                    value="preorder"
-                    checked={intent === "preorder"}
-                    onChange={() => setIntent("preorder")}
-                    className="mt-1 accent-[hsl(var(--gold-accent))]"
-                  />
-                  <span>
-                    <span className="block text-sm font-medium">
-                      Quero fazer pré-venda
+                {isTonartPreorderEntryPubliclyVisible() && (
+                  <label className="flex cursor-pointer items-start gap-3 border border-white/15 p-4 has-[:checked]:border-[hsl(var(--gold-accent))]">
+                    <input
+                      type="radio"
+                      name="quote-intent"
+                      value="preorder"
+                      checked={intent === "preorder"}
+                      onChange={() => setIntent("preorder")}
+                      className="mt-1 accent-[hsl(var(--gold-accent))]"
+                    />
+                    <span>
+                      <span className="block text-sm font-medium">
+                        Quero fazer pré-venda
+                      </span>
+                      <span className="mt-1 block text-xs leading-5 text-white/55">
+                        R$50 de entrada; saldo restante na finalização.
+                      </span>
                     </span>
-                    <span className="mt-1 block text-xs leading-5 text-white/55">
-                      R$50 de entrada; saldo restante na finalização.
-                    </span>
-                  </span>
-                </label>
+                  </label>
+                )}
               </div>
               {intent === "preorder" && (
                 <p className="text-xs leading-5 text-white/60">

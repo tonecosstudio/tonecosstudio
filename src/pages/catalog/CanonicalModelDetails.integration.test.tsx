@@ -360,7 +360,7 @@ describe("published model/gallery identity on the public detail page", () => {
     expect(io).toHaveBeenCalled();
   });
 
-  it("shows configured price, variant and Coins eligibility without assuming a wallet balance", async () => {
+  it("shows configured price and variant while keeping Coins simulation hidden until launch", async () => {
     vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
@@ -392,12 +392,12 @@ describe("published model/gallery identity on the public detail page", () => {
       screen.getByText(/Elegível para Coins no valor da peça/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Entre para consultar seu saldo e simular o abatimento de Coins/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /Nenhum pedido é enviado automaticamente/,
+      screen.queryByText(
+        /Entre para consultar seu saldo e simular o abatimento de Coins/,
       ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Nenhum pedido é enviado automaticamente/),
     ).toBeInTheDocument();
     expect(offerServiceMocks.list).toHaveBeenCalledWith("animal-original");
     expect(io).toHaveBeenCalled();

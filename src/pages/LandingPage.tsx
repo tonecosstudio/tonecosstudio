@@ -10,6 +10,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Page } from "@/components/layouts/Page";
 import { ArcadeSectionTitle } from "@/components/arcade/ArcadeLayout";
 import { CollectorBenefits } from "@/components/arcade/CollectorBenefits";
+import {
+  isTonartCoinsPubliclyVisible,
+  isTonartPreorderEntryPubliclyVisible,
+} from "@/config/tonart-launch-visibility";
 import { FloatingParticles } from "@/components/arcade/ArcadeEffects";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import {
@@ -401,9 +405,11 @@ export default function LandingPage() {
         </section>
       )}
 
-      {commercialMvpAvailable && (
-        <CollectorBenefits coinsAvailable={coinsAvailable} />
-      )}
+      {commercialMvpAvailable &&
+        isTonartCoinsPubliclyVisible() &&
+        isTonartPreorderEntryPubliclyVisible() && (
+          <CollectorBenefits coinsAvailable={coinsAvailable} />
+        )}
 
       <section className="px-5 pb-12 sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5">

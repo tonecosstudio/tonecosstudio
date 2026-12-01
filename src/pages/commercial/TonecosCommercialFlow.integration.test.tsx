@@ -24,6 +24,7 @@ const USER = "11111111-1111-4111-8111-111111111111";
 const QUOTE = "22222222-2222-4222-8222-222222222222";
 const mocks = vi.hoisted(() => {
   vi.stubEnv("VITE_CATALOG_QUOTES_ENABLED", "true");
+  vi.stubEnv("VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE", "true");
   vi.stubEnv("VITE_CONTACT_EMAIL", "atendimento@example.com");
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "local-test-publishable-key");
@@ -158,6 +159,7 @@ function renderApp(
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("VITE_CATALOG_QUOTES_ENABLED", "true");
+  vi.stubEnv("VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE", "true");
   mocks.getUser.mockResolvedValue({ id: USER, email: "cliente@example.com" });
   mocks.hasAdmin.mockResolvedValue(false);
   mocks.signupAvailability.mockReturnValue("enabled");
@@ -1651,6 +1653,10 @@ describe("TONART commercial screens: account → request → history → respons
     fireEvent.change(screen.getByLabelText("Senha"), {
       target: { value: "StrongPass123!" },
     });
+    fireEvent.click(screen.getByLabelText(/Li e aceito os Termos de Uso/));
+    fireEvent.click(
+      screen.getByLabelText(/Li e aceito a Política de Privacidade/),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
     expect(
       await screen.findByText(
@@ -1666,6 +1672,10 @@ describe("TONART commercial screens: account → request → history → respons
       password: "StrongPass123!",
       fullName: "Cliente",
       returnTo: "/solicitar-orcamento",
+      legalAcceptance: {
+        termsAccepted: true,
+        privacyAccepted: true,
+      },
     });
 
     fireEvent.click(

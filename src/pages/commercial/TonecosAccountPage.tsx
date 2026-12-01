@@ -35,6 +35,7 @@ import { commercialAccountErrorText } from "./commercial-account-error-text";
 import { LOCAL_SUPABASE_FALLBACK } from "@/config/supabase-environment";
 import { useTonecosSignupAvailability } from "@/hooks/auth/useTonecosSignupAvailability";
 import { TONART_LEGAL_DOCUMENT_VERSIONS } from "@/config/legal-document-versions";
+import { isTonartCoinsPubliclyVisible } from "@/config/tonart-launch-visibility";
 
 type Identity = { id: string; email: string | null };
 const safeNext = new Set<string>([
@@ -188,7 +189,9 @@ export default function TonecosAccountPage() {
     event.preventDefault();
     if (busy) return;
     if (signupMode && (!termsAccepted || !privacyAccepted)) {
-      setError("Para criar a conta, leia e aceite os Termos de Uso e a Política de Privacidade.");
+      setError(
+        "Para criar a conta, leia e aceite os Termos de Uso e a Política de Privacidade.",
+      );
       return;
     }
     setBusy(true);
@@ -324,7 +327,9 @@ export default function TonecosAccountPage() {
       title="Minha conta"
       intro="Acesse seus dados e acompanhe suas solicitações de orçamento. Não há cobrança online nesta etapa."
     >
-      <div className={identity ? "mx-auto w-full max-w-5xl" : "mx-auto max-w-xl"}>
+      <div
+        className={identity ? "mx-auto w-full max-w-5xl" : "mx-auto max-w-xl"}
+      >
         {error && (
           <p
             role="alert"
@@ -359,115 +364,121 @@ export default function TonecosAccountPage() {
           <p role="status">Verificando sessão...</p>
         ) : identity ? (
           <TonecosCustomerWorkspace>
-              <section
-                className={panelClass}
-                aria-labelledby="account-personal-title"
-              >
-                <div className="mb-6 border-b border-white/15 pb-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2
-                      id="account-personal-title"
-                      className="text-xl font-semibold tracking-tight"
+            <section
+              className={panelClass}
+              aria-labelledby="account-personal-title"
+            >
+              <div className="mb-6 border-b border-white/15 pb-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2
+                    id="account-personal-title"
+                    className="text-xl font-semibold tracking-tight"
+                  >
+                    Dados da conta
+                  </h2>
+                  {isAdmin && (
+                    <Link
+                      className={actionClass}
+                      to={TONECOS_COMMERCIAL_ROUTES.adminHome}
                     >
-                      Dados da conta
-                    </h2>
-                    {isAdmin && (
-                      <Link
-                        className={actionClass}
-                        to={TONECOS_COMMERCIAL_ROUTES.adminHome}
-                      >
-                        Painel administrativo
-                      </Link>
-                    )}
-                  </div>
-                  <p className="mt-2 text-sm text-white/60">
-                    Atualize seus contatos uma vez. Eles também serão usados nas
-                    solicitações de orçamento.
-                  </p>
-                  <p className="mt-3 break-all text-xs text-white/50">
-                    Conectado como {identity.email ?? "cliente"}
-                  </p>
-                </div>
-            {adminCheckError && (
-              <div role="status" className="mb-5 border border-white/20 p-4">
-                <p className="mb-3 text-sm text-white/70">
-                  Não foi possível verificar o acesso administrativo. Tente
-                  novamente para confirmar suas permissões.
-                </p>
-                <button
-                  type="button"
-                  className={secondaryClass}
-                  onClick={() => setAdminCheckAttempt((current) => current + 1)}
-                >
-                  Verificar acesso novamente
-                </button>
-              </div>
-            )}
-            {profileLoading ? (
-              <p role="status" className="mb-4 text-white/60">
-                Carregando dados...
-              </p>
-            ) : null}
-            {profileError ? (
-              <div className="mb-5 border border-white/15 p-4">
-                <p className="mb-4 text-sm text-white/70">
-                  Não foi possível carregar seus dados. Nenhuma alteração será
-                  enviada antes de recuperá-los.
-                </p>
-                <button
-                  type="button"
-                  className={secondaryClass}
-                  onClick={() => setProfileAttempt((current) => current + 1)}
-                >
-                  Tentar carregar dados
-                </button>
-              </div>
-            ) : !profileLoading ? (
-              <form
-                onSubmit={(event) => {
-                  void saveProfile(event);
-                }}
-                className="grid gap-5 sm:grid-cols-2"
-              >
-                <label className="block space-y-2 text-sm">
-                  <span>Nome completo</span>
-                  <input
-                    className={fieldClass}
-                    required
-                    maxLength={160}
-                    autoComplete="name"
-                    aria-label="Nome completo"
-                    placeholder="Informe seu nome completo"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                  {!name.trim() && (
-                    <span className="block text-xs leading-relaxed text-[hsl(var(--gold-accent))]">
-                      Nome ainda não cadastrado. Complete este campo para
-                      solicitar orçamentos.
-                    </span>
+                      Painel administrativo
+                    </Link>
                   )}
-                </label>
-                <label className="block space-y-2 text-sm">
-                  <span>Telefone (opcional)</span>
-                  <input
-                    className={fieldClass}
-                    maxLength={40}
-                    autoComplete="tel"
-                    type="tel"
-                    placeholder="Telefone ou WhatsApp"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </label>
-                <div className="sm:col-span-2">
-                  <button type="submit" disabled={busy} className={actionClass}>
-                    Salvar dados
+                </div>
+                <p className="mt-2 text-sm text-white/60">
+                  Atualize seus contatos uma vez. Eles também serão usados nas
+                  solicitações de orçamento.
+                </p>
+                <p className="mt-3 break-all text-xs text-white/50">
+                  Conectado como {identity.email ?? "cliente"}
+                </p>
+              </div>
+              {adminCheckError && (
+                <div role="status" className="mb-5 border border-white/20 p-4">
+                  <p className="mb-3 text-sm text-white/70">
+                    Não foi possível verificar o acesso administrativo. Tente
+                    novamente para confirmar suas permissões.
+                  </p>
+                  <button
+                    type="button"
+                    className={secondaryClass}
+                    onClick={() =>
+                      setAdminCheckAttempt((current) => current + 1)
+                    }
+                  >
+                    Verificar acesso novamente
                   </button>
                 </div>
-              </form>
-            ) : null}
-              </section>
+              )}
+              {profileLoading ? (
+                <p role="status" className="mb-4 text-white/60">
+                  Carregando dados...
+                </p>
+              ) : null}
+              {profileError ? (
+                <div className="mb-5 border border-white/15 p-4">
+                  <p className="mb-4 text-sm text-white/70">
+                    Não foi possível carregar seus dados. Nenhuma alteração será
+                    enviada antes de recuperá-los.
+                  </p>
+                  <button
+                    type="button"
+                    className={secondaryClass}
+                    onClick={() => setProfileAttempt((current) => current + 1)}
+                  >
+                    Tentar carregar dados
+                  </button>
+                </div>
+              ) : !profileLoading ? (
+                <form
+                  onSubmit={(event) => {
+                    void saveProfile(event);
+                  }}
+                  className="grid gap-5 sm:grid-cols-2"
+                >
+                  <label className="block space-y-2 text-sm">
+                    <span>Nome completo</span>
+                    <input
+                      className={fieldClass}
+                      required
+                      maxLength={160}
+                      autoComplete="name"
+                      aria-label="Nome completo"
+                      placeholder="Informe seu nome completo"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                    {!name.trim() && (
+                      <span className="block text-xs leading-relaxed text-[hsl(var(--gold-accent))]">
+                        Nome ainda não cadastrado. Complete este campo para
+                        solicitar orçamentos.
+                      </span>
+                    )}
+                  </label>
+                  <label className="block space-y-2 text-sm">
+                    <span>Telefone (opcional)</span>
+                    <input
+                      className={fieldClass}
+                      maxLength={40}
+                      autoComplete="tel"
+                      type="tel"
+                      placeholder="Telefone ou WhatsApp"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </label>
+                  <div className="sm:col-span-2">
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className={actionClass}
+                    >
+                      Salvar dados
+                    </button>
+                  </div>
+                </form>
+              ) : null}
+            </section>
             <section
               className={panelClass}
               aria-labelledby="account-security-title"
@@ -533,23 +544,25 @@ export default function TonecosAccountPage() {
               >
                 Meus orçamentos
               </Link>
-              <Link
-                className={secondaryClass}
-                to={TONECOS_COMMERCIAL_ROUTES.coins}
-              >
-                Minhas moedas
-              </Link>
+              {isTonartCoinsPubliclyVisible() && (
+                <Link
+                  className={secondaryClass}
+                  to={TONECOS_COMMERCIAL_ROUTES.coins}
+                >
+                  Minhas moedas
+                </Link>
+              )}
               <Link className={secondaryClass} to="/modelos">
                 Explorar modelos
               </Link>
               {isAdmin && (
-                  <Link
-                    className={secondaryClass}
-                    to={TONECOS_COMMERCIAL_ROUTES.adminCoins}
-                  >
-                    Administração de moedas
-                  </Link>
-                )}
+                <Link
+                  className={secondaryClass}
+                  to={TONECOS_COMMERCIAL_ROUTES.adminCoins}
+                >
+                  Administração de moedas
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -582,17 +595,17 @@ export default function TonecosAccountPage() {
               {signupAvailability === "enabled" && (
                 <button
                   className={signupMode ? actionClass : secondaryClass}
-                type="button"
-                onClick={() => {
-                  setMode("signup");
-                  setTermsAccepted(false);
-                  setPrivacyAccepted(false);
-                  setConfirmationPending(false);
-                  setError("");
-                  setNotice("");
-                }}
-              >
-                Cadastrar
+                  type="button"
+                  onClick={() => {
+                    setMode("signup");
+                    setTermsAccepted(false);
+                    setPrivacyAccepted(false);
+                    setConfirmationPending(false);
+                    setError("");
+                    setNotice("");
+                  }}
+                >
+                  Cadastrar
                 </button>
               )}
             </div>
@@ -640,9 +653,7 @@ export default function TonecosAccountPage() {
                 onChange={setPassword}
                 required
                 minLength={signupMode ? 12 : 1}
-                autoComplete={
-                  signupMode ? "new-password" : "current-password"
-                }
+                autoComplete={signupMode ? "new-password" : "current-password"}
               />
               {!signupMode && (
                 <div className="text-right">
@@ -657,8 +668,8 @@ export default function TonecosAccountPage() {
               {signupMode && (
                 <>
                   <p className="text-xs text-white/55">
-                    Use pelo menos 12 caracteres, incluindo maiúscula, minúscula,
-                    número e símbolo.
+                    Use pelo menos 12 caracteres, incluindo maiúscula,
+                    minúscula, número e símbolo.
                   </p>
                   <div className="space-y-4 border-t border-white/15 pt-5">
                     <label className="flex items-start gap-3 text-sm leading-relaxed text-white/70">
@@ -666,13 +677,18 @@ export default function TonecosAccountPage() {
                         type="checkbox"
                         required
                         checked={termsAccepted}
-                        onChange={(event) => setTermsAccepted(event.target.checked)}
+                        onChange={(event) =>
+                          setTermsAccepted(event.target.checked)
+                        }
                         disabled={busy}
                         className="mt-1 h-4 w-4 accent-[hsl(var(--gold-accent))]"
                       />
                       <span>
                         Li e aceito os{" "}
-                        <Link to={PUBLIC_ROUTES.terms} className="text-[hsl(var(--gold-accent))] underline">
+                        <Link
+                          to={PUBLIC_ROUTES.terms}
+                          className="text-[hsl(var(--gold-accent))] underline"
+                        >
                           Termos de Uso
                         </Link>{" "}
                         (versão {TONART_LEGAL_DOCUMENT_VERSIONS.terms}).
@@ -683,25 +699,37 @@ export default function TonecosAccountPage() {
                         type="checkbox"
                         required
                         checked={privacyAccepted}
-                        onChange={(event) => setPrivacyAccepted(event.target.checked)}
+                        onChange={(event) =>
+                          setPrivacyAccepted(event.target.checked)
+                        }
                         disabled={busy}
                         className="mt-1 h-4 w-4 accent-[hsl(var(--gold-accent))]"
                       />
                       <span>
                         Li e aceito a{" "}
-                        <Link to={PUBLIC_ROUTES.privacy} className="text-[hsl(var(--gold-accent))] underline">
+                        <Link
+                          to={PUBLIC_ROUTES.privacy}
+                          className="text-[hsl(var(--gold-accent))] underline"
+                        >
                           Política de Privacidade
                         </Link>{" "}
                         (versão {TONART_LEGAL_DOCUMENT_VERSIONS.privacy}).
                       </span>
                     </label>
                     <p className="text-xs text-white/45">
-                      O aceite é necessário para criar a conta e não autoriza comunicações promocionais.
+                      O aceite é necessário para criar a conta e não autoriza
+                      comunicações promocionais.
                     </p>
                   </div>
                 </>
               )}
-              <button type="submit" disabled={busy || (signupMode && (!termsAccepted || !privacyAccepted))} className={actionClass}>
+              <button
+                type="submit"
+                disabled={
+                  busy || (signupMode && (!termsAccepted || !privacyAccepted))
+                }
+                className={actionClass}
+              >
                 {busy
                   ? "Processando..."
                   : signupMode
