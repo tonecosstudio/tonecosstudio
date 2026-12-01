@@ -221,7 +221,12 @@ const commercialRoutes: ReactNode = (
         </AdminAccessGate>
       }
     />
-    <Route path={TONECOS_COMMERCIAL_ROUTES.coins} element={isTonartCoinsPubliclyVisible() ? <Coins /> : <Navigate to="/" replace />} />
+    <Route
+      path={TONECOS_COMMERCIAL_ROUTES.coins}
+      element={
+        isTonartCoinsPubliclyVisible() ? <Coins /> : <Navigate to="/" replace />
+      }
+    />
     <Route
       path={TONECOS_COMMERCIAL_ROUTES.adminCoins}
       element={
