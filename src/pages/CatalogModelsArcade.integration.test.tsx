@@ -406,8 +406,8 @@ describe("Tonecos canonical model discovery UI", () => {
     const selection = screen.getByRole("dialog");
     expect(selection).toHaveTextContent("0 de 50 modelos selecionados.");
     expect(selection).toHaveTextContent(
-    "Sua sele\u00e7\u00e3o est\u00e1 vazia.",
-  );
+      "Sua sele\u00e7\u00e3o est\u00e1 vazia.",
+    );
     expect(calls.every((call) => call.init.method === "GET")).toBe(true);
   });
 
