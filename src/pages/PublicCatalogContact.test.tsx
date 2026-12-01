@@ -26,9 +26,9 @@ vi.mock("@/components/arcade/ArcadeLayout", () => ({
   }) => <a href={primaryAction.href}>{primaryAction.label}</a>,
 }));
 
-function mount() {
+function mount(path = "/contato") {
   render(
-    <MemoryRouter initialEntries={["/contato"]}>
+    <MemoryRouter initialEntries={[path]}>
       <PublicCatalogContact />
     </MemoryRouter>,
   );
@@ -76,4 +76,23 @@ describe("TONART catalog contact commercial flag", () => {
       screen.queryByRole("link", { name: "SOLICITAR ORÇAMENTO" }),
     ).not.toBeInTheDocument();
   });
+
+  it.each(["pre-venda", "coins"])(
+    "ignores the %s deep link in public-catalog-only mode",
+    (topic) => {
+      vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "true");
+      vi.stubEnv("VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE", "true");
+      vi.stubEnv("VITE_TONART_COINS_PUBLICLY_VISIBLE", "true");
+      mount("/contato?assunto=" + topic);
+      expect(
+        screen.getByRole("heading", { name: "CONTATO" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/pré-venda|coins|R\$50|carteira/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "ENVIAR E-MAIL" }),
+      ).toHaveAttribute("href", "mailto:atendimento@example.com");
+    },
+  );
 });
