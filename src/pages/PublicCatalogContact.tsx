@@ -11,6 +11,7 @@ import {
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { CONTACT } from "@/config/constants";
 import { buildSafeMailtoHref } from "@/lib/security/safe-open";
+import { isCatalogPublicMvpEnabled } from "@/config/catalog-public-mvp";
 import {
   isTonartCoinsPubliclyVisible,
   isTonartPreorderEntryPubliclyVisible,
@@ -42,10 +43,15 @@ const contactTopics = {
 export default function PublicCatalogContact() {
   const [searchParams] = useSearchParams();
   const subject = searchParams.get("assunto");
+  const publicCatalogOnly = isCatalogPublicMvpEnabled();
   const topic =
-    subject === "pre-venda" && isTonartPreorderEntryPubliclyVisible()
+    !publicCatalogOnly &&
+    subject === "pre-venda" &&
+    isTonartPreorderEntryPubliclyVisible()
       ? contactTopics["pre-venda"]
-      : subject === "coins" && isTonartCoinsPubliclyVisible()
+      : !publicCatalogOnly &&
+          subject === "coins" &&
+          isTonartCoinsPubliclyVisible()
         ? contactTopics.coins
         : null;
   const baseEmailHref = buildSafeMailtoHref(CONTACT.CONTACT_EMAIL);
@@ -60,7 +66,7 @@ export default function PublicCatalogContact() {
   const quotesAvailable =
     import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true" &&
     import.meta.env.VITE_PREVIEW_READ_ONLY === "false" &&
-    import.meta.env.VITE_PUBLIC_CATALOG_MVP !== "true";
+    !publicCatalogOnly;
 
   return (
     <Page
@@ -95,6 +101,7 @@ export default function PublicCatalogContact() {
                   : "Gostou de algum modelo ou tem dúvidas sobre referências, escalas e acabamentos? Escreva diretamente para a TONART Studio. Este catálogo é para consulta; o contato não formaliza uma encomenda."}
             </p>
             {subject === "pre-venda" &&
+            !publicCatalogOnly &&
             isTonartPreorderEntryPubliclyVisible() ? (
               <dl className="grid grid-cols-2 gap-4 border-y border-[hsl(var(--gold-accent)/0.2)] py-5 text-left">
                 <div>
@@ -116,16 +123,10 @@ export default function PublicCatalogContact() {
               subject !== "coins" &&
               subject !== "pre-venda" ? (
                 <Link
-                  to={
-                    subject === "pre-venda"
-                      ? PUBLIC_ROUTES.catalogModels + "?tipo=pre-venda"
-                      : PUBLIC_ROUTES.quoteRequest
-                  }
+                  to={PUBLIC_ROUTES.quoteRequest}
                   className="inline-flex min-h-11 items-center justify-center bg-[hsl(var(--gold-accent))] px-5 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-black transition-colors hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--gold-accent))]"
                 >
-                  {subject === "pre-venda"
-                    ? "ESCOLHER MODELOS"
-                    : "SOLICITAR ORÇAMENTO"}
+                  SOLICITAR ORÇAMENTO
                 </Link>
               ) : null}
               {emailHref ? (
