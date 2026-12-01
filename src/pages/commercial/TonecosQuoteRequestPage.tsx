@@ -5,6 +5,7 @@ import { CONTACT } from "@/config/constants";
 import { buildSafeMailtoHref } from "@/lib/security/safe-open";
 import type { PublicCatalogModel } from "@/services/catalog/public-catalog-gateway";
 import { useCatalogBrowsing } from "@/services/catalog/catalog-browsing-context";
+import { isTonartPreorderEntryPubliclyVisible } from "@/config/tonart-launch-visibility";
 import {
   quoteItemsFromSelection,
   submitCatalogQuoteRequest,
@@ -426,6 +427,7 @@ export default function TonecosQuoteRequestPage() {
                     </span>
                   </span>
                 </label>
+                {isTonartPreorderEntryPubliclyVisible() && (
                 <label className="flex cursor-pointer items-start gap-3 border border-white/15 p-4 has-[:checked]:border-[hsl(var(--gold-accent))]">
                   <input
                     type="radio"
@@ -444,6 +446,7 @@ export default function TonecosQuoteRequestPage() {
                     </span>
                   </span>
                 </label>
+                )}
               </div>
               {intent === "preorder" && (
                 <p className="text-xs leading-5 text-white/60">
