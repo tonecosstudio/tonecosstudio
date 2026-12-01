@@ -428,7 +428,7 @@ export default function TonecosQuoteRequestPage() {
                   </span>
                 </label>
                 {isTonartPreorderEntryPubliclyVisible() && (
-                <label className="flex cursor-pointer items-start gap-3 border border-white/15 p-4 has-[:checked]:border-[hsl(var(--gold-accent))]">
+                  <label className="flex cursor-pointer items-start gap-3 border border-white/15 p-4 has-[:checked]:border-[hsl(var(--gold-accent))]">
                   <input
                     type="radio"
                     name="quote-intent"
@@ -445,7 +445,7 @@ export default function TonecosQuoteRequestPage() {
                       R$50 de entrada; saldo restante na finalização.
                     </span>
                   </span>
-                </label>
+                  </label>
                 )}
               </div>
               {intent === "preorder" && (
