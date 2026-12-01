@@ -84,7 +84,9 @@ describe("TONART catalog contact commercial flag", () => {
       vi.stubEnv("VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE", "true");
       vi.stubEnv("VITE_TONART_COINS_PUBLICLY_VISIBLE", "true");
       mount("/contato?assunto=" + topic);
-      expect(screen.getByRole("heading", { name: "CONTATO" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "CONTATO" }),
+      ).toBeInTheDocument();
       expect(
         screen.queryByText(/pré-venda|coins|R\$50|carteira/i),
       ).not.toBeInTheDocument();
