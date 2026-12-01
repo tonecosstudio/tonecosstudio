@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { BRAND_SHORT_NAME } from "@/config/brand";
 import { TONECOS_COMMERCIAL_ROUTES } from "@/config/routes";
+import { TONART_COINS_PUBLICLY_VISIBLE } from "@/config/tonart-launch-visibility";
 import { useCatalogBrowsing } from "@/services/catalog/catalog-browsing-context";
 
 const links = [
@@ -14,7 +15,6 @@ const links = [
   },
   { href: TONECOS_COMMERCIAL_ROUTES.history, label: "Meus orçamentos" },
   { href: TONECOS_COMMERCIAL_ROUTES.account, label: "Minha conta" },
-  { href: TONECOS_COMMERCIAL_ROUTES.coins, label: "Minhas moedas" },
 ];
 
 export default function TonecosCommercialNav() {
