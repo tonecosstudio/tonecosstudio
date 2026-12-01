@@ -105,7 +105,7 @@ export default function TonecosQuoteRequestPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [intent, setIntent] = useState<CatalogQuoteIntent>(() =>
-    searchParams.get("tipo") === "pre-venda" ? "preorder" : "quote",
+    searchParams.get("tipo") === "pre-venda" && isTonartPreorderEntryPubliclyVisible() ? "preorder" : "quote",
   );
 
   useEffect(() => {
