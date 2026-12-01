@@ -1,6 +1,4 @@
 import {
-  Suspense,
-  lazy,
   useEffect,
   useId,
   useMemo,
@@ -37,7 +35,6 @@ import {
   isCatalogMediaUnderReview,
   isCatalogPublicMvpEnabled,
 } from "@/config/catalog-public-mvp";
-import { isTonartCoinsPubliclyVisible } from "@/config/tonart-launch-visibility";
 import {
   findApprovedPublicRender,
   isApprovedPublicCover,
@@ -168,21 +165,6 @@ function adjacentCatalogModels(
 }
 
 export default function CanonicalModelDetails() {
-  // The commercial-only module must not be bundled into the public app.
-  // Resolve at render-time so commercial tests can set the mode before mount.
-  const CommercialOfferDetails = useMemo(
-    () =>
-      import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true"
-        ? lazy(() =>
-            import("@/components/catalog/TonartCommercialOfferDetails").then(
-              ({ TonartCommercialOfferDetails }) => ({
-                default: TonartCommercialOfferDetails,
-              }),
-            ),
-          )
-        : null,
-    [],
-  );
   const { id: slug } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -216,10 +198,6 @@ export default function CanonicalModelDetails() {
   const relatedModelTitleRef = useRef<HTMLHeadingElement>(null);
   const [activeImageId, setActiveImageId] = useState<string | null>(null);
   const galleryKeyboardHelpId = useId();
-  const quoteRequestsEnabled =
-    import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true" &&
-    import.meta.env.VITE_PREVIEW_READ_ONLY !== "true" &&
-    !isCatalogPublicMvpEnabled();
   const { setPaging, setUniverseReturnFocus } = useCatalogBrowsing();
   // Record the return target AFTER navigation, not on the outgoing link:
   // otherwise a same-turn render can consume it before the list unmounts.
@@ -901,14 +879,6 @@ export default function CanonicalModelDetails() {
                         finalizadas.
                       </p>
                     </div>
-                    {quoteRequestsEnabled && CommercialOfferDetails ? (
-                      <Suspense fallback={null}>
-                        <CommercialOfferDetails
-                          modelSlug={model.slug}
-                          enabled
-                        />
-                      </Suspense>
-                    ) : null}
                     <div className="space-y-3">
                       <div className="border-t border-[hsl(0,0%,15%)] pt-4">
                         <p className="mb-3 text-xs leading-relaxed text-[hsl(0,0%,60%)]">
@@ -931,35 +901,6 @@ export default function CanonicalModelDetails() {
                         Continuar explorando
                       </Link>
                     </div>
-                    {quoteRequestsEnabled && isTonartCoinsPubliclyVisible() ? (
-                      <details className="border-t border-[hsl(0,0%,15%)] pt-4">
-                        <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                          Como funcionam as Coins
-                        </summary>
-                        <div className="space-y-3 pb-4 text-sm leading-relaxed text-[hsl(0,0%,70%)]">
-                          <p>
-                            O plano de coleção compra as peças contratadas; seu
-                            valor principal não vira Coins. Bônus de plano são
-                            creditados por envio real após pagamento PIX
-                            integral, conforme o benefício configurado.
-                          </p>
-                          <p>
-                            Coins podem ser usadas em ofertas extras elegíveis
-                            de toda a TONART, em pagamento integral ou misto
-                            quando a oferta e o checkout aceitarem Coins.
-                            Orçamentos, entrada de pré-venda, parcelas de plano
-                            e frete ficam fora do uso de Coins. Esta ficha não
-                            debita saldo.
-                          </p>
-                          <Link
-                            to="/moedas"
-                            className="inline-flex min-h-11 items-center text-sm font-semibold text-[hsl(var(--gold-accent))] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-                          >
-                            Consultar saldo e movimentações de Coins
-                          </Link>
-                        </div>
-                      </details>
-                    ) : null}
                     <details className="border-t border-[hsl(0,0%,15%)] pt-4">
                       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
                         Sobre as imagens e a peça
