@@ -49,7 +49,7 @@ describe("TONART public Home during image review", () => {
     client.clear();
   });
 
-  it("shows pre-sale and the Coins wallet in the commercial MVP", () => {
+  it("keeps the pre-sale entry and Coins hidden until the launch is authorized", () => {
     vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
@@ -64,14 +64,10 @@ describe("TONART public Home during image review", () => {
 
     // Commercial shell does not authorize advertising a discount before offers exist.
     expect(screen.queryByText(/Até 50% de desconto/)).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Escolher modelos/ })).toHaveAttribute(
-      "href",
-      "/modelos?tipo=pre-venda",
-    );
-    expect(screen.getByRole("link", { name: /Acessar minha carteira/ })).toHaveAttribute(
-      "href",
-      "/moedas",
-    );
+    expect(screen.queryByRole("link", { name: /Escolher modelos/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Acessar minha carteira|Consultar meus Coins/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Pré-venda TONART/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/TONART Coins/)).not.toBeInTheDocument();
 
     view.unmount();
     client.clear();
