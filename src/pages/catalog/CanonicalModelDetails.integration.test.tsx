@@ -405,10 +405,7 @@ describe("published model/gallery identity on the public detail page", () => {
       screen.getByText(/cole em uma conversa do Instagram Direct/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Em breve, a TONART terá uma área do cliente/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Nenhum pedido é enviado automaticamente/),
+      screen.getByRole("heading", { name: "Peça sob consulta" }),
     ).toBeInTheDocument();
     expect(offerServiceMocks.list).not.toHaveBeenCalled();
     expect(io).toHaveBeenCalled();
