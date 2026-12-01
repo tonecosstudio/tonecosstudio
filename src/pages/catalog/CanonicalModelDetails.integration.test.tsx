@@ -950,9 +950,7 @@ describe("published model/gallery identity on the public detail page", () => {
     expect(
       screen.queryByRole("button", { name: "Remover da seleção" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText(/Minha seleção:/),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Minha seleção:/)).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /copiar link/i }),
     ).toBeInTheDocument();
