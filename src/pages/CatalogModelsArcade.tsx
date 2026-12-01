@@ -8,6 +8,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Bookmark } from "lucide-react";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import { CatalogImageDownload } from "@/components/catalog/CatalogImageDownload";
+import { CatalogCopyLink } from "@/components/catalog/CatalogCopyLink";
 import {
   CatalogExplorerHeader,
   CatalogGridListToggle,
@@ -886,6 +887,12 @@ export default function CatalogModelsArcade() {
                           id={model.id}
                           className="mx-3 mb-2"
                         />
+                        {!model.telegramPreview && (
+                          <CatalogCopyLink
+                            slug={model.slug}
+                            className="mx-3 mb-3"
+                          />
+                        )}
                         <CatalogCardTagRow
                           label={"Filtros de " + model.name}
                           groups={tagGroups}

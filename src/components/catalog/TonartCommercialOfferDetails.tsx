@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { TonartOfferCoinsPreview } from "@/components/catalog/TonartOfferCoinsPreview";
 import { TonartExtraCheckoutForm } from "@/components/catalog/TonartExtraCheckoutForm";
+import { isTonartCoinsPubliclyVisible } from "@/config/tonart-launch-visibility";
 import { validCatalogSlug } from "@/services/catalog/public-catalog-gateway";
 import { listTonartCommercialOffersForModel } from "@/services/commercial/tonart-commercial-offers-service";
 
@@ -117,9 +118,10 @@ export function TonartCommercialOfferDetails({
               </div>
             </dl>
 
-            {offer.coinsEligible || offer.subscriberDiscountEligible ? (
+            {(offer.coinsEligible && isTonartCoinsPubliclyVisible()) ||
+            offer.subscriberDiscountEligible ? (
               <ul className="mt-3 space-y-2 border-t border-[hsl(0,0%,17%)] pt-3 text-xs leading-relaxed text-[hsl(0,0%,66%)]">
-                {offer.coinsEligible ? (
+                {offer.coinsEligible && isTonartCoinsPubliclyVisible() ? (
                   <li>
                     Elegível para Coins no valor da peça. O frete é pago à
                     parte; consulte abaixo a simulação com seu saldo.

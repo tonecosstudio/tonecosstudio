@@ -35,7 +35,10 @@ import { commercialAccountErrorText } from "./commercial-account-error-text";
 import { LOCAL_SUPABASE_FALLBACK } from "@/config/supabase-environment";
 import { useTonecosSignupAvailability } from "@/hooks/auth/useTonecosSignupAvailability";
 import { TONART_LEGAL_DOCUMENT_VERSIONS } from "@/config/legal-document-versions";
-import { isTonartCoinsPubliclyVisible } from "@/config/tonart-launch-visibility";
+import {
+  isTonartCoinsPubliclyVisible,
+  isTonartCustomerAccountsPubliclyVisible,
+} from "@/config/tonart-launch-visibility";
 
 type Identity = { id: string; email: string | null };
 const safeNext = new Set<string>([
@@ -62,9 +65,14 @@ export default function TonecosAccountPage() {
     undefined,
   );
   const [sessionError, setSessionError] = useState(false);
-  const signupAvailability = useTonecosSignupAvailability(
-    identity === null && !sessionError,
+  const signupAvailabilityFromAuth = useTonecosSignupAvailability(
+    isTonartCustomerAccountsPubliclyVisible() &&
+      identity === null &&
+      !sessionError,
   );
+  const signupAvailability = isTonartCustomerAccountsPubliclyVisible()
+    ? signupAvailabilityFromAuth
+    : "disabled";
   const signupMode = mode === "signup" && signupAvailability === "enabled";
 
   useEffect(() => {
@@ -611,8 +619,9 @@ export default function TonecosAccountPage() {
             </div>
             {requestedSignup && signupAvailability === "disabled" && (
               <p role="status" className="mb-5 text-sm text-white/70">
-                Novos cadastros estão fechados nesta etapa. Entre com uma conta
-                existente ou use a recuperação de senha.
+                O cadastro está temporariamente indisponível enquanto preparamos
+                a nova área do cliente. Se você já possui acesso, entre com suas
+                credenciais ou use a recuperação de senha.
               </p>
             )}
             <form

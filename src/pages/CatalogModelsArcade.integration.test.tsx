@@ -179,10 +179,21 @@ describe("Tonecos canonical model discovery UI", () => {
       "href",
       "/catalogo/em-revisao?modelo=" + telegramId,
     );
+    const historicalCard = historical.closest("article")!;
+    expect(
+      within(historicalCard).getByRole("button", {
+        name: "Copiar link para Instagram",
+      }),
+    ).toBeInTheDocument();
     const card = preview.closest("article")!;
     expect(within(card).getByText("Em revisão")).toBeInTheDocument();
     expect(
       within(card).queryByRole("button", { name: "Adicionar à seleção" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(card).queryByRole("button", {
+        name: "Copiar link para Instagram",
+      }),
     ).not.toBeInTheDocument();
     expect(
       calls.filter(({ url }) => url.pathname.endsWith("/api/catalog")),

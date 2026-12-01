@@ -336,7 +336,7 @@ describe("published model/gallery identity on the public detail page", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("explains that Coins apply only to eligible extras, not quotes or plan payments", async () => {
+  it("keeps Coins explanations and wallet links hidden until their launch is enabled", async () => {
     vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
@@ -345,18 +345,14 @@ describe("published model/gallery identity on the public detail page", () => {
     expect(
       await screen.findByRole("heading", { name: "Animal original" }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Como funcionam as Coins"));
-
     expect(
-      screen.getByText(
-        /Orçamentos, entrada de pré-venda, parcelas de plano e frete ficam fora do uso de Coins/,
-      ),
-    ).toBeInTheDocument();
+      screen.queryByText("Como funcionam as Coins"),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", {
+      screen.queryByRole("link", {
         name: "Consultar saldo e movimentações de Coins",
       }),
-    ).toHaveAttribute("href", "/moedas");
+    ).not.toBeInTheDocument();
     expect(io).toHaveBeenCalled();
   });
 
@@ -389,13 +385,28 @@ describe("published model/gallery identity on the public detail page", () => {
     expect(screen.getByText("Escala 1/10 · Pintado")).toBeInTheDocument();
     expect(screen.getByText(/R\$\s*237,50/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Elegível para Coins no valor da peça/),
-    ).toBeInTheDocument();
+      screen.queryByText(/Elegível para Coins no valor da peça/),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByText(
         /Entre para consultar seu saldo e simular o abatimento de Coins/,
       ),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Baixar imagem/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Adicionar à Black Friday/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Copiar link para Instagram" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/cole em uma conversa do Instagram Direct/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Em breve, a TONART terá uma área do cliente/),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Nenhum pedido é enviado automaticamente/),
     ).toBeInTheDocument();
