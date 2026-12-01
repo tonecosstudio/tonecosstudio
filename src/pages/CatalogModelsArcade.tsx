@@ -880,22 +880,6 @@ export default function CatalogModelsArcade() {
                           label={"Filtros de " + model.name}
                           groups={tagGroups}
                         />
-                        {!model.telegramPreview && (
-                          <button
-                            type="button"
-                            onClick={() => toggleSelected(model)}
-                            disabled={
-                              !isSelected &&
-                              selectedModels.length >= MAX_CANONICAL_SELECTION
-                            }
-                            aria-pressed={isSelected}
-                            className="mx-3 mb-3 inline-flex min-h-11 items-center justify-center border border-[hsl(0,0%,25%)] px-2 text-xs font-medium hover:border-[hsl(var(--gold-accent))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40"
-                          >
-                            {isSelected
-                              ? "Remover da seleção"
-                              : "Adicionar à seleção"}
-                          </button>
-                        )}
                       </div>
                     </CatalogModelCardShell>
                   );
