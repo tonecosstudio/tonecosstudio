@@ -987,6 +987,12 @@ describe("published model/gallery identity on the public detail page", () => {
     expect(
       screen.queryByRole("button", { name: "Remover da seleção" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Condições da peça" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Como funcionam as Coins" }),
+    ).not.toBeInTheDocument();
   });
 
   it("uses published card/thumbnail variants only if their image requests fail", async () => {
