@@ -106,7 +106,10 @@ export default function TonecosQuoteRequestPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [intent, setIntent] = useState<CatalogQuoteIntent>(() =>
-    searchParams.get("tipo") === "pre-venda" && isTonartPreorderEntryPubliclyVisible() ? "preorder" : "quote",
+    searchParams.get("tipo") === "pre-venda" &&
+    isTonartPreorderEntryPubliclyVisible()
+      ? "preorder"
+      : "quote",
   );
 
   useEffect(() => {
@@ -429,22 +432,22 @@ export default function TonecosQuoteRequestPage() {
                 </label>
                 {isTonartPreorderEntryPubliclyVisible() && (
                   <label className="flex cursor-pointer items-start gap-3 border border-white/15 p-4 has-[:checked]:border-[hsl(var(--gold-accent))]">
-                  <input
-                    type="radio"
-                    name="quote-intent"
-                    value="preorder"
-                    checked={intent === "preorder"}
-                    onChange={() => setIntent("preorder")}
-                    className="mt-1 accent-[hsl(var(--gold-accent))]"
-                  />
-                  <span>
-                    <span className="block text-sm font-medium">
-                      Quero fazer pré-venda
+                    <input
+                      type="radio"
+                      name="quote-intent"
+                      value="preorder"
+                      checked={intent === "preorder"}
+                      onChange={() => setIntent("preorder")}
+                      className="mt-1 accent-[hsl(var(--gold-accent))]"
+                    />
+                    <span>
+                      <span className="block text-sm font-medium">
+                        Quero fazer pré-venda
+                      </span>
+                      <span className="mt-1 block text-xs leading-5 text-white/55">
+                        R$50 de entrada; saldo restante na finalização.
+                      </span>
                     </span>
-                    <span className="mt-1 block text-xs leading-5 text-white/55">
-                      R$50 de entrada; saldo restante na finalização.
-                    </span>
-                  </span>
                   </label>
                 )}
               </div>
