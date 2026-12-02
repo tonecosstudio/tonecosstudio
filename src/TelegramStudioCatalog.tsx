@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ArrowUpRight, Search } from "lucide-react";
 import TelegramModelGallery from "./TelegramModelGallery";
 import { PUBLIC_CATALOG_LABELS, PUBLIC_ROUTES } from "@/config/routes";
-import { CatalogImageDownload } from "@/components/catalog/CatalogImageDownload";
 import {
   CatalogExplorerHeader,
   CatalogGridListToggle,
@@ -983,15 +982,6 @@ export default function TelegramStudioCatalog({
                           <CatalogCardIdentity name={model.name} />
                         </div>
                       </button>
-                      <CatalogImageDownload
-                        src={imageUrl(model.cover)?.replace(
-                          /\/thumb$/,
-                          "/display",
-                        )}
-                        name={model.name}
-                        id={model.id}
-                        className="mx-3 mt-2"
-                      />
                       <CatalogCardTagRow
                         label={"Filtros de " + model.name}
                         groups={tagGroups}

@@ -147,8 +147,14 @@ describe("Telegram-only public studio gallery", () => {
 
   it("shows studio collections and shares a deep link without commercial actions", async () => {
     const fetcher = mockCatalog();
-    render(<TelegramStudioCatalog />);
+    const { container } = render(<TelegramStudioCatalog />);
     expect(await screen.findByText("Aang")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: /baixar imagem|adicionar à black friday/i,
+      }),
+    ).not.toBeInTheDocument();
+    expect(container.querySelector("a[download]")).toBeNull();
     expect(
       screen.queryByText(/solicitar orçamento|carrinho|cadastro|login/i),
     ).not.toBeInTheDocument();
@@ -162,6 +168,11 @@ describe("Telegram-only public studio gallery", () => {
         exact: false,
       }),
     ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", {
+        name: /baixar imagem|adicionar à black friday/i,
+      }),
+    ).not.toBeInTheDocument();
     fireEvent.click(
       within(dialog).getByRole("button", { name: /próxima foto/i }),
     );
