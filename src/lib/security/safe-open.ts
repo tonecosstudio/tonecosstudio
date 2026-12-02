@@ -68,7 +68,9 @@ export function openSafeInAppPath(path: string): boolean {
 
 export function openSafeMailtoUrl(
   mailtoUrl: string,
-  assignLocation: (url: string) => void = window.location.assign.bind(window.location),
+  assignLocation: (url: string) => void = window.location.assign.bind(
+    window.location,
+  ),
 ): void {
   if (mailtoUrl.length > 2048 || hasControlCharacter(mailtoUrl)) {
     throw new Error("URL de email insegura");
