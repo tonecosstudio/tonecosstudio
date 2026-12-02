@@ -49,6 +49,7 @@ on:
       - 'src/pages/admin/users/**'
       - 'src/pages/catalog/CanonicalModelDetails*'
       - 'src/pages/PublicCatalogContact*'
+      - 'src/lib/security/safe-open.ts'
       - 'src/TelegramStudioCatalog*'
       - 'src/TelegramModelGallery*'
       - 'src/pages/commercial/**'
