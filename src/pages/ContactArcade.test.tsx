@@ -172,9 +172,12 @@ describe("Tonecos public contact entry", () => {
     fireEvent.change(screen.getByPlaceholderText("Seu nome completo"), {
       target: { value: "Maria Silva" },
     });
-    fireEvent.change(screen.getByPlaceholderText("Descreva sua duvida ou solicitacao..."), {
-      target: { value: "Gostaria de solicitar um orçamento personalizado." },
-    });
+    fireEvent.change(
+      screen.getByPlaceholderText("Descreva sua duvida ou solicitacao..."),
+      {
+        target: { value: "Gostaria de solicitar um orçamento personalizado." },
+      },
+    );
     fireEvent.click(screen.getByRole("button", { name: "Enviar Transmissao" }));
     await waitFor(() => {
       expect(submission.submit).toHaveBeenCalledTimes(1);
@@ -189,7 +192,9 @@ describe("Tonecos public contact entry", () => {
     auth.user = { id: "test-account" };
     mount();
     act(() => submission.onError?.("Serviço de suporte indisponível."));
-    expect(screen.getByText("Serviço de suporte indisponível.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Serviço de suporte indisponível."),
+    ).toBeInTheDocument();
     expect(submission.submit).not.toHaveBeenCalled();
   });
 
@@ -208,7 +213,9 @@ describe("Tonecos public contact entry", () => {
       auth.user = { id: "test-account" };
       mount();
       act(() => submission.onRequiresAuth?.());
-      expect(screen.getByText("Faca login para enviar mensagem.")).toBeInTheDocument();
+      expect(
+        screen.getByText("Faca login para enviar mensagem."),
+      ).toBeInTheDocument();
       expect(submission.submit).not.toHaveBeenCalled();
       act(() => vi.advanceTimersByTime(2000));
       expect(screen.getByTestId("route")).toHaveTextContent("/login");
