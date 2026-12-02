@@ -1,8 +1,18 @@
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { PUBLIC_ROUTES, loginReturnToPath, profileSectionPath } from "@/config/routes";
+import {
+  PUBLIC_ROUTES,
+  loginReturnToPath,
+  profileSectionPath,
+} from "@/config/routes";
 import ContactArcade from "./ContactArcade";
 
 const auth = vi.hoisted(() => ({ user: null as null | { id: string } }));
@@ -12,7 +22,9 @@ const submission = vi.hoisted(() => ({
   onSuccess: null as null | (() => void),
   onRequiresAuth: null as null | (() => void),
 }));
-vi.mock("@/config/constants", () => ({ CONTACT: { CONTACT_EMAIL: "tonecosstudio@gmail.com" } }));
+vi.mock("@/config/constants", () => ({
+  CONTACT: { CONTACT_EMAIL: "tonecosstudio@gmail.com" },
+}));
 vi.mock("@/lib/auth", () => ({
   useAuth: () => ({ user: auth.user }),
 }));
@@ -36,10 +48,14 @@ vi.mock("@/components/layouts/Page", () => ({
   Page: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 vi.mock("@/components/arcade/ArcadeLayout", () => ({
-  ArcadeCard: ({ children }: { children: ReactNode }) => <article>{children}</article>,
+  ArcadeCard: ({ children }: { children: ReactNode }) => (
+    <article>{children}</article>
+  ),
   ArcadeCTA: () => null,
   ArcadeHero: () => null,
-  ArcadeSectionTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
+  ArcadeSectionTitle: ({ children }: { children: ReactNode }) => (
+    <h2>{children}</h2>
+  ),
 }));
 vi.mock("@/components/arcade/ArcadeEffects", () => ({
   FloatingParticles: () => null,
@@ -79,27 +95,37 @@ describe("Tonecos public contact entry", () => {
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "true");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "true");
     mount();
-    expect(screen.getByRole("heading", { name: "FALE COM A TONART" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "FALE COM A TONART" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "ENVIAR E-MAIL" })).toHaveAttribute(
-      "href", expect.stringContaining("mailto:tonecosstudio@gmail.com"),
+      "href",
+      expect.stringContaining("mailto:tonecosstudio@gmail.com"),
     );
-    expect(screen.queryByRole("button", { name: "Enviar Transmissao" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Enviar Transmissao" }),
+    ).not.toBeInTheDocument();
     expect(submission.submit).not.toHaveBeenCalled();
   });
 
   it("provides model discovery rather than a broken login in read-only preview", () => {
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "true");
     mount();
-    const heading = screen.getByRole("heading", { name: "CONTATO EM PREPARAÇÃO" });
+    const heading = screen.getByRole("heading", {
+      name: "CONTATO EM PREPARAÇÃO",
+    });
     expect(heading.closest('[role="status"]')).toHaveTextContent(
       "Esta prévia é somente leitura e não recebe mensagens",
     );
-    expect(screen.getByRole("link", { name: "EXPLORAR MODELOS" })).toHaveAttribute(
-      "href",
-      PUBLIC_ROUTES.catalogModels,
-    );
-    expect(screen.queryByRole("link", { name: "Entrar para enviar mensagem" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Enviar Transmissao" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "EXPLORAR MODELOS" }),
+    ).toHaveAttribute("href", PUBLIC_ROUTES.catalogModels);
+    expect(
+      screen.queryByRole("link", { name: "Entrar para enviar mensagem" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Enviar Transmissao" }),
+    ).not.toBeInTheDocument();
     expect(submission.submit).not.toHaveBeenCalled();
   });
 
@@ -107,16 +133,20 @@ describe("Tonecos public contact entry", () => {
     auth.user = { id: "existing-session" };
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "true");
     mount();
-    expect(screen.getByRole("heading", { name: "CONTATO EM PREPARAÇÃO" })).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText("Seu nome completo")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Enviar Transmissao" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "EXPLORAR MODELOS" })).toHaveAttribute(
-      "href",
-      PUBLIC_ROUTES.catalogModels,
-    );
+    expect(
+      screen.getByRole("heading", { name: "CONTATO EM PREPARAÇÃO" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("Seu nome completo"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Enviar Transmissao" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "EXPLORAR MODELOS" }),
+    ).toHaveAttribute("href", PUBLIC_ROUTES.catalogModels);
     expect(submission.submit).not.toHaveBeenCalled();
   });
-
 
   it("uses the canonical email channel for the commercial MVP even with an authenticated session", () => {
     auth.user = { id: "existing-session" };
@@ -126,13 +156,13 @@ describe("Tonecos public contact entry", () => {
     expect(
       screen.getByRole("heading", { name: "FALE COM A TONART" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "ENVIAR E-MAIL" }),
-    ).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "ENVIAR E-MAIL" })).toHaveAttribute(
       "href",
       expect.stringContaining("mailto:tonecosstudio@gmail.com"),
     );
-    expect(screen.queryByPlaceholderText("Seu nome completo")).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("Seu nome completo"),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Enviar Transmissao" }),
     ).not.toBeInTheDocument();
@@ -151,19 +181,35 @@ describe("Tonecos public contact entry", () => {
     expect(
       screen.getByRole("link", { name: "Entrar para enviar mensagem" }),
     ).toHaveAttribute("href", loginReturnToPath(PUBLIC_ROUTES.contact));
-    expect(screen.queryByPlaceholderText("Seu nome completo")).not.toBeInTheDocument();
-    expect(screen.queryByPlaceholderText("seu@email.com")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Enviar Transmissao" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("Seu nome completo"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("seu@email.com"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Enviar Transmissao" }),
+    ).not.toBeInTheDocument();
   });
 
   it("collects only fields accepted by the authenticated contact service", () => {
     auth.user = { id: "test-account" };
     mount();
-    expect(screen.getByPlaceholderText("Seu nome completo")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Descreva sua duvida ou solicitacao...")).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText("seu@email.com")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Enviar Transmissao" })).toBeEnabled();
-    expect(screen.queryByRole("link", { name: "Entrar para enviar mensagem" })).not.toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText("Seu nome completo"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText("Descreva sua duvida ou solicitacao..."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("seu@email.com"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Enviar Transmissao" }),
+    ).toBeEnabled();
+    expect(
+      screen.queryByRole("link", { name: "Entrar para enviar mensagem" }),
+    ).not.toBeInTheDocument();
   });
 
   it("submits only the valid name and message to the authenticated contact hook", async () => {
