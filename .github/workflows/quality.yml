@@ -104,7 +104,7 @@ concurrency:
 
 jobs:
   quality:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
     name: Build, test and security
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -162,7 +162,7 @@ jobs:
           fi
 
   unit:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
     name: Unit coverage
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -186,7 +186,7 @@ jobs:
         run: npm run test:coverage
 
   build:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
     name: Production build and dependency audit
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -213,7 +213,7 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   authority:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
     name: Authority audits
     runs-on: ubuntu-latest
     timeout-minutes: 30
