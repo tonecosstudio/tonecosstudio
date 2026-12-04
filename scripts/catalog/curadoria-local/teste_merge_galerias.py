@@ -1,5 +1,5 @@
 """Canonical visual cross-gallery merge — physical SHA, atomicity and locks."""
-import tempfile,hashlib,sqlite3
+import tempfile,hashlib,sqlite3,json
 from pathlib import Path
 from contextlib import closing
 import smart_curadoria as smart
@@ -36,7 +36,23 @@ def prepare(folder,*,source_variant="Busto",source_audit=True):
             db.execute("INSERT INTO model_group_evidence VALUES(?,?,?,?,?)",
                 (key,"https://t.me/"+key,"telegram","Evidence","t"))
         for key in (A,B) if source_audit else (A,):
-            db.execute("INSERT INTO curation_events(group_key,event_type,detail,occurred_at) VALUES(?,'visual_gallery_audited','audit','t')",(key,))
+            members=db.execute("""SELECT a.message_id,a.sha256
+                FROM model_group_members m JOIN assets a USING(message_id)
+                WHERE m.group_key=? ORDER BY a.message_id""",(key,)).fetchall()
+            audit={
+                "schema":"tonart.visual-gallery-audit/1",
+                "classification":"same_sculpture","group_key":key,
+                "studio":"Wicked","title":"Harry Potter",
+                "member_ids":[row["message_id"] for row in members],
+                "sha256s":[row["sha256"] for row in members],
+                "notes":"Todas as vistas foram comparadas; mesma escultura.",
+                "identity_approved":False,"publication_approved":False,
+                "reopened_confirmed":False,
+            }
+            db.execute("""INSERT INTO curation_events(
+                group_key,event_type,detail,occurred_at)
+                VALUES(?,'visual_gallery_audited',?, 't')""",
+                (key,json.dumps(audit,sort_keys=True)))
         db.commit()
     with closing(smart.db_open(path,readonly=True)) as db:
         proofs=[{"message_id":x["message_id"],"sha256":x["sha256"]} for x in db.execute("SELECT message_id,sha256 FROM assets ORDER BY message_id")]
@@ -62,6 +78,34 @@ with tempfile.TemporaryDirectory(prefix="gallery-merge-") as temp:
     with closing(smart.db_open(path,readonly=True)) as db:
         assert db.execute("SELECT COUNT(*) FROM model_groups").fetchone()[0]==2
         assert db.execute("SELECT COUNT(*) FROM model_group_members WHERE group_key=?",(B,)).fetchone()[0]==2
+    # An old audit cannot authorize a changed member set or a later negative review.
+    with closing(smart.db_open(path)) as db:
+        original=db.execute(
+            "SELECT detail FROM curation_events WHERE group_key=? AND event_type='visual_gallery_audited' ORDER BY event_id DESC LIMIT 1",
+            (A,)
+        ).fetchone()[0]
+        broken=json.loads(original)
+        broken["member_ids"]=[999]
+        db.execute(
+            "INSERT INTO curation_events(group_key,event_type,detail,occurred_at) VALUES(?,'visual_gallery_audited',?,'t')",
+            (A,json.dumps(broken,sort_keys=True))
+        )
+        db.commit()
+    try: attempt(path,media,proofs)
+    except ValueError:pass
+    else:raise AssertionError("stale audit member snapshot accepted")
+    with closing(smart.db_open(path)) as db:
+        db.execute("DELETE FROM curation_events WHERE group_key=? AND event_type='visual_gallery_audited'",(A,))
+        db.execute("INSERT INTO curation_events(group_key,event_type,detail,occurred_at) VALUES(?,'visual_gallery_audited',?,'t')",
+                   (A,original))
+        db.execute("INSERT INTO curation_events(group_key,event_type,detail,occurred_at) VALUES(?,'visual_gallery_audit_attention','{}','t')",(A,))
+        db.commit()
+    try: attempt(path,media,proofs)
+    except ValueError:pass
+    else:raise AssertionError("older positive audit overrode later attention")
+    with closing(smart.db_open(path)) as db:
+        db.execute("DELETE FROM curation_events WHERE group_key=? AND event_type='visual_gallery_audit_attention'",(A,))
+        db.commit()
     done=attempt(path,media,proofs)
     assert done["moved"]==2 and done["total_images"]==3 and not done["names_changed"],done
     assert gallery.merged_key(path,B)==A

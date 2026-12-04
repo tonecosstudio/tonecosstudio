@@ -23,7 +23,10 @@ EXCLUDED = "Geral + 50k"
 
 AGG = """WITH older AS (
     SELECT DISTINCT group_key FROM model_group_members
-    WHERE match_reason='telegram_album'
+    WHERE match_reason IN (
+      'telegram_album','reviewed_angles','reviewed_split',
+      'reviewed_single_original','reviewed_cross_gallery_angles'
+    )
 ), grouped AS (
     SELECT m.group_key,g.studio,MIN(a.original_topic) AS original_topic,
            COUNT(DISTINCT a.original_topic) AS source_topics,
@@ -33,6 +36,7 @@ AGG = """WITH older AS (
            COUNT(DISTINCT a.source_album) source_albums,
            COUNT(DISTINCT COALESCE(NULLIF(TRIM(p.variant),''),'∅')) variant_count,
            COUNT(DISTINCT COALESCE(NULLIF(TRIM(p.title),''),'?')) title_count,
+           GROUP_CONCAT(DISTINCT m.match_reason) match_reasons,
            MAX(a.message_id) sample_message,
            GROUP_CONCAT(DISTINCT p.variant) variants
     FROM older JOIN model_group_members m USING(group_key)
@@ -148,6 +152,14 @@ def list_groups(db_path, *, topic="", state="pending", risk="all",
     has_more=len(rows)>limit
     for item in items:
         raw_attention=item.pop("attention_detail",None)
+        reasons=set((item.get("match_reasons") or "").split(","))
+        item["requires_complete_sha_audit"] = bool(
+            reasons.intersection({
+                "reviewed_angles","reviewed_split",
+                "reviewed_single_original","reviewed_cross_gallery_angles",
+            })
+        )
+        item["reopen_confirmed_required"] = item["state"] == "confirmado"
         try:
             classification=json.loads(raw_attention).get("classification") if raw_attention else None
         except (TypeError,ValueError,AttributeError):
@@ -178,9 +190,29 @@ def list_groups(db_path, *, topic="", state="pending", risk="all",
     }
 
 
+def _verify_physical_members(rows, media_root):
+    """Verify every complete source SHA-256 inside the allowed media root."""
+    if media_root is None:
+        raise ValueError("Diretório original necessário para conferência física")
+    root=Path(media_root).resolve()
+    for row in rows:
+        expected=row["sha256"] or ""
+        if not re.fullmatch(r"[0-9a-f]{64}",expected):
+            raise ValueError("SHA-256 completo ausente no membro")
+        photo=(root/row["source_relative"]).resolve()
+        if (not photo.is_relative_to(root) or not photo.is_file()
+                or photo.stat().st_size>30*1024*1024):
+            raise ValueError("Original físico ausente, externo ou acima do limite")
+        with photo.open("rb") as handle:
+            actual=hashlib.file_digest(handle,"sha256").hexdigest()
+        if actual!=expected:
+            raise ValueError("SHA-256 físico divergente da fonte")
+
+
 def _record_review_tx(db, *, group_key, revision, decision, note, stamp,
                       expected_member_ids=None, expected_sha256s=None,
-                      batch_id=None, batch_size=None, media_root=None):
+                      batch_id=None, batch_size=None, media_root=None,
+                      reopen_confirmed=False):
     """Shared audit decision under a caller-owned write transaction.
 
     The single-review endpoint preserves its existing API. Batch reviews
@@ -203,10 +235,15 @@ def _record_review_tx(db, *, group_key, revision, decision, note, stamp,
         raise ValueError("Galeria indisponível")
     if group["revision"]!=revision:
         raise RuntimeError("Conflito de revisão; recarregue a prancha")
-    if group["state"]=="confirmado":
-        raise ValueError("Galeria confirmada exige auditoria editorial própria")
+    if type(reopen_confirmed) is not bool:
+        raise ValueError("Reabertura editorial inválida")
+    was_confirmed=group["state"]=="confirmado"
+    if was_confirmed and not reopen_confirmed:
+        raise ValueError("Galeria confirmada exige reabertura editorial explícita")
+    if reopen_confirmed and (not was_confirmed or batch_id is None or media_root is None):
+        raise ValueError("Reabertura exige grupo confirmado, remessa completa e fonte física")
     rows=db.execute("""SELECT m.message_id,a.sha256,a.original_topic,a.source_relative,
-             m.match_reason,p.title,p.variant
+             m.match_reason,p.title,p.variant,p.evidence_type,p.status
         FROM model_group_members m JOIN assets a USING(message_id)
         LEFT JOIN name_proposals p USING(message_id)
         WHERE m.group_key=? ORDER BY m.message_id""",(key,)).fetchall()
@@ -216,18 +253,10 @@ def _record_review_tx(db, *, group_key, revision, decision, note, stamp,
     if singleton:
         row=rows[0]
         if (batch_id is None or media_root is None or decision!="same_sculpture"
-                or row["match_reason"]!="telegram_caption"
+                or row["match_reason"] not in ("telegram_caption","reviewed_single_original")
                 or row["original_topic"]!=group["studio"]
                 or not re.fullmatch(r"[0-9a-f]{64}",row["sha256"])):
-            raise ValueError("Foto única legada exige revisão de lote e prova física")
-        root=Path(media_root).resolve()
-        photo=(root/row["source_relative"]).resolve()
-        if (not photo.is_relative_to(root) or not photo.is_file()
-                or photo.stat().st_size>30*1024*1024):
-            raise ValueError("Original físico ausente ou externo")
-        with photo.open("rb") as handle:
-            if hashlib.file_digest(handle,"sha256").hexdigest()!=row["sha256"]:
-                raise ValueError("SHA-256 físico divergente")
+            raise ValueError("Foto única exige revisão em lote, origem Telegram e prova física")
     if rows[0]["original_topic"].casefold()==EXCLUDED.casefold():
         raise ValueError("Galeria sem origem e membros consistentes")
     member_ids=[r["message_id"] for r in rows]
@@ -235,17 +264,29 @@ def _record_review_tx(db, *, group_key, revision, decision, note, stamp,
     if expected_member_ids is not None or expected_sha256s is not None:
         if (expected_member_ids != member_ids or expected_sha256s != hashes):
             raise RuntimeError("Fotos alteradas desde a conferência: reabra a prancha")
-    if not singleton and not db.execute("""SELECT 1 FROM model_group_members
-        WHERE group_key=? AND match_reason='telegram_album'""",
-        (key,)).fetchone():
-        raise ValueError("Não é um agrupamento legado por álbum")
-    if db.execute("""SELECT 1 FROM curation_events
+    reasons={r["match_reason"] for r in rows}
+    reviewed_reasons={
+        "reviewed_angles","reviewed_split","reviewed_single_original",
+        "reviewed_cross_gallery_angles",
+    }
+    requires_physical_audit=(singleton or reopen_confirmed or bool(reasons & reviewed_reasons))
+    if singleton and rows[0]["match_reason"] not in ("telegram_caption","reviewed_single_original"):
+        raise ValueError("Foto única não pertence ao fluxo de legenda revisável")
+    if not singleton and not reasons.intersection({"telegram_album"}|reviewed_reasons):
+        raise ValueError("Grupo não pertence a um fluxo de galeria suportado")
+    if requires_physical_audit:
+        if batch_id is None or media_root is None:
+            raise ValueError("Grupo revisado exige prancha completa, lote e prova SHA-256 física")
+        _verify_physical_members(rows,media_root)
+    if (not reopen_confirmed and db.execute("""SELECT 1 FROM curation_events
         WHERE group_key=? AND event_type='visual_gallery_audited'""",
-        (key,)).fetchone():
+        (key,)).fetchone()):
         raise RuntimeError("Galeria já auditada por outra execução")
     updated=db.execute("""UPDATE model_groups
-        SET revision=revision+1,updated_at=?
-        WHERE group_key=? AND revision=?""",(stamp,key,revision))
+        SET state=CASE WHEN ? THEN 'revisar' ELSE state END,
+            revision=revision+1,updated_at=?
+        WHERE group_key=? AND revision=?""",
+        (int(reopen_confirmed),stamp,key,revision))
     if updated.rowcount!=1:
         raise RuntimeError("Conflito de revisão")
     event_type=(
@@ -261,20 +302,26 @@ def _record_review_tx(db, *, group_key, revision, decision, note, stamp,
         "notes":note,
         "identity_approved":False,
         "publication_approved":False,
+        "reopened_confirmed":reopen_confirmed,
     }
     if batch_id is not None:
         audit["batch_id"]=batch_id
         audit["batch_size"]=batch_size
+    audit_payload=json.dumps(audit,ensure_ascii=False,sort_keys=True)
     db.execute("""INSERT INTO curation_events(
         group_key,event_type,detail,occurred_at)
-        VALUES(?,?,?,?)""",(
-            key,event_type,json.dumps(audit,ensure_ascii=False),stamp
-    ))
+        VALUES(?,?,?,?)""",(key,event_type,audit_payload,stamp))
+    if reopen_confirmed:
+        db.execute("""INSERT INTO curation_events(
+            group_key,event_type,detail,occurred_at)
+            VALUES(?,'gallery_reopened_for_editorial_merge',?,?)""",
+            (key,audit_payload,stamp))
     return {
         "ok":True,"group_key":key,"decision":decision,
         "event_type":event_type,"revision":revision+1,
         "members":len(rows),"publication_approved":False,
         "group_relations_changed":False,
+        "reopened_confirmed":reopen_confirmed,
     }
 
 
@@ -319,7 +366,8 @@ def _committed_batch_receipt(db, reviews, batch_id):
             detail.get("classification")!=item["decision"] or
             detail.get("notes")!=item["note"].strip() or
             detail.get("member_ids")!=item["member_ids"] or
-            detail.get("sha256s")!=item["sha256s"]):
+            detail.get("sha256s")!=item["sha256s"] or
+            detail.get("reopened_confirmed",False)!=item.get("reopen_confirmed",False)):
             return None
         rev=db.execute("SELECT revision FROM model_groups WHERE group_key=?",
                        (item["group_key"],)).fetchone()
@@ -330,6 +378,7 @@ def _committed_batch_receipt(db, reviews, batch_id):
             "decision":item["decision"],"event_type":event["event_type"],
             "revision":rev["revision"],"members":len(item["member_ids"]),
             "publication_approved":False,"group_relations_changed":False,
+            "reopened_confirmed":item.get("reopen_confirmed",False),
         })
     return {
         "ok":True,"reviewed":len(results),"results":results,
@@ -362,18 +411,23 @@ def record_reviews_batch(db_path, *, reviews, media_root=None):
                 or ids!=sorted(set(ids))
                 or any(not isinstance(h,str) or not h.strip() for h in hashes)):
             raise ValueError("Fotografias da revisão precisam ser identificadas por ID e hash")
+        reopen_confirmed=item.get("reopen_confirmed",False)
         if (type(item.get("revision")) is not int or item["revision"]<0 or
             item.get("decision") not in DECISIONS or
             not isinstance(item.get("note"),str) or
-            not 15<=len(item["note"].strip())<=500):
-            raise ValueError("Classificação, revisão ou justificativa inválida")
+            not 15<=len(item["note"].strip())<=500 or
+            type(reopen_confirmed) is not bool):
+            raise ValueError("Classificação, revisão, reabertura ou justificativa inválida")
         keys.append(key)
     if len(set(keys))!=len(keys):
         raise ValueError("Galeria repetida na remessa")
     normalized=sorted((
-        {"group_key":item["group_key"],"revision":item["revision"],
-         "decision":item["decision"],"note":item["note"].strip(),
-         "member_ids":item["member_ids"],"sha256s":item["sha256s"]}
+        {
+            "group_key":item["group_key"],"revision":item["revision"],
+            "decision":item["decision"],"note":item["note"].strip(),
+            "member_ids":item["member_ids"],"sha256s":item["sha256s"],
+            **({"reopen_confirmed":True} if item.get("reopen_confirmed",False) else {}),
+        }
         for item in reviews
     ),key=lambda x:x["group_key"])
     batch_id=hashlib.sha256(json.dumps(
@@ -406,6 +460,7 @@ def record_reviews_batch(db_path, *, reviews, media_root=None):
                     expected_member_ids=item["member_ids"],
                     expected_sha256s=item["sha256s"],
                     batch_id=batch_id,batch_size=len(reviews),media_root=media_root,
+                    reopen_confirmed=item.get("reopen_confirmed",False),
                 ))
             db.commit()
             return {

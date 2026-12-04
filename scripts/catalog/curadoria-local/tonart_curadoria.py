@@ -83,7 +83,6 @@ def connect(path, readonly=False):
                              factory=ManagedConnection)
     else:
         db = sqlite3.connect(path, timeout=10, factory=ManagedConnection)
-        db.execute("PRAGMA journal_mode=WAL")
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA busy_timeout=5000")
     return db
@@ -97,6 +96,12 @@ def local_token():
 def initialize():
     token=local_token()
     with connect(DB_PATH) as db:
+        # WAL is persistent database state. Reading the current mode is cheap;
+        # setting journal_mode on every process/connection can require a schema
+        # lock and unnecessarily block read-only DINO consumers.
+        journal_mode=str(db.execute("PRAGMA journal_mode").fetchone()[0]).casefold()
+        if journal_mode!="wal":
+            db.execute("PRAGMA journal_mode=WAL")
         db.execute("""CREATE TABLE IF NOT EXISTS assets(
           message_id INTEGER PRIMARY KEY,
           sha256 TEXT NOT NULL,
@@ -175,6 +180,9 @@ def sync():
         # Never keep SQLite locked for an entire large downloader delivery.
         for start in range(0,len(pending),SYNC_WRITE_BATCH):
             with connect(DB_PATH) as dest:
+                has_identity_coverage=dest.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='telegram_identity_coverage'"
+                ).fetchone() is not None
                 for mid,digest,path,date,topic,caption,album in pending[start:start+SYNC_WRITE_BATCH]:
                     changed=dest.execute("""INSERT INTO assets
                          (message_id,sha256,source_relative,original_topic,source_date,source_caption,source_album,indexed_at)
@@ -191,6 +199,9 @@ def sync():
                                (CASE WHEN excluded.source_album!='' THEN excluded.source_album ELSE assets.source_album END)""",
                          (mid,digest,path,topic,date,caption,album,now()))
                     dest.execute("""INSERT OR IGNORE INTO annotations(message_id,status) VALUES (?,'pendente')""",(mid,))
+                    if changed.rowcount>0 and has_identity_coverage:
+                        dest.execute("""UPDATE telegram_identity_coverage
+                            SET evidence_fingerprint='',updated_at=? WHERE message_id=?""",(now(),mid))
                     count+=int(changed.rowcount>0)
         return count
 

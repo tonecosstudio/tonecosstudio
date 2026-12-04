@@ -144,6 +144,32 @@ def merged_key(db_path,key):
     raise ValueError("Fusões encadeadas em excesso")
 
 
+def _latest_gallery_audit_matches(db, group_key, rows):
+    """Require the latest affirmative audit to cover the exact current member snapshot."""
+    event=db.execute("""SELECT event_type,detail FROM curation_events
+        WHERE group_key=? AND event_type IN (
+          'visual_gallery_audited','visual_gallery_audit_attention'
+        ) ORDER BY event_id DESC LIMIT 1""",(group_key,)).fetchone()
+    if not event or event["event_type"]!="visual_gallery_audited":
+        return False
+    try:
+        detail=json.loads(event["detail"])
+    except (TypeError,ValueError):
+        return False
+    ids=[row["message_id"] for row in rows]
+    hashes=[row["sha256"] for row in rows]
+    if "member_ids" in detail or "sha256s" in detail:
+        return (detail.get("member_ids")==ids and detail.get("sha256s")==hashes
+                and detail.get("classification","same_sculpture")=="same_sculpture")
+    # Single-image galleries created by the canonical review workflow have a
+    # compact singleton proof rather than member_ids/sha256s arrays.
+    if len(rows)==1:
+        return (detail.get("message_id")==ids[0]
+                and detail.get("sha256")==hashes[0]
+                and detail.get("publication_approved") is False)
+    return False
+
+
 def merge_reviewed(db_path,*,target,source,target_rev,source_rev,proofs,note,media_root):
     """Atomic cross-gallery visual merge; no automated naming or licensing."""
     if (not all(isinstance(k,str) and re.fullmatch("[0-9a-f]{24}",k) for k in (target,source))
@@ -176,11 +202,15 @@ def merge_reviewed(db_path,*,target,source,target_rev,source_rev,proofs,note,med
                 raise ValueError("Divergência de modelo/variante: "+field)
         members={}
         for k in (target,source):
-            if not db.execute("SELECT 1 FROM curation_events WHERE group_key=? AND event_type='visual_gallery_audited' LIMIT 1",(k,)).fetchone():
-                raise ValueError("Ambas galerias precisam de auditoria visual anterior")
-            rows=db.execute("SELECT m.message_id,a.sha256,a.source_relative,a.original_topic,p.studio,p.title,p.universe,p.variant FROM model_group_members m JOIN assets a USING(message_id) JOIN name_proposals p USING(message_id) WHERE m.group_key=? ORDER BY m.message_id",(k,)).fetchall()
+            rows=db.execute("""SELECT m.message_id,a.sha256,a.source_relative,a.original_topic,
+                p.studio,p.title,p.universe,p.variant
+                FROM model_group_members m JOIN assets a USING(message_id)
+                JOIN name_proposals p USING(message_id)
+                WHERE m.group_key=? ORDER BY m.message_id""",(k,)).fetchall()
             if not rows:raise ValueError("Galeria vazia")
             members[k]=rows
+            if not _latest_gallery_audit_matches(db,k,rows):
+                raise ValueError("Auditoria visual mais recente ausente, pendente ou incompatível com os membros atuais")
         expected={r['message_id'] for k in members for r in members[k]}
         if expected!=set(hashes) or len(expected)!=len(proofs):
             raise RuntimeError("Fotos alteradas: prova não cobre todos os membros")
