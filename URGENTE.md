@@ -2755,3 +2755,18 @@ Documentos ativos: [README](README.md), [AGENTS](AGENTS.md), [arquitetura](docs/
 **NEXT_ACTION:** o aplicativo integrado segue ativo e tenta o lock existente em cada ciclo. Quando o downloader liberar o lock, executar recuperação Telegram limitada e medir cobertura por tópico/galeria; só depois pesquisar fontes oficiais para os casos elegíveis. Até essa varredura, não declarar a identificação global concluída.
 
 **DO_NOT_REPEAT:** preservar todo o histórico anterior deste arquivo; não editar a branch #45; não abrir outra PR nem fazer merge; não iniciar downloader/cliente Telegram concorrente nem baixar mídia; manter banco de origem somente leitura; não confirmar/publicar nomes automaticamente nem versionar conteúdo ou IDs privados do Telegram.
+
+## CHECKPOINT — integração do Telegram Collector ao repositório TONART (04/12/2026)
+
+- **Base da integração:** branch `feat/tonart-collector-agent-integration`, criada sobre `origin/main@2526a4ed3f3b063e7536f8c18743444f2b563174`. O checkout principal com alterações locais foi preservado; todo o trabalho está isolado nesta worktree.
+- **Owner e SSOT:** o serviço local foi integrado em `services/telegram-collector/` no repositório canônico `tonecosstudio/tonecosstudio`. O repositório standalone não é mais o destino de novas alterações. O catálogo público continua no fluxo Worker/D1/R2; a biblioteca privada do coletor continua no projeto Supabase `icmtmaakjucmuzxnofkd`, bucket privado `tonart-collector-assets`.
+- **Migrations:** as sete migrations anteriores da biblioteca foram versionadas neste repositório com os mesmos identificadores já aplicados. A migration adicional `20261204124520_tonart_collector_machine_identity` foi aplicada ao Supabase, criando identidade de máquina e permissões server-only, sem substituir RPCs existentes.
+- **Edge Function:** `tonart-collector-agent` está ACTIVE na versão 2. Ela valida token de máquina e escopos `sync/restore/read/curate`; chave administrativa fica somente no runtime Edge. Galeria, restauração e curadoria acessam as tabelas pelo serviço autenticado; painel usa RPC nova e isolada. Nenhum RPC público existente foi removido ou redefinido.
+- **Identidade local:** máquina `DESKTOP-4UFL03B`, identidade Supabase ativa com validade até 02/06/2027, token claro guardado somente em DPAPI do Windows e hash no Postgres. O host integrado validou dashboard, galeria e página de restauração sem credenciais Supabase digitadas.
+- **Validação local:** `npm run check`, `npm test` (27/27, zero falhas) e `git diff --check` aprovados antes da implantação Edge. Teste integrado após a implantação confirmou `connected=true`, leitura do painel e consultas de galeria/restauração.
+- **Estado de transferência:** ainda não há objetos ou ocorrências remotas; a fila local continua com **256 pendentes**. O host antigo continua em execução no caminho standalone, autenticado no Telegram e monitorando a fonte existente. Não iniciar um segundo cliente Telegram nem formatar o computador.
+- **Produção pública:** nenhuma mudança em Worker, D1, R2 público, Vercel, domínio, SEO, publicação, direitos ou cobrança.
+
+**NEXT_ACTION:** versionar e abrir PR contra `main`; após os gates, trocar controladamente o processo antigo pelo serviço integrado reutilizando o mesmo SQLite e DPAPI, iniciar sincronização e verificar 251 WebPs + 256 ocorrências no Supabase. Só então provar restauração noutro ambiente.
+
+**DO_NOT_REPEAT:** não voltar a pedir login/e-mail/senha Supabase; não expor token de máquina nem service_role; não substituir os RPCs antigos; não iniciar host/Telegram em paralelo; não apagar o repositório standalone nem dados locais antes da transição verificada; não declarar backup concluído ou permitir formatação enquanto a fila estiver pendente.
