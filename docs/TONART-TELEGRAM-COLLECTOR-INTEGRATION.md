@@ -14,7 +14,7 @@
 
 The function uses the server-side Supabase service credential from Edge Function secrets. The local collector uses only the publishable key plus the machine token; it must not receive `service_role` or a secret key.
 
-Supported actions are `dashboard`, `prepare`, `complete`, `gallery`, `restore-page` and `curate`. Sync uses a prepare/upload/complete flow: the function issues a short-lived signed upload token, the host uploads through Storage's signed TUS flow, and `complete` verifies the WebP object, size and SHA-256 before committing the occurrence and audit event.
+Supported actions are `dashboard`, `prepare`, `complete`, `gallery`, `restore-page` and `curate`. Sync uses a prepare/upload/complete flow: the function issues a short-lived signed upload token, the host uploads the WebP through Storage's signed-upload endpoint with a single PUT, and `complete` verifies the WebP object, size and SHA-256 before committing the occurrence and audit event. The signed TUS endpoint is not used because it does not accept this upload token as the object-write authorization.
 
 The function has `verify_jwt = false` in local Supabase config because it authenticates this machine API with its own token header. This is not anonymous access: every action must pass machine identity and scope validation.
 
