@@ -112,12 +112,17 @@ export function ArcadeNavView({
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 md:px-6">
         <Link
           to={PUBLIC_ROUTES.home}
-          className="inline-flex min-h-11 shrink-0 items-center text-xl font-semibold tracking-[0.12em] text-white"
+          className="inline-flex min-h-11 shrink-0 flex-col items-start justify-center gap-0.5 text-white"
           style={{
             fontFamily: "Georgia, 'Times New Roman', serif",
           }}
         >
-          {BRAND_SHORT_NAME}
+          <span className="text-xl font-semibold leading-none tracking-[0.12em]">
+            {BRAND_SHORT_NAME}
+          </span>
+          <span className="font-sans text-[9px] font-medium leading-none tracking-[0.16em] text-[hsl(0,0%,55%)]">
+            by Tonecos
+          </span>
         </Link>
 
         <div className="hidden items-center gap-3 lg:flex xl:gap-5">

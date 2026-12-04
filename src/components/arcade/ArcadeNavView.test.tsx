@@ -26,6 +26,12 @@ function renderNavigation(startPath: string, destination: string) {
 }
 
 describe("TONART shared public/mobile navigation", () => {
+  it("shows the Tonecos signature below the TONART wordmark", () => {
+    renderNavigation("/", "/universo");
+    expect(
+      screen.getByRole("link", { name: "TONART by Tonecos" }),
+    ).toBeInTheDocument();
+  });
   it("links directly to both catalog sections in desktop and mobile navigation", () => {
     renderNavigation("/catalogo/antigos", "/universo");
 
