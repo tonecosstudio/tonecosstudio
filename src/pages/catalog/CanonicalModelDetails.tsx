@@ -883,9 +883,9 @@ export default function CanonicalModelDetails() {
                       <div className="border-t border-[hsl(0,0%,15%)] pt-4">
                         <p className="mb-3 text-xs leading-relaxed text-[hsl(0,0%,60%)]">
                           Quer mostrar esta referência a alguém? Copie o link e
-                          cole em uma conversa do Instagram Direct ou no adesivo
-                          de link dos Stories. A pessoa poderá abrir esta ficha
-                          e consultar os detalhes do modelo.
+                          cole em uma conversa do Instagram Direct. A pessoa
+                          poderá abrir esta ficha e consultar os detalhes do
+                          modelo.
                         </p>
                         <CatalogCopyLink slug={model.slug} />
                         <p className="mt-4 text-xs leading-relaxed text-[hsl(0,0%,52%)]">

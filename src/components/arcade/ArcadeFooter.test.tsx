@@ -52,6 +52,9 @@ describe("Tonecos MVP footer", () => {
       "href",
       "/contato",
     );
+    expect(
+      screen.queryByRole("link", { name: "Sobre" }),
+    ).not.toBeInTheDocument();
     expect(mock.useSystemSettings).toHaveBeenCalledWith({ enabled: false });
   });
 

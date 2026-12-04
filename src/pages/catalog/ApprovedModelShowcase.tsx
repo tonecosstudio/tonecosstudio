@@ -156,7 +156,6 @@ export function ApprovedModelShowcase({
               A seleção de modelos pode mudar conforme novas referências ficam disponíveis.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link to={PUBLIC_ROUTES.about} className="inline-flex min-h-11 items-center border border-[hsl(var(--gold-accent))] px-5 text-sm font-semibold text-[hsl(var(--gold-accent))] hover:bg-[hsl(var(--gold-accent)/0.08)]">Conheça o estúdio</Link>
               <Link to={PUBLIC_ROUTES.contact} className="inline-flex min-h-11 items-center border border-[hsl(0,0%,40%)] px-5 text-sm text-[hsl(0,0%,88%)] hover:border-[hsl(var(--gold-accent))]">Entre em contato</Link>
             </div>
           </div>

@@ -50,8 +50,14 @@ describe("TONART public Home during image review", () => {
       "/catalogo",
     );
     expect(
-      screen.getByRole("link", { name: /CONHEÇA O ESTÚDIO/ }),
-    ).toHaveAttribute("href", "/sobre");
+      screen.queryByRole("link", { name: /CONHEÇA O ESTÚDIO/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("EM CONSTRUÇÃO")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /sistema completo e inovador.*curadoria ainda está em andamento/s,
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /Fale com a TONART/ }),
     ).toHaveAttribute("href", "/contato");

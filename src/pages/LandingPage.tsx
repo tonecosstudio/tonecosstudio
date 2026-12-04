@@ -4,7 +4,7 @@ import {
   isCatalogMediaUnderReview,
   isCatalogPublicMvpEnabled,
 } from "@/config/catalog-public-mvp";
-import { ArrowRight, Crosshair, Shield, Eye } from "lucide-react";
+import { ArrowRight, Crosshair, Shield } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Page } from "@/components/layouts/Page";
@@ -244,15 +244,21 @@ export default function LandingPage() {
                 aria-hidden="true"
               />
             </Link>
-
-            <Link
-              to={PUBLIC_ROUTES.about}
-              className="inline-flex min-h-11 items-center justify-center gap-2 px-3 font-mono text-[10px] uppercase tracking-[0.12em] text-[hsl(0,0%,70%)] underline-offset-4 hover:text-[hsl(var(--gold-accent))] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-            >
-              <Eye className="w-5 h-5" />
-              CONHEÇA O ESTÚDIO
-            </Link>
           </div>
+
+          <aside
+            aria-label="Aviso sobre o lançamento do acervo"
+            className="mx-auto mt-7 max-w-2xl border border-[hsl(var(--gold-accent)/0.28)] bg-[hsl(0,0%,6%)] px-5 py-4 text-left sm:px-6"
+          >
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[hsl(var(--gold-accent))]">
+              EM CONSTRUÇÃO
+            </p>
+            <p className="mt-2 text-sm leading-6 text-[hsl(0,0%,78%)]">
+              Estamos preparando um sistema completo e inovador para apresentar
+              nosso acervo. A curadoria ainda está em andamento; em breve, uma
+              nova experiência TONART.
+            </p>
+          </aside>
         </div>
         <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[hsl(var(--gold-accent)/0.3)] to-transparent" />
       </section>
