@@ -153,16 +153,23 @@
       .next-reward strong{ color:var(--gold2); }
       .next-reward svg{ flex:none; margin-top:2px; }
 
-      /* ---------- números ---------- */
-      .statgrid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:18px; }
-      .stat{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:12px; min-width:0; }
-      .stat.primary{ grid-column:1 / -1; border-color:var(--gold-dim); background:linear-gradient(135deg,#1a180e,var(--panel) 65%); padding:16px; }
-      .stat .k{ display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--dim); text-transform:uppercase; letter-spacing:.07em; font-weight:700; margin-bottom:6px; line-height:1.25; }
-      .stat .v{ font-family:"Barlow Condensed",sans-serif; font-size:30px; font-weight:700; line-height:1; color:var(--ink); }
-      .stat .v.sm{ font-size:22px; padding-top:5px; }
-      .stat.primary .v{ font-size:46px; color:var(--gold); }
-      .stat p{ display:none; margin:6px 0 0; font-size:13px; color:var(--muted); }
-      .stat.primary p{ display:block; }
+      /* ---------- resumo do pedido em andamento ---------- */
+      .order-peek{
+        display:grid; gap:12px; margin:0 0 16px; padding:14px 16px;
+        background:linear-gradient(135deg,#1a180e,var(--panel) 70%);
+        border:1px solid var(--gold-dim); border-radius:var(--radius);
+      }
+      .order-peek-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+      .order-peek h2{ margin:0; font-family:"Barlow Condensed",sans-serif; font-size:20px; line-height:1.15; text-transform:uppercase; letter-spacing:.04em; }
+      .order-peek .meta{ margin:3px 0 0; color:var(--muted); font-size:13px; }
+      .order-peek-stage{ display:flex; align-items:center; gap:10px; min-width:0; }
+      .order-peek-stage strong{ color:var(--gold2); white-space:nowrap; }
+      .order-peek-stage span{ color:var(--muted); font-size:13px; }
+      .order-peek-bar{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+      .order-peek-bar span{ height:5px; border-radius:99px; background:var(--panel3); }
+      .order-peek-bar .done{ background:var(--gold-dim); }
+      .order-peek-bar .now{ background:var(--gold); box-shadow:0 0 10px rgba(255,198,26,.32); }
+      .order-peek .btn{ min-height:44px; white-space:nowrap; }
 
       /* ---------- navegação da conta (abas) ---------- */
       .account{ display:block; }
@@ -337,6 +344,7 @@
       .card .order{ background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:14px; }
       .order h3{ margin:0; font-size:18px; font-weight:800; line-height:1.25; }
       .order .meta{ color:var(--muted); font-size:13.5px; margin:2px 0 0; }
+      .order .card-img{ grid-column:1 / -1; max-height:280px; margin-top:2px; }
       .chip{
         display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:800;
         text-transform:uppercase; letter-spacing:.06em; padding:6px 12px; border-radius:999px;
@@ -521,14 +529,11 @@
         .avatar-lg{ width:72px; height:72px; font-size:30px; border-radius:16px; }
         .profile h1{ font-size:26px; }
         .progress-num{ font-size:46px; }
-        .statgrid{ grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:22px; }
-        .stat{ padding:18px; }
-        .stat.primary{ grid-column:auto; padding:18px; }
-        .stat .k{ font-size:12px; }
-        .stat .v{ font-size:38px; }
-        .stat .v.sm{ font-size:28px; padding-top:6px; }
-        .stat.primary .v{ font-size:44px; }
-        .stat p{ display:block; }
+        .order-peek{ grid-template-columns:minmax(0,1fr) auto; align-items:center; padding:16px 20px; }
+        .order-peek-head{ grid-column:1; }
+        .order-peek-stage{ grid-column:1; }
+        .order-peek-bar{ grid-column:1; }
+        .order-peek .btn{ grid-column:2; grid-row:1 / 4; }
         .quick{ grid-template-columns:repeat(3,minmax(0,1fr)); }
         .quick-item{ align-items:flex-start; padding:14px; }
         .quick-item .chev{ margin-top:10px; }
@@ -642,28 +647,23 @@
         </div>
       </section>
 
-      <!-- ======== NÚMEROS ======== -->
-      <section class="statgrid" aria-label="Seus números">
-        <div class="stat primary">
-          <div class="k"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ffc61a"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0a0a" font-family="Archivo,sans-serif">T</text></svg> Saldo de Coins</div>
-          <div class="v">164</div>
-          <p>Valem R$ 164 em peças elegíveis — limite de 40% do valor de cada peça, por pedido.</p>
+      <!-- ======== PEDIDO EM PRODUÇÃO ======== -->
+      <section class="order-peek" aria-labelledby="order-peek-title">
+        <div class="order-peek-head">
+          <div>
+            <h2 id="order-peek-title">Pedido em produção</h2>
+            <p class="meta">#1042 · Roronoa Zoro · escala 1/10</p>
+          </div>
+          <span class="chip prod">Pintura</span>
         </div>
-        <div class="stat">
-          <div class="k">Cashback</div>
-          <div class="v">7%</div>
-          <p>Em Coins, em todo pedido entregue — no seu nível Guardião.</p>
+        <div class="order-peek-stage">
+          <strong>3ª de 5 etapas</strong>
+          <span>A seguir: peça pronta</span>
         </div>
-        <div class="stat">
-          <div class="k">Peças entregues</div>
-          <div class="v">11</div>
-          <p>No total, em todas as coleções — é esse total que conta para o seu nível.</p>
+        <div class="order-peek-bar" role="progressbar" aria-valuenow="3" aria-valuemin="0" aria-valuemax="5" aria-label="Pedido 1042: pintura, terceira de cinco etapas">
+          <span class="done"></span><span class="done"></span><span class="now"></span><span></span><span></span>
         </div>
-        <div class="stat">
-          <div class="k">Próximo brinde</div>
-          <div class="v sm">Mini-busto</div>
-          <p>Liberado ao virar Lenda com a próxima peça nova entregue.</p>
-        </div>
+        <button class="btn ghost" type="button" data-goto="pedidos" aria-controls="panel-pedidos">Ver pedido</button>
       </section>
 
       <!-- ======== ABAS ======== -->
@@ -689,7 +689,7 @@
         <div class="quick">
           <button class="quick-item" data-goto="avisos">
             <span class="qi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" aria-hidden="true">2</span></span>
-            <span class="qi-tx"><strong>Avisos · 2 não lidos</strong><span class="sub2">Zoro na pintura e Pain pronto</span></span>
+            <span class="qi-tx"><strong>Avisos · 2 não lidos</strong><span class="sub2">Veja as atualizações dos seus pedidos</span></span>
             <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="quick-item" data-goto="orcamentos">
@@ -705,28 +705,6 @@
         </div>
         <div class="cols">
           <div class="stack">
-            <article class="card">
-              <h2>Em produção <span class="gold">agora</span></h2>
-              <p class="sub">Pedido #1042 · Roronoa Zoro — escala 1/10 · compra avulsa</p>
-              <img class="card-img img-tall" src="assets/minha-conta-producao.webp" width="1200" height="800" loading="lazy" decoding="async" alt="Ilustração de uma estatueta sendo pintada à mão na bancada da TONART" />
-              <div class="stepper" aria-label="Etapas do pedido: entrada paga e impressão concluídas, pintura em andamento">
-                <div class="step done">Entrada paga</div>
-                <div class="step done">Impressão 3D</div>
-                <div class="step now">Pintura</div>
-                <div class="step">Peça pronta</div>
-                <div class="step">Envio</div>
-              </div>
-              <p class="note-p">Sua peça está na pintura. Quando ficar pronta, a <strong>foto dela aparece aqui</strong> e avisamos você para quitar o restante antes do envio.</p>
-              <dl class="kv">
-                <dt>Valor da peça</dt><dd>R$ 350</dd>
-                <dt>Entrada (Pix)</dt><dd class="paid">R$ 50 · paga</dd>
-                <dt>Restante antes do envio</dt><dd>R$ 300 + frete</dd>
-              </dl>
-              <div class="btn-row">
-                <button class="btn ghost" data-goto="pedidos">Acompanhar pedido</button>
-              </div>
-            </article>
-
             <article class="card">
               <h2>Últimos <span class="gold">Coins</span></h2>
               <p class="sub">Movimentações recentes da sua carteira.</p>
@@ -834,6 +812,7 @@
               <p class="meta">Pedido #1042 · compra avulsa · feito em 28 nov 2026</p>
             </div>
             <span class="chip prod">Em produção · pintura</span>
+            <img class="card-img img-tall" src="assets/minha-conta-producao.webp" width="1200" height="800" loading="lazy" decoding="async" alt="Ilustração de uma estatueta sendo pintada à mão na bancada da TONART" />
             <div class="foot">
               <span>Peça: <strong>R$ 350</strong></span>
               <span>Entrada: <strong class="ok">R$ 50 paga (Pix)</strong></span>

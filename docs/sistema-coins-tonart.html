@@ -65,6 +65,29 @@
       .badge-prop { color: var(--gold); border-color: var(--gold-deep); }
       .badge-off { color: var(--red); border-color: var(--red-deep); }
 
+      /* ---------- status e navegação do conceito ---------- */
+      .concept-status{
+        display:flex; align-items:center; justify-content:space-between; gap:16px;
+        margin:26px 0 14px; padding:14px 16px;
+        background:var(--panel); border:1px solid var(--line);
+      }
+      .concept-status p{ color:var(--ink-2); font-size:14px; }
+      .concept-status p strong{ color:var(--ink); }
+      .concept-status .status-tags{ display:flex; flex:none; gap:8px; flex-wrap:wrap; }
+      .coin-toc{
+        position:sticky; top:0; z-index:20; display:flex; gap:7px; overflow-x:auto;
+        margin:0 -20px 8px; padding:10px 20px; background:rgba(10,10,10,.96);
+        border-block:1px solid var(--line); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+        scrollbar-width:thin; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch;
+      }
+      .coin-toc a{
+        display:inline-flex; align-items:center; flex:none; min-height:40px; padding:0 12px;
+        border:1px solid var(--line); border-radius:999px; color:var(--ink-2);
+        font-size:12px; font-weight:700; letter-spacing:.05em; text-decoration:none; white-space:nowrap;
+      }
+      .coin-toc a:hover,.coin-toc a:focus-visible{ color:var(--gold-hi); border-color:var(--gold-deep); }
+      h2[id]{ scroll-margin-top:76px; }
+
       /* ---------- hero ---------- */
       .hero { padding: 72px 0 10px; }
       .hero-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 48px; align-items: center; }
@@ -81,8 +104,9 @@
       .hero-sub strong { color: var(--ink); font-weight: 600; }
       .hero-facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
       .fact {
+        display:grid; align-content:start; justify-items:start; gap:7px;
         border: 1px solid var(--line); background: var(--panel-sink);
-        padding: 8px 14px; font-size: 14px; color: var(--ink-2);
+        padding: 10px 12px; font-size: 14px; color: var(--ink-2);
       }
       .fact b { color: var(--gold); font-weight: 700; }
 
@@ -286,10 +310,11 @@
       }
       @media (max-width: 720px) {
         .hero { padding-top: 44px; }
-        .hero-grid { grid-template-columns: 1fr; gap: 36px; }
-        .coin-stage { order: -1; }
-        .coin { width: 132px; height: 132px; }
+        .hero-grid { grid-template-columns: 1fr; gap: 24px; }
+        .coin { width: 112px; height: 112px; }
         .coin .coin-t { font-size: 46px; }
+        .concept-status{ align-items:flex-start; flex-direction:column; gap:10px; margin-top:18px; }
+        .coin-toc{ margin-right:-20px; }
         .steps { grid-template-columns: 1fr; }
         .use-grid, .rules { grid-template-columns: 1fr; }
         .sim { grid-template-columns: 1fr; }
@@ -315,13 +340,13 @@
           <div>
             <p class="hero-eyebrow">Tonart · Programa de fidelidade</p>
             <h1>Tonart<br /><span class="coin-word">Coins</span></h1>
-            <p class="hero-sub">Um sistema só, com uma ideia só: <strong>coleções selecionadas pela Tonecos, com vantagem para quem está dentro</strong>. A assinatura garante as peças que nós escolhemos a dedo, a entrada de R$ 50 / R$ 100 / R$ 200 é a porta avulsa para essas mesmas coleções, e os Coins são a vantagem que circula entre elas — cada Coin vale <strong>R$ 1,00</strong> nas ofertas das coleções selecionadas.</p>
+            <p class="hero-sub">O programa conecta três formas de participar das coleções selecionadas pela Tonecos: assinatura, entrada avulsa e uso de Coins. As condições abaixo aparecem identificadas como <strong>regra atual</strong> ou <strong>proposta</strong>.</p>
             <div class="hero-facts">
-              <span class="fact"><b>1 Coin</b> = R$ 1,00</span>
-              <span class="fact">Coleções <b>selecionadas pela Tonecos</b></span>
-              <span class="fact">Assinante: <b>sem entrada</b> por peça + <b>5% off</b> em extras</span>
-              <span class="fact">Pagamento misto: Coins + Pix ou cartão</span>
-              <span class="fact">Até <b>40% da peça</b> em Coins · <b>60%</b> sempre em dinheiro</span>
+              <span class="fact"><span class="badge badge-rule">Regra atual</span><span><b>1 Coin</b> = R$ 1,00</span></span>
+              <span class="fact"><span class="badge badge-prop">Proposta</span><span>Coleções <b>selecionadas pela Tonecos</b></span></span>
+              <span class="fact"><span class="badge badge-prop">Proposta</span><span>Assinante: <b>sem entrada</b> por peça + <b>5% off</b> em extras</span></span>
+              <span class="fact"><span class="badge">Atendimento</span><span>Pagamento misto: Coins + Pix ou cartão</span></span>
+              <span class="fact"><span class="badge badge-prop">Proposta</span><span>Até <b>40% da peça</b> em Coins · <b>60%</b> sempre em dinheiro</span></span>
             </div>
           </div>
           <div class="coin-stage">
@@ -342,11 +367,32 @@
     </header>
 
     <main class="wrap">
+      <aside class="concept-status" aria-label="Status do conceito">
+        <div class="status-tags">
+          <span class="badge">Documento conceitual</span>
+          <span class="badge badge-off">Checkout não ativo</span>
+        </div>
+        <p><strong>Os itens em verde são regras atuais; os itens em dourado são propostas.</strong> Compras e acertos continuam pelo atendimento.</p>
+      </aside>
+      <nav class="coin-toc" aria-label="Navegue pelas seções do programa">
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#planos">Planos</a>
+        <a href="#entrada">Entrada</a>
+        <a href="#ganhar">Ganhar Coins</a>
+        <a href="#niveis">Níveis</a>
+        <a href="#acompanhar">Produção</a>
+        <a href="#volta">Campanha</a>
+        <a href="#uso">Usar Coins</a>
+        <a href="#simulador">Simulador</a>
+        <a href="#regras">Regras</a>
+        <a href="#status">Status</a>
+        <a href="#info">Condições</a>
+      </nav>
       <!-- COMO FUNCIONA -->
       <section aria-labelledby="como-funciona">
         <div class="sec-head">
           <div class="sec-title"><span class="num" aria-hidden="true">01</span><h2 id="como-funciona">Como funciona</h2></div>
-          <span class="badge badge-rule">Regra atual</span>
+          <span class="badge">Visão geral</span>
         </div>
         <p class="sec-sub">Tudo gira em torno das <strong style="color:var(--ink)">coleções selecionadas pela Tonecos</strong>: nós escolhemos tema, personagens e escala de cada coleção — e quem assina, entra com Coins ou paga a entrada avulsa participa da mesma seleção, com vantagem. O Coin é o bônus que vem junto e o incentivo para continuar colecionando dentro dela.</p>
         <div class="steps">
@@ -372,7 +418,7 @@
       <section aria-labelledby="planos">
         <div class="sec-head">
           <div class="sec-title"><span class="num" aria-hidden="true">02</span><h2 id="planos">Assinatura: coleções selecionadas pela Tonecos</h2></div>
-          <span class="badge badge-rule">Regra atual</span>
+          <span class="badge badge-prop">Proposta</span>
         </div>
         <p class="sec-sub">A assinatura não é um pacote de peças quaisquer. <strong style="color:var(--ink)">É uma coleção que a Tonecos seleciona</strong> — nós escolhemos o tema, os personagens e a escala, montamos a sequência e abrimos para quem assina. A vantagem existe justamente por isso: como a seleção é nossa, conseguimos travar o preço da coleção — já com desconto em todos os planos, inclusive no avulso da coleção —, dar bônus em Coins e garantir a sua peça sem você disputar cada lançamento avulso.</p>
         <div class="panel" style="padding:18px 20px;margin-bottom:16px;border-color:var(--gold-deep)">
