@@ -204,6 +204,12 @@ export default function LandingPage() {
               <span>{BRAND_SHORT_NAME}</span>
             </span>
             <span
+              className="block mt-2 text-[11px] sm:text-sm tracking-[0.18em] text-[hsl(0,0%,68%)] normal-case"
+              style={{ fontFamily: "Inter, sans-serif" }}
+            >
+              by Tonecos
+            </span>
+            <span
               className="block text-[10px] sm:text-xs text-[hsl(var(--gold-accent))] tracking-[0.5em] mt-4 uppercase"
               style={{ fontFamily: "'Press Start 2P', monospace" }}
             >
