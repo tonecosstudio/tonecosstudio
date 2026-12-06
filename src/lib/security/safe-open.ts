@@ -34,7 +34,8 @@ export function buildSafeMailtoHref(email: string): string | null {
     return null;
   }
 
-  const parsedUrl = new URL(`mailto:${encodeURIComponent(normalizedEmail)}`);
+  const encodedEmail = encodeURIComponent(normalizedEmail).replace(/%40/i, "@");
+  const parsedUrl = new URL(`mailto:${encodedEmail}`);
 
   return parsedUrl.protocol === "mailto:" ? parsedUrl.toString() : null;
 }

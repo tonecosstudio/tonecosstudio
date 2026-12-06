@@ -1,10 +1,7 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { getServiceClient } from "../_shared/supabase.ts";
 
 type Obj = Record<string, unknown>;
-const url = Deno.env.get("SUPABASE_URL") ?? "";
-const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY") ?? "";
-if (!url || !key) throw new Error("Missing Supabase server credentials");
-const db = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+const db = getServiceClient();
 const bucket = "tonart-collector-assets";
 
 class AgentError extends Error {

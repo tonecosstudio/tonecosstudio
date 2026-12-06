@@ -197,7 +197,7 @@ describe('Shipping Deadline Utilities', () => {
       const formatted = formatDeadlineStatus(status);
       
       expect(status.isOverdue).toBe(false);
-      expect(formatted).toContain('restantes');
+      expect(formatted).toMatch(/^\d+ dias? restante(?:s)?$/);
     });
   });
 });

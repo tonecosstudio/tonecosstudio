@@ -49,8 +49,12 @@ function getSupabaseUrl() {
 }
 
 function getServiceRoleKey() {
-  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!service) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured");
+  const service =
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
+    Deno.env.get("SUPABASE_SECRET_KEY");
+  if (!service) {
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SECRET_KEY is not configured");
+  }
   return service;
 }
 
@@ -79,7 +83,13 @@ export async function getClaims(req: Request) {
 }
 
 export function getServiceClient() {
-  return createClient(getSupabaseUrl(), getServiceRoleKey());
+  return createClient(getSupabaseUrl(), getServiceRoleKey(), {
+    auth: {
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: false,
+    },
+  });
 }
 
 /** Private, non-reversible rate key used for public TONART inquiries. */

@@ -69,7 +69,7 @@ describe("safe open helpers", () => {
 
   it("builds encoded mailto hrefs for trusted anchors", () => {
     expect(buildSafeMailtoHref("admin+alerts@example.com")).toBe(
-      "mailto:admin%2Balerts%40example.com",
+      "mailto:admin%2Balerts@example.com",
     );
   });
 
