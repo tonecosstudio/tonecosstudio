@@ -65,6 +65,7 @@ on:
       - 'src/integrations/supabase/tonecos-mvp.types.ts'
       - 'src/types/coins.ts'
       - 'public/_headers'
+      - 'vitest.config.ts'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/quality.yml'
@@ -161,7 +162,7 @@ jobs:
           fi
 
   unit:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify') || github.event_name == 'pull_request'
     name: Unit coverage
     runs-on: ubuntu-latest
     timeout-minutes: 30
