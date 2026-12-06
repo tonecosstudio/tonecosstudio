@@ -81,7 +81,7 @@ describe("Tonecos public contact entry", () => {
     mount();
     expect(screen.getByRole("heading", { name: "FALE COM A TONART" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "ENVIAR E-MAIL" })).toHaveAttribute(
-      "href", expect.stringContaining("mailto:tonecosstudio%40gmail.com"),
+      "href", expect.stringContaining("mailto:tonecosstudio@gmail.com"),
     );
     expect(screen.queryByRole("button", { name: "Enviar Transmissao" })).not.toBeInTheDocument();
     expect(submission.submit).not.toHaveBeenCalled();
@@ -130,7 +130,7 @@ describe("Tonecos public contact entry", () => {
       screen.getByRole("link", { name: "ENVIAR E-MAIL" }),
     ).toHaveAttribute(
       "href",
-      expect.stringContaining("mailto:tonecosstudio%40gmail.com"),
+      expect.stringContaining("mailto:tonecosstudio@gmail.com"),
     );
     expect(screen.queryByPlaceholderText("Seu nome completo")).not.toBeInTheDocument();
     expect(
