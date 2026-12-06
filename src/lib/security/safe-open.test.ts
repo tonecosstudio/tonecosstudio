@@ -46,7 +46,9 @@ describe("safe open helpers", () => {
   it("rejects protocol-relative in-app paths", () => {
     vi.spyOn(window, "open").mockReturnValue(null);
 
-    expect(() => openSafeInAppPath("//evil.example")).toThrow("Caminho interno inseguro");
+    expect(() => openSafeInAppPath("//evil.example")).toThrow(
+      "Caminho interno inseguro",
+    );
     expect(window.open).not.toHaveBeenCalled();
   });
 
@@ -55,7 +57,9 @@ describe("safe open helpers", () => {
 
     openSafeMailtoUrl("mailto:admin%40example.com?subject=Contato", assignSpy);
 
-    expect(assignSpy).toHaveBeenCalledWith("mailto:admin%40example.com?subject=Contato");
+    expect(assignSpy).toHaveBeenCalledWith(
+      "mailto:admin%40example.com?subject=Contato",
+    );
   });
 
   it("rejects non-mailto URLs for email actions", () => {
@@ -69,17 +73,21 @@ describe("safe open helpers", () => {
 
   it("builds encoded mailto hrefs for trusted anchors", () => {
     expect(buildSafeMailtoHref("admin+alerts@example.com")).toBe(
-      "mailto:admin%2Balerts%40example.com",
+      "mailto:admin%2Balerts@example.com",
     );
   });
 
   it("rejects unsafe mailto anchor input", () => {
     expect(buildSafeMailtoHref("admin@example.com?subject=owned")).toBeNull();
-    expect(buildSafeMailtoHref("admin@example.com\r\nbcc:evil@example.com")).toBeNull();
+    expect(
+      buildSafeMailtoHref("admin@example.com\r\nbcc:evil@example.com"),
+    ).toBeNull();
   });
 
   it("builds WhatsApp hrefs only from normalized phone digits", () => {
-    expect(buildSafeWhatsAppHref("+55 (11) 99999-8888")).toBe("https://wa.me/5511999998888");
+    expect(buildSafeWhatsAppHref("+55 (11) 99999-8888")).toBe(
+      "https://wa.me/5511999998888",
+    );
     expect(buildSafeWhatsAppHref("123")).toBeNull();
   });
 });
