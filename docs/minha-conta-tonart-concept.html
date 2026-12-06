@@ -88,7 +88,7 @@
         padding-bottom:env(safe-area-inset-bottom);
       }
       .bottomnav a{
-        position:relative; min-height:var(--bottomnav-h);
+        position:relative; min-width:0; min-height:var(--bottomnav-h);
         display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
         color:var(--dim); text-decoration:none; -webkit-tap-highlight-color:transparent;
         font-family:"Barlow Condensed",sans-serif; font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
@@ -106,25 +106,16 @@
       .card-img{ border-radius:10px; border:1px solid var(--line2); width:100%; object-fit:cover; background:var(--panel3); }
       .img-tall{ aspect-ratio:16/9; }
       .img-wide{ aspect-ratio:21/9; }
-      .note-p{ margin:12px 0 0; font-size:14px; color:var(--muted); }
-      .note-p strong{ color:var(--ink); }
 
       /* ---------- perfil + progresso ---------- */
       .hero{ display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-bottom:12px; }
-      .profile{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:14px 14px; align-items:center; }
+
       .avatar-lg{
         width:60px; height:60px; border-radius:14px; flex:none;
         background:linear-gradient(145deg, var(--gold2), var(--gold) 55%, #d99e06);
         color:#0a0a0a; font-weight:800; font-size:26px; display:flex; align-items:center; justify-content:center;
       }
-      .profile h1{ margin:0 0 2px; font-size:22px; font-weight:800; line-height:1.2; }
-      .profile .handle{ color:var(--dim); font-size:13.5px; margin:0 0 8px; overflow-wrap:anywhere; }
-      .profile-labels{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-      .sample-badge{
-        display:inline-flex; align-items:center; min-height:28px; padding:4px 9px;
-        border:1px solid var(--line2); border-radius:999px; background:var(--panel2);
-        color:var(--gold2); font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
-      }
+
       .level-badge{
         display:inline-flex; align-items:center; gap:8px;
         background:var(--gold); color:#0a0a0a; font-weight:800;
@@ -132,32 +123,10 @@
         font-family:"Barlow Condensed",sans-serif; font-size:17px; line-height:1.4;
       }
       .level-badge .dot{ width:8px; height:8px; border-radius:50%; background:#0a0a0a; opacity:.55; }
-      .coll-badges{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px; padding-top:14px; border-top:1px solid var(--line); }
-      .coll-chip{
-        display:inline-block; font-size:12.5px; font-weight:700;
-        border:1px solid var(--line2); background:var(--panel2); color:var(--muted);
-        padding:6px 11px; border-radius:999px; line-height:1.25;
-      }
-      .coll-chip b{ color:var(--gold2); font-weight:800; }
-      .coll-chip.locked{ border-style:dashed; color:var(--dim); }
-      .coll-chip.locked b{ color:var(--dim); }
 
-      .progress-head{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; }
-      .progress-card h2{ font-size:21px; }
-      .progress-card p{ margin:0; color:var(--muted); font-size:14px; }
-      .progress-card p strong{ color:var(--ink); }
-      .progress-num{ font-family:"Barlow Condensed",sans-serif; font-size:40px; font-weight:700; color:var(--gold); line-height:1; white-space:nowrap; }
-      .progress-num small{ font-size:17px; color:var(--muted); }
       .bar{ height:12px; background:var(--panel3); border:1px solid var(--line2); border-radius:999px; overflow:hidden; margin:14px 0 10px; }
       .bar i{ display:block; height:100%; background:linear-gradient(90deg,#d99e06,var(--gold),var(--gold2)); border-radius:999px; }
       .hint{ font-size:13px; color:var(--dim); margin:0; }
-      .next-reward{
-        display:flex; gap:12px; align-items:flex-start; background:var(--panel2);
-        border:1px dashed var(--gold-dim); border-radius:10px; padding:12px 14px; margin-top:14px;
-        font-size:14px; color:var(--muted);
-      }
-      .next-reward strong{ color:var(--gold2); }
-      .next-reward svg{ flex:none; margin-top:2px; }
 
       /* ---------- resumo do pedido em andamento ---------- */
       .order-peek{
@@ -168,9 +137,7 @@
       .order-peek-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
       .order-peek h2{ margin:0; font-family:"Barlow Condensed",sans-serif; font-size:20px; line-height:1.15; text-transform:uppercase; letter-spacing:.04em; }
       .order-peek .meta{ margin:3px 0 0; color:var(--muted); font-size:13px; }
-      .order-peek-stage{ display:flex; align-items:center; gap:10px; min-width:0; }
-      .order-peek-stage strong{ color:var(--gold2); white-space:nowrap; }
-      .order-peek-stage span{ color:var(--muted); font-size:13px; }
+
       .order-peek-bar{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
       .order-peek-bar span{ height:5px; border-radius:99px; background:var(--panel3); }
       .order-peek-bar .done{ background:var(--gold-dim); }
@@ -253,7 +220,6 @@
       .kv{ display:grid; grid-template-columns:1fr auto; gap:8px 16px; font-size:14.5px; margin:14px 0 0; }
       .kv dt{ color:var(--muted); }
       .kv dd{ margin:0; font-weight:700; text-align:right; }
-      .kv dd.paid{ color:var(--green); }
 
       .btn{
         appearance:none; border:0; cursor:pointer; text-decoration:none;
@@ -275,7 +241,7 @@
       .coll-progress-head strong{ font-family:"Barlow Condensed",sans-serif; font-size:30px; color:var(--gold); line-height:1; }
       .coll-progress-head span{ font-size:13.5px; color:var(--muted); }
       .coll-progress .bar{ margin:8px 0 0; }
-      .slots{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:14px; }
+      .slots{ display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:8px; margin-top:14px; }
       .slot{
         border:1px solid var(--line2); border-radius:10px; padding:10px 6px; text-align:center;
         background:var(--panel2); font-size:13px; font-weight:600; min-height:72px; line-height:1.25;
@@ -284,10 +250,9 @@
       .slot .st{ font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; font-weight:700; }
       .slot.got{ border-color:var(--gold-dim); }
       .slot.got .st{ color:var(--green); }
+      .slot.got{ border-color:#2c5534; color:var(--ink); }
       .slot.doing{ border-color:var(--gold); background:rgba(255,198,26,.07); }
       .slot.doing .st{ color:var(--gold); }
-      .slot.locked{ color:var(--dim); border-style:dashed; }
-      .slot.locked .st{ color:var(--dim); }
 
       details.fold{ margin-top:12px; border:1px solid var(--line); border-radius:12px; background:var(--panel2); }
       details.fold summary{
@@ -302,14 +267,7 @@
       .fold-body{ padding:12px 14px 14px; }
       .fold-body > p:first-child{ margin:0; font-size:13.5px; color:var(--muted); }
       .fold-body > p:first-child strong{ color:var(--ink); }
-      .coll-track{ display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin-top:12px; }
-      .coll-lvl{ border:1px solid var(--line2); border-radius:10px; padding:12px 14px; background:var(--panel); }
-      .coll-lvl.next{ border-color:var(--gold-dim); }
-      .coll-lvl h4{ margin:0; font-family:"Barlow Condensed",sans-serif; font-size:19px; letter-spacing:.03em; text-transform:uppercase; line-height:1.1; }
-      .coll-lvl p{ margin:4px 0 0; font-size:13px; color:var(--muted); line-height:1.45; }
-      .coll-lvl .st{ display:inline-block; margin-top:8px; font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
-      .coll-lvl.next .st{ color:var(--gold); }
-      .coll-lvl .st.dim{ color:var(--dim); }
+
       .emblem-box{
         display:flex; gap:14px; align-items:center; margin-top:12px;
         border:1px dashed var(--gold-dim); background:var(--panel); border-radius:10px; padding:14px;
@@ -362,7 +320,7 @@
       .chip::before{ content:""; width:8px; height:8px; border-radius:50%; background:currentColor; flex:none; }
       .chip.prod{ color:var(--gold); border-color:var(--gold-dim); }
       .chip.ready{ color:var(--blue); border-color:#2c4a6b; }
-      .chip.sent{ color:#c792ea; border-color:#4a3560; }
+
       .chip.done{ color:var(--green); border-color:#2c5534; }
       .order .foot{ grid-column:1 / -1; border-top:1px solid var(--line); padding-top:12px; display:grid; grid-template-columns:minmax(0,1fr); gap:8px 22px; font-size:14px; color:var(--muted); }
       .order .foot strong{ color:var(--ink); }
@@ -514,8 +472,7 @@
       @media (min-width:560px){
         .btn-row{ flex-direction:row; flex-wrap:wrap; }
         .btn-row .btn{ width:auto; }
-        .coll-track{ grid-template-columns:repeat(2,minmax(0,1fr)); }
-        .slots{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+
         .order{ grid-template-columns:minmax(0,1fr) auto; }
         .order .chip{ justify-self:end; }
         .order .foot{ grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -536,11 +493,10 @@
         .card .sub{ font-size:14.5px; }
         .hero{ gap:16px; margin-bottom:16px; }
         .avatar-lg{ width:72px; height:72px; font-size:30px; border-radius:16px; }
-        .profile h1{ font-size:26px; }
-        .progress-num{ font-size:46px; }
+
         .order-peek{ grid-template-columns:minmax(0,1fr) auto; align-items:center; padding:16px 20px; }
         .order-peek-head{ grid-column:1; }
-        .order-peek-stage{ grid-column:1; }
+
         .order-peek-bar{ grid-column:1; }
         .order-peek .btn{ grid-column:2; grid-row:1 / 4; }
         .quick{ grid-template-columns:repeat(3,minmax(0,1fr)); }
@@ -563,24 +519,31 @@
       @media (min-width:900px){
         .hero{ grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); align-items:stretch; }
         .sitenav{ display:flex; }
+        .bottomnav{ display:none; }
+        body{ padding-bottom:0; }
       }
 
       /* =============== a partir de 1024px (desktop) =============== */
       @media (min-width:1024px){
-        body{ padding-bottom:0; font-size:16px; }
-        .bottomnav{ display:none; }
+        body{ font-size:16px; }
         .logo{ font-size:30px; }
         .account{ display:grid; grid-template-columns:252px minmax(0,1fr); gap:24px; align-items:start; }
         .tabs-wrap{ position:sticky; top:calc(var(--topbar-h) + 16px); margin:0; padding:0; background:none; border:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
         .tabs{ flex-direction:column; overflow:visible; gap:2px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:8px; }
-        .tab-scroll-hint{ display:none !important; }
+        .tabs-wrap .tab-scroll-hint, .tabs-wrap.has-tab-overflow-right .tab-scroll-hint{ display:none; }
         .tab-group-label{ display:block; padding:12px 10px 5px; color:var(--dim); font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
         .tab-group-label:first-child{ padding-top:7px; }
         .tab{ width:100%; justify-content:flex-start; border-radius:10px; border-color:transparent; background:transparent; font-size:15.5px; padding:0 10px; letter-spacing:.03em; }
         .tab:hover{ background:var(--panel3); border-color:transparent; }
         .tab[aria-selected="true"]{ background:var(--gold); }
         .tab .badge{ margin-left:auto; }
+        .lvl h3{ font-size:24px; }
+      }
+
+      /* =============== a partir de 1280px =============== */
+      @media (min-width:1280px){
         .levels{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+        .lvl h3{ font-size:26px; }
       }
 
       /* =============== a partir de 1180px =============== */
@@ -593,6 +556,161 @@
         html{ scroll-behavior:auto; }
         .panel.on{ animation:none; }
         details.fold summary::after{ transition:none; }
+      }
+
+      /* ---------- quebra de texto longo ---------- */
+      .move .tx strong, .move .tx span, .pay-row .tx strong, .pay-row .tx span, .order h3, .ticket h3, .order-peek h2 { overflow-wrap:anywhere; }
+      /* =============== celular pequeno (até 379px) =============== */
+      @media (max-width:379px){
+        :root{ --gutter:12px; }
+        .card{ padding:14px; }
+
+        .level-badge{ font-size:15px; white-space:nowrap; }
+        .coin-pill{ padding:0 10px; font-size:13px; }
+        .logo{ font-size:23px; }
+        .bottomnav a{ font-size:11.5px; letter-spacing:.04em; }
+
+        .step{ font-size:10px; }
+        .order-peek{ padding:12px; }
+      }
+
+      /* ---------- componentes da conta ---------- */
+      .mini-stats{ grid-column:1 / -1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding-top:14px; border-top:1px solid var(--line); }
+      .mini-stats > *{ appearance:none; text-align:left; color:inherit; font:inherit; min-width:0; min-height:0;
+        background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; text-decoration:none; }
+      .mini-stats button{ cursor:pointer; }
+      .mini-stats button:hover{ border-color:var(--gold-dim); }
+      .mini-stats b{ display:block; font-family:"Barlow Condensed",sans-serif; font-size:26px; line-height:1; color:var(--ink); }
+      .mini-stats b.gold{ color:var(--gold); }
+      .mini-stats span{ display:block; margin-top:4px; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); line-height:1.2; }
+      .section-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+      .link-btn{ appearance:none; background:none; border:0; padding:0 2px; min-height:44px; cursor:pointer;
+        color:var(--gold2); font:inherit; font-size:14px; font-weight:700; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+      .link-btn:hover{ color:var(--gold); text-decoration:underline; }
+      .link-btn svg{ width:16px; height:16px; }
+      .legend{ display:flex; flex-wrap:wrap; gap:6px 14px; margin:14px 0 0; padding:0; list-style:none; font-size:12px; color:var(--muted); }
+      .legend li{ display:inline-flex; align-items:center; gap:6px; }
+      .legend i{ width:10px; height:10px; border-radius:3px; border:1px solid var(--line2); background:var(--panel2); }
+      .legend i.got{ background:var(--green); border-color:var(--green); }
+      .legend i.doing{ background:var(--gold); border-color:var(--gold); }
+      .legend i.plan{ border-color:var(--gold-dim); }
+      .legend i.out{ border-style:dashed; }
+      .slots .slot{ min-height:52px; overflow-wrap:normal; }
+
+      .slot.plan{ border-color:var(--gold-dim); border-style:dashed; color:var(--muted); }
+      .slot.plan .st{ color:var(--gold-dim); }
+      .slot.out{ color:var(--dim); border-style:dashed; background:transparent; }
+      .how-steps{ list-style:none; counter-reset:st; margin:14px 0 0; padding:0; display:grid; gap:10px; }
+      .how-steps li{ counter-increment:st; display:grid; grid-template-columns:28px minmax(0,1fr); gap:10px; align-items:center; font-size:14px; color:var(--muted); }
+      .how-steps li::before{ content:counter(st); width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+        background:var(--panel3); border:1px solid var(--line2); color:var(--gold); font-weight:800; font-size:13px; }
+      .how-steps strong{ color:var(--ink); }
+      .faq details{ background:var(--panel2); border:1px solid var(--line); border-radius:10px; }
+      .faq summary{ cursor:pointer; list-style:none; min-height:48px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; font-weight:700; font-size:15px; }
+      .faq summary::-webkit-details-marker{ display:none; }
+      .faq summary::after{ content:"+"; color:var(--gold); font-size:20px; font-weight:600; line-height:1; flex:none; }
+      .faq details[open] summary::after{ content:"−"; }
+      .faq details p{ margin:0; padding:0 14px 14px; color:var(--muted); font-size:14px; }
+      .pay-row.due{ background:rgba(255,198,26,.06); border:1px solid var(--gold-dim); border-radius:10px; padding:12px; margin-bottom:6px; }
+      .pay-row.due .amt{ color:var(--gold); }
+      .pay-row.due .amt small{ color:var(--gold); }
+      .card > details.fold:first-of-type{ margin-top:14px; }
+      details.fold .note-box{ margin:0; border:0; background:none; padding:0; }
+      @media (max-width:379px){
+        .mini-stats{ gap:6px; }
+        .mini-stats > *{ padding:9px 8px; }
+        .mini-stats span{ font-size:10px; letter-spacing:.02em; }
+
+      }
+      @media (min-width:700px){
+        .mini-stats b{ font-size:30px; }
+      }
+      .how-steps.plans li{ grid-template-columns:minmax(0,1fr); }
+      .how-steps.plans li::before{ display:none; }
+      .wallet-split{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:14px; }
+      .wallet-split div{ background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-width:0; }
+      .wallet-split span{ display:block; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--dim); line-height:1.25; }
+      .wallet-split strong{ display:block; font-family:"Barlow Condensed",sans-serif; font-size:26px; line-height:1.1; margin-top:2px; }
+      .order .card-img{ grid-column:1 / -1; }
+      .order .stepper{ grid-column:1 / -1; margin:4px 0 0; }
+      .notif > div{ min-width:0; }
+      @media (max-width:479px){
+        .order .stepper .step{ font-size:0; }
+        .order .stepper .step.now{ font-size:11px; white-space:nowrap; }
+        .order .stepper .step.now:first-child{ text-align:left; }
+        .order .stepper .step.now:last-child{ text-align:right; }
+      }
+
+      /* ---------- resumo (topo) ---------- */
+      .hero{ display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin-bottom:12px; }
+      .hero-id{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; }
+      .hero-id .avatar-lg{ width:48px; height:48px; font-size:22px; border-radius:12px; }
+      .hero-name h1{ margin:0; font-size:20px; line-height:1.2; }
+      .hero-name .handle{ margin:2px 0 0; font-size:12.5px; display:flex; align-items:baseline; gap:8px; min-width:0; }
+      .handle-at{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+      #sample-account{ flex:none; }
+      #sample-account{ color:var(--gold-dim); font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:11px; }
+      .hero-id .level-badge{ font-size:15px; padding:3px 12px; white-space:nowrap; }
+      .hero-level{ appearance:none; display:block; width:100%; text-align:left; cursor:pointer; color:inherit; font:inherit;
+        background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+      .hero-level:hover{ border-color:var(--gold-dim); }
+      .hero-level-head{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-family:"Barlow Condensed",sans-serif; font-size:18px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+      .hero-level-num{ color:var(--muted); font-size:16px; white-space:nowrap; }
+      .hero-level-num b{ color:var(--gold); font-size:30px; }
+      .hero-level .bar{ display:block; margin:8px 0; height:10px; }
+      .hero-level-next{ display:block; font-size:13px; color:var(--muted); }
+      .hero-level-next strong{ color:var(--gold2); }
+      .hero .mini-stats{ padding-top:0; border-top:0; }
+      .order-peek{ appearance:none; width:100%; text-align:left; cursor:pointer; color:inherit; font:inherit; display:grid; gap:10px; margin:0 0 16px; padding:12px 14px; }
+      .order-peek:hover{ border-color:var(--gold); }
+      .order-peek-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+      .order-peek-txt{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; min-width:0; }
+      .order-peek-txt b{ font-family:"Barlow Condensed",sans-serif; font-size:18px; letter-spacing:.04em; text-transform:uppercase; }
+      .order-peek-txt span{ font-size:13px; color:var(--gold2); }
+      .order-peek .chev{ width:18px; height:18px; flex:none; color:var(--gold); }
+      @media (min-width:700px){
+        .hero{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:14px 20px; padding:18px 20px; }
+        .hero-id{ grid-column:1; }
+        .hero .mini-stats{ grid-column:1; }
+        .hero-level{ grid-column:2; grid-row:1 / 3; align-self:stretch; display:flex; flex-direction:column; justify-content:center; padding:16px 18px; }
+        .hero-level-head{ font-size:20px; }
+        .hero-level-num b{ font-size:38px; }
+        .hero-name h1{ font-size:24px; }
+        .hero-id .avatar-lg{ width:56px; height:56px; font-size:24px; }
+        .order-peek{ grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); align-items:center; gap:20px; padding:14px 20px; }
+        .order-peek-head{ grid-column:1; }
+        .order-peek-bar{ grid-column:2; }
+        .order-peek .chev{ display:none; }
+      }
+
+      /* ---------- celular: topo e atalhos compactos ---------- */
+      @media (max-width:699px){
+        .hero{ gap:12px; padding:14px; }
+        .hero .mini-stats{ order:2; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; background:var(--panel2); border:1px solid var(--line); border-radius:12px; }
+        .hero .mini-stats > *{ background:none; border:0; border-radius:0; padding:10px 8px; text-align:center; }
+        .hero .mini-stats > * + *{ border-left:1px solid var(--line); }
+        .hero .mini-stats b{ font-size:24px; }
+        .hero .mini-stats span{ font-size:10px; }
+        .hero-level{ order:3; background:none; border:0; padding:2px 2px 0; }
+        .hero-level-head{ font-size:16px; }
+        .hero-level-num b{ font-size:22px; }
+        .hero-level .bar{ height:6px; margin:6px 0; }
+        .hero-level-next{ font-size:12.5px; }
+        .order-peek{ display:none; }
+        .quick{ gap:0; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
+        .quick-item{ border:0; border-radius:0; min-height:56px; padding:8px 14px; background:none; }
+        .quick-item + .quick-item{ border-top:1px solid var(--line); }
+        .quick-item .qi-ic{ width:34px; height:34px; }
+        .quick-item strong{ font-size:14.5px; }
+        #colecao .card-img{ display:none; }
+        .slots-fold{ margin-top:12px; }
+      }
+      @media (min-width:700px){
+        .q-prod{ display:none; }
+        .quick{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+        .slots-fold{ border:0; background:none; margin-top:0; }
+        .slots-fold > summary{ display:none; }
+        .slots-fold > .fold-body{ padding:0; }
       }
     </style>
   </head>
@@ -626,73 +744,55 @@
 
     <main class="wrap">
 
-      <!-- ======== PERFIL + PROGRESSO ======== -->
-      <section class="hero" aria-label="Resumo do colecionador">
-        <div class="card profile">
-          <div class="avatar-lg" aria-hidden="true">D</div>
-          <div>
-            <h1>Olá, Diego Ferreira</h1>
-            <p class="handle">@diegofcoleciona · cliente desde 2023</p>
-            <div class="profile-labels">
-              <span class="level-badge"><span class="dot"></span> Nível Guardião</span>
-              <span class="sample-badge" id="sample-account">Conta de demonstração</span>
-            </div>
+      <!-- ======== RESUMO ======== -->
+      <section class="hero card" aria-label="Resumo da conta">
+        <div class="hero-id">
+          <div class="avatar-lg" aria-hidden="true" data-bind="inicial">D</div>
+          <div class="hero-name">
+            <h1>Olá, <span data-bind="primeiroNome">Diego</span></h1>
+            <p class="handle"><span class="handle-at" data-bind="handle">@diegofcoleciona</span><span id="sample-account">demo</span></p>
           </div>
-          <div class="coll-badges" aria-label="Status na coleção Akatsuki">
-            <span class="coll-chip"><b>#3</b> no ranking da Akatsuki</span>
-            <span class="coll-chip">Próximo título: Guardião da Akatsuki · <b>faltam 2 peças</b></span>
-            <span class="coll-chip locked">Emblema Akatsuki Completa · <b>bloqueado · 4/12</b></span>
-          </div>
+          <span class="level-badge" aria-label="Nível de demonstração; proposta"><span class="dot"></span><span data-bind="nivel">Guardião</span><span class="sr-only"> — proposta</span></span>
         </div>
 
-        <div class="card progress-card">
-          <div class="progress-head">
-            <div>
-              <h2>Rumo ao nível <span class="gold">Lenda</span></h2>
-              <p>Falta <strong>1 peça entregue</strong> para você subir de nível.</p>
-            </div>
-            <div class="progress-num">11<small> / 12 peças</small></div>
-          </div>
-          <div class="bar" role="progressbar" aria-valuenow="11" aria-valuemin="0" aria-valuemax="12" aria-label="Progresso para o nível Lenda: 11 de 12 peças"><i style="width:91.6%"></i></div>
-          <p class="hint">As suas 11 peças contam para o nível desde o primeiro dia do programa — peça antiga coloca você no nível certo.</p>
-          <div class="next-reward">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8s-4.5.2-4.5-2.5C7.5 3 12 3.5 12 8zM12 8s4.5.2 4.5-2.5C16.5 3 12 3.5 12 8z"/></svg>
-            <span>Ao atingir o <strong>Lenda</strong> com uma peça nova entregue (o Pain, quando for entregue, já leva você lá): cashback sobe para <strong>8%</strong> e você ganha o <strong>mini-busto de brinde</strong> do nível.</span>
-          </div>
+        <button type="button" class="hero-level" data-goto="niveis" aria-label="Ver níveis">
+          <span class="hero-level-head">
+            <span>Rumo ao <b class="gold" data-bind="proxNivel">Lenda</b></span>
+            <span class="hero-level-num"><b data-bind="entregues">—</b>/<span data-bind="proxPecas">12</span></span>
+          </span>
+          <span class="bar" role="progressbar" aria-valuemin="0" id="nivel-bar" aria-label="Peças entregues para o próximo nível"><i></i></span>
+          <span class="hero-level-next" id="next-reward-text"></span>
+        </button>
+
+        <div class="mini-stats" aria-label="Seus números">
+          <button type="button" data-goto="coins"><b class="gold" data-bind="saldo">—</b><span>Coins</span></button>
+          <button type="button" data-goto="pagamentos"><b data-bind="planoCurto">—</b><span>Plano ativo</span></button>
+          <button type="button" data-goto="pedidos"><b data-bind="entregues">—</b><span>Peças</span></button>
         </div>
       </section>
 
       <!-- ======== PEDIDO EM PRODUÇÃO ======== -->
-      <section class="order-peek" aria-labelledby="order-peek-title">
-        <div class="order-peek-head">
-          <div>
-            <h2 id="order-peek-title">Pedido em produção</h2>
-            <p class="meta">#1042 · Roronoa Zoro · escala 1/10</p>
-          </div>
-          <span class="chip prod">Pintura</span>
-        </div>
-        <div class="order-peek-stage">
-          <strong>3ª de 5 etapas</strong>
-          <span>A seguir: peça pronta</span>
-        </div>
-        <div class="order-peek-bar" role="progressbar" aria-valuenow="3" aria-valuemin="0" aria-valuemax="5" aria-label="Pedido 1042: pintura, terceira de cinco etapas">
-          <span class="done"></span><span class="done"></span><span class="now"></span><span></span><span></span>
-        </div>
-        <button class="btn ghost" type="button" data-goto="pedidos" aria-controls="panel-pedidos">Ver pedido</button>
-      </section>
+      <button type="button" class="order-peek" data-goto="pedidos" aria-labelledby="order-peek-title">
+        <span class="order-peek-head">
+          <span class="order-peek-txt"><b id="order-peek-title">—</b><span id="peek-stage">—</span></span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </span>
+        <span class="order-peek-bar" role="progressbar" aria-valuemin="0" id="peek-bar"></span>
+      </button>
 
       <!-- ======== ABAS ======== -->
       <div class="account" id="account">
         <div class="tabs-wrap">
           <div class="tabs" role="tablist" aria-label="Seções da conta">
-          <span class="tab-group-label" role="presentation">Atividade</span>
           <button class="tab" role="tab" id="tab-geral" aria-selected="true" aria-controls="panel-geral" data-tab="geral" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Visão geral</span></button>
-          <button class="tab" role="tab" id="tab-pedidos" aria-selected="false" aria-controls="panel-pedidos" data-tab="pedidos" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Pedidos e produção</span></button>
+          <span class="tab-group-label" role="presentation">Compras</span>
+          <button class="tab" role="tab" id="tab-pedidos" aria-selected="false" aria-controls="panel-pedidos" data-tab="pedidos" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Pedidos</span></button>
           <button class="tab" role="tab" id="tab-orcamentos" aria-selected="false" aria-controls="panel-orcamentos" data-tab="orcamentos" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Orçamentos</span></button>
-          <button class="tab" role="tab" id="tab-coins" aria-selected="false" aria-controls="panel-coins" data-tab="coins" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9h6M12 9v7"/></svg><span>Coins</span></button>
-          <span class="tab-group-label" role="presentation">Conta e suporte</span>
           <button class="tab" role="tab" id="tab-pagamentos" aria-selected="false" aria-controls="panel-pagamentos" data-tab="pagamentos" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Pagamentos</span></button>
+          <span class="tab-group-label" role="presentation">Recompensas</span>
+          <button class="tab" role="tab" id="tab-coins" aria-selected="false" aria-controls="panel-coins" data-tab="coins" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9h6M12 9v7"/></svg><span>Coins</span></button>
           <button class="tab" role="tab" id="tab-niveis" aria-selected="false" aria-controls="panel-niveis" data-tab="niveis" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Níveis</span></button>
+          <span class="tab-group-label" role="presentation">Conta</span>
           <button class="tab" role="tab" id="tab-avisos" aria-selected="false" aria-controls="panel-avisos" data-tab="avisos" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span>Avisos</span><span class="badge" aria-label="2 não lidos">2</span></button>
           <button class="tab" role="tab" id="tab-suporte" aria-selected="false" aria-controls="panel-suporte" data-tab="suporte" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Suporte</span></button>
           <button class="tab" role="tab" id="tab-dados" aria-selected="false" aria-controls="panel-dados" data-tab="dados" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Meus dados</span></button>
@@ -702,120 +802,67 @@
 
         <div class="content">
 
+
       <!-- ======== VISÃO GERAL ======== -->
       <section class="panel on" id="panel-geral" role="tabpanel" aria-labelledby="tab-geral">
         <div class="quick">
+          <button class="quick-item q-prod" data-goto="pedidos">
+            <span class="qi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span>
+            <span class="qi-tx"><strong id="q-prod-title">—</strong><span class="sub2" id="q-prod-stage">—</span></span>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
           <button class="quick-item" data-goto="avisos">
-            <span class="qi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" aria-hidden="true">2</span></span>
-            <span class="qi-tx"><strong>Avisos · 2 não lidos</strong><span class="sub2">Veja as atualizações dos seus pedidos</span></span>
+            <span class="qi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="badge" aria-hidden="true" data-bind="naoLidos">2</span></span>
+            <span class="qi-tx"><strong>Avisos</strong><span class="sub2" id="quick-avisos"></span></span>
             <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="quick-item" data-goto="orcamentos">
             <span class="qi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span>
-            <span class="qi-tx"><strong>Orçamentos · 3 modelos</strong><span class="sub2">Na sua seleção</span></span>
+            <span class="qi-tx"><strong>Orçamento</strong><span class="sub2">3 modelos</span></span>
             <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <button class="quick-item" data-goto="pagamentos">
             <span class="qi-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span>
-            <span class="qi-tx"><strong>Pagamentos e assinatura</strong><span class="sub2">Plano Semestral ativo</span></span>
+            <span class="qi-tx"><strong data-bind="aPagar">—</strong><span class="sub2" id="quick-pagar"></span></span>
             <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
           </button>
         </div>
         <div class="cols">
           <div class="stack">
             <article class="card">
-              <h2>Últimos <span class="gold">Coins</span></h2>
-              <p class="sub">Movimentações recentes da sua carteira.</p>
-              <div class="moves">
-                <div class="move">
-                  <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5cc46e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
-                  <div class="tx"><strong>Bônus do plano Semestral Akatsuki</strong><span>10 Coins por peça do plano · 02 dez 2026</span></div>
-                  <div class="amt plus">+60</div>
-                </div>
-                <div class="move">
-                  <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5cc46e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
-                  <div class="tx"><strong>Cashback 7% — Wolverine 1/10</strong><span>Peça entregue · 18 nov 2026</span></div>
-                  <div class="amt plus">+21</div>
-                </div>
-                <div class="move">
-                  <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e2483d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></div>
-                  <div class="tx"><strong>Coins usados no Capitão América</strong><span>Parte do restante, dentro do teto de 40% · 04 nov 2026</span></div>
-                  <div class="amt minus">−45</div>
-                </div>
+              <div class="section-head">
+                <h2>Últimos <span class="gold">Coins</span></h2>
+                <button class="link-btn" type="button" data-goto="coins">Extrato<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
               </div>
-              <div class="btn-row">
-                <button class="btn ghost" data-goto="coins">Ver extrato completo</button>
-              </div>
+              <div class="moves" id="ultimos-coins"></div>
             </article>
           </div>
 
           <article class="card" id="colecao">
-            <h2>Sua coleção <span class="gold">Akatsuki</span></h2>
-            <p class="sub">Escala 1/10 · 12 personagens · Plano Semestral — 6 peças, R$ 1.350 (R$ 225 por peça), pacote quitado.</p>
+            <div class="section-head">
+              <h2>Coleção <span class="gold" data-bind="colecaoNome">Akatsuki</span></h2>
+              <button class="link-btn" type="button" data-goto="niveis">Ranking<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+            </div>
+            <p class="sub" id="colecao-sub"></p>
             <img class="card-img img-wide" src="assets/minha-conta-akatsuki.webp" width="1400" height="600" loading="lazy" decoding="async" alt="Ilustração de estatuetas da coleção Akatsuki em mantos pretos com nuvens vermelhas, numa prateleira iluminada em dourado" />
-
             <div class="coll-progress">
-              <div class="coll-progress-head"><strong>4 / 12</strong><span>peças na coleção · #3 no ranking</span></div>
-              <div class="bar" role="progressbar" aria-valuenow="4" aria-valuemin="0" aria-valuemax="12" aria-label="Progresso da coleção Akatsuki: 4 de 12 peças entre entregues e pronta"><i style="width:33.3%"></i></div>
+              <div class="coll-progress-head"><strong data-bind="colecaoFracao">—</strong><span id="colecao-head"></span></div>
+              <div class="bar" role="progressbar" aria-valuemin="0" id="colecao-bar" aria-label="Peças entregues da coleção"><i></i></div>
             </div>
-            <p class="note-p">Você tem <strong>3 das 6 peças do plano</strong> em casa e a 4ª, o Pain, já está pronta. É diferente do seu nível geral: ele conta <strong>todas</strong> as suas peças entregues (11 no total), não só as da Akatsuki.</p>
-
-            <div class="slots" aria-label="Personagens da coleção Akatsuki">
-              <div class="slot got">Itachi<span class="st">Entregue</span></div>
-              <div class="slot got">Kisame<span class="st">Entregue</span></div>
-              <div class="slot got">Deidara<span class="st">Entregue</span></div>
-              <div class="slot doing">Pain<span class="st">Peça pronta</span></div>
-              <div class="slot locked">Sasori<span class="st">Do plano</span></div>
-              <div class="slot locked">Hidan<span class="st">Do plano</span></div>
-              <div class="slot locked">Kakuzu<span class="st">Fora do plano</span></div>
-              <div class="slot locked">Konan<span class="st">Fora do plano</span></div>
-              <div class="slot locked">Zetsu<span class="st">Fora do plano</span></div>
-              <div class="slot locked">Tobi<span class="st">Fora do plano</span></div>
-              <div class="slot locked">Orochimaru<span class="st">Fora do plano</span></div>
-              <div class="slot locked">Yahiko<span class="st">Fora do plano</span></div>
-            </div>
-
-            <details class="fold" open>
-              <summary>Nível e emblema da coleção</summary>
+            <details class="fold slots-fold">
+              <summary>Personagens</summary>
               <div class="fold-body">
-                <p>Conta <strong>só peças da Akatsuki</strong>. Não é o mesmo que o nível geral de pedidos — e não muda Coins, cashback nem desconto.</p>
-                <div class="coll-track" aria-label="Níveis exclusivos da coleção Akatsuki">
-                  <div class="coll-lvl next">
-                    <h4>Guardião da Akatsuki</h4>
-                    <p>6 peças da coleção</p>
-                    <span class="st">Próximo · faltam 2 peças</span>
-                  </div>
-                  <div class="coll-lvl">
-                    <h4>Mestre da Akatsuki</h4>
-                    <p>12 peças — coleção completa</p>
-                    <span class="st dim">Faltam 8 peças</span>
-                  </div>
-                </div>
-                <div class="emblem-box" aria-label="Emblema Akatsuki Completa, ainda não conquistado">
-                  <div class="emblem-medal" aria-hidden="true">AKATSUKI<br />COMPLETA</div>
-                  <div>
-                    <strong>Emblema Akatsuki Completa — bloqueado</strong>
-                    <p>Conquistado ao fechar as <b>12 peças</b>. Você está em <b>4/12</b> — faltam 8. É um emblema de status: aparece aqui e no seu perfil quando completar, sem alterar Coins ou preço.</p>
-                  </div>
-                </div>
+            <ul class="legend" aria-hidden="true">
+              <li><i class="got"></i>Entregue</li>
+              <li><i class="doing"></i>Pronta</li>
+              <li><i class="plan"></i>No plano</li>
+              <li><i class="out"></i>Fora do plano</li>
+            </ul>
+            <div class="slots" id="slots" aria-label="Personagens da coleção"></div>
               </div>
             </details>
-
-            <details class="fold" open>
-              <summary>Ranking da coleção</summary>
-              <div class="fold-body">
-                <p>Por peças <strong>desta coleção</strong> — e, em caso de coleção completa, por quem completou primeiro. Não é ranking de gasto nem do total de pedidos.</p>
-                <ol class="rank-list" aria-label="Ranking da coleção Akatsuki">
-                  <li class="rank-row"><span class="rank-pos">#1</span><span class="who"><strong>Rafael M.</strong><span>Completou em nov 2026</span></span><span class="pcs">12 / 12</span></li>
-                  <li class="rank-row"><span class="rank-pos">#2</span><span class="who"><strong>Camila T.</strong><span>Na coleção desde 2025</span></span><span class="pcs">9 / 12</span></li>
-                  <li class="rank-row you" aria-current="true"><span class="rank-pos">#3</span><span class="who"><strong>Diego Ferreira — você</strong><span>3 entregues + Pain pronta</span></span><span class="pcs">4 / 12</span></li>
-                  <li class="rank-row"><span class="rank-pos">#4</span><span class="who"><strong>João P.</strong><span>Na coleção desde 2026</span></span><span class="pcs">3 / 12</span></li>
-                </ol>
-              </div>
-            </details>
-
             <div class="btn-row">
-              <button class="btn" data-demo="Em breve: completar a coleção Akatsuki com as 6 peças restantes por R$ 200 cada no plano Completa.">Completar a coleção</button>
+              <button class="btn" id="btn-completar">Completar a coleção</button>
             </div>
           </article>
         </div>
@@ -823,62 +870,11 @@
 
       <!-- ======== PEDIDOS ======== -->
       <section class="panel" id="panel-pedidos" role="tabpanel" aria-labelledby="tab-pedidos">
-        <div class="stack">
-          <article class="card order">
-            <div>
-              <h3>Roronoa Zoro — 1/10</h3>
-              <p class="meta">Pedido #1042 · compra avulsa · feito em 28 nov 2026</p>
-            </div>
-            <span class="chip prod">Em produção · pintura</span>
-            <img class="card-img img-tall" src="assets/minha-conta-producao.webp" width="1200" height="800" loading="lazy" decoding="async" alt="Ilustração de uma estatueta sendo pintada à mão na bancada da TONART" />
-            <div class="foot">
-              <span>Peça: <strong>R$ 350</strong></span>
-              <span>Entrada: <strong class="ok">R$ 50 paga (Pix)</strong></span>
-              <span>Restante: <strong>R$ 300 + frete</strong>, antes do envio</span>
-              <span>Cashback ao entregar: <strong>+24 Coins (7%)</strong></span>
-            </div>
-          </article>
-
-          <article class="card order">
-            <div>
-              <h3>Pain — Coleção Akatsuki 1/10</h3>
-              <p class="meta">Pedido #1031 · plano Semestral · peça 4 de 6 do plano</p>
-            </div>
-            <span class="chip ready">Peça pronta</span>
-            <div class="foot">
-              <span>Plano: <strong class="ok">quitado — sem restante por peça</strong></span>
-              <span>Foto da peça pronta: <strong>disponível no pedido</strong></span>
-              <span>Envio: <strong>após confirmação do endereço</strong></span>
-              <span>Bônus do plano: <strong>10 Coins ao entregar</strong></span>
-            </div>
-          </article>
-
-          <article class="card order">
-            <div>
-              <h3>Wolverine — 1/10</h3>
-              <p class="meta">Pedido #0988 · compra avulsa · entregue em 18 nov 2026</p>
-            </div>
-            <span class="chip done">Entregue</span>
-            <div class="foot">
-              <span>Peça: <strong>R$ 300</strong></span>
-              <span>Pagamento: <strong class="ok">quitado</strong></span>
-              <span>Cashback: <strong class="ok">+21 Coins creditados</strong></span>
-              <span>Contou para o nível: <strong>sim — peça 11</strong></span>
-            </div>
-          </article>
-
-          <article class="card order">
-            <div>
-              <h3>Goku SSJ — 1/10</h3>
-              <p class="meta">Compra de 2024 · antes do programa de Coins · entregue</p>
-            </div>
-            <span class="chip done">Entregue</span>
-            <div class="foot">
-              <span>Peça antiga: <strong>conta para o seu nível</strong></span>
-              <span>Cashback: <strong>sem retroativo</strong> — Coins só de peças entregues após o lançamento do programa</span>
-            </div>
-          </article>
-        </div>
+        <div class="stack" id="pedidos-lista"></div>
+        <details class="fold" style="margin-top:14px">
+          <summary>Peças anteriores ao programa</summary>
+          <div class="fold-body"><p id="pre-programa-txt"></p></div>
+        </details>
       </section>
 
       <!-- ======== ORÇAMENTOS / WISHLIST ======== -->
@@ -887,7 +883,7 @@
           <div class="stack">
             <article class="card">
               <h2>Seleção para <span class="gold">orçamento</span></h2>
-              <p class="sub">Modelos que você separou no catálogo para pedir orçamento. É a sua wishlist da TONART — nada vira pedido até você confirmar.</p>
+              <p class="sub">Nada vira pedido até você confirmar.</p>
               <div>
                 <div class="wish-item">
                   <div class="wish-thumb" aria-hidden="true">LF</div>
@@ -896,7 +892,7 @@
                     <p>Escala 1/10 · resina · pintura completa</p>
                     <span class="tag gold">Adicionado em 01 dez 2026</span>
                   </div>
-                  <div class="wish-price"><span>Estimativa</span><strong>R$ 320</strong></div>
+                  <div class="wish-price"><span>Preço</span><strong>Sob consulta</strong></div>
                 </div>
                 <div class="wish-item">
                   <div class="wish-thumb" aria-hidden="true">VG</div>
@@ -905,7 +901,7 @@
                     <p>Escala 1/10 · pose de luta · base temática</p>
                     <span class="tag">Adicionado em 24 nov 2026</span>
                   </div>
-                  <div class="wish-price"><span>Estimativa</span><strong>R$ 300</strong></div>
+                  <div class="wish-price"><span>Preço</span><strong>Sob consulta</strong></div>
                 </div>
                 <div class="wish-item">
                   <div class="wish-thumb" aria-hidden="true">BT</div>
@@ -914,7 +910,7 @@
                     <p>Escala 1/6 · capa em tecido · sob consulta</p>
                     <span class="tag">Adicionado em 10 nov 2026</span>
                   </div>
-                  <div class="wish-price"><span>Estimativa</span><strong>Sob consulta</strong></div>
+                  <div class="wish-price"><span>Preço</span><strong>Sob consulta</strong></div>
                 </div>
               </div>
               <div class="btn-row">
@@ -925,7 +921,7 @@
 
             <article class="card">
               <h2>Orçamentos <span class="gold">pedidos</span></h2>
-              <p class="sub">O que você já pediu e o que a loja respondeu.</p>
+
               <div class="moves">
                 <div class="move">
                   <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
@@ -943,24 +939,24 @@
 
           <article class="card">
             <h2>Resumo da <span class="gold">seleção</span></h2>
-            <p class="sub">Valores estimados do catálogo. O orçamento final confirma preço, prazo e frete.</p>
+            <p class="sub">Sem preço confirmado, nenhum valor é estimado na conta.</p>
             <div class="summary-box">
               <div><span>Modelos selecionados</span><strong>3</strong></div>
-              <div><span>Total estimado (2 com preço)</span><strong>R$ 620</strong></div>
-              <div><span>Entrada se fechar os 2</span><strong>R$ 100</strong></div>
-              <div class="hl"><span>Se usar seus 164 Coins*</span><strong>até 40% por peça</strong></div>
+              <div><span>Total</span><strong>A confirmar</strong></div>
+              <div><span>Pagamento</span><strong>Conforme a oferta</strong></div>
+              <div class="hl"><span>Se usar seus <span data-bind="saldo">—</span> Coins*</span><strong>ofertas elegíveis</strong></div>
             </div>
-            <p style="font-size:13px; color:var(--dim); margin:14px 0 0">*Coins não valem para a entrada — só para o restante, até 40% do valor de cada peça. Batman 1/6 entra como sob consulta porque o preço depende da base e da capa.</p>
-            <dl class="kv">
-              <dt>Como funciona</dt><dd></dd>
-              <dt>1. Você separa no catálogo</dt><dd>✓</dd>
-              <dt>2. Loja responde o orçamento</dt><dd>WhatsApp</dd>
-              <dt>3. Você aprova e paga a entrada</dt><dd>Pix</dd>
-              <dt>4. Vira pedido em produção</dt><dd></dd>
-            </dl>
+            <p class="hint" style="margin-top:12px">*Coins podem pagar ofertas elegíveis integralmente ou em conjunto com reais. Frete, parcelas de planos, orçamento sob medida e entrada de pré-venda ficam fora.</p>
+            <ol class="how-steps" aria-label="Como funciona o orçamento">
+              <li><span>Você separa no catálogo</span></li>
+              <li><span>A loja responde pelo <strong>WhatsApp</strong></span></li>
+              <li><span>A oferta informa <strong>total, forma de pagamento e frete</strong></span></li>
+              <li><span>A peça entra em produção</span></li>
+            </ol>
           </article>
         </div>
       </section>
+
 
       <!-- ======== COINS ======== -->
       <section class="panel" id="panel-coins" role="tabpanel" aria-labelledby="tab-coins">
@@ -968,81 +964,45 @@
           <div class="stack">
             <article class="card balance">
               <div class="k">Seu saldo</div>
-              <div class="v">164 <small>Coins</small></div>
-              <p>1 Coin = R$ 1 em ofertas elegíveis. O limite é de <strong>40% do valor de cada peça, por pedido</strong> — você não usa o saldo todo de uma vez numa peça barata, o que sobra fica para a próxima.</p>
-              <div class="rule-chips">
-                <span><b>1 Coin = R$ 1</b></span>
-                <span>Limite: até <b>40%</b> do valor da peça em Coins</span>
-                <span>Sem saque e sem transferência</span>
-                <span>Não vale para frete nem entrada</span>
-                <span>Coins só sobre o valor pago em dinheiro</span>
+              <div class="v"><span data-bind="saldo">—</span> <small>Coins</small></div>
+              <p id="saldo-validade"></p>
+              <div class="wallet-split">
+                <div><span>Bônus · não expiram</span><strong data-bind="saldoBonus">—</strong></div>
+                <div><span>Comprados · não expiram</span><strong data-bind="saldoComprado">—</strong></div>
               </div>
+              <div class="rule-chips" id="rule-chips"></div>
             </article>
 
             <article class="card">
               <h2>Extrato</h2>
-              <p class="sub">Tudo que entrou e saiu da sua carteira de Coins.</p>
-              <div class="moves">
-                <div class="move">
-                  <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5cc46e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
-                  <div class="tx"><strong>Bônus do plano Semestral Akatsuki</strong><span>10 Coins por peça × 6 peças do plano · 02 dez 2026</span></div>
-                  <div class="amt plus">+60</div>
-                </div>
-                <div class="move">
-                  <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5cc46e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
-                  <div class="tx"><strong>Cashback 7% — Wolverine 1/10 (R$ 300)</strong><span>Peça entregue · 18 nov 2026</span></div>
-                  <div class="amt plus">+21</div>
-                </div>
-                <div class="move">
-                  <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e2483d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></div>
-                  <div class="tx"><strong>Coins usados — Capitão América 1/10</strong><span>Parte do restante, dentro do teto de 40% · 04 nov 2026</span></div>
-                  <div class="amt minus">−45</div>
-                </div>
-                <div class="move">
-                  <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5cc46e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
-                  <div class="tx"><strong>Cashback 7% — Capitão América 1/10 (R$ 400)</strong><span>Peça entregue · 21 out 2026</span></div>
-                  <div class="amt plus">+28</div>
-                </div>
-                <div class="move">
-                  <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5cc46e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
-                  <div class="tx"><strong>Entrada convertida em Coins</strong><span>Desistência do pedido #0912 — entrada de R$ 100 virou Coins · 30 set 2026</span></div>
-                  <div class="amt plus">+100</div>
-                </div>
-              </div>
+              <div class="moves" id="extrato"></div>
             </article>
           </div>
 
           <article class="card">
             <h2>Simulador <span class="gold">de Coins</span></h2>
-            <p class="sub">Veja quanto você pode abater numa peça e quanto volta de cashback no seu nível.</p>
+
             <form class="sim" id="sim-form">
               <div>
-                <label for="sim-valor">Valor da peça (R$)</label>
-                <input id="sim-valor" type="number" min="50" step="10" value="300" inputmode="decimal" />
+                <label for="sim-valor">Valor da oferta (R$)</label>
+                <input id="sim-valor" type="number" min="1" step="1" value="250" inputmode="decimal" />
               </div>
               <div>
-                <label for="sim-nivel">Seu nível</label>
-                <select id="sim-nivel">
-                  <option value="5">Entusiasta — 5%</option>
-                  <option value="7" selected>Guardião — 7% (você)</option>
-                  <option value="8">Lenda / Mestre / Imortal — 8%</option>
-                </select>
+                <label for="sim-nivel">Cashback (proposta)</label>
+                <select id="sim-nivel"></select>
               </div>
               <div class="sim-out" aria-live="polite">
-                <div><span>Teto em Coins (40% da peça)</span><strong id="out-teto">120 Coins</strong></div>
-                <div><span>Seu saldo cobre</span><strong id="out-cobre">120 Coins</strong></div>
-                <div><span>Você pagaria em dinheiro</span><strong id="out-dinheiro">R$ 180</strong></div>
-                <div class="hl"><span>Cashback ao receber a peça</span><strong id="out-cashback">+12 Coins</strong></div>
+                <div><span>Coins disponíveis para a oferta</span><strong id="out-teto"></strong></div>
+                <div><span>Você usaria</span><strong id="out-cobre"></strong></div>
+                <div><span>Você pagaria em dinheiro</span><strong id="out-dinheiro"></strong></div>
+                <div class="hl"><span>Saldo restante</span><strong id="out-saldo-restante"></strong></div>
               </div>
-              <p style="font-size:13px; color:var(--dim); margin:0">O cashback é calculado só sobre o valor pago em dinheiro. Bônus de plano de coleção não soma com cashback da mesma peça.</p>
+              <p class="hint" id="sim-hint"></p>
             </form>
-            <div class="note-box">
-              <h3>Limite de 40% — com o seu saldo de 164 Coins</h3>
-              <p>O teto subiu de 30% para <strong>40%</strong>, mas o limite por peça continua: é ele que impede usar tudo de uma vez numa peça só.</p>
-              <p><strong>Peça de R$ 200:</strong> você usa no máximo <strong>80 Coins</strong>, paga R$ 120 em dinheiro e ficam 84 Coins para a próxima peça.</p>
-              <p><strong>Peça de R$ 300:</strong> você usa no máximo <strong>120 Coins</strong>, paga R$ 180 em dinheiro e ficam 44 Coins.</p>
-              <p><strong>Para usar os 164 Coins de uma vez</strong>, a peça precisa custar pelo menos <strong>R$ 410</strong> — é 164 ÷ 40%. Numa peça de R$ 1.000, o teto é 400 Coins, aí sim cabe o saldo inteiro.</p>
-            </div>
+            <details class="fold">
+              <summary>Exemplos com o seu saldo</summary>
+              <div class="fold-body"><div class="note-box" id="exemplos"></div></div>
+            </details>
           </article>
         </div>
       </section>
@@ -1053,175 +1013,61 @@
           <div class="stack">
             <article class="card">
               <h2>Histórico de <span class="gold">pagamentos</span></h2>
-              <p class="sub">Rota /perfil/pagamentos no site. Cada pagamento ligado ao seu pedido, com forma e status.</p>
-              <div>
-                <div class="pay-row">
-                  <span class="method">Pix</span>
-                  <div class="tx"><strong>Entrada — Zoro 1/10 · Pedido #1042</strong><span>28 nov 2026 · comprovante recebido</span></div>
-                  <div class="amt">R$ 50<small>Pago</small></div>
-                </div>
-                <div class="pay-row">
-                  <span class="method">Pix</span>
-                  <div class="tx"><strong>Plano Semestral Akatsuki — pacote à vista</strong><span>15 ago 2026 · 6 peças, sem entrada por peça</span></div>
-                  <div class="amt">R$ 1.350<small>Pago</small></div>
-                </div>
-                <div class="pay-row">
-                  <span class="method">Pix</span>
-                  <div class="tx"><strong>Restante — Wolverine 1/10 · Pedido #0988</strong><span>04 nov 2026 · R$ 255 em dinheiro + 45 Coins</span></div>
-                  <div class="amt">R$ 255<small>Pago</small></div>
-                </div>
-                <div class="pay-row">
-                  <span class="method">Cartão</span>
-                  <div class="tx"><strong>Restante — Capitão América 1/10</strong><span>21 out 2026 · antes do envio</span></div>
-                  <div class="amt">R$ 355<small>Pago</small></div>
-                </div>
-                <div class="pay-row">
-                  <span class="method">Pix</span>
-                  <div class="tx"><strong>Restante pendente — Zoro 1/10 · Pedido #1042</strong><span>Vence quando a peça ficar pronta · + frete</span></div>
-                  <div class="amt" style="color:var(--gold)">R$ 300<small style="color:var(--gold)">Aguardando peça pronta</small></div>
-                </div>
-              </div>
-              <p style="font-size:13px; color:var(--dim); margin:14px 0 0">Na versão real, cada linha abre o detalhe: data, forma, parcelas do cartão, comprovante e o pedido ligado.</p>
+
+              <div id="pagamentos-lista"></div>
             </article>
 
             <article class="card">
               <h2>Suas <span class="gold">assinaturas</span></h2>
-              <p class="sub">Histórico de planos de coleção. No site hoje os gates de assinatura estão desligados — aqui é como fica quando ligar.</p>
-              <article class="order" style="margin-bottom:12px">
-                <div>
-                  <h3>Coleção Akatsuki 1/10 — Semestral</h3>
-                  <p class="meta">Ativa · 6 peças · R$ 1.350 à vista · R$ 225 por peça · bônus 60 Coins</p>
+
+              <div id="assinaturas"></div>
+              <details class="fold">
+                <summary>Planos disponíveis</summary>
+                <div class="fold-body">
+                  <ul class="how-steps plans" id="planos-lista"></ul>
+                  <p class="hint" style="margin-top:10px" id="planos-hint"></p>
                 </div>
-                <span class="chip prod">Ativa · 3 entregues</span>
-                <div class="foot">
-                  <span>Início: <strong>15 ago 2026</strong></span>
-                  <span>Peças: <strong>3 entregues · 1 pronta · 2 do plano</strong></span>
-                  <span>Próxima: <strong>Sasori</strong></span>
-                  <span>Coleção: <strong>4/12 · #3 no ranking da Akatsuki</strong></span>
-                  <span>Emblema Akatsuki Completa: <strong>bloqueado — é da coleção, não dos pedidos gerais</strong></span>
-                </div>
-              </article>
-              <article class="order">
-                <div>
-                  <h3>Plano Trimestral — Coleção anterior</h3>
-                  <p class="meta">Encerrada · 3 peças entregues · concluída em 2025</p>
-                </div>
-                <span class="chip done">Concluída</span>
-                <div class="foot">
-                  <span>Preço por peça travado no plano: <strong>sim</strong></span>
-                  <span>Bônus do plano creditado: <strong>30 Coins</strong></span>
-                </div>
-              </article>
-              <div class="note-box">
-                <h3>Planos disponíveis para a Akatsuki 1/10</h3>
-                <p><strong>Avulso</strong> R$ 300 por peça · <strong>Trimestral</strong> 3 peças R$ 750 (R$ 250/peça) · <strong>Semestral</strong> 6 peças R$ 1.350 (R$ 225/peça) · <strong>Completa</strong> 12 peças R$ 2.400 (R$ 200/peça). Anual segue desativado. Bônus: 10 Coins por peça do plano, sem somar com cashback da mesma peça.</p>
-              </div>
+              </details>
             </article>
           </div>
 
           <article class="card">
             <h2>Resumo <span class="gold">financeiro</span></h2>
-            <p class="sub">Visão rápida do que já foi pago e do que falta.</p>
             <div class="summary-box">
-              <div><span>Total pago em dinheiro</span><strong>R$ 2.010</strong></div>
-              <div><span>Pago em Coins</span><strong>45 Coins</strong></div>
-              <div><span>Restante em aberto</span><strong>R$ 300 + frete</strong></div>
-              <div class="hl"><span>Saldo de Coins hoje</span><strong>164 Coins</strong></div>
+              <div><span>Total pago em dinheiro</span><strong data-bind="totalPago">—</strong></div>
+              <div><span>Pago em Coins</span><strong><span data-bind="totalCoinsUsados">—</span> Coins</strong></div>
+              <div><span>Em aberto</span><strong data-bind="aPagar">—</strong></div>
+              <div class="hl"><span>Saldo de Coins hoje</span><strong><span data-bind="saldo">—</span> Coins</strong></div>
             </div>
             <dl class="kv">
-              <dt>Forma preferida</dt><dd>Pix</dd>
-              <dt>Entrada avulsa</dt><dd>Só Pix</dd>
-              <dt>Restante</dt><dd>Pix ou cartão</dd>
-              <dt>Checkout automático</dt><dd>Ainda não — Pix manual</dd>
+              <dt>Pagamento do plano</dt><dd>Compra integral</dd>
+              <dt>Parcelamento</dt><dd>Somente se suportado pela oferta</dd>
+              <dt>Frete</dt><dd>Informado antes da contratação</dd>
+              <dt>Cancelamento</dt><dd>Condições a formalizar</dd>
             </dl>
-            <p style="font-size:13.5px; color:var(--muted); margin:14px 0 0">Checkout e pagamento dentro do site ainda não foram implementados no projeto — hoje a confirmação é manual, pelo comprovante. Este painel mostra onde cada pagamento vai aparecer quando isso ligar.</p>
-            <div class="btn-row">
-              <button class="btn ghost" data-goto="coins">Ver carteira de Coins</button>
-            </div>
           </article>
         </div>
       </section>
 
       <!-- ======== NÍVEIS ======== -->
       <section class="panel" id="panel-niveis" role="tabpanel" aria-labelledby="tab-niveis">
-        <div class="levels">
-          <article class="lvl">
-            <h3>Entusiasta</h3>
-            <p class="pcs">1 peça entregue</p>
-            <div class="cb">5% <small>de cashback em Coins por pedido</small></div>
-            <ul>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Cashback em todo pedido entregue</li>
-            </ul>
-          </article>
-
-          <article class="lvl">
-            <h3>Colecionador</h3>
-            <p class="pcs">3 peças entregues</p>
-            <div class="cb">7% <small>de cashback em Coins por pedido</small></div>
-            <ul>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Cashback sobe para 7%</li>
-            </ul>
-          </article>
-
-          <article class="lvl here">
-            <span class="tag">Você está aqui</span>
-            <h3>Guardião</h3>
-            <p class="pcs">6 peças entregues</p>
-            <div class="cb">7% <small>de cashback em Coins por pedido</small></div>
-            <ul>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Voto na escolha da próxima coleção</li>
-              <li class="gift"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13"/></svg> Brinde do nível: base especial</li>
-            </ul>
-          </article>
-
-          <article class="lvl">
-            <h3>Lenda</h3>
-            <p class="pcs">12 peças — uma coleção completa</p>
-            <div class="cb">8% <small>de cashback em Coins por pedido</small></div>
-            <ul>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Cashback sobe para 8%</li>
-              <li class="gift"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13"/></svg> Brinde do nível: mini-busto</li>
-            </ul>
-          </article>
-
-          <article class="lvl">
-            <h3>Mestre</h3>
-            <p class="pcs">24 peças — duas coleções completas</p>
-            <div class="cb">8% <small>de cashback em Coins por pedido</small></div>
-            <ul>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> 5% de desconto em extras</li>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Frete grátis</li>
-              <li class="gift"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13"/></svg> Brinde do nível: uma peça</li>
-            </ul>
-          </article>
-
-          <article class="lvl">
-            <h3>Imortal</h3>
-            <p class="pcs">36 peças — três coleções completas</p>
-            <div class="cb">8% <small>de cashback em Coins por pedido</small></div>
-            <ul>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Tudo do nível Mestre</li>
-              <li class="gift"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13"/></svg> Brinde especial do nível</li>
-            </ul>
-          </article>
-        </div>
+        <div class="levels" id="niveis-grid"></div>
 
         <h3 class="cond sec-title">Nível da coleção — <span class="gold">Akatsuki</span></h3>
-        <p class="lead">Trilha separada, que conta <strong>só as peças da Akatsuki</strong>. Você está em <strong>4/12</strong> nesta coleção (3 entregues + Pain pronta) e em <strong>#3 no ranking da coleção</strong> — enquanto o seu nível geral, acima, conta as 11 peças de todos os pedidos.</p>
+        <p class="lead"><strong>Prévia de conceito:</strong> os níveis, cashback, brindes e rankings abaixo são propostas e não fazem parte das condições comerciais definidas no documento oficial.</p>
         <div class="levels two" aria-label="Níveis exclusivos da coleção Akatsuki">
           <article class="lvl">
             <h3>Guardião da Akatsuki</h3>
             <p class="pcs">6 peças da coleção</p>
-            <div class="cb" style="font-size:24px">Faltam 2 <small>peças da Akatsuki para atingir</small></div>
+            <div class="cb" style="font-size:24px" data-col-falta="6">Faltam 2</div>
             <ul>
               <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Título exclusivo da coleção, exibido junto à coleção</li>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Status apenas — não altera cashback, Coins nem desconto</li>
-            </ul>
+                          </ul>
           </article>
           <article class="lvl">
             <h3>Mestre da Akatsuki</h3>
             <p class="pcs">12 peças — coleção completa</p>
-            <div class="cb" style="font-size:24px">Faltam 8 <small>peças da Akatsuki para atingir</small></div>
+            <div class="cb" style="font-size:24px" data-col-falta="12">Faltam 8</div>
             <ul>
               <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> Título máximo desta coleção</li>
               <li class="gift"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13"/></svg> Libera o emblema Akatsuki Completa</li>
@@ -1231,101 +1077,56 @@
         <div class="emblem-box" aria-label="Emblema Akatsuki Completa, ainda não conquistado">
           <div class="emblem-medal" aria-hidden="true">AKATSUKI<br />COMPLETA</div>
           <div>
-            <strong>Emblema Akatsuki Completa — ainda não conquistado (4/12)</strong>
-            <p>Ele é <b>status da coleção</b>: não muda Coins, cashback nem desconto. Quem define o seu cashback é o nível geral (hoje Guardião, 7% por pedido); o bônus do plano continua separado — 10 Coins por peça do plano, sem somar com o cashback da mesma peça.</p>
+            <strong>Emblema Akatsuki Completa — bloqueado (<span data-bind="colecaoTem">4</span>/<span data-bind="colecaoTotal">12</span>)</strong>
+            <p>Liberado ao completar as <b>12 peças</b>. Aparece no seu perfil.</p>
           </div>
         </div>
 
-        <div class="note-box">
-          <h3>Como o nível funciona — sem letra miúda escondida</h3>
-          <p><strong>Cashback é por pedido, toda vez.</strong> Não é prêmio único: em cada peça nova entregue, você recebe o % do seu nível em Coins, calculado sobre o valor pago em dinheiro.</p>
-          <p><strong>Nada é retroativo.</strong> Peças antigas contam para colocar você no nível certo, mas não geram Coins nem brinde de níveis que você já tinha ao entrar no programa.</p>
-          <p><strong>Brinde é ao subir de nível com peça nova.</strong> Quem já está no Lenda, por exemplo, não recebe o brinde do Lenda agora — recebe o próximo brinde ao atingir o Mestre com uma peça nova entregue depois do lançamento.</p>
-          <p><strong>Emblema e ranking de coleção são status.</strong> Guardião/Mestre da Akatsuki e o emblema Akatsuki Completa diferenciam quem coleciona aquela coleção, mas não mudam Coins, cashback nem desconto — isso continua vindo só do nível geral e, nas peças de plano, do bônus de 10 Coins por peça.</p>
-        </div>
+        <h3 class="cond sec-title">Ranking — <span class="gold">Akatsuki</span></h3>
+
+        <ol class="rank-list" aria-label="Ranking da coleção Akatsuki">
+          <li class="rank-row"><span class="rank-pos">#1</span><span class="who"><strong>Rafael M.</strong><span>Completou em nov 2026</span></span><span class="pcs">12 / 12</span></li>
+          <li class="rank-row"><span class="rank-pos">#2</span><span class="who"><strong>Camila T.</strong><span>Na coleção desde 2025</span></span><span class="pcs">9 / 12</span></li>
+          <li class="rank-row you" aria-current="true"><span class="rank-pos">#3</span><span class="who"><strong>Você</strong><span>3 entregues · Pain pronto</span></span><span class="pcs">3 / 12</span></li>
+          <li class="rank-row"><span class="rank-pos">#4</span><span class="who"><strong>João P.</strong><span>Na coleção desde 2026</span></span><span class="pcs">2 / 12</span></li>
+        </ol>
+
+        <details class="fold" style="margin-top:20px">
+          <summary>Como o nível funciona</summary>
+          <div class="fold-body">
+            <div class="note-box">
+              <p><strong>Proposta, ainda não aprovada:</strong> os percentuais de cashback e os benefícios por nível não constam na matriz comercial oficial.</p>
+              <p><strong>Condições oficiais de cancelamento e reembolso</strong> ainda precisam ser formalizadas; esta página não converte entradas em Coins.</p>
+              <p><strong>Títulos, emblemas e ranking da coleção</strong> permanecem exemplos visuais desta demonstração.</p>
+            </div>
+          </div>
+        </details>
       </section>
+
 
       <!-- ======== AVISOS / NOTIFICAÇÕES ======== -->
       <section class="panel" id="panel-avisos" role="tabpanel" aria-labelledby="tab-avisos">
         <div class="cols">
           <article class="card">
             <h2>Seus <span class="gold">avisos</span></h2>
-            <p class="sub">Seção de notificações que já existe em /perfil no site — produção, peça pronta, pagamento e Coins, num lugar só.</p>
-            <div>
-              <div class="notif">
-                <span class="dot-unread" aria-label="Não lido"></span>
-                <div style="flex:1">
-                  <h3>Pain está pronto — foto liberada no pedido</h3>
-                  <p>Sua 4ª peça da Akatsuki ficou pronta. Confirme o endereço para o envio. Plano quitado, sem restante por peça.</p>
-                </div>
-                <time>05 dez 2026</time>
-              </div>
-              <div class="notif">
-                <span class="dot-unread" aria-label="Não lido"></span>
-                <div style="flex:1">
-                  <h3>Zoro entrou na pintura — foto da etapa</h3>
-                  <p>Pedido #1042 avançou de impressão para pintura. A foto da bancada já está no acompanhamento do pedido.</p>
-                </div>
-                <time>03 dez 2026</time>
-              </div>
-              <div class="notif">
-                <span class="dot-read"></span>
-                <div style="flex:1">
-                  <h3>+60 Coins do plano Semestral creditados</h3>
-                  <p>Bônus de 10 Coins por peça × 6 peças do plano Akatsuki. Seu saldo foi para 164 Coins.</p>
-                </div>
-                <time>02 dez 2026</time>
-              </div>
-              <div class="notif">
-                <span class="dot-read"></span>
-                <div style="flex:1">
-                  <h3>Wolverine entregue — +21 Coins de cashback</h3>
-                  <p>Peça 11 entregue. Faltava 1 para o Lenda quando esta peça contou para o seu nível.</p>
-                </div>
-                <time>18 nov 2026</time>
-              </div>
-              <div class="notif">
-                <span class="dot-read"></span>
-                <div style="flex:1">
-                  <h3>Entrada do Zoro confirmada — R$ 50 via Pix</h3>
-                  <p>Comprovante recebido e pedido liberado para impressão 3D.</p>
-                </div>
-                <time>28 nov 2026</time>
-              </div>
-            </div>
-            <div class="btn-row">
-              <button class="btn ghost" data-demo="Na versão real, isso marca todos os avisos como lidos.">Marcar tudo como lido</button>
-            </div>
-          </article>
 
-          <article class="card">
-            <h2>Como você <span class="gold">recebe</span></h2>
-            <p class="sub">Resumo rápido — o ajuste fino fica em Meus dados &gt; Preferências.</p>
-            <div class="pref-list">
-              <div class="pref-row" style="grid-template-columns:1fr">
-                <div><strong>Produção e peça pronta</strong><span>WhatsApp + e-mail + aviso aqui na conta</span></div>
-              </div>
-              <div class="pref-row" style="grid-template-columns:1fr">
-                <div><strong>Coins e nível</strong><span>Aviso aqui na conta + e-mail</span></div>
-              </div>
-              <div class="pref-row" style="grid-template-columns:1fr">
-                <div><strong>Nova coleção e votação</strong><span>WhatsApp + aviso aqui — você vota como Guardião</span></div>
-              </div>
-            </div>
+            <div id="avisos-lista"></div>
             <div class="btn-row">
-              <button class="btn" data-goto="dados">Ajustar preferências</button>
+              <button class="btn ghost" data-demo="Avisos marcados como lidos.">Marcar tudo como lido</button>
+              <button class="btn ghost" data-goto="dados">Como recebo avisos</button>
             </div>
           </article>
         </div>
       </section>
+
 
       <!-- ======== SUPORTE ======== -->
       <section class="panel" id="panel-suporte" role="tabpanel" aria-labelledby="tab-suporte">
         <div class="cols">
           <div class="stack">
             <article class="card">
-              <h2>Falar com a <span class="gold">TONART</span></h2>
-              <p class="sub">Suporte que já existe em /perfil. Chamados ficam ligados ao seu pedido, para a loja ver o contexto sem você repetir tudo.</p>
+              <h2>Seus <span class="gold">chamados</span></h2>
+
               <div class="ticket">
                 <div class="ticket-head">
                   <h3>#442 — Endereço de envio do Pain</h3>
@@ -1346,7 +1147,7 @@
 
             <article class="card">
               <h2>Abrir novo <span class="gold">chamado</span></h2>
-              <p class="sub">Escolha o assunto e, se for sobre uma peça, ligue ao pedido.</p>
+
               <form class="form" id="suporte-form">
                 <div>
                   <label for="s-assunto">Assunto</label>
@@ -1376,19 +1177,19 @@
                   <a class="btn ghost" href="https://www.instagram.com/tonecosstudios" target="_blank" rel="noopener">Instagram @tonecosstudios</a>
                 </div>
               </form>
-              <div class="toast" id="suporte-toast" role="status">Chamado criado nesta tela de concept. Na versão real, ele aparece aqui e a loja responde no mesmo tópico.</div>
-              <p style="font-size:13.5px; color:var(--muted); margin:14px 0 0">Atendimento pelo direct do Instagram e WhatsApp cadastrado, em dias úteis. Para urgência de envio, chama no WhatsApp.</p>
+              <div class="toast" id="suporte-toast" role="status">Chamado criado (demonstração).</div>
+              <p class="hint" style="margin-top:12px">Atendimento em dias úteis. Urgência de envio: WhatsApp.</p>
             </article>
           </div>
 
           <article class="card">
             <h2>Dúvidas <span class="gold">frequentes</span></h2>
-            <p class="sub">Respostas rápidas sem precisar abrir chamado.</p>
+
             <div class="faq">
-              <div><strong>Quando pago o restante?</strong><p>Quando a peça fica pronta, antes do envio — por Pix ou cartão. A foto da peça pronta aparece no pedido.</p></div>
-              <div><strong>Posso usar Coins no frete ou na entrada?</strong><p>Não. Coins valem só no valor da peça, até 40% por peça, e não entram na entrada nem no frete.</p></div>
-              <div><strong>Como acompanho a produção?</strong><p>Em Pedidos e produção: entrada, impressão, pintura, peça pronta e envio — com foto nas etapas principais.</p></div>
-              <div><strong>Troquei de endereço, e agora?</strong><p>Atualize em Meus dados e avise no suporte antes do envio. Se a peça já foi postada, a loja ajuda a acompanhar o rastreio.</p></div>
+              <details><summary>Quando pago o restante?</summary><p>O prazo, as formas de pagamento e o valor do frete precisam constar na oferta confirmada. A matriz comercial não fixa essas condições para todos os pedidos.</p></details>
+              <details><summary>Onde posso usar Coins?</summary><p>Em ofertas elegíveis, integralmente ou em pagamento misto. Frete, parcelas de planos, encomendas sob orçamento e entrada de pré-venda não aceitam Coins automaticamente.</p></details>
+              <details><summary>Como acompanho a produção?</summary><p>Em Pedidos e produção: entrada, impressão, pintura, peça pronta e envio — com foto nas etapas principais.</p></details>
+              <details><summary>Troquei de endereço, e agora?</summary><p>Atualize em Meus dados e avise no suporte antes do envio. Se a peça já foi postada, a loja ajuda a acompanhar o rastreio.</p></details>
             </div>
           </article>
         </div>
@@ -1398,7 +1199,7 @@
       <section class="panel" id="panel-dados" role="tabpanel" aria-labelledby="tab-dados">
         <article class="card">
           <h2>Meus <span class="gold">dados</span></h2>
-          <p class="sub">São os dados usados nas suas entregas e no contato sobre a produção das peças.</p>
+
           <form class="form" id="dados-form">
             <div>
               <label for="f-nome">Nome completo</label>
@@ -1444,12 +1245,12 @@
               <button class="btn" type="submit">Salvar alterações</button>
             </div>
           </form>
-          <div class="toast" id="dados-toast" role="status">Alterações salvas nesta tela de concept. Na versão real, elas atualizam o seu cadastro de cliente na TONART.</div>
+          <div class="toast" id="dados-toast" role="status">Alterações salvas (demonstração).</div>
         </article>
 
         <article class="card" style="margin-top:18px">
           <h2>Preferências de <span class="gold">contato</span></h2>
-          <p class="sub">Como a TONART fala com você — canal, frequência de fotos da produção e avisos de coleção. No site hoje isso fica dentro de Meus dados; aqui ganhou bloco próprio.</p>
+
           <form id="prefs-form">
             <div class="pref-list">
               <div class="pref-row">
@@ -1461,12 +1262,12 @@
                 <select aria-label="Fotos da produção"><option selected>A cada etapa (impressão, pintura, pronta)</option><option>Só nos marcos (pronta e envio)</option><option>Só quando ficar pronta</option></select>
               </div>
               <div class="pref-row">
-                <div><strong>Avisos de pagamento e Coins</strong><span>Confirmação de Pix, restante liberado e cashback</span></div>
+                <div><strong>Avisos de pagamento e Coins</strong><span>Confirmações e atualizações de saldo; cashback é apenas uma proposta</span></div>
                 <select aria-label="Avisos de pagamento e Coins"><option selected>WhatsApp e e-mail</option><option>Só WhatsApp</option><option>Só na conta</option></select>
               </div>
               <div class="pref-row">
-                <div><strong>Nova coleção e votação de nível</strong><span>Guardião vota na próxima coleção — avisar quando abrir</span></div>
-                <select aria-label="Nova coleção e votação"><option selected>Quero ser avisado</option><option>Não avisar</option></select>
+                <div><strong>Novidades de coleções</strong><span>Preferência demonstrativa; votação por nível ainda é uma proposta</span></div>
+                <select aria-label="Novidades de coleções"><option selected>Quero ser avisado</option><option>Não avisar</option></select>
               </div>
               <div class="pref-row">
                 <div><strong>Ofertas, pronta-entrega e Coins</strong><span>Peças prontas, campanhas e lembrete de saldo</span></div>
@@ -1482,59 +1283,378 @@
               <button class="btn ghost" type="button" data-goto="avisos">Ver meus avisos</button>
             </div>
           </form>
-          <div class="toast" id="prefs-toast" role="status">Preferências salvas nesta tela de concept. Na versão real, elas valem para WhatsApp, e-mail e avisos dentro da conta.</div>
+          <div class="toast" id="prefs-toast" role="status">Preferências salvas (demonstração).</div>
         </article>
       </section>
 
       </div><!-- /.content -->
       </div><!-- /.account -->
 
-      <!-- ======== CONDIÇÕES (discreto) ======== -->
+
+<!-- ======== CONDIÇÕES ======== -->
       <details class="conds">
         <summary>Informações e condições</summary>
         <div class="body">
-          <p><strong>Entrada:</strong> toda encomenda avulsa começa com uma entrada fixa por Pix — R$ 50 para peças de até R$ 500, R$ 100 de R$ 501 a R$ 1.500 e R$ 200 acima de R$ 1.500. É a única entrada: não há pagamento de 50%.</p>
-          <p><strong>Restante:</strong> o restante é pago antes do envio, por Pix ou cartão, quando a peça fica pronta. Você tem 7 dias para quitar após o aviso de peça pronta; depois disso, a peça pode ir para a pronta-entrega e a entrada é convertida em Coins.</p>
-          <p><strong>Desistência:</strong> se desistir de uma encomenda, a entrada não volta em dinheiro — ela vira Coins (50, 100 ou 200, conforme a faixa) para usar em outra peça.</p>
-          <p><strong>Coins:</strong> 1 Coin = R$ 1 em ofertas elegíveis, com limite de 40% do valor de cada peça, por pedido — o saldo que passar do teto fica para a próxima peça. Coins não têm saque nem transferência, não valem para frete, parcelas, orçamentos nem para a entrada de pré-venda, e são calculados só sobre o valor pago em dinheiro. Bônus de plano de coleção não soma com o cashback da mesma peça.</p>
-          <p><strong>Coleções:</strong> nos planos de coleção, o pacote é pago à vista e o preço por peça já é o preço de coleção, com desconto — sem entrada por peça.</p>
+          <p><strong>Planos:</strong> compra integral de peças definidas. O bônus depende do plano, do pagamento à vista e do envio real da peça; não é saldo livre equivalente ao principal pago.</p>
+          <p><strong>Coins:</strong> referência proposta de 1 Coin = R$ 1 em ofertas elegíveis. Podem cobrir o valor integral ou parte da oferta. Não valem automaticamente para frete, parcelas de planos, orçamento sob medida nem entrada de pré-venda. Bônus e Coins comprados não expiram.</p>
+          <p><strong>Frete:</strong> separado e informado antes da contratação. Não há promessa de frete grátis.</p>
+          <p><strong>Cancelamento e reembolso:</strong> condições ainda precisam ser formalizadas antes de qualquer venda; nenhum valor de entrada é convertido automaticamente em Coins nesta demonstração.</p>
+          <p><strong>Recursos em proposta:</strong> níveis, cashback por pedido, brindes, entrada escalonada e prazo para pagamento do restante não são condições oficiais definidas no documento comercial.</p>
         </div>
       </details>
 
       <footer>
         <div class="flogo">TON<b>ART</b> STUDIO</div>
-        <div>Concept da área do cliente, montado sobre as regras atuais do sistema de Coins e das coleções — agora com orçamentos, pagamentos, assinaturas, avisos, suporte e preferências, como já existe em /perfil no projeto. Os dados exibidos são de um cliente de exemplo, para visualização do layout.</div>
+        <div>Concept da área do cliente com dados de exemplo. As condições comerciais seguem docs/TONART-COLECOES-ASSINATURAS-COINS.md; itens ainda não aprovados aparecem identificados como proposta. Checkout e Coins ainda não estão ligados ao site.</div>
       </footer>
     </main>
 
     <script>
+      /* =====================================================================
+         FONTE ÚNICA DOS DADOS (SSOT) DESTA PÁGINA
+         - Regras comerciais: espelham docs/TONART-COLECOES-ASSINATURAS-COINS.md (15/11/2026).
+         - Cliente, pedidos, pagamentos e extrato: dados de demonstração.
+         Edite SÓ aqui. Saldo, nível, cashback, totais e listas são calculados.
+         A função validar() confere as regras e avisa no console se algo diverge.
+         ===================================================================== */
+      var CONTA = {
+        regras: {
+          coinEmReais: 1,
+          bonusPlanoPorPeca: { Trimestral: 5, Semestral: 5, Anual: 10 },
+          validadeBonusMeses: null,    // Coins comprados e bônus não expiram
+          entradas: null,              // valores/condições de entrada ainda não formalizados
+          etapas: ['Molde', 'Pintura', 'Montagem', 'Checagem', 'Embalagem', 'Enviado'],
+          niveis: [
+            { nome: 'Entusiasta',   pecas: 1,  cb: 5, vantagens: ['Cashback em toda peça nova entregue'] },
+            { nome: 'Colecionador', pecas: 3,  cb: 7, vantagens: ['Cashback sobe para 7%'] },
+            { nome: 'Guardião',     pecas: 6,  cb: 7, vantagens: ['Voto na próxima coleção'], brinde: 'base de exposição' },
+            { nome: 'Lenda',        pecas: 12, cb: 8, vantagens: ['Cashback sobe para 8% (teto)'], brinde: 'mini-busto' },
+            { nome: 'Mestre',       pecas: 24, cb: 8, vantagens: ['5% de desconto em extras (proposta)'], brinde: 'uma peça (proposta)' },
+            { nome: 'Imortal',      pecas: 36, cb: 8, vantagens: ['Tudo do Mestre'], brinde: 'brinde especial' }
+          ],
+          planos: [
+            { nome: 'Avulso',     pecas: 1,  unitario: 250, total: 250, bonusTotal: 0, ativo: true },
+            { nome: 'Trimestral', pecas: 3,  unitario: 235, total: 705, bonusTotal: 15, ativo: true },
+            { nome: 'Semestral',  pecas: 6,  unitario: 225, total: 1350, bonusTotal: 30, ativo: true },
+            { nome: 'Anual',      pecas: 12, unitario: 200, total: 2400, bonusTotal: 120, ativo: false }
+          ]
+        },
+
+        hoje: '2026-12-06',
+        cliente: { nome: 'Diego Ferreira', handle: '@diegofcoleciona', desde: 2023 },
+        pecasAntesDoPrograma: 6,       // contam para o nível; não geram Coins nem brinde
+
+        colecao: {
+          nome: 'Akatsuki', escala: '1/10', plano: 'Semestral', pedido: '1031', compra: '2026-08-15', pagoAVista: true,
+          titulos: [ { nome: 'Guardião da Akatsuki', pecas: 6 }, { nome: 'Mestre da Akatsuki', pecas: 12 } ],
+          personagens: [
+            { nome: 'Itachi',  status: 'entregue', enviado: '2026-09-22' },
+            { nome: 'Kisame',  status: 'entregue', enviado: '2026-10-20' },
+            { nome: 'Deidara', status: 'entregue', enviado: '2026-11-25' },
+            { nome: 'Pain',    status: 'pronta' },
+            { nome: 'Sasori',  status: 'plano' },
+            { nome: 'Hidan',   status: 'plano' },
+            { nome: 'Kakuzu',  status: 'fora' }, { nome: 'Konan', status: 'fora' }, { nome: 'Zetsu', status: 'fora' },
+            { nome: 'Tobi',    status: 'fora' }, { nome: 'Orochimaru', status: 'fora' }, { nome: 'Yahiko', status: 'fora' }
+          ]
+        },
+
+        // Pedidos avulsos (as peças do plano ficam em colecao.personagens)
+        pedidos: [
+          { id: '1042', nome: 'Roronoa Zoro', escala: '1/10', valor: 350, feito: '2026-11-28', status: 'producao', etapa: 1 },
+          { id: '0988', nome: 'Wolverine', escala: '1/10', valor: 300, feito: '2026-10-10', status: 'entregue', entregue: '2026-11-18' },
+          { id: '0961', nome: 'Capitão América', escala: '1/10', valor: 400, feito: '2026-09-02', status: 'entregue', entregue: '2026-10-21' },
+          { id: '0912', nome: 'Kratos', escala: '1/6', valor: 900, feito: '2026-09-12', status: 'desistencia', em: '2026-09-30' }
+        ],
+
+        // Valores e pessoas abaixo são apenas dados de demonstração.
+        pagamentos: [
+          { data: '2026-11-28', pedido: '1042', tipo: 'Adiantamento demonstrativo', metodo: 'Pix', valor: 50 },
+          { data: '2026-11-04', pedido: '0988', tipo: 'Pagamento final', metodo: 'Pix', valor: 250 },
+          { data: '2026-10-14', pedido: '0961', tipo: 'Restante', metodo: 'Cartão', valor: 350 },
+          { data: '2026-10-10', pedido: '0988', tipo: 'Adiantamento demonstrativo', metodo: 'Pix', valor: 50 },
+          { data: '2026-09-12', pedido: '0912', tipo: 'Pagamento registrado', metodo: 'Pix', valor: 100, nota: 'destinação pendente de condições formalizadas' },
+          { data: '2026-09-02', pedido: '0961', tipo: 'Adiantamento demonstrativo', metodo: 'Pix', valor: 50 },
+          { data: '2026-08-15', pedido: '1031', tipo: 'Plano Semestral Akatsuki', metodo: 'Pix', valor: 1350, nota: 'à vista' }
+        ],
+
+        // Coins pagos e bônus não expiram. Bônus de plano só entram após envio real.
+        extrato: [
+          { data: '2026-09-22', coins: 5, origem: 'bonus', tipo: 'plano', ref: 'Itachi', desc: 'Bônus à vista do plano — Itachi enviado' },
+          { data: '2026-10-20', coins: 5, origem: 'bonus', tipo: 'plano', ref: 'Kisame', desc: 'Bônus à vista do plano — Kisame enviado' },
+          { data: '2026-11-25', coins: 5, origem: 'bonus', tipo: 'plano', ref: 'Deidara', desc: 'Bônus à vista do plano — Deidara enviado' }
+        ],
+
+        avisos: [
+          { data: '2026-12-05', lido: false, titulo: 'Pain está pronto — foto liberada', texto: 'Sua 4ª peça da Akatsuki está na embalagem. Confirme o endereço para o envio. Plano quitado, sem restante.' },
+          { data: '2026-12-03', lido: false, titulo: 'Zoro entrou na pintura', texto: 'Pedido #1042 saiu do molde. A foto da bancada está no acompanhamento do pedido.' },
+          { data: '2026-11-28', lido: true,  titulo: 'Entrada do Zoro confirmada — R$ 50 via Pix', texto: 'Comprovante recebido; produção liberada.' },
+          { data: '2026-11-25', lido: true,  titulo: 'Deidara enviado — +5 Coins do plano', texto: 'Bônus à vista creditado após o envio da 3ª peça do plano Semestral.' },
+          { data: '2026-11-18', lido: true,  titulo: 'Wolverine entregue', texto: 'Pedido de demonstração concluído; nenhuma regra de cashback está definida na matriz oficial.' }
+        ]
+      };
+
       (function () {
+        var R = CONTA.regras;
+        var MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+        function d(iso) { var p = iso.split('-'); return +p[2] + ' ' + MES[+p[1] - 1] + ' ' + p[0]; }
+        function brl(n) { return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+        function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function pedido(id) { return CONTA.pedidos.filter(function (p) { return p.id === id; })[0]; }
+        function bonusDoPlano(nome) { return R.bonusPlanoPorPeca[nome] || 0; }
+
+        /* ---------- derivados ---------- */
+        function nivelPorPecas(n) { var lv = null; R.niveis.forEach(function (l) { if (n >= l.pecas) lv = l; }); return lv; }
+        function proximoNivel(n) { return R.niveis.filter(function (l) { return l.pecas > n; })[0] || null; }
+
+        // entregas em ordem: definem o nível de cada peça (a peça que completa o nível já usa o % novo)
+        var entregas = []
+          .concat(CONTA.colecao.personagens.filter(function (p) { return p.status === 'entregue'; })
+            .map(function (p) { return { data: p.enviado, tipo: 'plano', ref: p.nome }; }))
+          .concat(CONTA.pedidos.filter(function (p) { return p.status === 'entregue'; })
+            .map(function (p) { return { data: p.entregue, tipo: 'avulso', ref: p.id }; }))
+          .sort(function (a, b) { return a.data < b.data ? -1 : 1; });
+        entregas.forEach(function (e, i) { e.n = CONTA.pecasAntesDoPrograma + i + 1; e.nivel = nivelPorPecas(e.n); });
+
+        var D = {};
+        D.entregues = CONTA.pecasAntesDoPrograma + entregas.length;
+        D.nivel = nivelPorPecas(D.entregues);
+        D.prox = proximoNivel(D.entregues);
+        D.saldo = CONTA.extrato.reduce(function (s, m) { return s + m.coins; }, 0);
+        D.totalCoinsUsados = -CONTA.extrato.filter(function (m) { return m.coins < 0; }).reduce(function (s, m) { return s + m.coins; }, 0);
+        D.totalPago = CONTA.pagamentos.reduce(function (s, p) { return s + p.valor; }, 0);
+
+        function pagoEmDinheiro(id) { return CONTA.pagamentos.filter(function (p) { return p.pedido === id; }).reduce(function (s, p) { return s + p.valor; }, 0); }
+        function coinsUsados(id) { return -CONTA.extrato.filter(function (m) { return m.tipo === 'uso' && m.ref === id; }).reduce(function (s, m) { return s + m.coins; }, 0); }
+
+        // Carteira FIFO para demonstrar a ordem de consumo; créditos não expiram.
+        (function () {
+          var lotes = [];
+          CONTA.extrato.slice().sort(function (a, b) { return a.data < b.data ? -1 : 1; }).forEach(function (m) {
+            if (m.coins > 0) lotes.push({ resta: m.coins, origem: m.origem, vence: null });
+            else { var falta = -m.coins; lotes.forEach(function (l) { var u = Math.min(l.resta, falta); l.resta -= u; falta -= u; }); }
+          });
+          var ativos = lotes.filter(function (l) { return l.resta > 0; });
+          D.saldoBonus = ativos.filter(function (l) { return l.origem === 'bonus'; }).reduce(function (s, l) { return s + l.resta; }, 0);
+          D.saldoComprado = ativos.filter(function (l) { return l.origem !== 'bonus'; }).reduce(function (s, l) { return s + l.resta; }, 0);
+          D.proxVencimento = ativos.filter(function (l) { return l.vence; }).sort(function (a, b) { return a.vence < b.vence ? -1 : 1; })[0] || null;
+        })();
+
+        var emProducao = CONTA.pedidos.filter(function (p) { return p.status === 'producao'; })[0];
+        D.aPagarValor = CONTA.pedidos.filter(function (p) { return p.status === 'producao' || p.status === 'pronta'; })
+          .reduce(function (s, p) { return s + p.valor - pagoEmDinheiro(p.id) - coinsUsados(p.id); }, 0);
+
+        var col = CONTA.colecao;
+        var cnt = function (st) { return col.personagens.filter(function (p) { return p.status === st; }).length; };
+        D.colEntregues = cnt('entregue'); D.colProntas = cnt('pronta'); D.colPlano = cnt('plano');
+        D.colTem = D.colEntregues;  // coleção conta só peças entregues, como o nível geral
+        D.colPlanoTotal = D.colEntregues + D.colProntas + D.colPlano;
+        var planoCol = R.planos.filter(function (p) { return p.nome === col.plano; })[0];
+
+        /* ---------- validação das regras (console) ---------- */
+        function validar() {
+          var erros = [];
+          if (D.saldo < 0) erros.push('Saldo negativo.');
+          // bônus de plano à vista: somente após envio real, na taxa da matriz
+          entregas.forEach(function (e) {
+            if (e.tipo === 'plano' && col.pagoAVista) {
+              var b = CONTA.extrato.filter(function (m) { return m.tipo === 'plano' && m.ref === e.ref; });
+              if (!b.length || b[0].coins !== bonusDoPlano(col.plano) || b[0].data !== e.data) erros.push('Bônus do plano de ' + e.ref + ' deve ser ' + bonusDoPlano(col.plano) + ' Coins no envio.');
+            }
+          });
+          // bônus só no envio: nenhum bônus para peça não enviada
+          CONTA.extrato.filter(function (m) { return m.tipo === 'plano'; }).forEach(function (m) {
+            if (!entregas.some(function (e) { return e.ref === m.ref; })) erros.push('Bônus do plano antes do envio: ' + m.ref + '.');
+          });
+          // uso: saldo disponível na data; a proposta oficial não define teto nem mínimo
+          CONTA.extrato.filter(function (m) { return m.tipo === 'uso'; }).forEach(function (m) {
+            var u = -m.coins;
+            var antes = CONTA.extrato.filter(function (x) { return x.data < m.data; }).reduce(function (s, x) { return s + x.coins; }, 0);
+            if (u > antes) erros.push('Uso maior que o saldo disponível em ' + d(m.data) + '.');
+          });
+          // pedidos entregues fecham: dinheiro + Coins = valor
+          CONTA.pedidos.forEach(function (p) {
+            if (p.status === 'entregue' && pagoEmDinheiro(p.id) + coinsUsados(p.id) !== p.valor) erros.push('Pedido #' + p.id + ' não fecha: dinheiro + Coins ≠ ' + brl(p.valor) + '.');
+          });
+          if (planoCol && pagoEmDinheiro(col.pedido) !== planoCol.total) erros.push('Plano ' + col.plano + ' pago diferente da tabela (' + brl(planoCol.total) + ').');
+          if (erros.length) console.warn('[TONART Minha Conta] Dados fora das regras:\n- ' + erros.join('\n- '));
+          else console.info('[TONART Minha Conta] Dados conferidos com as regras: ok.');
+          return erros;
+        }
+        window.validarConta = validar;
+
+        /* ---------- render ---------- */
+        var ARROW_UP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5cc46e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+        var ARROW_DN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e2483d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>';
+        var CHECK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+        var GIFT = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13"/></svg>';
+        function $(id) { return document.getElementById(id); }
+        function bar(el, val, max) { el.setAttribute('aria-valuenow', val); el.setAttribute('aria-valuemax', max); el.querySelector('i').style.width = Math.min(100, val / max * 100).toFixed(1) + '%'; }
+
+        var faltam = D.prox ? D.prox.pecas - D.entregues : 0;
+        var naoLidos = CONTA.avisos.filter(function (a) { return !a.lido; }).length;
+        var binds = {
+          nome: CONTA.cliente.nome, primeiroNome: CONTA.cliente.nome.split(' ')[0], inicial: CONTA.cliente.nome.charAt(0), handle: CONTA.cliente.handle, desde: CONTA.cliente.desde,
+          nivel: D.nivel.nome, cashbackPct: D.nivel.cb + '%', planoCurto: col.plano, entregues: D.entregues, saldo: D.saldo,
+          saldoBonus: D.saldoBonus, saldoComprado: D.saldoComprado,
+          proxNivel: D.prox ? D.prox.nome : D.nivel.nome, proxPecas: D.prox ? D.prox.pecas : D.entregues,
+          faltam: faltam, faltamTxt: faltam === 1 ? 'peça entregue' : 'peças entregues',
+          naoLidos: naoLidos, aPagar: D.aPagarValor ? brl(D.aPagarValor) + ' + frete' : 'nada',
+          totalPago: brl(D.totalPago), totalCoinsUsados: D.totalCoinsUsados,
+          colecaoNome: col.nome, colecaoTem: D.colTem, colecaoTotal: col.personagens.length, colecaoFracao: D.colTem + ' / ' + col.personagens.length
+        };
+        document.querySelectorAll('[data-bind]').forEach(function (el) {
+          var k = el.getAttribute('data-bind'); if (k in binds) el.textContent = binds[k];
+        });
+        document.querySelectorAll('.tab .badge').forEach(function (b) { b.textContent = naoLidos; b.setAttribute('aria-label', naoLidos + ' não lidos'); });
+        document.querySelector('.coin-pill').lastChild.textContent = ' ' + D.saldo + ' Coins ';
+        document.querySelector('.coin-pill').setAttribute('aria-label', 'Seu saldo: ' + D.saldo + ' Coins. Abrir carteira de Coins');
+
+        // progresso de nível
+        if (D.prox) bar($('nivel-bar'), D.entregues, D.prox.pecas);
+
+        var pronta = col.personagens.filter(function (p) { return p.status === 'pronta'; })[0];
+        $('next-reward-text').innerHTML = 'Níveis e recompensas são propostas, não benefícios confirmados.';
+
+        // pedido em produção
+        if (emProducao) {
+          $('order-peek-title').textContent = emProducao.nome.split(' ').pop() + ' em produção';
+          $('peek-stage').textContent = R.etapas[emProducao.etapa] + ' · etapa ' + (emProducao.etapa + 1) + ' de ' + R.etapas.length;
+          var pb = $('peek-bar'); pb.setAttribute('aria-valuenow', emProducao.etapa + 1); pb.setAttribute('aria-valuemax', R.etapas.length);
+          pb.setAttribute('aria-label', 'Pedido ' + emProducao.id + ': etapa ' + (emProducao.etapa + 1) + ' de ' + R.etapas.length);
+          pb.style.gridTemplateColumns = 'repeat(' + R.etapas.length + ',minmax(0,1fr))';
+          pb.innerHTML = R.etapas.map(function (_, i) { return '<span class="' + (i < emProducao.etapa ? 'done' : i === emProducao.etapa ? 'now' : '') + '"></span>'; }).join('');
+          $('quick-pagar').textContent = 'Restante do ' + emProducao.nome.split(' ').pop();
+          $('q-prod-title').textContent = emProducao.nome.split(' ').pop() + ' em produção';
+          $('q-prod-stage').textContent = R.etapas[emProducao.etapa] + ' · ' + (emProducao.etapa + 1) + ' de ' + R.etapas.length;
+        } else { document.querySelector('.order-peek').hidden = true; document.querySelector('.q-prod').hidden = true; }
+        var unread = CONTA.avisos.filter(function (a) { return !a.lido; });
+        $('quick-avisos').textContent = unread.length ? unread.length + (unread.length === 1 ? ' novo' : ' novos') : 'Nada novo';
+
+        // extrato
+        function moveRow(m) {
+          var vence = '';
+          return '<div class="move"><div class="ic">' + (m.coins > 0 ? ARROW_UP : ARROW_DN) + '</div>' +
+            '<div class="tx"><strong>' + esc(m.desc) + '</strong><span>' + d(m.data) + vence + '</span></div>' +
+            '<div class="amt ' + (m.coins > 0 ? 'plus' : 'minus') + '">' + (m.coins > 0 ? '+' : '−') + Math.abs(m.coins) + '</div></div>';
+        }
+        var ext = CONTA.extrato.slice().sort(function (a, b) { return a.data > b.data ? -1 : 1; });
+        $('ultimos-coins').innerHTML = ext.slice(0, 3).map(moveRow).join('');
+        $('extrato').innerHTML = ext.map(moveRow).join('');
+        $('saldo-validade').textContent = 'Coins comprados e bônus não expiram.';
+        $('rule-chips').innerHTML = ['<b>1 Coin = R$ 1</b> · proposta', 'Uso integral ou misto', 'Saldo sem expiração', 'Frete e entradas fora']
+          .map(function (h) { return '<span>' + h + '</span>'; }).join('');
+
+        // coleção
+        $('colecao-sub').textContent = col.plano + ' · ' + D.colPlanoTotal + ' peças · quitado';
+        var titulo = col.titulos.filter(function (t) { return t.pecas > D.colEntregues; })[0];
+        $('colecao-head').textContent = 'entregues' + (D.colProntas ? ' · +' + D.colProntas + ' pronta' : '');
+        bar($('colecao-bar'), D.colTem, col.personagens.length);
+        var SL = { entregue: ['got', 'entregue'], pronta: ['doing', 'pronta'], plano: ['plan', 'no plano'], fora: ['out', 'fora do plano'] };
+        $('slots').innerHTML = col.personagens.map(function (p) {
+          var s = SL[p.status];
+          return '<div class="slot ' + s[0] + '">' + esc(p.nome) + (p.status === 'pronta' ? '<span class="st">Pronta</span>' : '<span class="sr-only"> — ' + s[1] + '</span>') + '</div>';
+        }).join('');
+        var faltamCol = col.personagens.length - D.colPlanoTotal;
+        var completar = $('btn-completar');
+        completar.setAttribute('data-demo', 'Condições para novas peças ainda precisam ser confirmadas na oferta comercial.');
+
+        // títulos da coleção (aba Níveis)
+        document.querySelectorAll('[data-col-falta]').forEach(function (el) {
+          var n = +el.getAttribute('data-col-falta'); var f = n - D.colEntregues;
+          el.textContent = f > 0 ? 'Faltam ' + f : 'Conquistado';
+        });
+
+        // pedidos
+        var STATUS = { producao: ['prod', 'Em produção'], pronta: ['ready', 'Pronta'], entregue: ['done', 'Entregue'], desistencia: ['', 'Cancelado'] };
+        function foot(items) { return '<div class="foot">' + items.map(function (i) { return '<span>' + i + '</span>'; }).join('') + '</div>'; }
+        var html = [];
+        if (emProducao) {
+          var adiantamento = CONTA.pagamentos.filter(function (x) { return x.pedido === emProducao.id; })[0];
+          var restante = emProducao.valor - pagoEmDinheiro(emProducao.id);
+          html.push('<article class="card order"><div><h3>' + esc(emProducao.nome) + ' — ' + emProducao.escala + '</h3><p class="meta">Pedido #' + emProducao.id + ' · avulso · feito em ' + d(emProducao.feito) + '</p></div>' +
+            '<span class="chip prod">' + R.etapas[emProducao.etapa] + '</span>' +
+            '<img class="card-img img-tall" src="assets/minha-conta-producao.webp" width="1200" height="800" loading="lazy" decoding="async" alt="Ilustração de uma estatueta sendo pintada à mão na bancada da TONART" />' +
+            '<div class="stepper" role="img" aria-label="Etapa ' + (emProducao.etapa + 1) + ' de ' + R.etapas.length + ': ' + R.etapas[emProducao.etapa] + '">' + R.etapas.map(function (e, i) { return '<div class="step ' + (i < emProducao.etapa ? 'done' : i === emProducao.etapa ? 'now' : '') + '">' + e + '</div>'; }).join('') + '</div>' +
+            foot(['Valor demonstrativo da peça: <strong>' + brl(emProducao.valor) + '</strong>',
+                  'Valor registrado: <strong class="ok">' + brl(adiantamento ? adiantamento.valor : 0) + ' (' + (adiantamento ? adiantamento.metodo : '—') + ')</strong>',
+                  'Saldo estimado: <strong>' + brl(restante) + ' + frete</strong>',
+                  'Forma e prazo final serão exibidos na oferta confirmada.']) + '</article>');
+        }
+        if (pronta) {
+          var nPlano = col.personagens.indexOf(pronta) + 1;
+          html.push('<article class="card order"><div><h3>' + esc(pronta.nome) + ' — Coleção ' + col.nome + ' ' + col.escala + '</h3><p class="meta">Pedido #' + col.pedido + ' · plano ' + col.plano + ' · peça ' + nPlano + ' de ' + D.colPlanoTotal + '</p></div>' +
+            '<span class="chip ready">Pronta</span>' +
+            foot(['Plano: <strong class="ok">quitado — sem restante</strong>', 'Envio: <strong>após confirmar o endereço</strong>', 'Bônus à vista do plano: <strong>+' + bonusDoPlano(col.plano) + ' Coins no envio</strong>', 'Níveis e brindes exibidos são propostas.']) + '</article>');
+        }
+        CONTA.pedidos.filter(function (p) { return p.status === 'entregue'; }).forEach(function (p) {
+          var usados = coinsUsados(p.id);
+          html.push('<article class="card order"><div><h3>' + esc(p.nome) + ' — ' + p.escala + '</h3><p class="meta">Pedido #' + p.id + ' · avulso · entregue em ' + d(p.entregue) + '</p></div>' +
+            '<span class="chip done">Entregue</span>' +
+            foot(['Peça: <strong>' + brl(p.valor) + '</strong>', 'Pago: <strong>' + brl(pagoEmDinheiro(p.id)) + (usados ? ' + ' + usados + ' Coins' : '') + '</strong>',
+                  'Coins de bônus por envio não definidos para pedido avulso na matriz inicial.', 'Cashback por nível: <strong>proposta, não regra oficial</strong>']) + '</article>');
+        });
+        CONTA.pedidos.filter(function (p) { return p.status === 'desistencia'; }).forEach(function (p) {
+          html.push('<article class="card order"><div><h3>' + esc(p.nome) + ' — ' + p.escala + '</h3><p class="meta">Pedido #' + p.id + ' · desistência em ' + d(p.em) + '</p></div>' +
+            '<span class="chip">Cancelado</span>' + foot(['Pagamento registrado: <strong>' + brl(pagoEmDinheiro(p.id)) + '</strong>', 'Destinação: <strong>pendente de condições de cancelamento formalizadas</strong>']) + '</article>');
+        });
+        $('pedidos-lista').innerHTML = html.join('');
+        $('pre-programa-txt').innerHTML = 'Esta contagem é apenas demonstrativa. A matriz oficial não define níveis, cashback ou brindes por histórico de peças.';
+
+        // pagamentos
+        var due = emProducao ? '<div class="pay-row due"><span class="method">A confirmar</span><div class="tx"><strong>A pagar — ' + esc(emProducao.nome) + ' · #' + emProducao.id + '</strong><span>Quando a peça ficar pronta · + frete</span></div><div class="amt">' + brl(D.aPagarValor) + '<small>Em aberto</small></div></div>' : '';
+        $('pagamentos-lista').innerHTML = due + CONTA.pagamentos.map(function (p) {
+          var ped = pedido(p.pedido); var alvo = ped ? ped.nome + ' · #' + p.pedido : (p.pedido === col.pedido ? 'Coleção ' + col.nome : '#' + p.pedido);
+          var titulo = ped ? p.tipo + ' — ' + alvo : p.tipo;
+          return '<div class="pay-row"><span class="method">' + p.metodo + '</span><div class="tx"><strong>' + esc(titulo) + '</strong><span>' + d(p.data) + (p.nota ? ' · ' + esc(p.nota) : '') + '</span></div><div class="amt">' + brl(p.valor) + '<small>Pago</small></div></div>';
+        }).join('');
+        var bonusPlano = CONTA.extrato.filter(function (m) { return m.tipo === 'plano'; }).reduce(function (s, m) { return s + m.coins; }, 0);
+        var proxPlano = col.personagens.filter(function (p) { return p.status === 'plano'; })[0];
+        $('assinaturas').innerHTML = '<article class="order"><div><h3>Coleção ' + col.nome + ' ' + col.escala + ' — ' + col.plano + '</h3><p class="meta">' + D.colPlanoTotal + ' peças · ' + brl(planoCol.total) + ' à vista · ' + brl(planoCol.total / planoCol.pecas) + ' por peça</p></div>' +
+          '<span class="chip prod">Ativa</span>' +
+          foot(['Início: <strong>' + d(col.compra) + '</strong>', 'Peças: <strong>' + D.colEntregues + ' enviadas · ' + D.colProntas + ' pronta · ' + D.colPlano + ' a fazer</strong>',
+                'Bônus à vista: <strong>' + bonusPlano + ' de ' + planoCol.bonusTotal + ' Coins</strong> (' + bonusDoPlano(col.plano) + ' por peça enviada)', proxPlano ? 'Depois de ' + (pronta ? pronta.nome : 'cada envio') + ': <strong>' + proxPlano.nome + '</strong>' : '']) + '</article>';
+        $('planos-lista').innerHTML = R.planos.map(function (p) {
+          return '<li><span><strong>' + p.nome + '</strong> · ' + (p.pecas > 1 ? p.pecas + ' peças, ' + brl(p.total) + ' (' + brl(p.unitario) + '/peça)' : brl(p.total) + ' por peça') + ' · ' + p.bonusTotal + ' Coins de bônus à vista' + (p.ativo ? '' : ' · desativado até validar capacidade') + '</span></li>';
+        }).join('');
+        $('planos-hint').textContent = 'Matriz de trabalho para 1/10. Bônus à vista só é creditado após o envio real; o plano anual permanece desativado até validação de capacidade.';
+
+        // níveis
+        $('niveis-grid').innerHTML = R.niveis.map(function (l) {
+          var here = l === D.nivel;
+          return '<article class="lvl' + (here ? ' here' : '') + '">' + (here ? '<span class="tag">Você está aqui</span>' : '') +
+            '<h3>' + l.nome + '</h3><p class="pcs">' + l.pecas + (l.pecas === 1 ? ' peça entregue' : ' peças entregues') + '</p>' +
+            '<div class="cb">' + l.cb + '% <small>de cashback em Coins por pedido</small></div><ul>' +
+            l.vantagens.map(function (v) { return '<li>' + CHECK + ' ' + esc(v) + '</li>'; }).join('') +
+            (l.brinde ? '<li class="gift">' + GIFT + ' Brinde na conquista: ' + esc(l.brinde) + '</li>' : '') + '</ul></article>';
+        }).join('');
+
+        // avisos
+        $('avisos-lista').innerHTML = CONTA.avisos.map(function (a) {
+          return '<div class="notif"><span class="' + (a.lido ? 'dot-read' : 'dot-unread') + '"' + (a.lido ? '' : ' aria-label="Não lido"') + '></span>' +
+            '<div><h3>' + esc(a.titulo) + '</h3><p>' + esc(a.texto) + '</p></div><time datetime="' + a.data + '">' + d(a.data) + '</time></div>';
+        }).join('');
+
+        /* ---------- abas ---------- */
         var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
         var strip = document.querySelector('.tabs');
         var tabsWrap = document.querySelector('.tabs-wrap');
         var account = document.getElementById('account');
         var names = tabs.map(function (t) { return t.getAttribute('data-tab'); });
         var wide = window.matchMedia('(min-width:1024px)');
-
         function topbarH() { return document.querySelector('.topbar').offsetHeight; }
-        function syncTabOverflow() {
-          var max = strip.scrollWidth - strip.clientWidth;
-          tabsWrap.classList.toggle('has-tab-overflow-right', max > strip.scrollLeft + 2);
-        }
+        function syncTabOverflow() { tabsWrap.classList.toggle('has-tab-overflow-right', strip.scrollWidth - strip.clientWidth > strip.scrollLeft + 2); }
         function centerTab(t) {
           if (strip.scrollWidth <= strip.clientWidth) { syncTabOverflow(); return; }
           strip.scrollTo({ left: t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2, behavior: 'smooth' });
           syncTabOverflow();
         }
         function centerLevel() {
-          var here = document.querySelector('#panel-niveis .levels:not(.two) .lvl.here');
-          if (!here) return;
-          var box = here.parentNode;
-          if (box.scrollWidth > box.clientWidth) box.scrollLeft = here.offsetLeft - (box.clientWidth - here.offsetWidth) / 2;
+          var here = document.querySelector('#niveis-grid .lvl.here'); if (!here) return;
+          var box = here.parentNode; if (box.scrollWidth > box.clientWidth) box.scrollLeft = here.offsetLeft - (box.clientWidth - here.offsetWidth) / 2;
         }
         function toAccount(force) {
-          var top = account.getBoundingClientRect().top;
-          var h = topbarH() + 8;
+          var top = account.getBoundingClientRect().top, h = topbarH() + 8;
           if (force || top < h) window.scrollTo({ top: window.pageYOffset + top - h });
         }
         function activate(name, opts) {
@@ -1542,8 +1662,7 @@
           if (names.indexOf(name) < 0) name = 'geral';
           tabs.forEach(function (t) {
             var on = t.getAttribute('data-tab') === name;
-            t.setAttribute('aria-selected', on ? 'true' : 'false');
-            t.tabIndex = on ? 0 : -1;
+            t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1;
             document.getElementById('panel-' + t.getAttribute('data-tab')).classList.toggle('on', on);
             if (on) { centerTab(t); if (opts.focus) t.focus(); }
           });
@@ -1551,13 +1670,10 @@
           if (opts.hash !== false) { try { history.replaceState(null, '', '#' + name); } catch (e) {} }
           if (opts.scroll) toAccount(opts.scroll === 'force');
         }
-
         tabs.forEach(function (t, i) {
           t.addEventListener('click', function () { activate(t.getAttribute('data-tab'), { scroll: true }); });
           t.addEventListener('keydown', function (e) {
-            var j = null;
-            var next = wide.matches ? 'ArrowDown' : 'ArrowRight';
-            var prev = wide.matches ? 'ArrowUp' : 'ArrowLeft';
+            var j = null, next = wide.matches ? 'ArrowDown' : 'ArrowRight', prev = wide.matches ? 'ArrowUp' : 'ArrowLeft';
             if (e.key === next) j = (i + 1) % tabs.length;
             if (e.key === prev) j = (i - 1 + tabs.length) % tabs.length;
             if (e.key === 'Home') j = 0;
@@ -1565,76 +1681,48 @@
             if (j !== null) { e.preventDefault(); activate(tabs[j].getAttribute('data-tab'), { focus: true }); }
           });
         });
+        document.querySelectorAll('[data-goto]').forEach(function (el) {
+          el.addEventListener('click', function (e) { e.preventDefault(); activate(el.getAttribute('data-goto'), { scroll: 'force' }); });
+        });
+        document.querySelectorAll('a[href="#"]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });
+        document.querySelectorAll('[data-demo]').forEach(function (el) {
+          el.addEventListener('click', function () {
+            var prev = el.textContent; el.textContent = el.getAttribute('data-demo'); el.disabled = true;
+            setTimeout(function () { el.textContent = prev; el.disabled = false; }, 4200);
+          });
+        });
+        document.querySelectorAll('details.fold').forEach(function (dd) { dd.open = wide.matches; });
+        document.querySelectorAll('details.slots-fold').forEach(function (dd) { dd.open = window.matchMedia('(min-width:700px)').matches; });
+        function fromHash() { var h = location.hash.replace('#', ''); if (names.indexOf(h) >= 0) activate(h, { hash: false }); }
+        window.addEventListener('hashchange', fromHash);
         strip.addEventListener('scroll', syncTabOverflow, { passive: true });
         window.addEventListener('resize', syncTabOverflow);
         syncTabOverflow();
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncTabOverflow);
-        document.querySelectorAll('[data-goto]').forEach(function (el) {
-          el.addEventListener('click', function (e) {
-            e.preventDefault();
-            activate(el.getAttribute('data-goto'), { scroll: 'force' });
-          });
-        });
-        document.querySelectorAll('a[href="#"]').forEach(function (a) {
-          a.addEventListener('click', function (e) { e.preventDefault(); });
-        });
-        document.querySelectorAll('[data-demo]').forEach(function (el) {
-          el.addEventListener('click', function () {
-            var prev = el.textContent;
-            el.textContent = el.getAttribute('data-demo');
-            el.disabled = true;
-            setTimeout(function () { el.textContent = prev; el.disabled = false; }, 4200);
-          });
-        });
-
-        /* blocos recolhíveis: abertos no desktop, fechados no celular */
-        document.querySelectorAll('details.fold').forEach(function (d) { d.open = wide.matches; });
-
-        /* abre a aba indicada no endereço (#coins, #avisos...) */
-        function fromHash() {
-          var h = location.hash.replace('#', '');
-          if (names.indexOf(h) >= 0) activate(h, { hash: false });
-        }
-        window.addEventListener('hashchange', fromHash);
         fromHash();
 
-        /* ---- simulador de Coins ---- */
-        var SALDO = 164;
-        var valor = document.getElementById('sim-valor');
-        var nivel = document.getElementById('sim-nivel');
-        var outTeto = document.getElementById('out-teto');
-        var outCobre = document.getElementById('out-cobre');
-        var outDinheiro = document.getElementById('out-dinheiro');
-        var outCash = document.getElementById('out-cashback');
-        function fmt(n) { return 'R$ ' + n.toLocaleString('pt-BR'); }
+        /* ---------- simulador ---------- */
+        var valor = $('sim-valor'), nivelSel = $('sim-nivel');
+        nivelSel.innerHTML = '<option value="0">Sem cashback definido na matriz oficial</option>';
+        function usoPara(v) { var teto = Math.floor(v / R.coinEmReais); var uso = Math.min(teto, D.saldo); return { teto: teto, uso: uso }; }
         function sim() {
-          var v = Math.max(0, parseFloat(valor.value) || 0);
-          var pct = parseFloat(nivel.value) || 0;
-          var teto = Math.floor(v * 0.40);
-          var uso = Math.min(teto, SALDO);
-          var dinheiro = Math.round(v - uso);
-          var cashback = Math.floor(dinheiro * pct / 100);
-          outTeto.textContent = teto + ' Coins';
-          outCobre.textContent = uso + ' Coins';
-          outDinheiro.textContent = fmt(dinheiro);
-          outCash.textContent = '+' + cashback + ' Coins';
+          var v = Math.max(0, parseFloat(valor.value) || 0), u = usoPara(v);
+          var dinheiro = Math.round(v - u.uso);
+          $('out-teto').textContent = u.teto + ' Coins (saldo: ' + D.saldo + ')';
+          $('out-cobre').textContent = u.uso + ' de ' + D.saldo + ' Coins';
+          $('out-dinheiro').textContent = brl(dinheiro);
+          $('out-saldo-restante').textContent = (D.saldo - u.uso) + ' Coins';
         }
-        valor.addEventListener('input', sim);
-        nivel.addEventListener('change', sim);
-        sim();
+        valor.addEventListener('input', sim); nivelSel.addEventListener('change', sim); sim();
+        $('sim-hint').textContent = '1 Coin = R$ 1 é uma referência proposta. O saldo pode pagar uma oferta elegível integralmente ou em parte; frete e parcelas de planos ficam fora.';
+        $('exemplos').innerHTML = [250, 400].map(function (v) { var u = usoPara(v); return '<p><strong>Oferta elegível de ' + brl(v) + ':</strong> usa ' + u.uso + ' Coins, paga ' + brl(v - u.uso) + ' em dinheiro e mantém ' + (D.saldo - u.uso) + ' Coins.</p>'; }).join('');
 
-        /* ---- formulários (concept) ---- */
-        function demoForm(formId, toastId) {
-          var f = document.getElementById(formId);
-          if (!f) return;
-          f.addEventListener('submit', function (e) {
-            e.preventDefault();
-            document.getElementById(toastId).classList.add('on');
-          });
-        }
-        demoForm('dados-form', 'dados-toast');
-        demoForm('prefs-form', 'prefs-toast');
-        demoForm('suporte-form', 'suporte-toast');
+        /* ---------- formulários (demonstração) ---------- */
+        [['dados-form', 'dados-toast'], ['prefs-form', 'prefs-toast'], ['suporte-form', 'suporte-toast']].forEach(function (p) {
+          var f = $(p[0]); if (f) f.addEventListener('submit', function (e) { e.preventDefault(); $(p[1]).classList.add('on'); });
+        });
+
+        validar();
       })();
     </script>
   </body>
