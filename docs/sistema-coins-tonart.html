@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Sistema de Coins TONART</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.5rem; }
+      * { box-sizing: border-box; }
+      :root {
+        color-scheme: dark;
+        /* === TONART SITE PALETTE: black + gold, clean === */
+        --bg: #0a0a0a;
+        --panel: #121212;
+        --panel-2: #171717;
+        --panel-sink: #0e0e0e;
+        --line: #262626;
+        --line-soft: #1c1c1c;
+        --ink: #f4f2ec;
+        --ink-2: #a9a69c;
+        --ink-3: #6f6c64;
+        --gold: #ffc531;
+        --gold-hi: #ffd968;
+        --gold-deep: #9a7414;
+        --green: #4ade80;
+        --green-deep: #173d24;
+        --red: #f87171;
+        --red-deep: #4a1d1d;
+      }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Archivo", system-ui, sans-serif;
+        font-size: 16.5px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+      p { margin: 0; }
+      h1, h2, h3 { margin: 0; }
+      .display { font-family: "Anton", "Archivo", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .02em; }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+      }
+
+      /* ---------- badges ---------- */
+      .badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 11px; font-weight: 700; letter-spacing: .14em;
+        text-transform: uppercase; padding: 5px 10px; white-space: nowrap;
+        border: 1px solid var(--line);
+        color: var(--ink-2);
+      }
+      .badge-rule { color: var(--green); border-color: var(--green-deep); }
+      .badge-prop { color: var(--gold); border-color: var(--gold-deep); }
+      .badge-off { color: var(--red); border-color: var(--red-deep); }
+
+      /* ---------- hero ---------- */
+      .hero { padding: 72px 0 10px; }
+      .hero-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 48px; align-items: center; }
+      .hero-eyebrow {
+        font-size: 12px; font-weight: 700; letter-spacing: .34em;
+        color: var(--gold); text-transform: uppercase; margin-bottom: 22px;
+      }
+      .hero h1 {
+        font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase;
+        font-size: clamp(56px, 9vw, 104px); line-height: .98; letter-spacing: .01em;
+      }
+      .hero h1 .coin-word { color: var(--gold); }
+      .hero-sub { margin-top: 24px; font-size: 18px; color: var(--ink-2); max-width: 34em; }
+      .hero-sub strong { color: var(--ink); font-weight: 600; }
+      .hero-facts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+      .fact {
+        border: 1px solid var(--line); background: var(--panel-sink);
+        padding: 8px 14px; font-size: 14px; color: var(--ink-2);
+      }
+      .fact b { color: var(--gold); font-weight: 700; }
+
+      .coin-stage { display: flex; flex-direction: column; align-items: center; gap: 26px; }
+      .coin {
+        width: 168px; height: 168px; border-radius: 50%;
+        background: radial-gradient(circle at 34% 28%, #ffe9a3 0%, var(--gold) 46%, #e8a812 78%, #c78f0a 100%);
+        border: 1px solid #7a5c06;
+        box-shadow: inset 0 0 0 10px rgba(122,92,6,.28), 0 18px 40px rgba(0,0,0,.5);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        color: #4d3802; text-align: center;
+      }
+      .coin .coin-t { font-family: "Anton", sans-serif; font-size: 62px; line-height: 1; }
+      .coin .coin-label { font-size: 9px; font-weight: 700; letter-spacing: .3em; margin-top: 8px; text-transform: uppercase; }
+
+      .wallet { width: 100%; max-width: 330px; padding: 22px 24px 16px; }
+      .wallet .w-label { font-size: 11px; font-weight: 700; letter-spacing: .18em; color: var(--ink-3); text-transform: uppercase; }
+      .wallet .w-balance {
+        font-family: "Anton", sans-serif; font-size: 52px; line-height: 1.1; margin: 8px 0 0; color: var(--ink);
+      }
+      .wallet .w-balance small { font-family: "Archivo", sans-serif; font-size: 15px; font-weight: 600; color: var(--gold); margin-left: 4px; }
+      .wallet .w-eq { font-size: 14.5px; color: var(--ink-2); }
+      .wallet .w-row { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line-soft); margin-top: 12px; padding-top: 10px; font-size: 14.5px; }
+      .wallet .w-row span:first-child { color: var(--ink-2); }
+      .wallet .w-row span:last-child { color: var(--ink); font-weight: 600; }
+
+      /* ---------- sections ---------- */
+      section { padding: 64px 0 4px; }
+      .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+      .sec-head .num {
+        font-family: "Anton", sans-serif; font-size: 15px; color: var(--gold);
+        margin-right: 14px;
+      }
+      .sec-head h2 {
+        font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase;
+        font-size: clamp(24px, 3.4vw, 34px); line-height: 1.15; display: inline;
+      }
+      .sec-title { display: flex; align-items: baseline; }
+      .sec-sub { color: var(--ink-2); font-size: 16.5px; max-width: 44em; margin-bottom: 28px; }
+
+      /* steps */
+      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .step { padding: 26px 24px 22px; }
+      .step .n {
+        font-family: "Anton", sans-serif; font-size: 20px; color: var(--bg);
+        background: var(--gold);
+        width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;
+        margin-bottom: 18px;
+      }
+      .step h3 { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .04em; font-size: 17px; margin-bottom: 10px; }
+      .step p { color: var(--ink-2); font-size: 15.5px; }
+
+      /* plans */
+      .plans { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: stretch; }
+      .plan { padding: 26px 22px 22px; display: flex; flex-direction: column; position: relative; }
+      .plan.featured { border-color: var(--gold); background: var(--panel-2); }
+      .plan.disabled { opacity: .5; }
+      .plan .p-name { font-size: 12px; font-weight: 700; letter-spacing: .22em; color: var(--ink-3); text-transform: uppercase; }
+      .plan .p-price { font-family: "Anton", sans-serif; font-size: 36px; line-height: 1.1; margin: 12px 0 2px; color: var(--ink); }
+      .plan .p-price small { font-family: "Archivo", sans-serif; font-size: 14px; font-weight: 500; color: var(--ink-3); }
+      .plan .p-bonus { margin: 18px 0; border: 1px dashed var(--gold-deep); padding: 14px 12px; text-align: center; }
+      .plan .p-bonus b { font-family: "Anton", sans-serif; font-size: 32px; line-height: 1; color: var(--gold); display: block; }
+      .plan .p-bonus span { font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-2); display: block; margin-top: 6px; }
+      .plan ul { list-style: none; margin: 0; padding: 0; font-size: 14.5px; color: var(--ink-2); display: grid; gap: 8px; }
+      .plan ul li { padding-left: 18px; position: relative; }
+      .plan ul li::before { content: "—"; position: absolute; left: 0; color: var(--gold); }
+      .plan .p-tag { position: absolute; top: -11px; right: 14px; background: var(--bg); }
+
+      /* entry flow */
+      .entry-band { padding: 34px 32px 30px; }
+      .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 28px; }
+      .flow-step { padding: 0 20px; position: relative; }
+      .flow-step:first-child { padding-left: 0; }
+      .flow-step:last-child { padding-right: 0; }
+      .flow-step + .flow-step { border-left: 1px solid var(--line); }
+      .flow-step .f-ico {
+        font-family: "Anton", sans-serif; font-size: 15px; background: var(--gold); color: var(--bg);
+        min-width: 44px; height: 44px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center;
+        margin-bottom: 16px;
+      }
+      .flow-step h3 { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .03em; font-size: 15px; margin-bottom: 10px; }
+      .flow-step p { font-size: 14.5px; color: var(--ink-2); }
+      .flow-step p strong { color: var(--gold); font-weight: 600; }
+      .split-rule { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
+      .split-chip { flex: 1 1 200px; background: var(--panel-sink); border: 1px solid var(--line); padding: 16px 18px; }
+      .split-chip b { font-family: "Anton", sans-serif; font-size: 26px; line-height: 1.1; color: var(--gold); display: block; }
+      .split-chip span { font-size: 14px; color: var(--ink-2); }
+
+      /* earn ledger */
+      .ledger { overflow: hidden; }
+      .lrow { display: grid; grid-template-columns: 1fr auto auto; gap: 18px; align-items: center; padding: 18px 22px; }
+      .lrow + .lrow { border-top: 1px solid var(--line-soft); }
+      .lrow .l-what b { display: block; font-size: 15.5px; font-weight: 700; }
+      .lrow .l-what span { font-size: 14px; color: var(--ink-2); }
+      .lrow .l-coins { font-family: "Anton", sans-serif; font-size: 26px; line-height: 1; color: var(--gold); white-space: nowrap; text-align: right; }
+      .lrow .l-coins small { display: block; font-family: "Archivo", sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: .18em; color: var(--ink-3); margin-top: 5px; }
+
+      /* use / not use */
+      .use-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .use-card { padding: 26px; }
+      .use-card h3 { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .03em; font-size: 16px; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+      .use-card.yes h3 { color: var(--green); }
+      .use-card.no h3 { color: var(--red); }
+      .use-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; font-size: 15px; }
+      .use-card li { padding-left: 26px; position: relative; color: var(--ink-2); }
+      .use-card li b { color: var(--ink); font-weight: 600; }
+      .use-card.yes li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+      .use-card.no li::before { content: "✕"; position: absolute; left: 0; color: var(--red); font-weight: 700; }
+
+      /* simulator */
+      .sim { display: grid; grid-template-columns: 1.15fr .85fr; overflow: hidden; }
+      .sim-controls { padding: 30px; display: grid; gap: 26px; align-content: start; }
+      .ctl label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-weight: 700; font-size: 14.5px; margin-bottom: 10px; }
+      .ctl label output { color: var(--gold); font-weight: 700; font-size: 14.5px; white-space: nowrap; flex: 0 0 auto; }
+      .ctl select {
+        width: 100%; padding: 10px 12px; border: 1px solid var(--line);
+        background: var(--panel-sink); color: var(--ink); font-family: "Archivo", sans-serif; font-size: 15px; cursor: pointer;
+      }
+      .ctl input[type="range"] { width: 100%; accent-color: var(--gold); min-height: 2.5rem; cursor: pointer; }
+      .ctl .hint { font-size: 13.5px; color: var(--ink-3); margin-top: 2px; }
+      .sim-result { background: var(--panel-sink); border-left: 1px solid var(--line); padding: 30px; display: flex; flex-direction: column; gap: 4px; }
+      .sim-result .r-label { font-size: 11px; font-weight: 700; letter-spacing: .2em; color: var(--ink-3); text-transform: uppercase; }
+      .sim-result .r-total { font-family: "Anton", sans-serif; font-size: 68px; line-height: 1.1; color: var(--gold); }
+      .sim-result .r-total small { font-family: "Archivo", sans-serif; font-size: 17px; font-weight: 600; color: var(--ink-2); }
+      .sim-result .r-eq { color: var(--ink-2); font-size: 15.5px; margin-bottom: 14px; }
+      .r-line { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; padding: 9px 0; border-top: 1px solid var(--line-soft); }
+      .r-line span:first-child { color: var(--ink-2); }
+      .r-line span:last-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
+      .r-note { font-size: 13.5px; color: var(--ink-3); margin-top: 14px; }
+
+      /* rules */
+      .rules { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+      .rule { padding: 24px 26px 20px; }
+      .rule h3 { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .03em; font-size: 16px; margin-bottom: 10px; }
+      .rule p { font-size: 15px; color: var(--ink-2); }
+      .rule p strong { color: var(--ink); font-weight: 600; }
+
+      /* status checklist */
+      .status-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+      .status-list li { padding: 20px 22px; display: flex; gap: 16px; align-items: flex-start; }
+      .status-list .s-ico {
+        flex: 0 0 auto; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+        font-weight: 700; font-size: 15px; margin-top: 2px;
+      }
+      .s-ok { background: var(--green); color: #08130a; }
+      .s-wait { background: var(--gold); color: #3d2c00; }
+      .s-block { background: var(--red); color: #2b060a; }
+      .status-list b { display: block; font-size: 15.5px; font-weight: 700; margin-bottom: 3px; }
+      .status-list p { font-size: 14.5px; color: var(--ink-2); }
+
+      /* info / conditions — discreet, collapsed */
+      .info-details { border: 1px solid var(--line-soft); background: var(--panel-sink); }
+      .info-details summary { cursor: pointer; padding: 16px 20px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      .info-details summary::-webkit-details-marker { display: none; }
+      .info-details summary::after { content: "+"; font-size: 20px; line-height: 1; color: var(--ink-3); font-weight: 400; }
+      .info-details[open] summary::after { content: "−"; }
+      .info-body { padding: 16px 20px 20px; font-size: 14px; line-height: 1.65; color: var(--ink-3); display: grid; gap: 10px; border-top: 1px solid var(--line-soft); }
+      .info-body b { color: var(--ink-2); font-weight: 600; }
+
+      /* tiers */
+      .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .tier { padding: 26px 24px 22px; display: flex; flex-direction: column; }
+      .tier.featured { border-color: var(--gold); background: var(--panel-2); }
+      .tier .t-name { font-family: "Anton", sans-serif; font-size: 22px; text-transform: uppercase; letter-spacing: .03em; }
+      .tier .t-req { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin: 6px 0 14px; }
+      .tier .t-rate { font-family: "Anton", sans-serif; font-size: 34px; color: var(--gold); line-height: 1; }
+      .tier .t-rate small { font-family: "Archivo", sans-serif; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+      .tier ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14.5px; color: var(--ink-2); }
+      .tier ul li { padding-left: 18px; position: relative; }
+      .tier ul li::before { content: "—"; position: absolute; left: 0; color: var(--gold); }
+      /* pay options */
+      .pay-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 26px; }
+      .pay-opt { background: var(--panel-sink); border: 1px solid var(--line); padding: 18px; }
+      .pay-opt b.t { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .03em; font-size: 15px; display: block; margin-bottom: 8px; }
+      .pay-opt p { font-size: 14px; color: var(--ink-2); }
+      .pay-opt p strong { color: var(--gold); }
+      .market-note { margin-top: 22px; font-size: 14px; color: var(--ink-2); border-top: 1px solid var(--line-soft); padding-top: 16px; }
+      .market-note a, .source-list a, .info-body a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+      /* tracker */
+      .tracker { display: flex; flex-wrap: wrap; gap: 0; }
+      .tstep { flex: 1 1 120px; padding: 20px 14px; text-align: center; border: 1px solid var(--line-soft); background: var(--panel); }
+      .tstep .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--gold); margin: 0 auto 10px; }
+      .tstep b { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; font-size: 13px; letter-spacing: .04em; display: block; }
+      .tstep span { font-size: 12.5px; color: var(--ink-3); }
+      /* sources */
+      .source-list { font-size: 13.5px; color: var(--ink-2); display: grid; gap: 8px; margin: 0; padding-left: 18px; }
+      .open-q { background: var(--panel-sink); border: 1px dashed var(--gold-deep); padding: 18px 20px; font-size: 14.5px; color: var(--ink-2); margin-top: 16px; }
+      .open-q b { color: var(--ink); }
+
+      footer { margin-top: 72px; border-top: 1px solid var(--line); padding: 26px 0 42px; color: var(--ink-3); font-size: 13.5px; }
+      footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; }
+      footer .f-brand { font-family: "Anton", sans-serif; color: var(--gold); letter-spacing: .06em; font-size: 15px; }
+
+      @media (max-width: 900px) {
+        .tiers, .pay-options { grid-template-columns: 1fr; }
+        .plans { grid-template-columns: repeat(2, 1fr); }
+        .flow { grid-template-columns: repeat(2, 1fr); gap: 26px 0; }
+        .flow-step { padding: 0 16px; }
+        .flow-step:nth-child(odd) { padding-left: 0; border-left: none; }
+        .flow-step:nth-child(even) { padding-right: 0; }
+      }
+      @media (max-width: 720px) {
+        .hero { padding-top: 44px; }
+        .hero-grid { grid-template-columns: 1fr; gap: 36px; }
+        .coin-stage { order: -1; }
+        .coin { width: 132px; height: 132px; }
+        .coin .coin-t { font-size: 46px; }
+        .steps { grid-template-columns: 1fr; }
+        .use-grid, .rules { grid-template-columns: 1fr; }
+        .sim { grid-template-columns: 1fr; }
+        .sim-result { border-left: none; border-top: 1px solid var(--line); }
+        .sim-result .r-total { font-size: 54px; }
+        .lrow { grid-template-columns: 1fr auto; }
+        .lrow .badge { grid-column: 1 / -1; justify-self: start; }
+        .entry-band { padding: 24px 18px; }
+      }
+      @media (max-width: 480px) {
+        .plans { grid-template-columns: 1fr; }
+        .flow { grid-template-columns: 1fr; }
+        .flow-step { padding: 0; }
+        .flow-step + .flow-step { border-left: none; border-top: 1px solid var(--line); padding-top: 24px; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- HERO -->
+    <header class="hero">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div>
+            <p class="hero-eyebrow">Tonart · Programa de fidelidade</p>
+            <h1>Tonart<br /><span class="coin-word">Coins</span></h1>
+            <p class="hero-sub">Um sistema só, com uma ideia só: <strong>coleções selecionadas pela Tonecos, com vantagem para quem está dentro</strong>. A assinatura garante as peças que nós escolhemos a dedo, a entrada de R$ 50 / R$ 100 / R$ 200 é a porta avulsa para essas mesmas coleções, e os Coins são a vantagem que circula entre elas — cada Coin vale <strong>R$ 1,00</strong> nas ofertas das coleções selecionadas.</p>
+            <div class="hero-facts">
+              <span class="fact"><b>1 Coin</b> = R$ 1,00</span>
+              <span class="fact">Coleções <b>selecionadas pela Tonecos</b></span>
+              <span class="fact">Assinante: <b>sem entrada</b> por peça + <b>5% off</b> em extras</span>
+              <span class="fact">Pagamento misto: Coins + Pix ou cartão</span>
+            </div>
+          </div>
+          <div class="coin-stage">
+            <div class="coin" aria-hidden="true">
+              <span class="coin-t">T</span>
+              <span class="coin-label">Tonart Coin</span>
+            </div>
+            <div class="wallet panel" aria-label="Exemplo de carteira de Coins">
+              <p class="w-label">Carteira do colecionador · exemplo</p>
+              <p class="w-balance">185<small>Coins</small></p>
+              <p class="w-eq">= R$ 185,00 em ofertas elegíveis</p>
+              <div class="w-row"><span>Comprados (não expiram)</span><span>120</span></div>
+              <div class="w-row"><span>Bônus (valem 12 meses)</span><span>65</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- COMO FUNCIONA -->
+      <section aria-labelledby="como-funciona">
+        <div class="sec-head">
+          <div class="sec-title"><span class="num" aria-hidden="true">01</span><h2 id="como-funciona">Como funciona</h2></div>
+          <span class="badge badge-rule">Regra atual</span>
+        </div>
+        <p class="sec-sub">Tudo gira em torno das <strong style="color:var(--ink)">coleções selecionadas pela Tonecos</strong>: nós escolhemos tema, personagens e escala de cada coleção — e quem assina, entra com Coins ou paga a entrada avulsa participa da mesma seleção, com vantagem. O Coin é o bônus que vem junto e o incentivo para continuar colecionando dentro dela.</p>
+        <div class="steps">
+          <div class="step panel">
+            <span class="n">1</span>
+            <h3>Entre na seleção</h3>
+            <p>Assine uma coleção, use seus Coins ou pague a entrada avulsa de R$ 50 / R$ 100 / R$ 200. São três portas para a mesma coisa: as peças selecionadas pela Tonecos.</p>
+          </div>
+          <div class="step panel">
+            <span class="n">2</span>
+            <h3>Ganhe e acumule</h3>
+            <p>Assinante recebe Coins de bônus do plano e não paga entrada por peça. Cada peça enviada também rende bônus — o saldo cresce junto com a sua coleção. Coins comprados não expiram; bônus valem 12 meses.</p>
+          </div>
+          <div class="step panel">
+            <span class="n">3</span>
+            <h3>Use na próxima seleção</h3>
+            <p>Abata o saldo nas peças das coleções selecionadas e em ofertas elegíveis — até 30% do valor da peça — e complete o restante em Pix ou cartão: pagamento misto, direto no atendimento. Gastar Coins não gera novo bônus.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLANOS / COLEÇÕES SELECIONADAS -->
+      <section aria-labelledby="planos">
+        <div class="sec-head">
+          <div class="sec-title"><span class="num" aria-hidden="true">02</span><h2 id="planos">Assinatura: coleções selecionadas pela Tonecos</h2></div>
+          <span class="badge badge-rule">Regra atual</span>
+        </div>
+        <p class="sec-sub">A assinatura não é um pacote de peças quaisquer. <strong style="color:var(--ink)">É uma coleção que a Tonecos seleciona</strong> — nós escolhemos o tema, os personagens e a escala, montamos a sequência e abrimos para quem assina. A vantagem existe justamente por isso: como a seleção é nossa, conseguimos travar o preço da coleção — já com desconto em todos os planos, inclusive no avulso da coleção —, dar bônus em Coins e garantir a sua peça sem você disputar cada lançamento avulso.</p>
+        <div class="panel" style="padding:18px 20px;margin-bottom:16px;border-color:var(--gold-deep)">
+          <p style="font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:8px">Faixa de preços da coleção — Escala 1/10 · já com desconto</p>
+          <p style="color:var(--ink-2);font-size:15px">Os valores desta seção são <strong style="color:var(--ink)">só da escala 1/10</strong>. <strong style="color:var(--ink)">Não é preço cheio:</strong> todos os valores desta faixa — do avulso aos planos — <strong style="color:var(--ink)">já são preços de coleção, com desconto</strong>, justamente por serem peças de uma coleção selecionada. Cada escala terá a sua própria faixa de preços — <strong style="color:var(--ink)">as faixas das outras escalas ainda serão definidas</strong> e entram aqui quando forem fechadas, sem misturar com a 1/10. Exemplo nesta faixa: <strong style="color:var(--ink)">coleção Akatsuki, com 12 personagens disponíveis</strong> para montar a sequência.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+            <span class="fact">Avulso da coleção <b>R$ 300</b></span>
+            <span class="fact">Trimestral <b>R$ 250/peça</b></span>
+            <span class="fact">Semestral <b>R$ 225/peça</b></span>
+            <span class="fact">Completa (12) <b>R$ 200/peça</b></span>
+            <span class="fact">Outras escalas <b>a definir</b></span>
+          </div>
+        </div>
+
+        <div class="panel" style="padding:26px 26px 22px;margin-bottom:16px">
+          <h3 class="display" style="font-size:16px;letter-spacing:.03em;margin-bottom:14px">Por que selecionada vale mais</h3>
+          <div class="steps" style="gap:20px">
+            <div>
+              <p style="font-weight:700;margin-bottom:6px">Nós selecionamos</p>
+              <p style="color:var(--ink-2);font-size:15px">Tema, personagens e escala definidos pela Tonecos em cada coleção — uma linha pensada para colecionar junto, não peças soltas sem relação.</p>
+            </div>
+            <div>
+              <p style="font-weight:700;margin-bottom:6px">Vantagem de quem assina</p>
+              <p style="color:var(--ink-2);font-size:15px">Preço da coleção — já com desconto — travado na assinatura, bônus em Coins do plano, 5% off em extras e <strong style="color:var(--ink)">sem pagar entrada por peça</strong> — você já garantiu a coleção.</p>
+            </div>
+            <div>
+              <p style="font-weight:700;margin-bottom:6px">Mesma seleção, outras portas</p>
+              <p style="color:var(--ink-2);font-size:15px">Não assinou? Você entra na mesma coleção pela entrada avulsa (R$ 50 / R$ 100 / R$ 200) ou usando Coins. A seleção é a mesma — o que muda é a vantagem de quem assinou.</p>
+            </div>
+          </div>
+          <p style="font-size:14px;color:var(--ink-2);margin-top:18px;border-top:1px solid var(--line-soft);padding-top:14px">Exemplo de leitura — <strong style="color:var(--ink)">escala 1/10, coleção Akatsuki (12 personagens)</strong>: todos os valores abaixo já são preços da coleção, com desconto — inclusive o avulso. No avulso da coleção, a peça sai por R$ 300 já com desconto. No Trimestral, as 3 peças selecionadas saem por R$ 750 no total (R$ 250 por peça) + 30 Coins; no Semestral, 6 peças por R$ 1.350 (R$ 225 por peça) + 60 Coins; na Coleção completa, os 12 personagens por R$ 2.400 (R$ 200 por peça) + 120 Coins. O bônus do plano é o mesmo por peça em todos os planos — <strong style="color:var(--ink)">10 Coins por peça</strong> (30 no Trimestral, 60 no Semestral, 120 na Completa): o que cresce é o total acumulado, não a taxa por peça. A vantagem principal do plano continua sendo o preço menor por peça — a escada é gradual: R$ 300 → R$ 250 → R$ 225 → R$ 200 — quanto maior o compromisso com a coleção, maior o desconto por peça, e os Coins vêm junto como extra. <strong style="color:var(--ink)">Bônus do plano e cashback não se acumulam na mesma peça</strong> — nas peças da coleção assinada vale o bônus do plano, que substitui o cashback daquela peça.</p>
+        </div>
+
+        <div class="plans">
+          <article class="plan panel">
+            <p class="p-name">Avulso · Escala 1/10</p>
+            <p class="p-price">R$ 300<small> /peça</small></p>
+            <div class="p-bonus"><b>+0</b><span>Coins de bônus</span></div>
+            <ul>
+              <li>1 peça da coleção selecionada, sem assinar</li>
+              <li>Preço da coleção na faixa 1/10 — já com desconto</li>
+              <li>Entra pela entrada escalonada (ver seção 03)</li>
+              <li>Bônus por peça enviada: 5 a 10 Coins</li>
+              <li>Ideal para conhecer a seleção</li>
+            </ul>
+          </article>
+          <article class="plan panel featured">
+            <span class="badge badge-prop p-tag">Mais escolhido</span>
+            <p class="p-name">Trimestral · Escala 1/10</p>
+            <p class="p-price">R$ 750</p>
+            <div class="p-bonus"><b>+30</b><span>Coins de bônus · 10 por peça</span></div>
+            <ul>
+              <li>3 peças da coleção selecionada no trimestre</li>
+              <li>R$ 250 por peça — R$ 50 a menos que o avulso da coleção, que já tem desconto</li>
+              <li>Sem entrada por peça: coleção já garantida</li>
+              <li>5% de desconto em extras</li>
+              <li>Bônus por peça enviada: 5 a 10 Coins</li>
+            </ul>
+          </article>
+          <article class="plan panel">
+            <p class="p-name">Semestral · Escala 1/10</p>
+            <p class="p-price">R$ 1.350</p>
+            <div class="p-bonus"><b>+60</b><span>Coins de bônus · 10 por peça</span></div>
+            <ul>
+              <li>6 peças da coleção selecionada no semestre</li>
+              <li>R$ 225 por peça — desconto ainda maior por peça</li>
+              <li>Sem entrada por peça: coleção já garantida</li>
+              <li>5% de desconto em extras</li>
+              <li>Bônus por peça enviada: 5 a 10 Coins</li>
+            </ul>
+          </article>
+          <article class="plan panel">
+            <p class="p-name">Completa · Escala 1/10</p>
+            <p class="p-price">R$ 2.400</p>
+            <div class="p-bonus"><b>+120</b><span>Coins de bônus · 10 por peça</span></div>
+            <ul>
+              <li>12 personagens — a coleção inteira, ex.: Akatsuki</li>
+              <li>R$ 200 por peça — maior desconto da faixa 1/10</li>
+              <li>1 peça por mês, sequência garantida</li>
+              <li>Sem entrada por peça: coleção já garantida</li>
+              <li>5% de desconto em extras</li>
+            </ul>
+          </article>
+        </div>
+        <p style="font-size:14px;color:var(--ink-3);margin-top:14px">Assinatura aqui é pacote de coleção pré-pago (não é cobrança mensal recorrente): você garante a sequência selecionada de uma vez e recebe peça a peça, conforme a produção. As coleções mudam por tema — a Tonecos anuncia cada seleção antes de abrir as vagas. <strong style="color:var(--ink-2)">Todos os valores acima são da escala 1/10 e já são preços de coleção, com desconto — não são preço cheio.</strong> Cada escala terá a sua faixa própria; as demais escalas ainda serão definidas. Sobre os Coins: no avulso, o cashback de 5% sobre R$ 300 rende 15 Coins por peça; no plano, o bônus é de 10 Coins por peça — menor por peça, justamente porque o assinante já paga menos pela peça (R$ 250 / R$ 225 / R$ 200). O Coin é o extra; o desconto no preço é a vantagem principal do plano.</p>
+      </section>
+
+      <!-- ENTRADA ESCALONADA -->
+      <section aria-labelledby="entrada">
+        <div class="entry-band panel">
+          <div class="sec-head">
+            <div class="sec-title"><span class="num" aria-hidden="true">03</span><h2 id="entrada">Entrada escalonada: R$ 50, R$ 100 ou R$ 200</h2></div>
+            <span class="badge badge-prop">Proposta nova</span>
+          </div>
+          <p class="sec-sub" style="margin-bottom:0">A entrada é a <strong style="color:var(--ink)">porta avulsa para as mesmas coleções selecionadas</strong> da assinatura. Quem assina já garantiu a coleção e <strong style="color:var(--ink)">não paga entrada por peça</strong>; quem não assina entra peça a peça por aqui — na mesma seleção, sem a vantagem de preço e de bônus de quem assinou. Hoje o sinal é negociado caso a caso no direct, e a produção só começa com 50% pago. A proposta substitui os 50%: uma entrada única e baixa, conforme o valor da peça, que garante o preço e dá início à produção. Por enquanto, sem limite de pedidos por cliente: você pode encomendar quantas peças quiser, cada uma com a sua entrada. A entrada é fixa por faixa: <strong style="color:var(--ink)">R$ 50 até R$ 500, R$ 100 de R$ 501 a R$ 1.500 e R$ 200 acima de R$ 1.500</strong> — simples de entender e de conferir, sem percentual sobre o valor da peça. <strong style="color:var(--ink)">A entrada é somente por Pix</strong>; o restante, na hora da entrega, pode ser pago por <strong style="color:var(--ink)">Pix ou cartão</strong>.</p>
+          <div class="flow">
+            <div class="flow-step">
+              <span class="f-ico">50/100/200</span>
+              <h3>1 · Pague a entrada</h3>
+              <p><strong>R$ 50</strong> para peças de até R$ 500, <strong>R$ 100</strong> de R$ 501 a R$ 1.500 e <strong>R$ 200</strong> para peças acima de R$ 1.500 — <strong>somente por Pix</strong>. Garante o preço e libera o início da produção.</p>
+            </div>
+            <div class="flow-step">
+              <span class="f-ico">▶</span>
+              <h3>2 · Produção começa</h3>
+              <p>Com a entrada paga, sua peça já entra em produção. Sem pagamento de 50% no meio do caminho — é só a entrada e o restante.</p>
+            </div>
+            <div class="flow-step">
+              <span class="f-ico">✓</span>
+              <h3>3 · Peça pronta, acerte o restante</h3>
+              <p>Quando a peça fica pronta, você acerta o restante por <strong>Pix ou cartão</strong> — com a entrada já abatida do total — e ela segue para o envio.</p>
+            </div>
+            <div class="flow-step">
+              <span class="f-ico">Coins</span>
+              <h3>4 · Sua entrada fica com você</h3>
+              <p>A entrada é abatida integralmente do valor final e fica registrada na sua carteira Tonart. É crédito seu, pensado para continuar colecionando.</p>
+            </div>
+          </div>
+          <div class="split-rule">
+            <div class="split-chip"><b>R$ 50</b><span>Entrada para peças de até R$ 500 — somente por Pix</span></div>
+            <div class="split-chip"><b>R$ 100</b><span>Entrada para peças de R$ 501 a R$ 1.500 — somente por Pix</span></div>
+            <div class="split-chip"><b>R$ 200</b><span>Entrada fixa para peças acima de R$ 1.500 — somente por Pix</span></div>
+            <div class="split-chip"><b>Restante no final</b><span>Você só paga o restante quando a peça estiver pronta, antes do envio — com a entrada já abatida. Na entrega, pode ser por Pix ou cartão</span></div>
+          </div>
+          <div class="pay-options" aria-label="Duas formas de pagar">
+            <div class="pay-opt"><b class="t">A · Entrada (padrão — avulso)</b><p>Para quem <strong>não assina</strong>: entrada escalonada <strong>somente por Pix</strong> + restante antes do envio, por <strong>Pix ou cartão</strong>. É a forma mais leve para entrar numa peça da coleção selecionada. <strong>Assinante não usa esta opção</strong> — a coleção dele já está garantida, sem entrada por peça.</p></div>
+            <div class="pay-opt"><b class="t">B · À vista <span class="badge badge-prop">Proposta</span></b><p>Pagamento integral no pedido rende <strong>+10 Coins</strong> (bônus fixo, sem desconto em %) e <strong>primeira recusa na próxima coleção selecionada</strong> — sem criar fila numerada.</p></div>
+          </div>
+          <p class="market-note"><b style="color:var(--ink)">Como o mercado de estátuas cobra:</b> a Tonart fica na ponta baixa — cerca de 17% numa peça 1/10 de R$ 300 (entrada de R$ 50), mas só 10% numa de R$ 2.000. Como comparação: Sideshow (histórico) cobrava cerca de 10% de depósito; Spec Fiction Shop cobra cerca de 20–27% nos exemplos pesquisados (US$ 184 sobre US$ 899; US$ 400 sobre US$ 1.469); Sugo Toys parte de 20%; e a Iron Studios Brasil usa um voucher fixo de R$ 100, abatido do preço final com 5% extras de desconto. Fontes: <a href="https://www.specfictionshop.com/pages/pre-orders" target="_blank" rel="noopener">Spec Fiction Shop — Pre-Order Policies</a> · <a href="https://ironstudios.com.br/products/voucher-pre-venda-estatua-batman-absolute-dc-comics-art-scale-1-10-iron-studios" target="_blank" rel="noopener">Iron Studios Brasil — voucher de pré-venda</a> · <a href="https://venturebrosblog.com/2011/02/pre-order-brock-samson-collectible-statue-february-3rd/" target="_blank" rel="noopener">Sideshow 10% (via Venture Bros Blog)</a>. Entrada baixa converte mais leads, mas cobre uma fatia menor de material + mão de obra no início — é o custo consciente da simplicidade: três valores fixos, sem conta de percentual na hora de fechar.</p>
+        </div>
+      </section>
+
+      <!-- COMO GANHAR -->
+      <section aria-labelledby="ganhar">
+        <div class="sec-head">
+          <div class="sec-title"><span class="num" aria-hidden="true">04</span><h2 id="ganhar">Todas as formas de ganhar Coins</h2></div>
+        </div>
+        <p class="sec-sub">As fontes de bônus do programa — as marcadas como proposta entram junto com a nova versão do sistema. Repare no alinhamento: Coins nascem principalmente <strong style="color:var(--ink)">dentro das coleções selecionadas</strong> (bônus do plano, peça da coleção enviada, cashback) e voltam para elas na hora de usar. É a vantagem circulando dentro da seleção da Tonecos, não um desconto solto para qualquer coisa.</p>
+        <div class="ledger panel">
+          <div class="lrow">
+            <div class="l-what"><b>Bônus do plano</b><span>Faixa 1/10 — 10 Coins por peça em todos os planos: Trimestral +30 · Semestral +60 · Completa (12 peças) +120. A vantagem do plano é o total acumulado e o preço menor por peça, não uma taxa maior por peça</span></div>
+            <p class="l-coins">30–120<small>COINS</small></p>
+            <span class="badge badge-rule">Regra atual</span>
+          </div>
+          <div class="lrow">
+            <div class="l-what"><b>Peça enviada</b><span>Bônus creditado só quando a peça é realmente despachada</span></div>
+            <p class="l-coins">5–10<small>COINS / PEÇA</small></p>
+            <span class="badge badge-rule">Regra atual</span>
+          </div>
+          <div class="lrow">
+            <div class="l-what"><b>Cashback de colecionador</b><span>5% do valor em dinheiro (Pix ou cartão) de cada peça entregue volta em Coins — sem contar frete, sem contar a parte paga em Coins e sem contar a entrada já contabilizada. Quem já recebeu 3 ou mais peças sobe de nível e passa a ganhar 7%. Vale também para cliente antigo: as peças já entregues antes do programa contam para o nível — quem já tem 3 ou mais peças recebidas não recomeça do zero, entra direto nos 7% a partir da próxima compra. Bônus do plano e cashback não se acumulam na mesma peça: nas peças do plano vale o bônus do plano, que substitui o cashback daquela peça (ver Regras)</span></div>
+            <p class="l-coins">5–7%<small>DO VALOR</small></p>
+            <span class="badge badge-prop">Proposta</span>
+          </div>
+          <div class="lrow">
+            <div class="l-what"><b>Coins em dobro (campanha)</b><span>Em vez de subir a taxa base de 5%, a loja usa multiplicadores temporários — ex.: Coins em dobro numa semana de lançamento. Subir a base é fácil; baixar depois dói muito mais</span></div>
+            <p class="l-coins">2×<small>TEMPORÁRIO</small></p>
+            <span class="badge badge-prop">Proposta nova</span>
+          </div>
+          <div class="lrow">
+            <div class="l-what"><b>Pagamento à vista</b><span>Quem paga a peça integral no pedido ganha bônus fixo (sem desconto em % que empilha com o teto de 30%)</span></div>
+            <p class="l-coins">+10<small>COINS</small></p>
+            <span class="badge badge-prop">Proposta nova</span>
+          </div>
+          <div class="lrow">
+            <div class="l-what"><b>Crédito da entrada</b><span>O valor da entrada (R$ 50, R$ 100 ou R$ 200, conforme a faixa da peça) pode ficar guardado como crédito na sua carteira</span></div>
+            <p class="l-coins">50–200<small>COINS</small></p>
+            <span class="badge badge-prop">Proposta</span>
+          </div>
+          <div class="lrow">
+            <div class="l-what"><b>Compensação por atraso</b><span>Em atrasos longos, Coins extras como compensação — sempre opção do cliente, nunca imposição no lugar do reembolso</span></div>
+            <p class="l-coins">a combinar<small>COINS</small></p>
+            <span class="badge badge-prop">Proposta</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- NÍVEIS DO COLECIONADOR -->
+      <section aria-labelledby="niveis">
+        <div class="sec-head">
+          <div class="sec-title"><span class="num" aria-hidden="true">05</span><h2 id="niveis">Níveis do colecionador</h2></div>
+          <span class="badge badge-prop">Proposta nova</span>
+        </div>
+        <p class="sec-sub">O salto para 7% a partir da 3ª peça já existia, mas sem nome e sem status. A proposta transforma a faixa em escada nomeada — e o topo ganha vantagens de experiência, não um % maior, para não corroer a margem. Nas coleções selecionadas, é o nível que define quem vê a próxima seleção primeiro: Guardião e Lenda entram antes na escolha das peças curadas pela Tonecos. <strong style="color:var(--ink)">Cliente antigo conta igual:</strong> peças já recebidas antes do programa entram na contagem do nível — quem já coleciona com a Tonecos não recomeça do zero. Referência: programas com 3–4 níveis funcionam melhor, com o nível do meio em 3–4× o ticket médio e o topo em 8–10× (Bloy).</p>
+        <div class="tiers">
+          <article class="tier panel">
+            <p class="t-name">Colecionador</p>
+            <p class="t-req">1 peça recebida</p>
+            <p class="t-rate">5% <small>cashback em Coins</small></p>
+            <ul>
+              <li>Saldo e validade visíveis na carteira</li>
+              <li>Lembretes antes dos bônus expirarem</li>
+              <li>Cashback de 5% em Coins a cada peça entregue — inclusive para quem já era cliente</li>
+            </ul>
+          </article>
+          <article class="tier panel featured">
+            <p class="t-name">Guardião</p>
+            <p class="t-req">3 peças recebidas</p>
+            <p class="t-rate">7% <small>cashback em Coins</small></p>
+            <ul>
+              <li>Tudo do Colecionador</li>
+              <li>Acesso antecipado de 48h às próximas coleções selecionadas, antes do post público</li>
+              <li>Voto na enquete do próximo personagem da seleção</li>
+              <li>Lista Close Friends no Instagram</li>
+            </ul>
+          </article>
+          <article class="tier panel">
+            <p class="t-name">Lenda</p>
+            <p class="t-req">6 peças recebidas · limiar a confirmar*</p>
+            <p class="t-rate">7% <small>cashback — teto mantido</small></p>
+            <ul>
+              <li>Tudo do Guardião</li>
+              <li>Edição numerada / certificado com o nome do colecionador</li>
+              <li>Base de exposição ou mini-busto de brinde na 6ª peça</li>
+              <li>Primeira recusa em peças únicas (one-offs) e nas coleções selecionadas</li>
+            </ul>
+          </article>
+        </div>
+        <p style="font-size:13.5px;color:var(--ink-3);margin-top:14px">* Ponto em aberto: o limiar da Lenda (6 peças ou R$ 5.000+ no total) é sugestão da pesquisa a partir da regra de 8–10× o ticket médio — deve ser fixado com os dados reais de vendas, não com número redondo. O teto de cashback continua 7%: nível novo não significa % novo.</p>
+      </section>
+
+      <!-- ACOMPANHE SUA PEÇA -->
+      <section aria-labelledby="acompanhar">
+        <div class="sec-head">
+          <div class="sec-title"><span class="num" aria-hidden="true">06</span><h2 id="acompanhar">Acompanhe sua peça</h2></div>
+          <span class="badge badge-prop">Proposta nova</span>
+        </div>
+        <p class="sec-sub">Depois da entrada, você recebe a etapa atual no direct a cada avanço — com foto na pintura e na checagem final. É o mesmo modelo do rastreador público da Iron Studios Brasil (Molde → Pintura → Montagem → Checagem → Embalagem → Enviado), adaptado para o atendimento manual.</p>
+        <div class="tracker" role="list" aria-label="Etapas de produção">
+          <div class="tstep" role="listitem"><div class="dot"></div><b>Molde</b><span>forma pronta</span></div>
+          <div class="tstep" role="listitem"><div class="dot"></div><b>Pintura</b><span>foto para você</span></div>
+          <div class="tstep" role="listitem"><div class="dot"></div><b>Montagem</b><span>peças unidas</span></div>
+          <div class="tstep" role="listitem"><div class="dot"></div><b>Checagem</b><span>foto final</span></div>
+          <div class="tstep" role="listitem"><div class="dot"></div><b>Embalagem</b><span>pronta p/ envio</span></div>
+          <div class="tstep" role="listitem"><div class="dot"></div><b>Enviado</b><span>bônus creditado</span></div>
+        </div>
+        <p style="font-size:14.5px;color:var(--ink-2);margin-top:16px">Saldo sempre visível: a cada contato, a mensagem traz seu saldo de Coins e a data de validade dos bônus mais antigos — porque o motivo nº 1 de programas “não funcionarem”, segundo a LoyalShop, é o cliente simplesmente não perceber o bônus. Lembretes de validade seguem a cadência 30 / 14 / 3 dias antes de expirar (Open Loyalty).</p>
+      </section>
+
+      <!-- VOLTA COM ENTRADA — REATIVAÇÃO -->
+      <section aria-labelledby="volta">
+        <div class="entry-band panel">
+          <div class="sec-head">
+            <div class="sec-title"><span class="num" aria-hidden="true">07</span><h2 id="volta">Volta com entrada — para quem quase comprou</h2></div>
+            <span class="badge badge-prop">Proposta nova · teste</span>
+          </div>
+          <p style="color:var(--ink-2);max-width:46em">A loja tem mais de 2.600 interessados que ainda não compraram. A oferta para trazê-los de volta é a mesma do sistema inteiro: <b style="color:var(--ink)">entrar numa coleção selecionada pela Tonecos</b> — pela assinatura ou pela entrada baixa. A proposta não é mandar a mesma mensagem para todo mundo: são três grupos com abordagens diferentes — <b style="color:var(--ink)">quase-compradores</b> (pediram orçamento e pararam: a conversa é preço/pagamento e a nova entrada), <b style="color:var(--ink)">engajados sem oferta</b> (comentaram/reagiram e nunca receberam orçamento: a conversa é a próxima coleção selecionada + janela de 48h) e <b style="color:var(--ink)">sumidos cedo</b> (uma interação só: uma pergunta simples — “qual personagem você colecionaria primeiro?”).</p>
+          <div class="split-rule">
+            <div class="split-chip"><b>20 Coins</b><span>Crédito de boas-vindas, válido por 30 dias, usável <b>só na entrada</b> da primeira peça (ex.: entrada de R$ 50 sai por R$ 30) — não abate o preço da peça nem empilha com o teto de 30%</span></div>
+            <div class="split-chip"><b>Primeiros 100</b><span>Campanha limitada às 100 primeiras entradas (ou a uma data final): exposição máxima de R$ 2.000, e só se os 100 converterem</span></div>
+            <div class="split-chip"><b>DM em lotes</b><span>50–100 mensagens por dia no Instagram, 1 retorno após 3–5 dias para quem não respondeu, depois para — respeitando opt-out e a janela de mensagens da Meta</span></div>
+          </div>
+          <p style="font-size:13.5px;color:var(--ink-3);margin-top:16px">Expectativa honesta — ilustração, não promessa: guias de reengajamento por DM relatam 10–25% de resposta em bases mornas e 10–20% de conversão entre quem responde. Aplicado a 2.600, isso daria 260–650 respostas e, no limite da conta, 26–130 entradas. Nenhuma fonte mediu uma campanha assim numa loja artesanal deste nicho, e a idade/qualidade da base é um ponto em aberto — por isso a regra é medir resposta, entrada e acerto final nos primeiros 200 contatos antes de escalar. Fontes: <a href="https://help.inro.social/en/articles/15632082-re-engagement-campaigns-for-cold-leads" target="_blank" rel="noopener" style="color:var(--gold)">Inrō — Re-engagement Campaigns</a> · <a href="https://autrix.com.br/blog/como-reativar-leads-frios-lancamento/" target="_blank" rel="noopener" style="color:var(--gold)">Autrix — reativar leads frios</a> · <a href="https://loyalshop.app/en/blog/how-to-launch-loyalty-program-online-store" target="_blank" rel="noopener" style="color:var(--gold)">LoyalShop — bônus de boas-vindas de 14–30 dias</a>.</p>
+        </div>
+      </section>
+
+      <!-- ONDE USAR -->
+      <section aria-labelledby="uso">
+        <div class="sec-head">
+          <div class="sec-title"><span class="num" aria-hidden="true">08</span><h2 id="uso">Onde os Coins funcionam</h2></div>
+          <span class="badge badge-rule">Regra atual</span>
+        </div>
+        <p class="sec-sub">Transparência total: o que aceita Coins e o que continua só em dinheiro, para ninguém ser pego de surpresa. A regra de alinhamento é simples: <strong style="color:var(--ink)">Coins valem, antes de tudo, nas coleções selecionadas pela Tonecos</strong> — é lá que a vantagem foi pensada.</p>
+        <div class="use-grid">
+          <div class="use-card yes panel">
+            <h3>✓ Pode usar Coins</h3>
+            <ul>
+              <li><b>Peças das coleções selecionadas</b> pela Tonecos — o uso principal dos Coins</li>
+              <li><b>Ofertas elegíveis</b> marcadas na loja e no atendimento</li>
+              <li><b>Extras de assinante</b> — que ainda têm 5% de desconto</li>
+              <li><b>Pagamento misto</b> — parte em Coins, restante em Pix ou cartão</li>
+              <li><b>Teto de 30% por peça</b> — até 30% do valor pode ser pago em Coins</li>
+              <li><b>Resgate mínimo de 25 Coins</b> <span class="badge badge-prop">Proposta nova</span> — saldos menores continuam acumulando até atingir o mínimo (é o que transforma o primeiro bônus em motivo para a segunda peça)</li>
+              <li><b>Próxima peça da coleção</b> usando o saldo acumulado</li>
+              <li><b>Ordem de gasto: os mais antigos primeiro (FIFO)</b> — os bônus perto de vencer são usados antes</li>
+            </ul>
+          </div>
+          <div class="use-card no panel">
+            <h3>✕ Não aceita Coins automaticamente</h3>
+            <ul>
+              <li><b>Frete</b> — calculado e pago à parte</li>
+              <li><b>Parcelas</b> de pedidos em andamento</li>
+              <li><b>Orçamentos</b> personalizados sob medida</li>
+              <li><b>Entrada de pré-venda</b> — salvo conversão prevista na proposta e o crédito de boas-vindas da campanha “Volta com entrada”</li>
+              <li><b>Peças em promoção / liquidação</b> — sem ganhar nem resgatar Coins (regra da Spec Fiction Shop) <span class="badge badge-prop">Proposta nova</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SIMULADOR -->
+      <section aria-labelledby="simulador">
+        <div class="sec-head">
+          <div class="sec-title"><span class="num" aria-hidden="true">09</span><h2 id="simulador">Simule seus ganhos</h2></div>
+          <span class="badge badge-prop">Com as propostas</span>
+        </div>
+        <p class="sec-sub">Ajuste os controles e veja quantos Coins um colecionador acumula em um ano — e quanto isso vale em desconto real.</p>
+        <div class="sim panel">
+          <div class="sim-controls">
+            <div class="ctl">
+              <label for="sim-plano">Seu plano</label>
+              <select id="sim-plano">
+                <option value="0">Avulso 1/10 (fora da assinatura) — R$ 300/peça · +0 Coins</option>
+                <option value="30" selected>Trimestral 1/10 — coleção selecionada · R$ 750 · +30 Coins</option>
+                <option value="60">Semestral 1/10 — coleção selecionada · R$ 1.350 · +60 Coins</option>
+                <option value="120">Completa 1/10 — 12 peças · R$ 2.400 · +120 Coins</option>
+              </select>
+            </div>
+            <div class="ctl">
+              <label for="sim-pecas">Peças recebidas no ano <output id="out-pecas">4 peças</output></label>
+              <input type="range" id="sim-pecas" min="0" max="12" step="1" value="4" />
+              <p class="hint">Cada peça enviada rende 10 Coins de bônus. O cashback de 5% sobre R$ 300 (avulso 1/10) entra só no plano Avulso — nas peças de plano, o bônus do plano substitui o cashback (não acumula). Simulador na faixa 1/10; outras escalas terão faixa própria.</p>
+            </div>
+          </div>
+          <div class="sim-result" aria-live="polite">
+            <p class="r-label">Você acumula em 1 ano</p>
+            <p class="r-total"><span id="r-total">70</span> <small>Coins</small></p>
+            <p class="r-eq">= <span id="r-eq">R$ 70,00</span> em ofertas elegíveis</p>
+            <div class="r-line"><span>Bônus do plano</span><span id="r-plano">30</span></div>
+            <div class="r-line"><span>Bônus por peça enviada (10 × peças)</span><span id="r-envio">40</span></div>
+            <div class="r-line"><span id="r-cash-label">Cashback de 5% nas peças (só Avulso)</span><span id="r-cash">0</span></div>
+            <p class="r-note">Simulação com peça de referência 1/10 de R$ 300, na faixa base de 5% — colecionador com 3 ou mais peças recebidas sobe para 7% de cashback (a simulação mantém 5% para não superestimar). As peças já recebidas antes do programa também contam para esse nível, inclusive para cliente antigo. Bônus do plano e cashback não se acumulam na mesma peça: se os dois acumulassem, um comprador trimestral ganharia 30 + 37,50 = 67,50 Coins (9% sobre R$ 750) e um da coleção completa, 120 + 120 = 240 (10% sobre R$ 2.400) — acima da faixa de 3–7% considerada administrável com margem de 30–40% (LoyalShop). Coins de bônus valem 12 meses; gastar Coins não gera novo bônus, o resgate mínimo é de 25 Coins e o uso por peça tem teto de 30% do valor.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- REGRAS -->
+      <section aria-labelledby="regras">
+        <div class="sec-head">
+          <div class="sec-title"><span class="num" aria-hidden="true">10</span><h2 id="regras">Regras claras, sem letra miúda</h2></div>
+          <span class="badge badge-rule">Regra atual</span>
+        </div>
+        <div class="rules">
+          <div class="rule panel">
+            <h3>Validade</h3>
+            <p>Coin comprado <strong>não expira</strong>. Coin de bônus (do plano e das peças enviadas) expira em <strong>12 meses</strong> — a carteira mostra os dois saldos separados, com lembretes em 30, 14 e 3 dias. A pesquisa confirma o prazo: a faixa comum em lojas online é de só 60–180 dias (LoyalShop) e 6–12 meses no guia de WooCommerce; a Funko usa 1 ano de <em>inatividade</em>. Para colecionáveis de compra rara, 12 meses é a ponta generosa — encurtar seria o erro: no Brasil, pontos expirando são o motivo nº 1 de abandono de programas (Panorama da Fidelização 2026, via Aktium: 68% já abandonaram um programa).</p>
+          </div>
+          <div class="rule panel">
+            <h3>Cashback dentro da faixa segura <span class="badge badge-prop" style="margin-left:6px">Validado</span></h3>
+            <p>Os guias convergem para <strong>3–10% de retorno</strong>, com <strong>3–7% administrável numa margem de 30–40%</strong> e 15% já arriscado (LoyalShop; Hayes Media). A Tonart fica em 5% / 7% — defensável, não generoso: a 30% de margem, 5% consome ~17% do lucro bruto de cada pedido que ganha, e 7% consome ~23%. <strong>Ponto em aberto:</strong> a margem bruta real por peça (material, molde, tinta, embalagem, taxas, retrabalho) ainda não foi confirmada — se for menor que 30%, o 7% precisa ser revisto. O planejamento considera resgate de 100%: programa que só funciona porque o cliente esquece o saldo não é programa.</p>
+          </div>
+          <div class="rule panel">
+            <h3>Como os Coins são calculados <span class="badge badge-prop" style="margin-left:6px">Proposta nova</span></h3>
+            <p>Coins nascem só sobre o <strong>valor em dinheiro (Pix ou cartão) efetivamente pago pela peça</strong> — sem frete, sem a parte paga em Coins e sem contar a entrada duas vezes. <strong>Sem ganho nem resgate em peças em promoção/liquidação.</strong> E <strong>bônus do plano e cashback não se acumulam</strong> na mesma peça. Sem empilhamento escondido: numa peça avulsa 1/10 de R$ 300, o cashback de 5% rende 15 Coins — é esse o ganho de cashback por peça, além do bônus por peça enviada quando aplicável. Para cliente antigo, as peças já entregues contam para definir se o cashback é de 5% ou de 7%.</p>
+          </div>
+          <div class="rule panel">
+            <h3>Sem saque, sem transferência</h3>
+            <p>Coins são crédito interno da Tonart: não viram dinheiro de volta e não passam de uma conta para outra. O saldo é pessoal e fica vinculado à sua conta na loja.</p>
+          </div>
+          <div class="rule panel">
+            <h3>Sem bônus sobre bônus</h3>
+            <p>Valor pago com Coins <strong>não gera</strong> novo bônus nem cashback. O bônus nasce de dinheiro real entrando e de peças realmente entregues.</p>
+          </div>
+          <div class="rule panel">
+            <h3>Bônus só com entrega</h3>
+            <p>O bônus por peça é creditado quando a peça é <strong>enviada de verdade</strong> — nunca na promessa. É o que amarra o programa à entrega, não à venda.</p>
+          </div>
+          <div class="rule panel">
+            <h3>Teto de 30% em Coins <span class="badge badge-prop" style="margin-left:6px">Proposta</span></h3>
+            <p>No máximo <strong>30% do valor de cada peça</strong> pode ser pago em Coins; o restante vai em Pix ou cartão. É exatamente o teto-exemplo da LoyalShop (“por exemplo, 30% — assim, todo pedido com bônus ainda gera receita em dinheiro”) e o mesmo teto que aparece nos descontos por faixa da Funko (10% / 20% / 30%). Resgate mínimo: <strong>25 Coins</strong>.</p>
+          </div>
+          <div class="rule panel">
+            <h3>Condições da encomenda <span class="badge badge-prop" style="margin-left:6px">Proposta</span></h3>
+            <p>Prazos de acerto, conversão da entrada e demais condições da encomenda ficam reunidos, com calma, na seção <strong>Informações e condições</strong> no final desta página — para consultar quando precisar, sem pressa na hora de fechar o pedido.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATUS -->
+      <section aria-labelledby="status">
+        <div class="sec-head">
+          <div class="sec-title"><span class="num" aria-hidden="true">11</span><h2 id="status">O que já existe e o que falta ligar</h2></div>
+        </div>
+        <p class="sec-sub">O desenho do programa está pronto. Para o cliente usar de verdade, falta o passo final no site.</p>
+        <ul class="status-list">
+          <li class="panel">
+            <span class="s-ico s-ok">✓</span>
+            <div><b>Regras e planos definidos</b><p>Equivalência de 1 Coin = R$ 1, bônus dos planos, validade e limites de uso já constam do documento oficial do programa (15/11/2026).</p></div>
+          </li>
+          <li class="panel">
+            <span class="s-ico s-wait">!</span>
+            <div><b>Propostas desta página</b><p>Alinhamento em torno das coleções selecionadas pela Tonecos: assinatura como coleção curada (preço travado, bônus do plano sem acumular com cashback na mesma peça, assinante sem entrada por peça), faixa de preços definida só para a escala 1/10 — avulso R$ 300, trimestral R$ 750 (R$ 250/peça), semestral R$ 1.350 (R$ 225/peça), completa 12 peças R$ 2.400 (R$ 200/peça), ex.: Akatsuki — com as outras escalas ainda a definir, entrada escalonada de R$ 50/R$ 100/R$ 200 — somente por Pix, fixa, sem percentual — como porta avulsa para a mesma seleção, e Coins circulando principalmente dentro dessas coleções. Somam-se teto de 30% do valor da peça pago em Coins, cashback de 5% que sobe para 7% a partir de 3 peças recebidas — contando também as peças já entregues de clientes antigos — e compensação por atraso — aguardando aprovação para entrar nas regras. As condições detalhadas da encomenda ficam só na seção de Informações e condições, no final da página. Por enquanto, sem limite de pedidos por cliente e sem sistema de fila.</p></div>
+          </li>
+          <li class="panel">
+            <span class="s-ico s-wait">!</span>
+            <div><b>Turbo da pesquisa (05/12/2026) — propostas novas</b><p>Bônus de +10 Coins no à vista; níveis nomeados Colecionador / Guardião / Lenda com vantagens de experiência (sem % acima de 7%), contando peças antigas já entregues para o nível do cliente; acompanhante de produção em 6 etapas; resgate mínimo de 25 Coins, ganho só sobre o valor em dinheiro — Pix ou cartão (sem frete) e sem acumular bônus do plano com cashback; campanha “Volta com entrada” (20 Coins só na entrada, 30 dias, primeiras 100) para os 2.600+ interessados; e campanhas temporárias de Coins em dobro em vez de subir a taxa base. Tratar as primeiras 50–100 entradas como o experimento: medir entrada → acerto final, dias até o acerto e Coins emitidos × resgatados antes de mexer em qualquer taxa.</p></div>
+          </li>
+          <li class="panel">
+            <span class="s-ico s-block">✕</span>
+            <div><b>Pré-requisito: ligar o comércio no site</b><p>Hoje os gates de compra estão desligados e não há checkout — a venda é fechada manualmente no direct (entrada por Pix; restante por Pix ou cartão). Sem ligar o comércio, nenhum cliente consegue usar Coins no site. Plataforma paga não é o gargalo agora: Smile/Yotpo só liberam níveis e validade nos planos de ~US$ 199/mês — para o volume manual atual, planilha/registro no atendimento é a ferramenta proporcional até o checkout existir.</p></div>
+          </li>
+        </ul>
+        <div class="open-q">
+          <b>Pontos em aberto (da pesquisa — sem esconder):</b>
+          1) Margem bruta real por peça não confirmada — dela depende se 7% é sustentável. &nbsp;2) Valor de revenda de uma peça abandonada: se for personagem padrão revendável, a entrada baixa é risco baixo; se for encomenda única/personalizada, a entrada deveria ser maior. &nbsp;3) Redação legal da entrada (ver Informações e condições) precisa de confirmação de advogado consumerista antes do lançamento. &nbsp;4) Idade, origem e opt-in dos 2.600+ interessados são desconhecidos — a projeção da campanha é ilustração, não previsão. &nbsp;5) Nenhuma loja artesanal brasileira de estátuas foi encontrada publicando taxa de resgate, quebra (breakage típico de 20–40% no varejo) ou conversão entrada→acerto — os números da Tonart virão das suas primeiras 50–100 entradas.
+        </div>
+        <details class="info-details" style="margin-top:16px">
+          <summary>Fontes da pesquisa (05/12/2026)</summary>
+          <div class="info-body">
+            <ul class="source-list">
+              <li>LoyalShop — cashback 3–7%, teto de 30%, validade, bônus na conclusão, boas-vindas 14–30 dias: <a href="https://loyalshop.app/en/blog/how-to-launch-loyalty-program-online-store" target="_blank" rel="noopener">loyalshop.app</a></li>
+              <li>Hayes Media — faixa de retorno 3–10% e matemática de margem: <a href="https://hayesmedia.co/blog/loyalty-program-design" target="_blank" rel="noopener">hayesmedia.co</a></li>
+              <li>Funko Fan Rewards — pontos no envio, validade de 1 ano por inatividade: <a href="http://funko.com/funko-fan-rewards.html" target="_blank" rel="noopener">funko.com</a></li>
+              <li>Spec Fiction Shop — Deposit / Pay in Full / FlexPay, depósito não reembolsável, sem pontos em promoção: <a href="https://www.specfictionshop.com/pages/pre-orders" target="_blank" rel="noopener">specfictionshop.com</a></li>
+              <li>Iron Studios Brasil — voucher fixo de R$ 100 + 5% off, reserva de 7 dias, rastreador de produção: <a href="https://ironstudios.com.br/products/voucher-pre-venda-estatua-batman-absolute-dc-comics-art-scale-1-10-iron-studios" target="_blank" rel="noopener">ironstudios.com.br</a></li>
+              <li>Open Loyalty — validade, passivo de pontos e lembretes 30/14/3: <a href="https://www.openloyalty.io/insider/loyalty-points-expiration" target="_blank" rel="noopener">openloyalty.io</a></li>
+              <li>Bloy — níveis em 3–4× e 8–10× o ticket médio, vantagens de experiência no topo: <a href="https://bloy.io/blog/tiered-loyalty-program-examples/" target="_blank" rel="noopener">bloy.io</a></li>
+              <li>Sugo Toys — depósito a partir de 20%, saldo em 14 dias, 3 dias para converter em crédito: <a href="https://sugotoys.com.au/product/sideshow-collectibles-critical-role-vox-machina-keyleth-statue/" target="_blank" rel="noopener">sugotoys.com.au</a></li>
+              <li>Inrō e Autrix — reengajamento de leads por DM e segmentação: <a href="https://help.inro.social/en/articles/15632082-re-engagement-campaigns-for-cold-leads" target="_blank" rel="noopener">inro.social</a> · <a href="https://autrix.com.br/blog/como-reativar-leads-frios-lancamento/" target="_blank" rel="noopener">autrix.com.br</a></li>
+            </ul>
+            <p>Verificado ao vivo na pesquisa: Funko, LoyalShop, Spec Fiction, Iron Studios e Open Loyalty. Demais fontes via índice de busca — tratar como referência direcional, não como auditoria.</p>
+          </div>
+        </details>
+      </section>
+
+      <!-- INFORMAÇÕES E CONDIÇÕES -->
+      <section aria-labelledby="info">
+        <div class="sec-head">
+          <div class="sec-title"><span class="num" aria-hidden="true">12</span><h2 id="info">Informações e condições</h2></div>
+        </div>
+        <p class="sec-sub" style="font-size:15px">Os detalhes práticos da encomenda, reunidos num só lugar para consultar quando precisar.</p>
+        <details class="info-details">
+          <summary>Ver condições da entrada e do acerto final</summary>
+          <div class="info-body">
+            <p><b>Formas de pagamento:</b> a entrada é somente por Pix. O restante, na entrega, pode ser pago por Pix ou cartão.</p>
+            <p><b>Assinatura das coleções selecionadas:</b> a assinatura é um pacote pré-pago da coleção selecionada — por isso o assinante não paga entrada por peça. Bônus do plano e cashback não se acumulam na mesma peça. Condições de pausa ou interrupção da assinatura são combinadas no atendimento antes de qualquer efeito, e os Coins já creditados seguem as regras normais da carteira.</p>
+            <p><b>Acerto do restante:</b> com a peça pronta, o cliente tem 7 dias para quitar o restante antes do envio — por Pix ou cartão —, com a entrada abatida integralmente do total.</p>
+            <p><b>Se o restante não for quitado no prazo:</b> a peça é liberada para pronta-entrega e o valor da entrada fica convertido em Coins na carteira do cliente.</p>
+            <p><b>Em caso de desistência do pedido:</b> não há estorno em dinheiro da entrada; o valor pago (R$ 50, R$ 100 ou R$ 200, conforme a faixa da peça) é convertido integralmente em Coins, para uso numa próxima peça.</p>
+            <p><b>Validade desse crédito:</b> os Coins gerados pela conversão da entrada seguem as regras de validade da carteira (bônus com validade de 12 meses) e são os últimos a serem gastos na ordem da carteira (FIFO).</p>
+            <p><b>Lembretes do acerto:</b> a janela curta só funciona com contato — mensagem de “peça pronta” no dia 0, lembrete no dia 3–4 com as opções de pagamento (Pix copia-e-cola ou cartão) e aviso final no dia 6–7. Sem lembretes, o prazo parece armadilha; com os três toques, parece atendimento.</p>
+            <p><b>Como os Coins são calculados:</b> sobre o valor em dinheiro (Pix ou cartão) efetivamente pago pela peça, sem frete, sem a parte paga em Coins e sem a entrada contada duas vezes; sem ganho/resgate em promoção; bônus do plano substitui o cashback na mesma peça; resgate mínimo de 25 Coins; teto de 30% por peça.</p>
+            <p><b>Arrependimento em compras à distância (ponto legal — não é aconselhamento jurídico):</b> o art. 49 do CDC dá 7 dias corridos para desistir de contrato fechado fora da loja (internet/WhatsApp/direct), com reembolso integral. A Iron Studios trata o voucher assim: cancelamento/reembolso dentro de 7 dias da compra e, depois disso, sem cancelamento. A retenção de sinal, quando prevista com clareza antes do pagamento, costuma ser limitada pela Justiça a 10–25% do contrato ou às despesas comprovadas (resumo de advogado via Acirp). Por isso: (1) a conversão da entrada em Coins vale como escolha do cliente após o prazo de arrependimento, não como substituto do reembolso legal dentro dele; (2) a existência da regra e da conversão precisa aparecer antes do pagamento da entrada (no orçamento/na confirmação do pedido no direct), mesmo ficando fora do destaque da página de vendas; e (3) a redação final deve ser confirmada com um advogado consumerista antes do lançamento. Fontes: <a href="https://www.cora.com.br/blog/quando-consumidor-tem-direito-devolucao-dinheiro/" target="_blank" rel="noopener">Cora — CDC art. 49</a> · <a href="https://acirpriopreto.com.br/empresario-pode-exigir-pagamento-antecipado-para-garantir-agendamento-veja-as-regras/" target="_blank" rel="noopener">Acirp — regras do sinal</a>.</p>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span><span class="f-brand">TONART</span> · Tonecos Studios — estatuetas artesanais sob encomenda desde 2017</span>
+        <span>Regras conforme documento oficial do programa · Propostas sinalizadas em cada seção</span>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        var plano = document.getElementById('sim-plano');
+        var pecas = document.getElementById('sim-pecas');
+        var outPecas = document.getElementById('out-pecas');
+        var PRECO_PECA = 300;
+
+        function fmt(n) { return n.toLocaleString('pt-BR'); }
+        function plural(n, sing, plur) { return n + ' ' + (n === 1 ? sing : plur); }
+
+        function calc() {
+          var bonusPlano = parseInt(plano.value, 10) || 0;
+          var nPecas = parseInt(pecas.value, 10) || 0;
+
+          var envio = nPecas * 10;
+          var cash = bonusPlano > 0 ? 0 : Math.round(nPecas * PRECO_PECA * 0.05);
+          var total = bonusPlano + envio + cash;
+
+          outPecas.textContent = plural(nPecas, 'peça', 'peças');
+
+          document.getElementById('r-total').textContent = fmt(total);
+          document.getElementById('r-eq').textContent = 'R$ ' + fmt(total) + ',00';
+          document.getElementById('r-plano').textContent = fmt(bonusPlano);
+          document.getElementById('r-envio').textContent = fmt(envio);
+          document.getElementById('r-cash').textContent = fmt(cash);
+        }
+
+        [plano, pecas].forEach(function (el) {
+          el.addEventListener('input', calc);
+          el.addEventListener('change', calc);
+        });
+        calc();
+      })();
+    </script>
+  </body>
+</html>
