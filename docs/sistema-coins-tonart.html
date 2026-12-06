@@ -167,6 +167,7 @@
       .plan .p-name { font-size: 12px; font-weight: 700; letter-spacing: .22em; color: var(--ink-3); text-transform: uppercase; }
       .plan .p-price { font-family: "Anton", sans-serif; font-size: 36px; line-height: 1.1; margin: 12px 0 2px; color: var(--ink); }
       .plan .p-price small { font-family: "Archivo", sans-serif; font-size: 14px; font-weight: 500; color: var(--ink-3); }
+      .plan .p-unit { margin: 1px 0 0; color: var(--gold); font-size: 13px; font-weight: 700; }
       .plan .p-bonus { margin: 18px 0; border: 1px dashed var(--gold-deep); padding: 14px 12px; text-align: center; }
       .plan .p-bonus b { font-family: "Anton", sans-serif; font-size: 32px; line-height: 1; color: var(--gold); display: block; }
       .plan .p-bonus span { font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-2); display: block; margin-top: 6px; }
@@ -174,6 +175,17 @@
       .plan ul li { padding-left: 18px; position: relative; }
       .plan ul li::before { content: "—"; position: absolute; left: 0; color: var(--gold); }
       .plan .p-tag { position: absolute; top: -11px; right: 14px; background: var(--bg); }
+      .plan-explain{ margin-bottom:16px; }
+      .plan-explain summary{
+        display:flex; align-items:center; justify-content:space-between; gap:12px;
+        min-height:54px; padding:14px 20px; cursor:pointer; list-style:none;
+        font-family:"Anton",sans-serif; font-size:16px; letter-spacing:.03em; text-transform:uppercase;
+      }
+      .plan-explain summary::-webkit-details-marker{ display:none; }
+      .plan-explain summary::after{ content:"+"; color:var(--gold); font:400 22px/1 "Archivo",sans-serif; }
+      .plan-explain[open] summary::after{ content:"−"; }
+      .plan-explain-body{ padding:18px 20px 20px; border-top:1px solid var(--line-soft); }
+      .plan-explain-body .steps{ gap:20px; }
 
       /* entry flow */
       .entry-band { padding: 34px 32px 30px; }
@@ -423,7 +435,7 @@
         <p class="sec-sub">A assinatura não é um pacote de peças quaisquer. <strong style="color:var(--ink)">É uma coleção que a Tonecos seleciona</strong> — nós escolhemos o tema, os personagens e a escala, montamos a sequência e abrimos para quem assina. A vantagem existe justamente por isso: como a seleção é nossa, conseguimos travar o preço da coleção — já com desconto em todos os planos, inclusive no avulso da coleção —, dar bônus em Coins e garantir a sua peça sem você disputar cada lançamento avulso.</p>
         <div class="panel" style="padding:18px 20px;margin-bottom:16px;border-color:var(--gold-deep)">
           <p style="font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:8px">Faixa de preços da coleção — Escala 1/10 · já com desconto</p>
-          <p style="color:var(--ink-2);font-size:15px">Os valores desta seção são <strong style="color:var(--ink)">só da escala 1/10</strong>. <strong style="color:var(--ink)">Não é preço cheio:</strong> todos os valores desta faixa — do avulso aos planos — <strong style="color:var(--ink)">já são preços de coleção, com desconto</strong>, justamente por serem peças de uma coleção selecionada. Cada escala terá a sua própria faixa de preços — <strong style="color:var(--ink)">as faixas das outras escalas ainda serão definidas</strong> e entram aqui quando forem fechadas, sem misturar com a 1/10. Exemplo nesta faixa: <strong style="color:var(--ink)">coleção Akatsuki, com 12 personagens disponíveis</strong> para montar a sequência.</p>
+          <p style="color:var(--ink-2);font-size:15px">Exemplo da <strong style="color:var(--ink)">Akatsuki (12 personagens), na escala 1/10</strong>. Os valores abaixo já incluem o desconto da coleção; cada escala terá sua própria faixa de preços.</p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
             <span class="fact">Avulso da coleção <b>R$ 300</b></span>
             <span class="fact">Trimestral <b>R$ 250/peça</b></span>
@@ -433,9 +445,10 @@
           </div>
         </div>
 
-        <div class="panel" style="padding:26px 26px 22px;margin-bottom:16px">
-          <h3 class="display" style="font-size:16px;letter-spacing:.03em;margin-bottom:14px">Por que selecionada vale mais</h3>
-          <div class="steps" style="gap:20px">
+        <details class="plan-explain panel">
+          <summary>Por que a assinatura vale mais?</summary>
+          <div class="plan-explain-body">
+          <div class="steps">
             <div>
               <p style="font-weight:700;margin-bottom:6px">Nós selecionamos</p>
               <p style="color:var(--ink-2);font-size:15px">Tema, personagens e escala definidos pela Tonecos em cada coleção — uma linha pensada para colecionar junto, não peças soltas sem relação.</p>
@@ -449,8 +462,9 @@
               <p style="color:var(--ink-2);font-size:15px">Não assinou? Você entra na mesma coleção pela entrada avulsa (R$ 50 / R$ 100 / R$ 200) ou usando Coins. A seleção é a mesma — o que muda é a vantagem de quem assinou.</p>
             </div>
           </div>
-          <p style="font-size:14px;color:var(--ink-2);margin-top:18px;border-top:1px solid var(--line-soft);padding-top:14px">Exemplo de leitura — <strong style="color:var(--ink)">escala 1/10, coleção Akatsuki (12 personagens)</strong>: todos os valores abaixo já são preços da coleção, com desconto — inclusive o avulso. No avulso da coleção, a peça sai por R$ 300 já com desconto. No Trimestral, as 3 peças selecionadas saem por R$ 750 no total (R$ 250 por peça) + 30 Coins; no Semestral, 6 peças por R$ 1.350 (R$ 225 por peça) + 60 Coins; na Coleção completa, os 12 personagens por R$ 2.400 (R$ 200 por peça) + 120 Coins. O bônus do plano é o mesmo por peça em todos os planos — <strong style="color:var(--ink)">10 Coins por peça</strong> (30 no Trimestral, 60 no Semestral, 120 na Completa): o que cresce é o total acumulado, não a taxa por peça. A vantagem principal do plano continua sendo o preço menor por peça — a escada é gradual: R$ 300 → R$ 250 → R$ 225 → R$ 200 — quanto maior o compromisso com a coleção, maior o desconto por peça, e os Coins vêm junto como extra. <strong style="color:var(--ink)">Bônus do plano e cashback não se acumulam na mesma peça</strong> — nas peças da coleção assinada vale o bônus do plano, que substitui o cashback daquela peça.</p>
-        </div>
+          <p style="font-size:14px;color:var(--ink-2);margin-top:18px;border-top:1px solid var(--line-soft);padding-top:14px">Na escala 1/10 da Akatsuki, o avulso custa R$ 300 por peça. Os planos custam R$ 750 por 3 peças (R$ 250 cada), R$ 1.350 por 6 (R$ 225 cada) e R$ 2.400 por 12 (R$ 200 cada). Todos dão 10 Coins por peça enviada; o bônus do plano substitui o cashback, sem acumular com ele.</p>
+          </div>
+        </details>
 
         <div class="plans">
           <article class="plan panel">
@@ -466,13 +480,13 @@
             </ul>
           </article>
           <article class="plan panel featured">
-            <span class="badge badge-prop p-tag">Mais escolhido</span>
+            <span class="badge badge-prop p-tag">Em destaque</span>
             <p class="p-name">Trimestral · Escala 1/10</p>
             <p class="p-price">R$ 750</p>
+            <p class="p-unit">R$ 250 por peça</p>
             <div class="p-bonus"><b>+30</b><span>Coins de bônus · 10 por peça</span></div>
             <ul>
               <li>3 peças da coleção selecionada no trimestre</li>
-              <li>R$ 250 por peça — R$ 50 a menos que o avulso da coleção, que já tem desconto</li>
               <li>Sem entrada por peça: coleção já garantida</li>
               <li>5% de desconto em extras</li>
               <li>Bônus por peça enviada: 5 a 10 Coins</li>
@@ -481,10 +495,10 @@
           <article class="plan panel">
             <p class="p-name">Semestral · Escala 1/10</p>
             <p class="p-price">R$ 1.350</p>
+            <p class="p-unit">R$ 225 por peça</p>
             <div class="p-bonus"><b>+60</b><span>Coins de bônus · 10 por peça</span></div>
             <ul>
               <li>6 peças da coleção selecionada no semestre</li>
-              <li>R$ 225 por peça — desconto ainda maior por peça</li>
               <li>Sem entrada por peça: coleção já garantida</li>
               <li>5% de desconto em extras</li>
               <li>Bônus por peça enviada: 5 a 10 Coins</li>
@@ -493,10 +507,10 @@
           <article class="plan panel">
             <p class="p-name">Completa · Escala 1/10</p>
             <p class="p-price">R$ 2.400</p>
+            <p class="p-unit">R$ 200 por peça</p>
             <div class="p-bonus"><b>+120</b><span>Coins de bônus · 10 por peça</span></div>
             <ul>
               <li>12 personagens — a coleção inteira, ex.: Akatsuki</li>
-              <li>R$ 200 por peça — maior desconto da faixa 1/10</li>
               <li>1 peça por mês, sequência garantida</li>
               <li>Sem entrada por peça: coleção já garantida</li>
               <li>5% de desconto em extras</li>

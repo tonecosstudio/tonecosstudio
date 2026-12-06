@@ -119,6 +119,12 @@
       }
       .profile h1{ margin:0 0 2px; font-size:22px; font-weight:800; line-height:1.2; }
       .profile .handle{ color:var(--dim); font-size:13.5px; margin:0 0 8px; overflow-wrap:anywhere; }
+      .profile-labels{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+      .sample-badge{
+        display:inline-flex; align-items:center; min-height:28px; padding:4px 9px;
+        border:1px solid var(--line2); border-radius:999px; background:var(--panel2);
+        color:var(--gold2); font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+      }
       .level-badge{
         display:inline-flex; align-items:center; gap:8px;
         background:var(--gold); color:#0a0a0a; font-weight:800;
@@ -192,6 +198,7 @@
         padding:0 14px; border-radius:999px; cursor:pointer; min-height:44px; white-space:nowrap;
       }
       .tab svg{ width:18px; height:18px; flex:none; }
+      .tab-group-label{ display:none; }
       .tab:hover{ color:var(--ink); border-color:var(--gold-dim); }
       .tab[aria-selected="true"]{ background:var(--gold); border-color:var(--gold); color:#0a0a0a; }
       .badge{
@@ -564,6 +571,8 @@
         .account{ display:grid; grid-template-columns:252px minmax(0,1fr); gap:24px; align-items:start; }
         .tabs-wrap{ position:sticky; top:calc(var(--topbar-h) + 16px); margin:0; padding:0; background:none; border:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
         .tabs{ flex-direction:column; overflow:visible; gap:2px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:8px; }
+        .tab-group-label{ display:block; padding:12px 10px 5px; color:var(--dim); font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+        .tab-group-label:first-child{ padding-top:7px; }
         .tab{ width:100%; justify-content:flex-start; border-radius:10px; border-color:transparent; background:transparent; font-size:15.5px; padding:0 10px; letter-spacing:.03em; }
         .tab:hover{ background:var(--panel3); border-color:transparent; }
         .tab[aria-selected="true"]{ background:var(--gold); }
@@ -621,7 +630,10 @@
           <div>
             <h1>Olá, Diego Ferreira</h1>
             <p class="handle">@diegofcoleciona · cliente desde 2023</p>
-            <span class="level-badge"><span class="dot"></span> Nível Guardião</span>
+            <div class="profile-labels">
+              <span class="level-badge"><span class="dot"></span> Nível Guardião</span>
+              <span class="sample-badge" id="sample-account">Conta de demonstração</span>
+            </div>
           </div>
           <div class="coll-badges" aria-label="Status na coleção Akatsuki">
             <span class="coll-chip"><b>#3</b> no ranking da Akatsuki</span>
@@ -670,10 +682,12 @@
       <div class="account" id="account">
         <div class="tabs-wrap">
           <div class="tabs" role="tablist" aria-label="Seções da conta">
+          <span class="tab-group-label" role="presentation">Atividade</span>
           <button class="tab" role="tab" id="tab-geral" aria-selected="true" aria-controls="panel-geral" data-tab="geral" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Visão geral</span></button>
           <button class="tab" role="tab" id="tab-pedidos" aria-selected="false" aria-controls="panel-pedidos" data-tab="pedidos" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Pedidos e produção</span></button>
           <button class="tab" role="tab" id="tab-orcamentos" aria-selected="false" aria-controls="panel-orcamentos" data-tab="orcamentos" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Orçamentos</span></button>
           <button class="tab" role="tab" id="tab-coins" aria-selected="false" aria-controls="panel-coins" data-tab="coins" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9h6M12 9v7"/></svg><span>Coins</span></button>
+          <span class="tab-group-label" role="presentation">Conta e suporte</span>
           <button class="tab" role="tab" id="tab-pagamentos" aria-selected="false" aria-controls="panel-pagamentos" data-tab="pagamentos" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Pagamentos</span></button>
           <button class="tab" role="tab" id="tab-niveis" aria-selected="false" aria-controls="panel-niveis" data-tab="niveis" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Níveis</span></button>
           <button class="tab" role="tab" id="tab-avisos" aria-selected="false" aria-controls="panel-avisos" data-tab="avisos" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span>Avisos</span><span class="badge" aria-label="2 não lidos">2</span></button>
