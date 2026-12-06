@@ -190,6 +190,8 @@
         scroll-snap-type:x proximity; scrollbar-width:none; -webkit-overflow-scrolling:touch;
       }
       .tabs::-webkit-scrollbar{ display:none; }
+      .tab-scroll-hint{ display:none; justify-content:flex-end; padding:5px 2px 0; color:var(--dim); font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+      .tabs-wrap.has-tab-overflow-right .tab-scroll-hint{ display:flex; }
       .tab{
         flex:none; scroll-snap-align:center;
         appearance:none; display:inline-flex; align-items:center; gap:8px;
@@ -571,6 +573,7 @@
         .account{ display:grid; grid-template-columns:252px minmax(0,1fr); gap:24px; align-items:start; }
         .tabs-wrap{ position:sticky; top:calc(var(--topbar-h) + 16px); margin:0; padding:0; background:none; border:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
         .tabs{ flex-direction:column; overflow:visible; gap:2px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:8px; }
+        .tab-scroll-hint{ display:none !important; }
         .tab-group-label{ display:block; padding:12px 10px 5px; color:var(--dim); font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
         .tab-group-label:first-child{ padding-top:7px; }
         .tab{ width:100%; justify-content:flex-start; border-radius:10px; border-color:transparent; background:transparent; font-size:15.5px; padding:0 10px; letter-spacing:.03em; }
@@ -694,6 +697,7 @@
           <button class="tab" role="tab" id="tab-suporte" aria-selected="false" aria-controls="panel-suporte" data-tab="suporte" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Suporte</span></button>
           <button class="tab" role="tab" id="tab-dados" aria-selected="false" aria-controls="panel-dados" data-tab="dados" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Meus dados</span></button>
           </div>
+          <span class="tab-scroll-hint" aria-hidden="true">Deslize para ver mais seções</span>
         </div>
 
         <div class="content">
@@ -1507,14 +1511,20 @@
       (function () {
         var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
         var strip = document.querySelector('.tabs');
+        var tabsWrap = document.querySelector('.tabs-wrap');
         var account = document.getElementById('account');
         var names = tabs.map(function (t) { return t.getAttribute('data-tab'); });
         var wide = window.matchMedia('(min-width:1024px)');
 
         function topbarH() { return document.querySelector('.topbar').offsetHeight; }
+        function syncTabOverflow() {
+          var max = strip.scrollWidth - strip.clientWidth;
+          tabsWrap.classList.toggle('has-tab-overflow-right', max > strip.scrollLeft + 2);
+        }
         function centerTab(t) {
-          if (strip.scrollWidth <= strip.clientWidth) return;
+          if (strip.scrollWidth <= strip.clientWidth) { syncTabOverflow(); return; }
           strip.scrollTo({ left: t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2, behavior: 'smooth' });
+          syncTabOverflow();
         }
         function centerLevel() {
           var here = document.querySelector('#panel-niveis .levels:not(.two) .lvl.here');
@@ -1555,6 +1565,10 @@
             if (j !== null) { e.preventDefault(); activate(tabs[j].getAttribute('data-tab'), { focus: true }); }
           });
         });
+        strip.addEventListener('scroll', syncTabOverflow, { passive: true });
+        window.addEventListener('resize', syncTabOverflow);
+        syncTabOverflow();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncTabOverflow);
         document.querySelectorAll('[data-goto]').forEach(function (el) {
           el.addEventListener('click', function (e) {
             e.preventDefault();
