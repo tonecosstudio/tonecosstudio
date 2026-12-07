@@ -19,8 +19,8 @@ describe('DeliveryManagement - Shipping Deadline Integration', () => {
     });
 
     it('should calculate deadline status for future month delivery', () => {
-      // December 2026 - definitely in the future
-      const status = getDeliveryDeadlineStatus(12, 2026, 'in_production', []);
+      // January 2027 - definitely in the future
+      const status = getDeliveryDeadlineStatus(1, 2027, 'in_production', []);
       
       expect(status.isOverdue).toBe(false);
       expect(status.daysRemaining).toBeGreaterThan(0);
@@ -93,8 +93,8 @@ describe('DeliveryManagement - Shipping Deadline Integration', () => {
       const overdueStatus = getDeliveryDeadlineStatus(1, 2024, 'in_production', []);
       expect(overdueStatus.isOverdue).toBe(true);
       
-      // Future month
-      const onTimeStatus = getDeliveryDeadlineStatus(12, 2026, 'in_production', []);
+      // January 2027 - future deadline
+      const onTimeStatus = getDeliveryDeadlineStatus(1, 2027, 'in_production', []);
       expect(onTimeStatus.isOverdue).toBe(false);
       
       // Past month but shipped
