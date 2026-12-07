@@ -73,8 +73,8 @@ describe("Shipping Deadline Utilities", () => {
     });
 
     it("should return false for unshipped deliveries before deadline", () => {
-      // Test with a future month (December 2026)
-      const isOverdue = isDeliveryOverdue(12, 2026, "in_production", []);
+      // Test with a future month (January 2027)
+      const isOverdue = isDeliveryOverdue(1, 2027, "in_production", []);
       expect(isOverdue).toBe(false);
     });
   });
@@ -82,7 +82,7 @@ describe("Shipping Deadline Utilities", () => {
   describe("getDeliveryDeadlineStatus", () => {
     it("should return days remaining for future deadline", () => {
       // Use a future month
-      const status = getDeliveryDeadlineStatus(12, 2026, "in_production", []);
+      const status = getDeliveryDeadlineStatus(1, 2027, "in_production", []);
 
       expect(status.isOverdue).toBe(false);
       expect(status.daysRemaining).toBeGreaterThan(0);
@@ -193,7 +193,7 @@ describe("Shipping Deadline Utilities", () => {
 
     it("should correctly identify on-time delivery and format status", () => {
       // Use a future month
-      const status = getDeliveryDeadlineStatus(12, 2026, "in_production", []);
+      const status = getDeliveryDeadlineStatus(1, 2027, "in_production", []);
       const formatted = formatDeadlineStatus(status);
 
       expect(status.isOverdue).toBe(false);
