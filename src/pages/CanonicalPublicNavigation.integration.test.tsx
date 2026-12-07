@@ -317,11 +317,10 @@ describe("canonical public navigation without Supabase catalog", () => {
       "src",
       BASE + "/media/model-one/img_one/card.webp",
     );
-    expect(
-      screen
-        .getAllByRole("link", { name: /EXPLORAR ACERVO/ })
-        .some((item) => item.getAttribute("href") === "/catalogo"),
-    ).toBe(true);
+    expect(screen.getByRole("link", { name: /VER CATÁLOGO/ })).toHaveAttribute(
+      "href",
+      "/catalogo",
+    );
     expect(calls).toHaveLength(1);
     expect(calls[0].url.pathname).toBe("/catalogo-api/api/recent");
     expect(calls[0].url.searchParams.get("limit")).toBe("24");
