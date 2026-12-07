@@ -4,11 +4,23 @@ import {
   isCatalogMediaUnderReview,
   isCatalogPublicMvpEnabled,
 } from "@/config/catalog-public-mvp";
-import { ArrowRight, Crosshair, Shield } from "lucide-react";
+import {
+  ArrowRight,
+  Crosshair,
+  Eye,
+  Mail,
+  Shield,
+  Trophy,
+  Zap,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Page } from "@/components/layouts/Page";
-import { ArcadeSectionTitle } from "@/components/arcade/ArcadeLayout";
+import {
+  ArcadeCTA,
+  ArcadeSectionTitle,
+} from "@/components/arcade/ArcadeLayout";
 import { CollectorBenefits } from "@/components/arcade/CollectorBenefits";
 import {
   isTonartCoinsPubliclyVisible,
@@ -76,6 +88,36 @@ function ParallaxGrid({ scrollY }: { scrollY: number }) {
         transform: `translateY(${scrollY * 0.1}px)`,
       }}
     />
+  );
+}
+
+function StatCounter({
+  value,
+  label,
+  icon: Icon,
+}: {
+  value: string;
+  label: string;
+  icon: LucideIcon;
+}) {
+  return (
+    <div className="group text-center">
+      <div className="mx-auto mb-2.5 flex h-14 w-14 items-center justify-center border border-[hsl(var(--gold-accent)/0.35)] bg-[hsl(var(--gold-accent)/0.03)] transition-all duration-500 group-hover:border-[hsl(var(--gold-accent))] group-hover:bg-[hsl(var(--gold-accent)/0.08)] group-hover:shadow-[0_0_20px_hsl(var(--gold-accent)/0.15)]">
+        <Icon className="h-6 w-6 text-[hsl(var(--gold-accent))]" />
+      </div>
+      <p
+        className="text-[clamp(1.125rem,5vw,1.5rem)] leading-tight tracking-[0.04em] text-[hsl(0,0%,95%)] sm:text-2xl sm:tracking-[0.08em] md:text-3xl"
+        style={{ fontFamily: "'Bebas Neue', Impact, sans-serif" }}
+      >
+        {value}
+      </p>
+      <p
+        className="mt-1 text-[8px] uppercase tracking-[0.08em] text-[hsl(0,0%,40%)] min-[360px]:text-[9px] sm:text-[10px] sm:tracking-[0.12em]"
+        style={{ fontFamily: "'Press Start 2P', monospace" }}
+      >
+        {label}
+      </p>
+    </div>
   );
 }
 
@@ -164,6 +206,20 @@ export default function LandingPage() {
     gateway !== null && !catalogMediaOnHold && modelsQuery.isPending;
   const hasCatalogError =
     !catalogMediaOnHold && (gateway === null || modelsQuery.isError);
+  const hasCatalogData = models.length > 0;
+  const catalogStatus = hasApprovedRenders
+    ? "Destaques do acervo"
+    : catalogMediaOnHold
+      ? "Novidades em preparação"
+      : isCatalogLoading
+        ? "Carregando referências"
+        : hasCatalogError
+          ? "Acervo temporariamente indisponível"
+          : hasCatalogData
+            ? "Referências publicadas"
+            : "Novidades em preparação";
+  // This is the bounded six-model showcase, not the total catalog count.
+  const featuredCount = modelsQuery.isSuccess ? String(models.length) : "—";
 
   return (
     <Page
@@ -179,23 +235,45 @@ export default function LandingPage() {
       ]}
     >
       {/* ═══ HERO ═══ */}
-      <section className="relative flex min-h-[52svh] flex-col items-center justify-center overflow-hidden py-12 sm:min-h-[58svh] sm:py-16">
+      <section className="relative flex min-h-[88svh] flex-col items-center justify-center overflow-hidden py-12 sm:py-16">
         <ParallaxGrid scrollY={scrollY} />
         <FloatingParticles />
 
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full opacity-[0.06] pointer-events-none"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[800px] w-[800px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.06]"
           style={{
             background:
               "radial-gradient(circle, hsl(var(--gold-accent)), transparent 70%)",
           }}
         />
 
-        <div className="relative z-10 text-center px-6 max-w-5xl mx-auto">
-          {/* Title */}
+        <div className="relative z-10 mx-auto max-w-5xl px-6 text-center">
+          <div
+            className="mb-6 inline-flex items-center gap-2 border border-[hsl(var(--gold-accent)/0.3)] bg-[hsl(var(--gold-accent)/0.05)] px-4 py-2 animate-fade-in"
+            role="status"
+            aria-live="polite"
+          >
+            <div
+              className={
+                "h-2 w-2 rounded-full " +
+                (isCatalogLoading && !catalogMediaOnHold
+                  ? "animate-pulse bg-[hsl(var(--gold-accent))]"
+                  : hasCatalogError
+                    ? "bg-amber-500"
+                    : "bg-[hsl(var(--gold-accent))]")
+              }
+            />
+            <span
+              className="text-[9px] uppercase tracking-[0.3em] text-[hsl(var(--gold-accent))]"
+              style={{ fontFamily: "'Press Start 2P', monospace" }}
+            >
+              {catalogStatus}
+            </span>
+          </div>
+
           <h1 className="mb-5">
             <span
-              className="block text-[clamp(3.5rem,14vw,9rem)] lg:text-[9rem] font-black tracking-[clamp(0.08em,2vw,0.15em)] leading-none"
+              className="block text-[clamp(3.5rem,14vw,9rem)] font-black leading-none tracking-[clamp(0.08em,2vw,0.15em)] lg:text-[9rem]"
               style={{
                 fontFamily: "'Bebas Neue', Impact, sans-serif",
                 textShadow: "none",
@@ -204,23 +282,24 @@ export default function LandingPage() {
               <span>{BRAND_SHORT_NAME}</span>
             </span>
             <span
-              className="block mt-2 text-[11px] sm:text-sm tracking-[0.18em] text-[hsl(0,0%,68%)] normal-case"
-              style={{ fontFamily: "Inter, sans-serif" }}
-            >
-              by Tonecos
-            </span>
-            <span
-              className="block text-[10px] sm:text-xs text-[hsl(var(--gold-accent))] tracking-[0.5em] mt-4 uppercase"
+              className="mt-4 block text-[10px] uppercase tracking-[0.5em] text-[hsl(var(--gold-accent))] sm:text-xs"
               style={{ fontFamily: "'Press Start 2P', monospace" }}
             >
               Universo de Personagens
             </span>
           </h1>
 
-          {/* Typewriter */}
-          <div className="mx-auto mb-7 min-h-10 max-w-xl">
+          {publicReadOnly && (
+            <p className="mx-auto mb-6 max-w-2xl text-sm leading-7 text-[hsl(0,0%,70%)] sm:text-base">
+              Descubra universos, personagens e detalhes que inspiram esculturas
+              colecionáveis. As imagens do catálogo são referências digitais
+              para explorar.
+            </p>
+          )}
+
+          <div className="mb-8 min-h-8">
             <p
-              className="text-[9px] leading-6 tracking-wider text-[hsl(0,0%,65%)] sm:text-[10px]"
+              className="text-[9px] tracking-wider text-[hsl(0,0%,45%)] sm:text-[10px]"
               style={{ fontFamily: "'Press Start 2P', monospace" }}
             >
               <TypewriterText
@@ -234,39 +313,95 @@ export default function LandingPage() {
             </p>
           </div>
 
-          {/* CTAs */}
-          <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-6">
+          <div className="mb-12 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link
               to={PUBLIC_ROUTES.catalogHub}
-              className="group inline-flex w-full max-w-[20rem] items-center justify-center gap-2 bg-[hsl(var(--gold-accent))] text-[hsl(0,0%,5%)] hover:brightness-110 font-mono uppercase tracking-[0.08em] text-xs h-14 px-3 shadow-[0_0_30px_hsl(var(--gold-accent)/0.2)] hover:shadow-[0_0_50px_hsl(var(--gold-accent)/0.4)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[hsl(var(--gold-accent))] sm:w-auto sm:max-w-none sm:gap-3 sm:px-10 sm:text-sm sm:tracking-[0.15em]"
+              className="group inline-flex h-14 w-full max-w-[20rem] items-center justify-center gap-2 bg-[hsl(var(--gold-accent))] px-3 font-mono text-xs uppercase tracking-[0.08em] text-[hsl(0,0%,5%)] shadow-[0_0_30px_hsl(var(--gold-accent)/0.2)] transition-all hover:brightness-110 hover:shadow-[0_0_50px_hsl(var(--gold-accent)/0.4)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[hsl(var(--gold-accent))] sm:w-auto sm:max-w-none sm:gap-3 sm:px-10 sm:text-sm sm:tracking-[0.15em]"
             >
               <Crosshair
-                className="w-5 h-5 group-hover:animate-spin"
+                className="h-5 w-5 group-hover:animate-spin"
                 style={{ animationDuration: "3s" }}
               />
-              VER CATÁLOGO
+              EXPLORAR ACERVO
               <ArrowRight
-                className="w-5 h-5 group-hover:translate-x-1 transition-transform"
+                className="h-5 w-5 transition-transform group-hover:translate-x-1"
                 aria-hidden="true"
               />
             </Link>
+
+            <Link
+              to={
+                publicReadOnly
+                  ? PUBLIC_ROUTES.about
+                  : PUBLIC_ROUTES.catalogModels
+              }
+              className="inline-flex h-14 w-full max-w-[20rem] items-center justify-center gap-2 border border-[hsl(var(--gold-accent)/0.3)] px-3 font-mono text-xs uppercase tracking-[0.08em] text-[hsl(var(--gold-accent))] transition-all hover:border-[hsl(var(--gold-accent)/0.6)] hover:bg-[hsl(var(--gold-accent)/0.1)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[hsl(var(--gold-accent))] sm:w-auto sm:max-w-none sm:gap-3 sm:px-10 sm:text-sm sm:tracking-[0.15em]"
+            >
+              <Eye className="h-5 w-5" />
+              {publicReadOnly ? "CONHEÇA O ESTÚDIO" : "VER CATÁLOGO"}
+            </Link>
           </div>
 
-          <aside
-            aria-label="Aviso sobre o lançamento do acervo"
-            className="mx-auto mt-7 max-w-2xl border border-[hsl(var(--gold-accent)/0.28)] bg-[hsl(0,0%,6%)] px-5 py-4 text-left sm:px-6"
-          >
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[hsl(var(--gold-accent))]">
-              EM CONSTRUÇÃO
-            </p>
-            <p className="mt-2 text-sm leading-6 text-[hsl(0,0%,78%)]">
-              Estamos preparando um sistema completo e inovador para apresentar
-              nosso acervo. A curadoria ainda está em andamento; em breve, uma
-              nova experiência TONART.
-            </p>
-          </aside>
+          {catalogMediaOnHold ? (
+            <div
+              aria-label="Estado do catálogo"
+              className="mx-auto grid max-w-3xl grid-cols-1 gap-3 border-t border-[hsl(var(--gold-accent)/0.18)] pt-6 text-left sm:grid-cols-3 sm:gap-6"
+            >
+              <div className="flex items-center gap-3">
+                <Eye
+                  size={18}
+                  className="shrink-0 text-[hsl(var(--gold-accent))]"
+                  aria-hidden="true"
+                />
+                <span className="text-xs leading-relaxed text-[hsl(0,0%,72%)]">
+                  Catálogo para consulta
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Shield
+                  size={18}
+                  className="shrink-0 text-[hsl(var(--gold-accent))]"
+                  aria-hidden="true"
+                />
+                <span className="text-xs leading-relaxed text-[hsl(0,0%,72%)]">
+                  {hasApprovedRenders
+                    ? "Referências em destaque"
+                    : "Novidades do acervo"}
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Mail
+                  size={18}
+                  className="shrink-0 text-[hsl(var(--gold-accent))]"
+                  aria-hidden="true"
+                />
+                <span className="text-xs leading-relaxed text-[hsl(0,0%,72%)]">
+                  Contato por e-mail
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="mx-auto grid max-w-3xl grid-cols-2 gap-5 sm:grid-cols-4 sm:gap-6">
+              <StatCounter
+                value={hasCatalogData ? "ATIVO" : "—"}
+                label="Acervo"
+                icon={Trophy}
+              />
+              <StatCounter
+                value={featuredCount}
+                label="Destaques"
+                icon={Shield}
+              />
+              <StatCounter value="100%" label="Artesanal" icon={Zap} />
+              <StatCounter
+                value={publicReadOnly ? "Consulta" : "Sob Encomenda"}
+                label="Atendimento"
+                icon={Eye}
+              />
+            </div>
+          )}
         </div>
-        <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[hsl(var(--gold-accent)/0.3)] to-transparent" />
+        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[hsl(var(--gold-accent)/0.3)] to-transparent" />
       </section>
 
       {/* Do not render an empty "Recent models" showcase while no photographs are approved. */}
@@ -331,7 +466,7 @@ export default function LandingPage() {
         <section className="relative px-4 py-10 sm:px-6 sm:py-14">
           <div className="mx-auto max-w-6xl">
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-              <ArcadeSectionTitle>EM DESTAQUE</ArcadeSectionTitle>
+              <ArcadeSectionTitle>MODELOS RECENTES</ArcadeSectionTitle>
               <Link
                 to={PUBLIC_ROUTES.catalogModels}
                 className="inline-flex min-h-11 items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[hsl(var(--gold-accent))] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -423,24 +558,22 @@ export default function LandingPage() {
           <CollectorBenefits coinsAvailable={coinsAvailable} />
         )}
 
-      <section className="px-5 pb-12 sm:px-8">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5">
-          <div>
-            <h2 className="text-lg font-medium text-[hsl(0,0%,90%)]">
-              Uma peça com a sua personalidade.
-            </h2>
-            <p className="mt-2 text-sm text-[hsl(0,0%,60%)]">
-              Converse com o estúdio sobre tamanho, acabamento e detalhes.
-            </p>
-          </div>
-          <Link
-            to={PUBLIC_ROUTES.contact}
-            className="inline-flex min-h-11 items-center gap-4 text-xs font-semibold uppercase tracking-wider text-[hsl(var(--gold-accent))] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-          >
-            Fale com a TONART <ArrowRight size={16} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
+      {!catalogMediaOnHold ? (
+        <ArcadeCTA
+          badge="ACERVO TONART"
+          title={landingCopy.ctaTitle}
+          description={landingCopy.ctaDescription}
+          primaryAction={{
+            label: "EXPLORAR ACERVO",
+            href: PUBLIC_ROUTES.catalogHub,
+            icon: <Zap className="h-5 w-5" />,
+          }}
+          secondaryAction={{
+            label: "FALE CONOSCO",
+            href: PUBLIC_ROUTES.contact,
+          }}
+        />
+      ) : null}
     </Page>
   );
 }

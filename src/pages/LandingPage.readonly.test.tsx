@@ -15,7 +15,18 @@ vi.mock("@/components/arcade/ArcadeLayout", () => ({
   ArcadeSectionTitle: ({ children }: { children: ReactNode }) => (
     <h2>{children}</h2>
   ),
-  ArcadeCTA: () => <div>Conheça o acervo</div>,
+  ArcadeCTA: ({
+    primaryAction,
+    secondaryAction,
+  }: {
+    primaryAction: { label: string; href: string };
+    secondaryAction: { label: string; href: string };
+  }) => (
+    <div>
+      <a href={primaryAction.href}>{primaryAction.label}</a>
+      <a href={secondaryAction.href}>{secondaryAction.label}</a>
+    </div>
+  ),
 }));
 vi.mock("@/components/arcade/ArcadeEffects", () => ({
   FloatingParticles: () => null,
@@ -28,9 +39,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("TONART public Home during image review", () => {
-  it("keeps Home and recent-model navigation available during targeted SpecialSTL review", async () => {
-    vi.stubEnv("VITE_TONART_HIDE_CATALOG_MEDIA", "true");
+describe("TONART public read-only Home", () => {
+  it("keeps Home and catalog navigation available in public read-only mode", async () => {
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "true");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "true");
     const fetcher = vi.fn(async () => Response.json({ items: [] }));
@@ -45,22 +55,23 @@ describe("TONART public Home during image review", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(screen.getByRole("link", { name: /VER CATÁLOGO/ })).toHaveAttribute(
-      "href",
-      "/catalogo",
+    expect(
+      screen.getAllByRole("link", { name: /EXPLORAR ACERVO/ })[0],
+    ).toHaveAttribute("href", "/catalogo");
+    expect(
+      screen.getByRole("link", { name: /CONHEÇA O ESTÚDIO/ }),
+    ).toHaveAttribute("href", "/sobre");
+    expect(screen.getAllByRole("status")[0]).toHaveTextContent(
+      /Carregando referências|Novidades em preparação/,
     );
     expect(
-      screen.queryByRole("link", { name: /CONHEÇA O ESTÚDIO/ }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText("EM CONSTRUÇÃO")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /sistema completo e inovador.*curadoria ainda está em andamento/s,
-      ),
+      screen.getByRole("heading", { name: /Universo de Personagens/ }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /Fale com a TONART/ }),
-    ).toHaveAttribute("href", "/contato");
+    expect(screen.queryByText("EM CONSTRUÇÃO")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /FALE CONOSCO/ })).toHaveAttribute(
+      "href",
+      "/contato",
+    );
     expect(
       screen.queryByRole("heading", { name: /Black Friday/ }),
     ).not.toBeInTheDocument();
