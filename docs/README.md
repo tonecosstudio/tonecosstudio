@@ -17,6 +17,7 @@ O site está em **pré-lançamento/noindex**. O modo comercial Vercel (conta e o
 | [TONECOS-STUDIO-CONSOLIDACAO.md](TONECOS-STUDIO-CONSOLIDACAO.md) | Limites de autoridade e integração; confirmar observações datadas antes de agir |
 | [TONECOS_CATALOG_FIRST_PARTY_PROXY.md](TONECOS_CATALOG_FIRST_PARTY_PROXY.md) | Site → proxy Vercel/Pages → Worker → D1/R2; filtros e cache |
 | [TONECOS_SAFE_PREVIEW.md](TONECOS_SAFE_PREVIEW.md) | Preview protegido e fail-closed |
+| [VERCEL_HOSTING_MIGRATION.md](VERCEL_HOSTING_MIGRATION.md) | Correção da integração Git do projeto Vercel oficial e consolidação do domínio, sem promover produção |
 | [OPERACAO_CLOUDFLARE_PAGES.md](OPERACAO_CLOUDFLARE_PAGES.md) | Runbook específico do Pages privado, não autoriza segundo frontend público |
 | [MIGRACAO_CATALOGO_MONOREPO.md](MIGRACAO_CATALOGO_MONOREPO.md) | Plano M0–M6 **pendente de cutover autorizado**, com históricos datados |
 
