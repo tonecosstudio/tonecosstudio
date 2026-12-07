@@ -18,6 +18,15 @@ describe("Shipping Deadline Utilities", () => {
     vi.clearAllMocks();
   });
 
+  const getFutureCycle = () => {
+    const now = new Date();
+    const futureMonth = new Date(now.getFullYear(), now.getMonth() + 2, 1);
+    return {
+      month: futureMonth.getMonth() + 1,
+      year: futureMonth.getFullYear(),
+    };
+  };
+
   describe("calculateShippingDeadline", () => {
     it("should calculate 5th business day of month", () => {
       // March 2026: 1st is Sunday
@@ -73,16 +82,28 @@ describe("Shipping Deadline Utilities", () => {
     });
 
     it("should return false for unshipped deliveries before deadline", () => {
-      // Test with a future month (January 2027)
-      const isOverdue = isDeliveryOverdue(1, 2027, "in_production", []);
+      // Test with a future month (future cycle)
+      const futureCycle = getFutureCycle();
+      const isOverdue = isDeliveryOverdue(
+        futureCycle.month,
+        futureCycle.year,
+        "in_production",
+        [],
+      );
       expect(isOverdue).toBe(false);
     });
   });
 
   describe("getDeliveryDeadlineStatus", () => {
     it("should return days remaining for future deadline", () => {
-      // Use a future month
-      const status = getDeliveryDeadlineStatus(1, 2027, "in_production", []);
+      // Choose a cycle two months ahead of the current date.
+      const futureCycle = getFutureCycle();
+      const status = getDeliveryDeadlineStatus(
+        futureCycle.month,
+        futureCycle.year,
+        "in_production",
+        [],
+      );
 
       expect(status.isOverdue).toBe(false);
       expect(status.daysRemaining).toBeGreaterThan(0);
@@ -192,8 +213,14 @@ describe("Shipping Deadline Utilities", () => {
     });
 
     it("should correctly identify on-time delivery and format status", () => {
-      // Use a future month
-      const status = getDeliveryDeadlineStatus(1, 2027, "in_production", []);
+      // Choose a cycle two months ahead of the current date.
+      const futureCycle = getFutureCycle();
+      const status = getDeliveryDeadlineStatus(
+        futureCycle.month,
+        futureCycle.year,
+        "in_production",
+        [],
+      );
       const formatted = formatDeadlineStatus(status);
 
       expect(status.isOverdue).toBe(false);
