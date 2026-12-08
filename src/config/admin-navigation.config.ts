@@ -48,6 +48,19 @@ export const adminNavigationConfig: NavigationSection[] = [
     ],
   },
   {
+    id: "collector",
+    title: "Curadoria & Coleta",
+    items: [
+      {
+        id: "telegram-collector",
+        label: "Galeria e Coletor",
+        path: ADMIN_ROUTES.telegramCollector,
+        icon: "Layers",
+        badge: "Local",
+      },
+    ],
+  },
+  {
     id: "catalog",
     title: "Catálogo & Produtos",
     items: [
