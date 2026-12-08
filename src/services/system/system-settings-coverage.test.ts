@@ -165,4 +165,72 @@ describe("system settings authority: public reads, validation and admin writes",
     ).resolves.toEqual({ success: false, error: "Erro desconhecido" });
     expect(mocks.upsert).toHaveBeenCalledTimes(1);
   });
+
+  it("parses the tiered entry and Coins rules when configured", () => {
+    const result = normalizeSystemSettings({
+      ...authoritativeSettings,
+      deposit_tier_1_max_price: "500",
+      deposit_tier_1_amount: "50",
+      deposit_tier_2_max_price: "1500",
+      deposit_tier_2_amount: "100",
+      deposit_tier_3_amount: "200",
+      coins_cashback_base_percent: "5",
+      coins_cashback_collector_percent: "7",
+      coins_cashback_legend_percent: "8",
+      coins_usage_cap_percent: "40",
+      coins_plan_bonus_per_piece: "10",
+    });
+    expect(result.deposit_tier_1_max_price).toBe(500);
+    expect(result.deposit_tier_3_amount).toBe(200);
+    expect(result.coins_cashback_collector_percent).toBe(7);
+    expect(result.coins_usage_cap_percent).toBe(40);
+    expect(result.coins_plan_bonus_per_piece).toBe(10);
+  });
+
+  it("keeps the tiered entry and Coins rules optional", () => {
+    const result = normalizeSystemSettings({ ...authoritativeSettings });
+    expect(result.deposit_tier_1_max_price).toBeUndefined();
+    expect(result.coins_cashback_base_percent).toBeUndefined();
+  });
+
+  it("rejects a partial tiered entry instead of guessing the missing tier", () => {
+    expect(() =>
+      normalizeSystemSettings({
+        ...authoritativeSettings,
+        deposit_tier_1_amount: "50",
+      }),
+    ).toThrow(
+      "Configuração oficial inválida ou ausente: deposit_tier_1_max_price",
+    );
+  });
+
+  it("rejects an inconsistent tiered entry", () => {
+    expect(() =>
+      normalizeSystemSettings({
+        ...authoritativeSettings,
+        deposit_tier_1_max_price: "1500",
+        deposit_tier_1_amount: "50",
+        deposit_tier_2_max_price: "500",
+        deposit_tier_2_amount: "100",
+        deposit_tier_3_amount: "200",
+      }),
+    ).toThrow(
+      "Configuração oficial inválida ou ausente: deposit_tier_2_max_price",
+    );
+  });
+
+  it("rejects Coins cashback that decreases with the collector level", () => {
+    expect(() =>
+      normalizeSystemSettings({
+        ...authoritativeSettings,
+        coins_cashback_base_percent: "7",
+        coins_cashback_collector_percent: "5",
+        coins_cashback_legend_percent: "8",
+        coins_usage_cap_percent: "40",
+        coins_plan_bonus_per_piece: "10",
+      }),
+    ).toThrow(
+      "Configuração oficial inválida ou ausente: coins_cashback_collector_percent",
+    );
+  });
 });

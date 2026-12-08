@@ -1,0 +1,479 @@
+# TONART — Migração da Home (concept → repo)
+
+Data: 2026-12-07. Branch no PC: `fix/vercel-public-project-git-deploy`
+(ramo com trabalho em andamento — PublicSiteApp e Vercel — não tocado aqui).
+Nenhum commit, push, merge ou deploy feito nesta migração.
+
+## 1. O que foi migrado (estrutura correta do projeto)
+
+A Home pública é `src/pages/LandingPage.tsx`, rota `/` em
+`src/PublicSiteApp.tsx` (entrada somente leitura, `main.tsx`).
+Nada foi colado como um HTML único: cada seção é um componente React
+em `src/components/arcade/`, no padrão de `CollectorBenefits.tsx` e
+`ArcadeLayout.tsx` (Bebas Neue nos títulos grandes, Press Start 2P só
+nos micro-rótulos/títulos de seção, Tailwind + `hsl(var(--gold-accent))`,
+ícones `lucide-react`, rotas em `src/config/routes.ts`).
+
+Novos arquivos:
+
+- `src/components/arcade/HomeHowItWorks.tsx` — seção “COMO FUNCIONA”
+  (4 passos genéricos do pedido, sem valor, prazo, entrada ou Coins).
+- `src/components/arcade/HomeUniverses.tsx` — seção “UNIVERSO TONART”
+  (3 cartões que só apontam para rotas de catálogo já existentes:
+  `/universo`, `/modelos`, `/catalogo`).
+- `src/components/arcade/HomeHowItWorks.test.tsx`
+- `src/components/arcade/HomeUniverses.test.tsx`
+
+Alterado:
+
+- `src/pages/LandingPage.tsx` — importa as duas seções e as renderiza
+  depois da vitrine (modelos recentes do gateway canônico) e antes do
+  bloco comercial (`CollectorBenefits`) e do CTA final. Hero, aviso
+  “EM CONSTRUÇÃO”, vitrine e CTA final intactos.
+
+Não tocado (trabalho em andamento de outro fluxo): `src/main.tsx`,
+`src/config/canonical-catalog-endpoint.*`,
+`scripts/security/assert-*.mjs`, `docs/VERCEL_HOSTING_MIGRATION.md`,
+`src/PublicSiteApp.tsx` (não versionado).
+
+## 2. SSOT aplicada nesta migração
+
+- Nenhum preço, data, entrega ou depoimento inventado. As seções novas
+  não publicam valores: valor e prazo são confirmados no orçamento
+  (linguagem já usada em `CollectorBenefits`).
+- Sem “+700 peças”, sem nível NOVATO, sem “mais pedidos”, sem contador
+  de moedas como saldo, sem linguagem interna (“Central”) no público.
+- Sem imagens novas: imagens públicas só entram pelo manifesto de
+  renders aprovados (`src/services/catalog/public-render-approvals.json`);
+  zero registros = zero imagens. As seções novas não usam imagens.
+- Pixel/2D (Press Start 2P) só nos micro-rótulos e no
+  `ArcadeSectionTitle`, como o projeto já faz. Títulos grandes em
+  Bebas Neue. Fontes do concept (Chakra Petch/Oswald/Barlow) não foram
+  adicionadas — o `index.html` do projeto carrega Inter, Playfair
+  Display, Press Start 2P e Bebas Neue.
+
+## 3. Registro de conflitos — concept × padrão do projeto
+
+O concept não foi migrado 1:1. Onde houve conflito, seguiu-se o padrão
+do projeto e o item ficou pendente de decisão do dono. Nada foi
+improvisado para encaixar.
+
+- C1 — Entrada escalonada (R$ 50/100/200 só Pix) × entrada fixa R$ 50.
+  O repo apresenta a entrada como R$ 50 fixos em `CollectorBenefits.tsx`
+  (com teste que afirma o cálculo) e as regras comerciais são autoridade
+  do Supabase `system_settings` (ver `.env.example`), nunca constantes
+  no bundle do navegador. A regra escalonada é decisão comercial, não
+  layout: precisa de decisão do dono + atualização do serviço comercial
+  e do teste antes de ir para a Home.
+- C2 — Simulador de Coins / cashback 5%/7%/8% / teto 40% / Akatsuki
+  (R$ 300/750/1.350/2.400). Na Home pública esses conteúdos estão
+  desligados por gate (`VITE_TONECOS_COINS_ENABLED=false`,
+  `PUBLIC_COLLECTIONS_ENABLED=false`,
+  `PUBLIC_SUBSCRIPTIONS_ENABLED=false`) e o teste
+  `src/pages/LandingPage.readonly.test.tsx` afirma a ausência de
+  “Pré-venda TONART” e “TONART Coins” na Home pública. Não migrado.
+- C3 — Hero “PRESS START” piscando. Não existe esse componente no repo.
+  O hero oficial tem typewriter com cursor piscando e o aviso
+  “EM CONSTRUÇÃO” (restaurado em `a2c63209`). Não alterado.
+- C4 — Vitrine com 8 modelos fixos + preços SSOT. A Home pública é
+  orientada a dados: vitrine vem do gateway canônico do catálogo
+  (`listRecent`, 6 cartões) e preços são dado comercial, não copy da
+  Home. Fixar 8 modelos com preços no `LandingPage` seria hardcode.
+  A seleção de personagem existe como rota (`/selecionar-personagem`,
+  comercial) e o catálogo público usa `/universo/:theme/:franchise/:character`.
+- C5 — Sons de fliperama / interruptor de áudio (tecla M). Não há
+  padrão de SFX arcade no projeto; o único áudio é de notificação ao
+  cliente (`ProgressNotification.tsx`). Sem padrão, sem toggle.
+- C6 — Entregas / carrossel de depoimentos. Não existe fonte de
+  depoimentos em `src/` (zero ocorrências de “depoimento”) nem
+  aprovação de mídia para fotos dos destaques do Instagram. Depoimento
+  e foto só entram com fonte aprovada (direct como SSOT + manifesto
+  de mídia aprovada). Não migrado.
+- C7 — “502 pedidos catalogados”. Sem fonte no repo (zero ocorrências).
+  O número vem da Central/Instagram OS, não do site. Não publicado.
+- C8 — Paleta do protótipo `prototipos/tonart-arcade/index.html`
+  (azul-noite/vermelho/ciano) × paleta canônica (preto + dourado
+  `--gold-accent: 45 90% 55%`). O protótipo não é o padrão; a migração
+  segue a paleta canônica da Home.
+
+## 4. Pendente de decisão do dono
+
+1. Confirmar a regra de entrada (escalonada × R$ 50 fixo) e onde ela
+   vive (Supabase `system_settings` + serviço comercial).
+2. Autorizar a liberação de Coins/Akatsuki na Home pública (gates +
+   testes) — hoje é comercial, não público.
+3. Decidir sobre PRESS START piscando no hero (troca o hero oficial).
+4. Decidir fonte de depoimentos/entregas e aprovação das fotos antes
+   de qualquer galeria pública.
+5. Decidir se/quando publicar a contagem de pedidos (“502 pedidos
+   catalogados”) e qual a fonte canônica dela no site.
+
+## 5. Como rodar / ver localmente (no PC do dono)
+
+```powershell
+cd C:\Users\ordax\Documents\GitHub\tonecosstudio
+# Entrada do site público é escolhida por flags em main.tsx.
+# O .env.local.template não define VITE_TONART_PUBLIC_SITE_MVP,
+# então rode o PublicSiteApp com as flags explícitas:
+npx cross-env VITE_TONART_PUBLIC_SITE_MVP=true VITE_PUBLIC_CATALOG_MVP=true VITE_PREVIEW_READ_ONLY=true VITE_TONECOS_COMMERCIAL_MVP=false VITE_CATALOG_QUOTES_ENABLED=false VITE_TONECOS_COINS_ENABLED=false VITE_TONECOS_SUBSCRIPTIONS_ENABLED=false npm run dev
+# Abrir http://localhost:5173/ (a Home é a LandingPage).
+```
+
+Verificação:
+
+```powershell
+npm run typecheck:app
+npx eslint src/components/arcade/HomeHowItWorks.tsx src/components/arcade/HomeUniverses.tsx src/components/arcade/HomeHowItWorks.test.tsx src/components/arcade/HomeUniverses.test.tsx src/pages/LandingPage.tsx
+npx vitest run src/components/arcade/HomeHowItWorks.test.tsx src/components/arcade/HomeUniverses.test.tsx src/pages/LandingPage.readonly.test.tsx src/PublicSiteApp.test.tsx
+npm run build
+```
+
+---
+
+## Fase 2 — Sistema novo da TONART aplicado (2026-12-07)
+
+Aplicado no projeto local, sem commit/push/merge/deploy. SSOT: direct do
+Instagram para datas/valores/entrega; decisões do dono (06/12/2026) para as
+regras comerciais. Nenhum valor comercial vive como constante no navegador:
+tudo é lido de `system_settings` no Supabase, com falha fechada.
+
+### O que mudou
+
+- **Entrada escalonada (C1).** `calculateDepositForPrice(total, settings)` em
+  `src/services/pricing/pricing-settings-service.ts`: até R$ 500 → R$ 50;
+  R$ 501 a R$ 1.500 → R$ 100; acima de R$ 1.500 → R$ 200. Chaves novas
+  `deposit_tier_1_max_price`, `deposit_tier_1_amount`,
+  `deposit_tier_2_max_price`, `deposit_tier_2_amount`, `deposit_tier_3_amount`.
+  Sem as faixas, vale `default_deposit_amount`. `CollectorBenefits` mostra as
+  faixas e o simulador de saldo usa a faixa. Re-exportado em
+  `usePricingSettings` e `src/lib/services/pricingService.ts`.
+- **Coins (C2).** Novas chaves `coins_cashback_base_percent` (5),
+  `coins_cashback_collector_percent` (7), `coins_cashback_legend_percent` (8),
+  `coins_usage_cap_percent` (40), `coins_plan_bonus_per_piece` (10). Novo
+  serviço `src/services/coins/coins-rules-service.ts` (fail-closed, cache de
+  5 min) + hook `useCoinsRules` + simulador `CoinsSimulator` dentro do artigo
+  de Coins da Home (ainda sob o gate público existente — nada foi furado).
+  Níveis: SEM NÍVEL 0 peças 5%, ENTUSIASTA 1 peça 5%, COLECIONADOR 3 peças 7%,
+  GUARDIÃO 6 peças 7% + voto, LENDA 12 peças 8%, MESTRE 24 peças 8% +
+  desconto em extras + frete grátis, IMORTAL 36 peças 8% + brinde. Akatsuki
+  continua no sistema de coleções (dados no banco); `PUBLIC_COLLECTIONS_ENABLED`
+  não mudou.
+- **PRESS START (C3).** Linha `PRESS START — INSERT COIN` no hero, fonte
+  Press Start 2P, novo `@keyframes press-start-blink` (opacidade) em
+  `src/index.css`, parado com `prefers-reduced-motion`. Typewriter e
+  "EM CONSTRUÇÃO" mantidos.
+- **Vitrine (C4).** `src/services/catalog/home-featured-models.json`
+  (manifesto vazio) + `orderFeaturedFirst` — modelos do manifesto primeiro,
+  resto na ordem do gateway. Sem modelos/preços fixos no código.
+- **Sons (C5).** Pendente — não há padrão de áudio no projeto; nada inventado.
+- **Depoimentos (C6).** `src/services/content/approved-testimonials.json`
+  (5 depoimentos transcritos do conceito) + `HomeTestimonials` na Home após
+  "Como Funciona": 1 card visível, setas, 5 bolinhas, contador `1 / 5`,
+  avanço automático de 6 s com pausa em hover/foco e sem avanço com movimento
+  reduzido. Sem depoimento aprovado, a seção não renderiza. Sem fotos: nenhum
+  render aprovado no catálogo.
+- **"502 pedidos" (C7).** Omitido — sem fonte no repo/banco.
+- **Paleta (C8).** Preto + dourado canônico em tudo.
+
+### Admin
+
+`Admin > Configurações` ganhou 5 campos de faixas de entrada na seção de
+preços e uma seção nova **TONART Coins** (5 campos), com validação em
+conjunto na hora de salvar (tudo ou nada por grupo) e a grade de abas
+ampliada para 7 colunas. As chaves novas entram na allowlist de
+`system-settings-service.ts` e são validadas por `normalizeSystemSettings`.
+
+### Banco — PENDENTE, decisão do dono
+
+O código lê as 10 chaves novas, mas **o banco ainda não tem os valores**.
+`docs/TONART-COMMERCIAL-SETTINGS.sql` traz os upserts prontos com os valores
+SSOT — o dono aplica pelo SQL Editor do Supabase ou por Admin > Configurações.
+Nada foi aplicado ao banco nesta fase. Sem os valores, a Home usa a entrada
+única e o simulador de Coins não calcula (mostra "valores em atualização").
+
+### Pendente (decisão do dono)
+
+1. Aplicar o SQL (ou preencher em Admin > Configurações).
+2. Liberar as coleções públicas (`PUBLIC_COLLECTIONS_ENABLED`) para a Akatsuki
+   aparecer com preços de plano.
+3. Sons estilo arcade — sem padrão no projeto; aguardar decisão.
+
+---
+
+## Fase 3 — Nova Home (`/nova-home`), página separada (2026-12-07)
+
+Mudança de escopo do dono (07/12/2026, 20:05): parar o trabalho na
+LandingPage atual imediatamente. A Home pública (`/`, `LandingPage.tsx`)
+fica intacta — as mudanças das Fases 1–2 nela foram revertidas
+(`git checkout HEAD -- src/pages/LandingPage.tsx src/pages/LandingPage.readonly.test.tsx`;
+`git diff` dos dois arquivos vazio ao final). O concept completo vive
+numa página nova, rota separada `/nova-home`, com componentes próprios
+em `src/components/nova-home/`, sem tocar nos componentes da Home atual.
+Reforço do dono: a página nova é fiel ao concept, sem diluir e sem cortar
+seção por gate — os gates de lançamento não se aplicam a ela (C9).
+
+Correção às seções 1 e "Fase 2" acima: `LandingPage.tsx` NÃO renderiza
+mais `HomeHowItWorks`/`HomeUniverses`/`HomeTestimonials` nem a linha
+PRESS START — essas seções vivem agora só na `/nova-home`. O que as
+seções 1 e 2 dizem sobre a LandingPage descreve o estado antes desta
+reversão.
+
+### Rota
+
+- `PUBLIC_ROUTES.novaHome = "/nova-home"` em `src/config/routes.ts`;
+  incluída no conjunto `PUBLIC` de `src/config/catalog-public-mvp.ts`
+  (para o `CatalogPublicMvpGate` não dar 404); lazy import + `<Route>`
+  em `src/PublicSiteApp.tsx` e em `src/App.tsx`.
+- Ver em `http://localhost:8080/nova-home` (host Vite já rodando na
+  8080, sem reinício).
+
+### O que foi aplicado (fiel ao concept, SSOT)
+
+- **Hero** (`NovaHomeHero.tsx`): `PRESS START — INSERT COIN` piscando
+  (keyframes `press-start-blink` em `src/index.css`, parado com
+  `prefers-reduced-motion`), preto/dourado, "Desde 2017", "502 pedidos
+  catalogados" (C13), "1/6 · 1/10 — escalas e outras", "Todo o Brasil —
+  envio", CTAs para `#personagens` e `#como-funciona`, interruptor
+  ÁUDIO LIGADO/DESLIGADO + tecla M.
+- **Sons** (`useArcadeSounds.ts`, C10): WebAudio sintetizado, sem arquivo
+  de áudio — blip ao passar, jingle ao selecionar, ticks na roleta,
+  moeda no pedido; `AudioContext` só após o primeiro gesto; preferência
+  em `localStorage` (`tonart-arcade-sound`); tecla M fora de campos de texto.
+- **Vitrine Arcade** (`NovaHomeShowcase.tsx`): 8 modelos do manifesto
+  (Wolverine R$ 250, Batman R$ 250, Superman R$ 250, Mulher Maravilha
+  R$ 500 1/8 29 cm, Kratos R$ 315, Magneto R$ 380, Professor Xavier
+  R$ 490, Thanos R$ 880 — preços sem frete, SSOT do direct), filtros
+  Todos/Marvel/DC/Games, roleta, setas ◀ ▶ com wrap-around, contador
+  `n / N`, entrada Pix calculada com `calculateDepositForPrice`, botão
+  direct `https://ig.me/m/tonecosstudios`. Sem foto por personagem
+  (C12): sem render aprovado por personagem; painel estilizado com a
+  inicial, sem foto errada. Barras de atributos ilustrativos omitidas
+  (C11): valores não constam nos briefings SSOT.
+- **Como Funciona** (`HomeHowItWorks.tsx`, prop nova opcional
+  `depositTiers`): 4 fases; com as faixas, o passo 2 mostra a entrada
+  escalonada R$ 50/100/200 só via Pix. Sem a prop, mantém o texto
+  genérico (a Home atual não mostra valores).
+- **Universos** (`HomeUniverses.tsx`): Anime e mangá → `#colecao-akatsuki`;
+  Games e fantasia → `/universo`; Ver todos os modelos → `/modelos`.
+- **Akatsuki** (`NovaHomeAkatsuki.tsx`): 4 planos do manifesto —
+  avulso R$ 300, trimestral R$ 750 (3 peças, +30 Coins), semestral
+  R$ 1.350 (6, +60), completa R$ 2.400 (12, +120); botão direct por plano.
+- **Coins + simulador**: `CoinsSimulator.tsx` e `CollectorBenefits.tsx`
+  na página nova (simulador com cashback 5%/7%/8%, teto 40%, restante
+  antes do envio). `CollectorBenefits` com `coinsAvailable={false}` —
+  o `PublicSiteApp` não tem rota `/moedas`, então o link vira
+  "Consultar meus Coins" → `/contato?assunto=coins`.
+- **Níveis** (`NovaHomeLevels.tsx`): 6 níveis via `levelForPiecesReceived`
+  (Entusiasta 1, Colecionador 3, Guardião 6 + voto, Lenda 12, Mestre 24 +
+  desconto em extras + frete grátis, Imortal 36 + brinde); sem regras,
+  "Níveis em atualização".
+- **Entregas** (`HomeTestimonials.tsx`, `id="entregas"`): carrossel
+  "Quem recebeu, recomenda" com os 5 depoimentos transcritos do concept,
+  sem datas, sem "Registradas na Central". Sem fotos: nenhum render
+  aprovado (`approved-public-renders.json` com 0 registros).
+- **Condições** (`NovaHomeTerms.tsx`): seção recolhida (`<details>`) no
+  final com as condições sensíveis (faixas, restante antes do envio,
+  7 dias, desistência vira Coins, cashback, teto 40%, sem anual/indicação/
+  foto); sem os valores, "Condições em atualização".
+
+### Fallback local (sem Supabase, por enquanto)
+
+- `src/services/commercial/tonart-commercial-fallback.json/.ts`:
+  manifesto versionado com as regras de Coins, as faixas de entrada, os
+  4 planos Akatsuki e o `showcase` com os 8 modelos (validação: exatamente
+  8, universo válido, preço > 0; `getLocalFallbackShowcase()`).
+- `coins-rules-service.ts` reescrito: `fetchCoinsRulesWithSource()` tenta
+  o banco primeiro e cai para o fallback com `log.warn` (leitura falha,
+  erro ou chaves ausentes); valor presente inválido falha fechado
+  (`log.error` + throw). `fetchCoinsRules()` restaurado.
+- `pricing-settings-service.ts`: `readDepositTiersWithFallback()` +
+  `depositTiersSource` (`"supabase" | "local-fallback"`).
+- `useCoinsRules.ts` retorna `{ rules, source }`.
+- `FallbackNotice.tsx`: "Fonte temporária: valores locais — as regras
+  ainda não estão no banco. O orçamento confirma cada caso." — exibido
+  no simulador, em `CollectorBenefits`, nos níveis e nas condições
+  quando a fonte é o fallback.
+
+### Conflitos novos (continuação de C1–C8)
+
+- C9 — Gates de lançamento não se aplicam à página nova (decisão do
+  dono): a página nova exibe o concept completo; os gates continuam
+  valendo para a Home atual (`/`).
+- C10 — Sons: sem padrão de áudio no projeto; implementado WebAudio
+  sintetizado conforme o concept (C5 resolvido dessa forma na página nova).
+- C11 — Barras de atributos ilustrativos omitidas: valores não constam
+  nos briefings SSOT e o artefato do concept não pôde ser lido diretamente.
+- C12 — Vitrine sem fotos: sem render aprovado por personagem no
+  catálogo; painel estilizado, sem foto errada.
+- C13 — "502 pedidos catalogados" publicado na página nova por decisão
+  explícita do dono (fonte: Central/Instagram OS); C7 fica resolvido
+  para a página nova.
+
+### Verificação (07/12/2026, no PC)
+
+- Prettier: exit 0 (38 arquivos; re-checagem dos 7 arquivos corrigidos
+  depois: exit 0).
+- Typecheck (`npm run typecheck:app`): exit 0 após corrigir 2 erros
+  (`settings` possivelmente indefinido em `CollectorBenefits.tsx`;
+  `settingValues` possivelmente nulo em `coins-rules-service.ts` —
+  o `set()` dentro do `forEach` perdia o narrowing do `let`).
+- ESLint (38 arquivos): exit 0.
+- Vitest: lote 1 (9 arquivos) exit 0 — 90 testes; lote 2 (8 arquivos)
+  exit 0 — 21 testes. Total 111 testes. As 5 falhas iniciais eram
+  matcher de teste (regex com maiúscula, texto que se repete em mais
+  de um card), não bug de componente.
+- Build (`npm run build`): exit 0 ("✓ built in 9m 4s").
+- Ao vivo no host `http://localhost:8080/nova-home`: HTTP 200; módulos
+  transformados servem os marcadores (`PRESS START`, `502`,
+  `ESCOLHA SEU PERSONAGEM`, dados do `showcase` com Wolverine/Thanos/R$ 880).
+
+### Pendente (decisão do dono / sem fonte)
+
+1. Fotos reais por personagem na vitrine e galeria de entregas — só com
+   render aprovado no manifesto de mídia aprovada.
+2. Barras de atributos — só com valores definidos pelo dono (não há
+   valores SSOT).
+3. Aplicar as chaves comerciais no Supabase (`TONART-COMMERCIAL-SETTINGS.sql`)
+   para a página sair do fallback local — o aviso de fallback some sozinho.
+4. Rota `/moedas` no site público, para o link "Consultar meus Coins"
+   apontar para o lugar certo (hoje vai para `/contato?assunto=coins`).
+
+## Fase 4 — Minha Conta (`/nova-home/minha-conta`) — 2026-12-08
+
+Página da conta do colecionador na nova home, com dados de exemplo
+marcados. Sem commit, push, merge ou deploy. Home atual (`/`) intacta.
+
+### Arquivos criados
+
+- `src/pages/NovaHomeAccount.tsx` + `src/pages/NovaHomeAccount.test.tsx`
+- `src/components/nova-home/NovaHomeAccountOverview.tsx` — resumo:
+  perfil, etapas do pedido, foto da bancada, últimos Coins, Akatsuki 4/12.
+- `src/components/nova-home/NovaHomeAccountOrders.tsx` — pedidos e etapas.
+- `src/components/nova-home/NovaHomeAccountCoins.tsx` — saldo e extrato.
+- `src/components/nova-home/NovaHomeAccountLevels.tsx` — níveis e cashback.
+- `src/components/nova-home/NovaHomeAccountData.tsx` — dados cadastrais.
+- `src/components/nova-home/NovaHomeAccountStepper.tsx` +
+  `NovaHomeAccountStepper.test.tsx` — etapas de produção.
+- `src/services/account/tonart-account-example.json/.ts/.test.ts` —
+  dados de exemplo e validação (imagens devem começar com `/nova-home/`).
+
+### Rota e links
+
+- Rota `novaHomeAccount: "/nova-home/minha-conta"` em `src/config/routes.ts`.
+- Links: `NovaHome.tsx:71` (seção "Sua conta") e `:283` ("Conta" na barra
+  móvel fixa); `NovaHomeCoins.tsx:334-338` ("Ver minha conta ▸").
+
+### Dados de exemplo (marcados, fictícios)
+
+- `tonart-account-example.json`: `status: "EXEMPLO — DADOS FICTÍCIOS"`.
+- Perfil: 11 peças recebidas (nível Guardião), 164 Coins, cashback 7%;
+  Akatsuki 4/12; pedido Zoro em produção (etapa pintura).
+- Imagens: `public/nova-home/conta-producao.webp` (721.640 bytes) e
+  `public/nova-home/conta-colecao.webp` (616.994 bytes), transferidas do
+  concept e conferidas por SHA-256. Referenciadas como
+  `/nova-home/conta-*.webp` no JSON de exemplo.
+
+### Verificação (2026-12-08, no PC)
+
+- Typecheck (`npm run typecheck:app`): exit 0.
+- ESLint (14 arquivos da conta + rotas + NovaHome): exit 0.
+- Vitest (3 arquivos, 14 testes): exit 0; repetido apos o Prettier, 14/14.
+- Build (`npm run build`): exit 0 (built in 22.98s).
+- Ao vivo no host `http://localhost:8080/nova-home/minha-conta`: HTTP 200;
+  `/nova-home` continua 200; `git diff` de `LandingPage.tsx` vazio.
+
+### Pendências
+
+1. Ligar a conta aos dados reais (hoje só o exemplo fictício marcado).
+2. `computer_transfer_begin` no PC devolve "too many active transfers"
+   (travado por ~30 min em 08/12/2026) — as imagens desta fase entraram
+   pelo fallback base64 em partes via `computer_text_write` + decodificação
+   no PC, com SHA-256 conferido; reavaliar o transfer antes da próxima
+   leva de imagens.
+
+## Correção de fidelidade — chrome do concept (2026-12-08)
+
+Verificação ao vivo no host (`http://localhost:8080/nova-home`, Chrome
+headless via CDP): as seções estavam fiéis ao space (hero, vitrine com os
+8 modelos e preços, universos, 4 fases, Akatsuki, entregas, Coins +
+simulador, CTA, termos), mas a página abria e fechava com o chrome do
+site antigo — não com o do concept. O dono: "não está igual, está podre".
+
+### O que estava diferente
+
+1. **Topo**: `ArcadeNavView` global (INÍCIO / UNIVERSO / CATÁLOGO /
+   CATÁLOGO EM ORGANIZAÇÃO / A IDENTIFICAR / CONTATO + botão CATÁLOGO),
+   com logo em serifa — em vez do HUD do concept (logo TON ART em Oswald,
+   Início / Personagens / Como funciona / Coleções / Entregas / Coins &
+   Níveis, contador × 00, ÁUDIO, "Pedir a minha").
+2. **Rodapé**: `ArcadeFooterView` global — "Atendimento em preparação.
+   Esta prévia não recebe solicitações." — contradizendo os CTAs da página.
+   O concept fecha com logo, frase da loja e INSTAGRAM → @TONECOSSTUDIOS.
+3. **Hero**: contador e áudio moravam no hero; no concept ficam no header.
+4. **Barra móvel (≤960px)**: `grid-cols-[1fr_1fr_1fr_1fr_1.25fr]` sem
+   `minmax(0, …)` — "PERSONAGENS" (min-content ~95px) estourava a coluna
+   de ~65px e o último item ("Pedir ▸") saía cortado à direita em 390px.
+5. **Primeira pintura lenta no host dev**: ~55–85 s de tela preta
+   ("Carregando catálogo") até o chunk lazy carregar — o Vite dev
+   transforma o app inteiro sob demanda e o PC estava carregado. Não é
+   defeito da página: o build de produção não tem esse custo (verificar
+   com `vite preview` antes de concluir).
+
+### Correção (sem commit, push, merge ou deploy; home atual intacta)
+
+- `src/components/nova-home/NovaHomeHeader.tsx` — HUD do concept (sticky,
+  borda dourada, logo TON ART, navegação das seções, contador decorativo,
+  interruptor de áudio, "Pedir a minha"). `sectionBase="/nova-home"` na
+  conta faz os links apontarem para `/nova-home#seção`.
+- `src/components/nova-home/NovaHomeFooter.tsx` — rodapé do concept.
+- `NovaHomeHero.tsx` — contador e áudio saíram do hero (só PRESS START);
+  seção ganhou `id="inicio"` para o link "Início".
+- `NovaHome.tsx` / `NovaHomeAccount.tsx` — renderizam header + footer do
+  concept; barra móvel virou `flex` com `overflow-x-auto` (nada cortado).
+- `PublicSiteApp.tsx` — `PublicSiteChrome` (usa `useLocation`): nas rotas
+  `/nova-home*` passa `nav={null} footer={null}` ao `ArcadeFrame`
+  (scanlines/grid de fundo continuam); nas demais rotas, chrome global
+  igual. Segue o precedente do `ArcadeFrame` para `arcadeLab`.
+- Testes: `NovaHomeHeader.test.tsx` (novo), `NovaHomeHero.test.tsx`,
+  `NovaHome.test.tsx`, `NovaHomeAccount.test.tsx` e
+  `PublicSiteApp.test.tsx` (chrome global presente em `/`, ausente em
+  `/nova-home*`).
+
+### Pendências desta correção
+
+1. Primeira pintura no host dev continua lenta (ver item 5 acima) — é
+   custo do modo dev, não da página; confirmar no `vite preview`.
+2. Console mostra `ERR_CONNECTION_REFUSED` + "Erro ao buscar configurações
+   de preços" sem Supabase (fallback local funciona e o aviso "Fonte
+   temporária" aparece por desenho); some quando o SQL comercial for
+   aplicado.
+
+## Retomada 08/12/2026 — verificação pós-correção do chrome (PC voltou online)
+
+- Host 8080 estava fora do ar após a queda do PC; dev server religado
+  (processo tonecos-dev-host-8080-20261208, Vite pronto em 227 s).
+- Prettier (11 arquivos), typecheck, ESLint: exit 0.
+- Vitest (5 arquivos): 20/20 após 2 correções SÓ no teste
+  `NovaHome.test.tsx` — a expectativa estava defasada da correção do
+  chrome: (1) faltava `"inicio"` na lista de seções (o hero ganhou
+  `id="inicio"` como âncora do link "Início" do header); (2) "Feito à
+  mão" passou de 2 para 3 ocorrências (marquee duplica 2x + 1x no novo
+  rodapé). Nenhum componente foi alterado para passar no teste.
+- Build: exit 0 (1m10s; refeito em 27s após o fix da barra móvel).
+- CDP ao vivo (1440px + 390px, /nova-home e /nova-home/minha-conta):
+  header do concept (TONART, nav das seções, × 00 decorativo, ÁUDIO,
+  Pedir a minha) e rodapé do concept confirmados no texto renderizado;
+  chrome global ausente nas rotas /nova-home\* (`globalChrome: false`);
+  sem overflow horizontal; seções na ordem inicio → informacoes;
+  conta com Guardião 11/12, 164 Coins e Zoro.
+- Divergência encontrada na re-verificação: a barra móvel era `flex` com
+  `overflow-x-auto` — "Conta" terminava em 420px e "Pedir" em 514px num
+  viewport de 390px, fora da vista. Corrigido em `NovaHome.tsx` para a
+  grade do space (`1fr 1fr 1fr 1fr 1.5fr`, fonte 11px): após o fix,
+  "Pedir" termina em 382px. O título da vitrine no local ("Escolha o
+  personagem, a gente constrói a peça") confere com o space — o marcador
+  "ESCOLHA SEU PERSONAGEM" do script CDP estava desatualizado.
+- `vite preview` (porta 4173): /nova-home 200 em ~190 ms — a primeira
+  pintura lenta é custo do modo dev, não da página.
+- Console segue com `ERR_CONNECTION_REFUSED` + "Erro ao buscar
+  configurações de preços" sem Supabase (fallback local por desenho).

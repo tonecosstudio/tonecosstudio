@@ -1,4 +1,5 @@
 export {
+  calculateDepositForPrice,
   calculateNetValues,
   calculatePixPrice,
   calculateRemaining,
@@ -7,4 +8,8 @@ export {
   formatCurrency,
   TAX_RATES,
 } from "@/services/pricing/pricing-settings-service";
-export type { PricingSettings, TaxRates } from "@/services/pricing/pricing-settings-service";
+export type {
+  DepositTiers,
+  PricingSettings,
+  TaxRates,
+} from "@/services/pricing/pricing-settings-service";

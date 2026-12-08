@@ -27,6 +27,18 @@ export interface SystemSettings {
   default_price_pix: number;
   default_deposit_amount: number;
   pix_discount_percentage: number;
+  // Entrada escalonada (opcional; sem elas vale default_deposit_amount).
+  deposit_tier_1_max_price?: number;
+  deposit_tier_1_amount?: number;
+  deposit_tier_2_max_price?: number;
+  deposit_tier_2_amount?: number;
+  deposit_tier_3_amount?: number;
+  // Regras TONART Coins (opcional; sem elas o simulador não calcula).
+  coins_cashback_base_percent?: number;
+  coins_cashback_collector_percent?: number;
+  coins_cashback_legend_percent?: number;
+  coins_usage_cap_percent?: number;
+  coins_plan_bonus_per_piece?: number;
   max_installments_no_interest: number;
   max_installments_with_interest: number;
 
@@ -101,6 +113,16 @@ const PUBLIC_SYSTEM_SETTING_KEYS = [
   "default_price_pix",
   "default_deposit_amount",
   "pix_discount_percentage",
+  "deposit_tier_1_max_price",
+  "deposit_tier_1_amount",
+  "deposit_tier_2_max_price",
+  "deposit_tier_2_amount",
+  "deposit_tier_3_amount",
+  "coins_cashback_base_percent",
+  "coins_cashback_collector_percent",
+  "coins_cashback_legend_percent",
+  "coins_usage_cap_percent",
+  "coins_plan_bonus_per_piece",
   "max_installments_no_interest",
   "max_installments_with_interest",
   "production_days_min",
@@ -128,6 +150,16 @@ const NUMERIC_SETTING_KEYS = [
   "default_price_pix",
   "default_deposit_amount",
   "pix_discount_percentage",
+  "deposit_tier_1_max_price",
+  "deposit_tier_1_amount",
+  "deposit_tier_2_max_price",
+  "deposit_tier_2_amount",
+  "deposit_tier_3_amount",
+  "coins_cashback_base_percent",
+  "coins_cashback_collector_percent",
+  "coins_cashback_legend_percent",
+  "coins_usage_cap_percent",
+  "coins_plan_bonus_per_piece",
   "max_installments_no_interest",
   "max_installments_with_interest",
   "production_days_min",
@@ -172,7 +204,8 @@ function requireFiniteSetting(
   options: { min: number; max?: number; integer?: boolean },
 ): number {
   const raw = settings[key];
-  const value = raw === "" || raw === null || raw === undefined ? Number.NaN : Number(raw);
+  const value =
+    raw === "" || raw === null || raw === undefined ? Number.NaN : Number(raw);
   const max = options.max ?? Number.POSITIVE_INFINITY;
 
   if (
@@ -201,22 +234,139 @@ export function normalizeSystemSettings(rawSettings: unknown): SystemSettings {
     }
   });
 
-  const defaultPriceFull = requireFiniteSetting(normalized, "default_price_full", {
-    min: Number.EPSILON,
-  });
-  const defaultPricePix = requireFiniteSetting(normalized, "default_price_pix", {
-    min: Number.EPSILON,
-    max: defaultPriceFull,
-  });
-  const defaultDepositAmount = requireFiniteSetting(normalized, "default_deposit_amount", {
-    min: 0,
-    max: Math.min(defaultPriceFull, defaultPricePix),
-  });
+  const defaultPriceFull = requireFiniteSetting(
+    normalized,
+    "default_price_full",
+    {
+      min: Number.EPSILON,
+    },
+  );
+  const defaultPricePix = requireFiniteSetting(
+    normalized,
+    "default_price_pix",
+    {
+      min: Number.EPSILON,
+      max: defaultPriceFull,
+    },
+  );
+  const defaultDepositAmount = requireFiniteSetting(
+    normalized,
+    "default_deposit_amount",
+    {
+      min: 0,
+      max: Math.min(defaultPriceFull, defaultPricePix),
+    },
+  );
   const pixDiscountPercentage = requireFiniteSetting(
     normalized,
     "pix_discount_percentage",
     { min: 0, max: 100 },
   );
+
+  // Entrada escalonada: as cinco chaves formam um conjunto — ou todas
+  // existem e são consistentes, ou nenhuma existe (vale a entrada única).
+  const depositTierKeys = [
+    "deposit_tier_1_max_price",
+    "deposit_tier_1_amount",
+    "deposit_tier_2_max_price",
+    "deposit_tier_2_amount",
+    "deposit_tier_3_amount",
+  ] as const;
+  const presentDepositTierKeys = depositTierKeys.filter(
+    (key) =>
+      normalized[key] !== undefined &&
+      normalized[key] !== null &&
+      normalized[key] !== "",
+  );
+  if (presentDepositTierKeys.length > 0) {
+    if (presentDepositTierKeys.length !== depositTierKeys.length) {
+      throw new Error(
+        `Configuração oficial inválida ou ausente: ${String(depositTierKeys.find((key) => !presentDepositTierKeys.includes(key)))}`,
+      );
+    }
+    const depositTier1MaxPrice = requireFiniteSetting(
+      normalized,
+      "deposit_tier_1_max_price",
+      { min: Number.EPSILON },
+    );
+    requireFiniteSetting(normalized, "deposit_tier_1_amount", {
+      min: 0,
+      max: depositTier1MaxPrice,
+    });
+    const depositTier2MaxPrice = requireFiniteSetting(
+      normalized,
+      "deposit_tier_2_max_price",
+      { min: Number.EPSILON },
+    );
+    requireFiniteSetting(normalized, "deposit_tier_2_amount", {
+      min: 0,
+      max: depositTier2MaxPrice,
+    });
+    requireFiniteSetting(normalized, "deposit_tier_3_amount", {
+      min: 0,
+      max: depositTier2MaxPrice,
+    });
+    if (depositTier2MaxPrice <= depositTier1MaxPrice) {
+      throw new Error(
+        "Configuração oficial inválida ou ausente: deposit_tier_2_max_price",
+      );
+    }
+  }
+
+  // Regras TONART Coins: o mesmo conjunto — todas ou nenhuma.
+  const coinsRuleKeys = [
+    "coins_cashback_base_percent",
+    "coins_cashback_collector_percent",
+    "coins_cashback_legend_percent",
+    "coins_usage_cap_percent",
+    "coins_plan_bonus_per_piece",
+  ] as const;
+  const presentCoinsRuleKeys = coinsRuleKeys.filter(
+    (key) =>
+      normalized[key] !== undefined &&
+      normalized[key] !== null &&
+      normalized[key] !== "",
+  );
+  if (presentCoinsRuleKeys.length > 0) {
+    if (presentCoinsRuleKeys.length !== coinsRuleKeys.length) {
+      throw new Error(
+        `Configuração oficial inválida ou ausente: ${String(coinsRuleKeys.find((key) => !presentCoinsRuleKeys.includes(key)))}`,
+      );
+    }
+    const coinsCashbackBase = requireFiniteSetting(
+      normalized,
+      "coins_cashback_base_percent",
+      { min: 0, max: 100 },
+    );
+    const coinsCashbackCollector = requireFiniteSetting(
+      normalized,
+      "coins_cashback_collector_percent",
+      { min: 0, max: 100 },
+    );
+    const coinsCashbackLegend = requireFiniteSetting(
+      normalized,
+      "coins_cashback_legend_percent",
+      { min: 0, max: 100 },
+    );
+    requireFiniteSetting(normalized, "coins_usage_cap_percent", {
+      min: 0,
+      max: 100,
+    });
+    requireFiniteSetting(normalized, "coins_plan_bonus_per_piece", {
+      min: 0,
+      integer: true,
+    });
+    if (coinsCashbackCollector < coinsCashbackBase) {
+      throw new Error(
+        "Configuração oficial inválida ou ausente: coins_cashback_collector_percent",
+      );
+    }
+    if (coinsCashbackLegend < coinsCashbackCollector) {
+      throw new Error(
+        "Configuração oficial inválida ou ausente: coins_cashback_legend_percent",
+      );
+    }
+  }
   const maxInstallmentsNoInterest = requireFiniteSetting(
     normalized,
     "max_installments_no_interest",
@@ -228,51 +378,87 @@ export function normalizeSystemSettings(rawSettings: unknown): SystemSettings {
     { min: 1, integer: true },
   );
 
-  const productionDaysMin = requireFiniteSetting(normalized, "production_days_min", {
-    min: 1,
-    max: 3650,
-    integer: true,
-  });
-  const productionDaysMax = requireFiniteSetting(normalized, "production_days_max", {
-    min: productionDaysMin,
-    max: 3650,
-    integer: true,
-  });
-  const shippingBusinessDays = requireFiniteSetting(normalized, "shipping_business_days", {
-    min: 1,
-    max: 31,
-    integer: true,
-  });
-  const salesDurationDays = requireFiniteSetting(normalized, "sales_duration_days", {
-    min: 1,
-    max: 3650,
-    integer: true,
-  });
-  const deliveryIntervalDays = requireFiniteSetting(normalized, "delivery_interval_days", {
-    min: 1,
-    max: 3650,
-    integer: true,
-  });
-  const characterChoiceDays = requireFiniteSetting(normalized, "character_choice_days", {
-    min: 1,
-    max: 365,
-    integer: true,
-  });
-  const balancePaymentDays = requireFiniteSetting(normalized, "balance_payment_days", {
-    min: 1,
-    max: 365,
-    integer: true,
-  });
-  const exchangeDeadlineDays = requireFiniteSetting(normalized, "exchange_deadline_days", {
-    min: 0,
-    max: 365,
-    integer: true,
-  });
-  const daysToNextDelivery = requireFiniteSetting(normalized, "days_to_next_delivery", {
-    min: 1,
-    max: 3650,
-    integer: true,
-  });
+  const productionDaysMin = requireFiniteSetting(
+    normalized,
+    "production_days_min",
+    {
+      min: 1,
+      max: 3650,
+      integer: true,
+    },
+  );
+  const productionDaysMax = requireFiniteSetting(
+    normalized,
+    "production_days_max",
+    {
+      min: productionDaysMin,
+      max: 3650,
+      integer: true,
+    },
+  );
+  const shippingBusinessDays = requireFiniteSetting(
+    normalized,
+    "shipping_business_days",
+    {
+      min: 1,
+      max: 31,
+      integer: true,
+    },
+  );
+  const salesDurationDays = requireFiniteSetting(
+    normalized,
+    "sales_duration_days",
+    {
+      min: 1,
+      max: 3650,
+      integer: true,
+    },
+  );
+  const deliveryIntervalDays = requireFiniteSetting(
+    normalized,
+    "delivery_interval_days",
+    {
+      min: 1,
+      max: 3650,
+      integer: true,
+    },
+  );
+  const characterChoiceDays = requireFiniteSetting(
+    normalized,
+    "character_choice_days",
+    {
+      min: 1,
+      max: 365,
+      integer: true,
+    },
+  );
+  const balancePaymentDays = requireFiniteSetting(
+    normalized,
+    "balance_payment_days",
+    {
+      min: 1,
+      max: 365,
+      integer: true,
+    },
+  );
+  const exchangeDeadlineDays = requireFiniteSetting(
+    normalized,
+    "exchange_deadline_days",
+    {
+      min: 0,
+      max: 365,
+      integer: true,
+    },
+  );
+  const daysToNextDelivery = requireFiniteSetting(
+    normalized,
+    "days_to_next_delivery",
+    {
+      min: 1,
+      max: 3650,
+      integer: true,
+    },
+  );
 
   return {
     ...PRESENTATION_DEFAULTS,
@@ -302,7 +488,9 @@ export async function readSystemSettings(): Promise<SystemSettings> {
     .in("key", [...PUBLIC_SYSTEM_SETTING_KEYS]);
 
   if (error) {
-    throw new Error(`Configurações oficiais do sistema estão indisponíveis: ${error.message}`);
+    throw new Error(
+      `Configurações oficiais do sistema estão indisponíveis: ${error.message}`,
+    );
   }
 
   const settings = Object.fromEntries(

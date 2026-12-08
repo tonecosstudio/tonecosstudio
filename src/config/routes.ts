@@ -1,6 +1,10 @@
 export const PUBLIC_ROUTES = {
   home: "/",
   landing: "/landing",
+  /** Nova Home TONART (concept) — página separada da Home atual. */
+  novaHome: "/nova-home",
+  /** Minha Conta da Nova Home (exemplo, sem login) — dentro da /nova-home. */
+  novaHomeAccount: "/nova-home/minha-conta",
   arcadeLab: "/arcade-lab",
   migrateOrder: "/migrar-pedido",
   catalog: "/universo",

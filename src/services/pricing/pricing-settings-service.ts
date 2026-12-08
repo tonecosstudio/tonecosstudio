@@ -6,14 +6,37 @@
 import { supabase } from "@/integrations/supabase/client";
 import { log } from "@/lib/logger";
 import { parseSystemSettingNumber } from "@/lib/system-settings-values";
+import {
+  FALLBACK_DEPOSIT_TIER_KEYS,
+  getLocalFallbackSettings,
+  type CommercialRulesSource,
+} from "@/services/commercial/tonart-commercial-fallback";
 import { BATCH } from "@/config/constants";
 
 export { formatCurrency } from "@/lib/utils";
+
+/**
+ * Entrada escalonada da pré-venda TONART (decisão comercial 06/12/2026):
+ * até o teto da faixa 1, a entrada é o valor da faixa 1; até o teto da
+ * faixa 2, o valor da faixa 2; acima disso, o valor da faixa 3. Os valores
+ * vivem no Supabase system_settings — nunca como constantes no navegador.
+ * Sem as faixas configuradas, a entrada segue o valor único oficial.
+ */
+export interface DepositTiers {
+  tier1MaxPrice: number;
+  tier1Amount: number;
+  tier2MaxPrice: number;
+  tier2Amount: number;
+  tier3Amount: number;
+}
 
 export interface PricingSettings {
   defaultPriceFull: number;
   defaultPricePix: number;
   defaultDepositAmount: number;
+  depositTiers?: DepositTiers;
+  /** De onde vieram as faixas: banco ("supabase") ou fallback local. */
+  depositTiersSource?: CommercialRulesSource;
   pixDiscountPercentage: number;
   monthlyProductionLimit: number;
   salesOpenDay: number;
@@ -41,6 +64,14 @@ const REQUIRED_COMMERCIAL_KEYS = [
 const OPTIONAL_OPERATIONAL_KEYS = [
   "monthly_production_limit",
   "sales_open_day",
+] as const;
+
+const DEPOSIT_TIER_KEYS = [
+  "deposit_tier_1_max_price",
+  "deposit_tier_1_amount",
+  "deposit_tier_2_max_price",
+  "deposit_tier_2_amount",
+  "deposit_tier_3_amount",
 ] as const;
 
 let cachedSettings: PricingSettings | null = null;
@@ -82,6 +113,127 @@ function readOptionalSetting(
   return parseSystemSettingNumber(key, settings.get(key));
 }
 
+/**
+ * Entrada escalonada: as cinco chaves formam um conjunto — ou todas
+ * existem e são consistentes, ou nenhuma existe (vale a entrada única).
+ */
+function readDepositTiers(
+  settings: Map<string, unknown>,
+): DepositTiers | undefined {
+  const present = DEPOSIT_TIER_KEYS.filter((key) => settings.has(key));
+  if (present.length === 0) return undefined;
+  if (present.length !== DEPOSIT_TIER_KEYS.length) {
+    throw new Error(
+      "Configuração comercial inválida: deposit_tier_1_max_price",
+    );
+  }
+
+  const tier1MaxPrice = assertFiniteInRange(
+    "deposit_tier_1_max_price",
+    parseSystemSettingNumber(
+      "deposit_tier_1_max_price",
+      settings.get("deposit_tier_1_max_price"),
+    ),
+    { min: Number.EPSILON },
+  );
+  const tier1Amount = assertFiniteInRange(
+    "deposit_tier_1_amount",
+    parseSystemSettingNumber(
+      "deposit_tier_1_amount",
+      settings.get("deposit_tier_1_amount"),
+    ),
+    { min: 0, max: tier1MaxPrice },
+  );
+  const tier2MaxPrice = assertFiniteInRange(
+    "deposit_tier_2_max_price",
+    parseSystemSettingNumber(
+      "deposit_tier_2_max_price",
+      settings.get("deposit_tier_2_max_price"),
+    ),
+    { min: Number.EPSILON },
+  );
+  const tier2Amount = assertFiniteInRange(
+    "deposit_tier_2_amount",
+    parseSystemSettingNumber(
+      "deposit_tier_2_amount",
+      settings.get("deposit_tier_2_amount"),
+    ),
+    { min: 0, max: tier2MaxPrice },
+  );
+  const tier3Amount = assertFiniteInRange(
+    "deposit_tier_3_amount",
+    parseSystemSettingNumber(
+      "deposit_tier_3_amount",
+      settings.get("deposit_tier_3_amount"),
+    ),
+    { min: 0, max: tier2MaxPrice },
+  );
+
+  if (tier2MaxPrice <= tier1MaxPrice) {
+    throw new Error(
+      "Configuração comercial inválida: deposit_tier_2_max_price",
+    );
+  }
+
+  return {
+    tier1MaxPrice,
+    tier1Amount,
+    tier2MaxPrice,
+    tier2Amount,
+    tier3Amount,
+  };
+}
+
+/**
+ * Entrada da pré-venda para o valor total da peça. Com as faixas
+ * escalonadas configuradas, aplica a faixa; sem elas, usa a entrada única
+ * oficial (defaultDepositAmount). Total inválido lança erro em vez de
+ * inventar um valor.
+ */
+export function calculateDepositForPrice(
+  totalPrice: number,
+  settings: Pick<PricingSettings, "defaultDepositAmount" | "depositTiers">,
+): number {
+  if (!Number.isFinite(totalPrice) || totalPrice < 0) {
+    throw new Error("Configuração comercial inválida: totalPrice");
+  }
+  const tiers = settings.depositTiers;
+  if (!tiers) return settings.defaultDepositAmount;
+  if (totalPrice <= tiers.tier1MaxPrice) return tiers.tier1Amount;
+  if (totalPrice <= tiers.tier2MaxPrice) return tiers.tier2Amount;
+  return tiers.tier3Amount;
+}
+
+/**
+ * Faixas de entrada: o banco vence quando tem as cinco chaves. Sem
+ * nenhuma chave no banco, valem as faixas do fallback local temporário
+ * (mesmos valores da decisão comercial) e quem exibe avisa a fonte.
+ * Conjunto parcial continua falhando fechado — o fallback não completa
+ * um conjunto parcial do banco.
+ */
+function readDepositTiersWithFallback(settings: Map<string, unknown>): {
+  depositTiers?: DepositTiers;
+  depositTiersSource?: CommercialRulesSource;
+} {
+  const present = FALLBACK_DEPOSIT_TIER_KEYS.filter((key) => settings.has(key));
+  if (present.length === FALLBACK_DEPOSIT_TIER_KEYS.length) {
+    return {
+      depositTiers: readDepositTiers(settings),
+      depositTiersSource: "supabase",
+    };
+  }
+  if (present.length > 0) {
+    // Lança a mesma falha fechada de antes (conjunto parcial).
+    readDepositTiers(settings);
+  }
+  log.warn("Entrada escalonada do fallback local (faixas ausentes no banco)");
+  const fallbackSettings = new Map<string, unknown>(getLocalFallbackSettings());
+  return {
+    depositTiers: readDepositTiers(fallbackSettings),
+    depositTiersSource: "local-fallback",
+  };
+}
+
 export async function fetchPricingSettings(
   options: { forceRefresh?: boolean } = {},
 ): Promise<PricingSettings> {
@@ -95,7 +247,11 @@ export async function fetchPricingSettings(
   }
 
   try {
-    const keys = [...REQUIRED_COMMERCIAL_KEYS, ...OPTIONAL_OPERATIONAL_KEYS];
+    const keys = [
+      ...REQUIRED_COMMERCIAL_KEYS,
+      ...OPTIONAL_OPERATIONAL_KEYS,
+      ...DEPOSIT_TIER_KEYS,
+    ];
     const { data: systemSettings, error } = await supabase
       .from("system_settings")
       .select("key, value")
@@ -132,6 +288,8 @@ export async function fetchPricingSettings(
       readRequiredSetting(settingValues, "pix_discount_percentage"),
       { min: 0, max: 100 },
     );
+    const { depositTiers, depositTiersSource } =
+      readDepositTiersWithFallback(settingValues);
 
     const monthlyProductionLimit = assertFiniteInRange(
       "monthly_production_limit",
@@ -165,6 +323,7 @@ export async function fetchPricingSettings(
       defaultPriceFull,
       defaultPricePix,
       defaultDepositAmount,
+      ...(depositTiers ? { depositTiers, depositTiersSource } : {}),
       pixDiscountPercentage,
       monthlyProductionLimit,
       salesOpenDay,
