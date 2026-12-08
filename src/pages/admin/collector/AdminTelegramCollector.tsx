@@ -16,9 +16,9 @@ export default function AdminTelegramCollector() {
             Galeria visual e coleta Telegram
           </h1>
           <p className="max-w-3xl text-base leading-7 text-muted-foreground">
-            A galeria privada, a coleta local e a curadoria fazem parte do TONART Studio.
-            O agente Telegram permanece no computador autorizado para proteger sessões,
-            arquivos e credenciais locais.
+            A galeria privada, a coleta local e a curadoria fazem parte do
+            TONART Studio. O agente Telegram permanece no computador autorizado
+            para proteger sessões, arquivos e credenciais locais.
           </p>
         </header>
 
@@ -29,7 +29,8 @@ export default function AdminTelegramCollector() {
             </div>
             <h2 className="text-xl font-semibold">Abrir galeria visual</h2>
             <p className="mt-2 min-h-16 text-sm leading-6 text-muted-foreground">
-              Navegue pelas imagens, Studios, franquias e registros da biblioteca privada.
+              Navegue pelas imagens, Studios, franquias e registros da
+              biblioteca privada.
             </p>
             <Button asChild className="mt-5 w-full">
               <a href={COLLECTOR_URL} target="_blank" rel="noopener noreferrer">
@@ -44,7 +45,8 @@ export default function AdminTelegramCollector() {
             </div>
             <h2 className="text-xl font-semibold">Iniciar agente local</h2>
             <p className="mt-2 min-h-16 text-sm leading-6 text-muted-foreground">
-              Execute o agente no computador que possui a sessão Telegram e os arquivos locais.
+              Execute o agente no computador que possui a sessão Telegram e os
+              arquivos locais.
             </p>
             <pre className="mt-5 overflow-x-auto rounded-lg bg-muted p-3 text-xs">
               <code>npm run collector:start</code>
@@ -56,9 +58,10 @@ export default function AdminTelegramCollector() {
         </section>
 
         <p className="rounded-xl border border-dashed p-4 text-sm leading-6 text-muted-foreground">
-          Segurança: o agente e seus arquivos não são publicados no site. A interface web
-          abre apenas o serviço local em 127.0.0.1; a autenticação e as permissões da
-          biblioteca continuam sob controle do backend TONART.
+          Segurança: o agente e seus arquivos não são publicados no site. A
+          interface web abre apenas o serviço local em 127.0.0.1; a autenticação
+          e as permissões da biblioteca continuam sob controle do backend
+          TONART.
         </p>
       </main>
     </AdminLayout>
