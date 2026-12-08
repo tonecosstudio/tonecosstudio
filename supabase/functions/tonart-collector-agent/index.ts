@@ -551,6 +551,18 @@ async function gallery(body: Obj): Promise<Obj> {
   };
 }
 
+async function galleryTaxonomy(body: Obj): Promise<Obj> {
+  const classificationStatus = body.classification_status ? text(body.classification_status, 32) : null;
+  const search = body.search ? text(body.search, 180) : null;
+  const { data, error } = await db.rpc("tonart_collector_machine_gallery_taxonomy", {
+    p_classification_status: classificationStatus,
+    p_search: search,
+  });
+  if (error) throw new AgentError("Gallery taxonomy query failed", 503, "gallery_taxonomy_failed");
+  return {
+    taxonomy: data ?? { studios: [], total_models: 0, total_records: 0 },
+  };
+}
 async function restorePage(body: Obj): Promise<Obj> {
   const limit = integer(body.p_limit ?? 24, 48);
   let query = db
@@ -804,7 +816,10 @@ Deno.serve(async (req: Request) => {
       requireScope(who, "sync");
       return json(200, { ok: true, ...(await complete(body, who)) });
     }
-    if (action === "gallery") {
+    if (action === "taxonomy") {
+      requireScope(who, "read");
+      return json(200, { ok: true, ...(await galleryTaxonomy(body)) });
+    }    if (action === "gallery") {
       requireScope(who, "read");
       return json(200, { ok: true, ...(await gallery(body)) });
     }
