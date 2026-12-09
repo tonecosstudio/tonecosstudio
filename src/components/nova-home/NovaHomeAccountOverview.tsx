@@ -20,8 +20,8 @@ const pixelTitle =
  * Na conta real, o pedido vem dos orçamentos do cliente: sem foto da
  * bancada e sem etapa quando não há linha na fila de produção — nesses
  * casos a etapa fica "a confirmar", nunca inventada. A quantidade da
- * Akatsuki na conta real ainda não tem fonte verificada e fica
- * "a confirmar".
+ * Akatsuki na conta real vem de `listMyCollectionProgress` e fica
+ * "a confirmar" quando a coleção ainda não está configurada no admin.
  *
  * Quais 4 personagens da Akatsuki estão na coleção de exemplo não constam
  * no briefing nem no repo — a grade mostra os 12 espaços com 4 marcados

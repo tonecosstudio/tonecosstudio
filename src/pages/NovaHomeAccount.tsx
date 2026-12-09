@@ -40,8 +40,10 @@ const TABS: Array<{ id: AccountTabId; label: string }> = [
  * (`tonart-real-account`); sem sessão ou fora do canal comercial, a
  * página mostra a conta de EXEMPLO (nível Guardião, 11/12 peças rumo ao
  * Lenda, 164 Coins, pedido Zoro em produção e coleção Akatsuki 4/12),
- * sempre marcada como exemplo. Peças recebidas e coleção Akatsuki sem
- * fonte verificada ficam "a confirmar", nunca inventadas. Sem as abas
+ * sempre marcada como exemplo. Peças recebidas sem fonte verificada
+ * ficam "a confirmar", nunca inventadas; a coleção Akatsuki vem de
+ * `listMyCollectionProgress` e fica "a confirmar" sem coleção
+ * configurada no admin. Sem as abas
  * Orçamentos/Pagamentos/Avisos/Suporte, que não vieram no concept.
  * Regras de Coins/entrada vêm dos serviços comerciais (banco primeiro,
  * fallback local com aviso); os dados da conta de exemplo vivem no

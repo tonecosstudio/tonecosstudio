@@ -12,6 +12,10 @@
  *   opcional — se falhar, o nível fica "a confirmar", nunca inventado);
  * - etapa de produção: `fetchCustomerOrderProgress` por pedido
  *   (fila de produção; sem linha na fila, a etapa fica desconhecida).
+ * - coleção Akatsuki: `listMyCollectionProgress` ("akatsuki")
+ *   (`collection-progress-service`, entregas com `status = 'delivered'`
+ *   no plano e no avulso; sem coleção configurada no admin, fica
+ *   "a confirmar", nunca inventado).
  *
  * Falha fechada por estado, nunca por número inventado:
  * - `logged-out`: sem sessão — a página mostra o exemplo com o convite
@@ -41,6 +45,10 @@ import {
 } from "@/services/customer/catalog-quote-service";
 import { getCustomerDashboardStats } from "@/services/customer/customer-dashboard-service";
 import { fetchCustomerOrderProgress } from "@/services/customer/order-progress-service";
+import {
+  AKATSUKI_COLLECTION_SLUG,
+  listMyCollectionProgress,
+} from "@/services/collections/collection-progress-service";
 import type { ProductionStage } from "@/types/production";
 
 export type RealTonecosAccountOrder = {
@@ -67,6 +75,10 @@ export type RealTonecosAccount = {
   coinEntries: TonecosCoinEntry[];
   /** Peças recebidas (`profiles.pieces_owned`); `null` = a confirmar. */
   piecesOwned: number | null;
+  /** Peças da Akatsuki com entrega confirmada; `null` = a confirmar. */
+  akatsukiOwned: number | null;
+  /** Total de personagens da coleção Akatsuki; `null` = a confirmar. */
+  akatsukiTotal: number | null;
   orders: RealTonecosAccountOrder[];
 };
 
@@ -113,6 +125,26 @@ async function loadOrderStage(
       "standalone_purchase",
     );
     return progress.currentStage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Progresso da Akatsuki; sem coleção configurada no admin ou sem
+ * leitura, fica "a confirmar" — nunca inventa um número.
+ */
+async function loadAkatsukiProgress(
+  userId: string,
+): Promise<{ owned: number; total: number } | null> {
+  try {
+    const progress = await listMyCollectionProgress(
+      userId,
+      AKATSUKI_COLLECTION_SLUG,
+    );
+    return progress === null
+      ? null
+      : { owned: progress.owned, total: progress.total };
   } catch {
     return null;
   }
@@ -167,9 +199,10 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
       listMyTonecosCoinEntries(20),
       loadMyCatalogQuotePage(user.id, { limit: 10 }),
     ]);
-    const [piecesOwned, stages] = await Promise.all([
+    const [piecesOwned, stages, akatsuki] = await Promise.all([
       loadPiecesOwned(user.id),
       Promise.all(quotes.rows.map((quote) => loadOrderStage(quote.id))),
+      loadAkatsukiProgress(user.id),
     ]);
     return {
       status: "real",
@@ -183,6 +216,8 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
         coinsTotalSpent: balance.totalSpent,
         coinEntries: entries,
         piecesOwned,
+        akatsukiOwned: akatsuki === null ? null : akatsuki.owned,
+        akatsukiTotal: akatsuki === null ? null : akatsuki.total,
         orders: quotes.rows.map((quote, index) =>
           toRealOrder(quote, stages[index] ?? null),
         ),

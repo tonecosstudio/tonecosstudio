@@ -784,6 +784,61 @@ a etapa de produção.
   (SQL Editor, conferência antes/depois, alternativa via
   Admin > Configurações, e como desfazer). NADA foi aplicado no banco.
 
+## Fase 8 — Progresso da Akatsuki por cliente (09/12/2026)
+
+### O que mudou
+
+- Novo serviço de cliente `src/services/collections/collection-progress-service.ts`:
+  `listMyCollectionProgress(collectionSlug)` resolve a coleção pelo slug fixo
+  `akatsuki` (`collections.slug`, só `is_active = true` e `status = 'active'`),
+  lê os personagens em `collection_characters` (o total vem daqui, não de
+  `total_characters`) e soma os `collection_character_id` distintos com
+  `status = 'delivered'` em `subscription_deliveries` (plano) e em
+  `standalone_purchases` (avulso), sem duplicar quem tem a mesma peça nas
+  duas fontes. Retorna `{ collectionId, collectionSlug, collectionName,
+  total, owned, ownedCharacterIds }`; coleção ausente ou sem personagens
+  devolve `null`; qualquer erro de leitura rejeita (falha fechada).
+- `tonart-real-account.ts`: `RealTonecosAccount` ganhou `akatsukiOwned` e
+  `akatsukiTotal` (número ou `null`), carregados por `loadAkatsukiProgress`
+  junto com o resto da conta; se o serviço falhar, vira `null` sem derrubar
+  a conta. `tonart-account-view.ts` passa os dois campos para a view (total
+  com fallback 12); `NovaHomeAccount.tsx`, `NovaHomeAccountOverview.tsx` e
+  `NovaHomeAccountLevels.tsx` seguem mostrando "a confirmar" quando
+  `akatsukiOwned === null`.
+- Novo teste `collection-progress-service.test.ts` (7 testes) e ajustes em
+  `tonart-real-account.test.ts` (progresso 5/12 e caso de falha → `null`).
+- Nova migration/seed (arquivo, NÃO aplicada):
+  `supabase/migrations/20261209120000_tonart_akatsuki_collection_seed.sql`
+  cria só a linha da coleção (`Akatsuki`, slug `akatsuki`, ativa,
+  `total_characters = 12`), `on conflict (slug) do nothing`. Os 12
+  personagens NÃO são criados aqui — os nomes são curadoria da Tonecos e
+  não constam da SSOT; precisam ser cadastrados no admin com
+  `is_catalog = true`.
+
+### Verificação (tudo no PC, branch `feat/nova-home-tonart`, HEAD `145347c9`)
+
+- Prettier `--check` nos arquivos tocados: só os 2 novos precisaram de
+  `--write`; os demais já estavam no padrão.
+- Typecheck `npm run typecheck:app`: exit 0 (271,9s).
+- ESLint nos 8 arquivos tocados: exit 0 (447s).
+- Vitest: NÃO rodou nesta fase — 4 tentativas, 2 pools (`forks` e
+  `threads`), todas com `[vitest-pool]: Failed to start forks worker...
+  Timeout waiting for worker to respond`, 0 testes executados. É o flake
+  de infra conhecido do PC carregado; nas fases anteriores passou na 3ª
+  tentativa.
+- Fallback (esbuild + node, fora do Vitest, com o cliente Supabase
+  stubado): harness do serviço — 8/8 cenários PASS (soma plano+avulso sem
+  duplicar, zero entregas → `owned` 0, coleção ausente → `null`, coleção
+  sem personagens → `null`, slug inválido, usuário diferente e erro de
+  leitura rejeitam); harness da ligação — 9/9 PASS (`akatsukiOwned` 5 /
+  `akatsukiTotal` 12 chegam à conta real; falha → `null` sem derrubar o
+  resto).
+- Build `npm run build`: exit 0, `✓ built in 11m 47s`.
+- Ao vivo no host 8080: `/minha-conta` HTTP 200 — a página pública segue
+  mostrando o exemplo (sem regressão; a conta real só aparece no canal
+  comercial com a flag ligada).
+- `LandingPage.tsx` intacto (diff 0). Nada aplicado no Supabase.
+
 ### Pendências (atualizado)
 
 1. Aplicar o SQL comercial no Supabase — passo a passo pronto em
@@ -791,8 +846,11 @@ a etapa de produção.
 2. Flag `VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE` para liberar
    a conta real no ar.
 3. Verificar o caminho real com Supabase de verdade (login real).
-4. Fonte da Akatsuki por cliente — investigada nesta fase, sem fonte
-   completa; depende do serviço/RPC descrito acima + coleção
-   confirmada no admin (decisão do dono).
+4. Fonte da Akatsuki por cliente — serviço implementado nesta fase
+   (`listMyCollectionProgress`); depende só da coleção no admin: criar a
+   coleção `akatsuki` (seed pronto, arquivo, não aplicado) + os 12
+   personagens em `collection_characters` com `is_catalog = true` +
+   entregas com `collection_character_id` e `status = 'delivered'`
+   (decisão do dono).
 5. Retarget da base do PR #232 para `main` após o merge do PR #230, e
    o merge/deploy do #232 — só com ordem do dono.

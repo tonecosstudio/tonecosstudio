@@ -117,8 +117,8 @@ export function realAccountToView(account: RealTonecosAccount): AccountView {
         detail: parts.join(" · "),
       };
     }),
-    akatsukiOwned: null,
-    akatsukiTotal: 12,
+    akatsukiOwned: account.akatsukiOwned,
+    akatsukiTotal: account.akatsukiTotal ?? 12,
     akatsukiImage: null,
     akatsukiImageAlt: null,
   };

@@ -9,7 +9,7 @@ import { NovaHomeLevels } from "./NovaHomeLevels";
  * em destaque, mais os níveis exclusivos da coleção Akatsuki — separados
  * do nível geral, como na decisão do dono. Na conta real sem peças
  * recebidas confirmadas, o nível fica "a confirmar"; a coleção Akatsuki
- * sem fonte verificada também fica "a confirmar".
+ * fica "a confirmar" sem coleção configurada no admin.
  */
 export function NovaHomeAccountLevels({
   rules,

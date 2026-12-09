@@ -8,6 +8,7 @@ const listMyTonecosCoinEntries = vi.fn();
 const loadMyCatalogQuotePage = vi.fn();
 const getCustomerDashboardStats = vi.fn();
 const fetchCustomerOrderProgress = vi.fn();
+const listMyCollectionProgress = vi.fn();
 
 vi.mock("@/services/customer/tonecos-account-service", () => ({
   getTonecosCurrentUser: (...args: unknown[]) => getTonecosCurrentUser(...args),
@@ -34,6 +35,12 @@ vi.mock("@/services/customer/customer-dashboard-service", () => ({
 vi.mock("@/services/customer/order-progress-service", () => ({
   fetchCustomerOrderProgress: (...args: unknown[]) =>
     fetchCustomerOrderProgress(...args),
+}));
+
+vi.mock("@/services/collections/collection-progress-service", () => ({
+  AKATSUKI_COLLECTION_SLUG: "akatsuki",
+  listMyCollectionProgress: (...args: unknown[]) =>
+    listMyCollectionProgress(...args),
 }));
 
 const USER = {
@@ -86,6 +93,14 @@ function mockLoggedIn() {
   fetchCustomerOrderProgress.mockResolvedValue({
     currentStage: "painting",
   });
+  listMyCollectionProgress.mockResolvedValue({
+    collectionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    collectionSlug: "akatsuki",
+    collectionName: "Akatsuki",
+    total: 12,
+    owned: 5,
+    ownedCharacterIds: [],
+  });
 }
 
 beforeEach(() => {
@@ -120,6 +135,8 @@ describe("loadRealTonecosAccount", () => {
     expect(result.account.coinsBalance).toBe(150);
     expect(result.account.coinsTotalEarned).toBe(200);
     expect(result.account.piecesOwned).toBe(4);
+    expect(result.account.akatsukiOwned).toBe(5);
+    expect(result.account.akatsukiTotal).toBe(12);
     expect(result.account.orders).toHaveLength(1);
     expect(result.account.orders[0]).toMatchObject({
       status: "pending",
@@ -140,10 +157,13 @@ describe("loadRealTonecosAccount", () => {
     fetchCustomerOrderProgress.mockRejectedValue(
       new Error("Pedido nao encontrado na fila de producao"),
     );
+    listMyCollectionProgress.mockRejectedValue(new Error("offline"));
     const result = await loadRealTonecosAccount();
     expect(result.status).toBe("real");
     if (result.status !== "real") return;
     expect(result.account.piecesOwned).toBeNull();
+    expect(result.account.akatsukiOwned).toBeNull();
+    expect(result.account.akatsukiTotal).toBeNull();
     expect(result.account.orders[0].currentStage).toBeNull();
   });
 
