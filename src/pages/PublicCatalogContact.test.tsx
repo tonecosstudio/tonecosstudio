@@ -26,6 +26,18 @@ vi.mock("@/components/arcade/ArcadeLayout", () => ({
   }) => <a href={primaryAction.href}>{primaryAction.label}</a>,
 }));
 
+const pricingMocks = vi.hoisted(() => ({
+  fetchPricingSettings: vi.fn(),
+}));
+vi.mock("@/services/pricing/pricing-settings-service", () => ({
+  fetchPricingSettings: pricingMocks.fetchPricingSettings,
+  formatCurrency: (value: number) =>
+    new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    }).format(value),
+}));
+
 function mount(path = "/contato") {
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -88,11 +100,45 @@ describe("TONART catalog contact commercial flag", () => {
         screen.getByRole("heading", { name: "CONTATO" }),
       ).toBeInTheDocument();
       expect(
-        screen.queryByText(/pré-venda|coins|R\$50|carteira/i),
+        screen.queryByText(/pré-venda|coins|entrada escalonada|carteira/i),
       ).not.toBeInTheDocument();
       expect(
         screen.getByRole("link", { name: "ENVIAR E-MAIL" }),
       ).toHaveAttribute("href", "mailto:atendimento@example.com");
     },
   );
+
+  it("shows the tiered entry from pricing settings on the pre-venda deep link", async () => {
+    vi.stubEnv("VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE", "true");
+    pricingMocks.fetchPricingSettings.mockResolvedValue({
+      depositTiers: {
+        tier1MaxPrice: 500,
+        tier1Amount: 50,
+        tier2MaxPrice: 1500,
+        tier2Amount: 100,
+        tier3Amount: 200,
+      },
+    });
+    mount("/contato?assunto=pre-venda");
+    expect(
+      await screen.findByText(/Entrada escalonada e só via Pix/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/A entrada é abatida integralmente/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/R\$50 NO PEDIDO/)).not.toBeInTheDocument();
+  });
+
+  it("falls back to generic entry text when pricing settings fail", async () => {
+    vi.stubEnv("VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE", "true");
+    pricingMocks.fetchPricingSettings.mockRejectedValue(
+      new Error("offline"),
+    );
+    mount("/contato?assunto=pre-venda");
+    expect(
+      await screen.findByText(
+        /Entrada escalonada conforme o valor da peça, só via Pix/,
+      ),
+    ).toBeInTheDocument();
+  });
 });

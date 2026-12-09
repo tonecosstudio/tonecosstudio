@@ -24,6 +24,15 @@ vi.mock("@/services/admin/config/catalog-quote-admin-service", () => ({
   changeCatalogQuoteStatus: mocks.status,
 }));
 
+const pricingMocks = vi.hoisted(() => ({
+  fetchPricingSettings: vi.fn(),
+  calculateDepositForPrice: vi.fn(),
+}));
+vi.mock("@/services/pricing/pricing-settings-service", () => ({
+  fetchPricingSettings: pricingMocks.fetchPricingSettings,
+  calculateDepositForPrice: pricingMocks.calculateDepositForPrice,
+}));
+
 import TonecosAdminQuotesPage from "./TonecosAdminQuotesPage";
 
 const quoteA = {
@@ -167,6 +176,75 @@ describe("TONART administrative quote directory", () => {
         50,
       ),
     );
+  });
+
+  it("blocks a pre-order total at or below its recorded entry", async () => {
+    mocks.page.mockResolvedValueOnce({
+      total: 1,
+      limit: 25,
+      offset: 0,
+      rows: [{ ...quoteA, isPreorder: true, depositAmount: 100 }],
+    });
+    show();
+    await screen.findByText("Solicitação #33333333");
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Valor-base antes da promoção (R$) 33333333" }),
+      { target: { value: "90,00" } },
+    );
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Mensagem ao cliente 33333333" }),
+      { target: { value: "Proposta válida por sete dias." } },
+    );
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Registrar resposta" })[0],
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent?.replace(/\u00a0/g, " ")).toContain(
+      "entrada de R$ 100,00",
+    );
+    expect(mocks.answer).not.toHaveBeenCalled();
+    expect(pricingMocks.fetchPricingSettings).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the tiered entry from pricing settings without a recorded deposit", async () => {
+    const tiers = {
+      tier1MaxPrice: 500,
+      tier1Amount: 50,
+      tier2MaxPrice: 1500,
+      tier2Amount: 100,
+      tier3Amount: 200,
+    };
+    pricingMocks.fetchPricingSettings.mockResolvedValue({
+      depositTiers: tiers,
+    });
+    pricingMocks.calculateDepositForPrice.mockReturnValue(50);
+    mocks.page.mockResolvedValueOnce({
+      total: 1,
+      limit: 25,
+      offset: 0,
+      rows: [{ ...quoteA, isPreorder: true, depositAmount: null }],
+    });
+    show();
+    await screen.findByText("Solicitação #33333333");
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Valor-base antes da promoção (R$) 33333333" }),
+      { target: { value: "40,00" } },
+    );
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Mensagem ao cliente 33333333" }),
+      { target: { value: "Proposta válida por sete dias." } },
+    );
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Registrar resposta" })[0],
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent?.replace(/\u00a0/g, " ")).toContain(
+      "entrada de R$ 50,00",
+    );
+    expect(mocks.answer).not.toHaveBeenCalled();
+    expect(pricingMocks.calculateDepositForPrice).toHaveBeenCalledWith(40, {
+      depositTiers: tiers,
+    });
   });
 
   it("rejects malformed currency input before calling the privileged quote service", async () => {

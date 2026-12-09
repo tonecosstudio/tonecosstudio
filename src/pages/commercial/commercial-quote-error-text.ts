@@ -90,9 +90,9 @@ const exact: Record<string, string> = {
   "Invalid quote response":
     "Informe um valor válido e uma mensagem ao cliente.",
   "Pre-order total must exceed the R$50 deposit":
-    "O total da pré-venda precisa ser superior à entrada de R$50.",
+    "O total da pré-venda precisa ser superior à entrada.",
   "Pre-order total after discount must exceed the R$50 deposit":
-    "O total da pré-venda após o desconto precisa ser superior à entrada de R$50.",
+    "O total da pré-venda após o desconto precisa ser superior à entrada.",
   "Discounted quote total must remain positive":
     "O total do orçamento após o desconto precisa ser maior que zero.",
   "Pre-order deposit is not available":

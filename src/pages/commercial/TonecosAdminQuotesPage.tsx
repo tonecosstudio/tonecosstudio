@@ -22,6 +22,10 @@ import {
   secondaryClass,
 } from "./CommercialPage";
 import { commercialQuoteErrorText } from "./commercial-quote-error-text";
+import {
+  calculateDepositForPrice,
+  fetchPricingSettings,
+} from "@/services/pricing/pricing-settings-service";
 
 const brl = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -56,6 +60,23 @@ function parseQuoteAmount(input: string): number {
   const plain = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
   if (!br.test(raw) && !plain.test(raw)) return NaN;
   return Number(br.test(raw) ? raw.replace(/\./g, "").replace(",", ".") : raw);
+}
+/**
+ * Entrada da pré-venda: vale a entrada registrada no orçamento (SSOT do
+ * pedido); sem ela, a faixa escalonada da SSOT comercial para o total
+ * final. Sem nenhuma das duas, a validação fica com o servidor.
+ */
+async function resolvePreorderDeposit(
+  finalAmount: number,
+  recordedDeposit: number | null,
+): Promise<number | null> {
+  if (recordedDeposit !== null) return recordedDeposit;
+  try {
+    const settings = await fetchPricingSettings();
+    return calculateDepositForPrice(finalAmount, settings);
+  } catch {
+    return null;
+  }
 }
 function parseDiscountPercent(input: string): number {
   const raw = input.trim();
@@ -237,9 +258,17 @@ export default function TonecosAdminQuotesPage() {
         if (finalAmount <= 0) {
           throw new Error("admin_catalog_quote_response_invalid");
         }
-        if (quote?.isPreorder && finalAmount <= (quote.depositAmount ?? 50)) {
-          setError("O total da pré-venda precisa ser maior que a entrada fixa de R$50.");
-          return;
+        if (quote?.isPreorder) {
+          const deposit = await resolvePreorderDeposit(
+            finalAmount,
+            quote.depositAmount,
+          );
+          if (deposit !== null && finalAmount <= deposit) {
+            setError(
+              `O total da pré-venda precisa ser maior que a entrada de ${brl.format(deposit)}.`,
+            );
+            return;
+          }
         }
         await answerCatalogQuoteRequest(id, amount, message, discount);
       }
@@ -424,7 +453,9 @@ export default function TonecosAdminQuotesPage() {
                 </span>
                 {quote.isPreorder && (
                   <span className="border border-[hsl(var(--gold-accent)/0.4)] px-3 py-1 text-xs text-[hsl(var(--gold-accent))]">
-                    Pré-venda · sinal {brl.format(quote.depositAmount ?? 50)}
+                    {quote.depositAmount === null
+                      ? "Pré-venda"
+                      : `Pré-venda · sinal ${brl.format(quote.depositAmount)}`}
                   </span>
                 )}
                 {quote.commercialOfferSnapshot && (
@@ -627,7 +658,7 @@ export default function TonecosAdminQuotesPage() {
                     )}
                     {quote.isPreorder && (
                       <p className="text-xs text-white/65">
-                        Entrada: {brl.format(quote.depositAmount ?? 50)} · saldo na finalização: {quote.remainingAmount === null ? "aguardando cálculo" : brl.format(quote.remainingAmount)}
+                        Entrada: {quote.depositAmount === null ? "a confirmar" : brl.format(quote.depositAmount)} · saldo na finalização: {quote.remainingAmount === null ? "aguardando cálculo" : brl.format(quote.remainingAmount)}
                       </p>
                     )}
                     {quote.responseMessage && (
@@ -684,7 +715,10 @@ export default function TonecosAdminQuotesPage() {
                       </div>
                     ) : quote.isPreorder && (
                       <p className="text-xs leading-5 text-white/65 sm:col-span-2">
-                        Informe o valor-base antes da promoção. A Black Friday permite até 50% de desconto em todos os modelos; a entrada de R$50 e o saldo são calculados sobre o total final.
+                        Informe o valor-base antes da promoção. A Black
+                        Friday permite até 50% de desconto em todos os
+                        modelos; a entrada escalonada e o saldo são
+                        calculados sobre o total final.
                       </p>
                     )}
                     {quote.commercialOfferSnapshot ? (

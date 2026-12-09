@@ -42,4 +42,21 @@ describe("commercial quote error copy", () => {
       ),
     ).toContain("As instruções de pagamento já foram enviadas");
   });
+
+  it("states the pre-order deposit rule without a fixed amount", () => {
+    expect(
+      commercialQuoteErrorText(
+        new Error("Pre-order total must exceed the R$50 deposit"),
+      ),
+    ).toBe("O total da pré-venda precisa ser superior à entrada.");
+    expect(
+      commercialQuoteErrorText(
+        new Error(
+          "Pre-order total after discount must exceed the R$50 deposit",
+        ),
+      ),
+    ).toBe(
+      "O total da pré-venda após o desconto precisa ser superior à entrada.",
+    );
+  });
 });
