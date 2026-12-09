@@ -14,6 +14,7 @@ import { useArcadeSounds } from "@/components/nova-home/useArcadeSounds";
 import { useCoinsRules } from "@/hooks/useCoinsRules";
 import { usePricingSettings } from "@/hooks/usePricingSettings";
 import { resolveNovaHomePricing } from "@/components/nova-home/novaHomePricing";
+import { PUBLIC_ROUTES } from "@/config/routes";
 
 const DIRECT_URL = "https://ig.me/m/tonecosstudios";
 const INSTAGRAM_URL = "https://www.instagram.com/tonecosstudios/";
@@ -71,7 +72,7 @@ const HUB_CARDS = [
     title: "Minha Conta",
     text: "Seu nível de colecionador, seus Coins, seus pedidos em produção e a sua coleção Akatsuki — tudo num só lugar.",
     go: "Abrir minha conta ▸",
-    href: "/nova-home/minha-conta",
+    href: PUBLIC_ROUTES.account,
   },
   {
     num: "Direto ao ponto",
@@ -84,14 +85,14 @@ const HUB_CARDS = [
 ];
 
 /**
- * Nova Home TONART — página do concept, separada da Home atual (`/`).
+ * Nova Home TONART — a home principal do site (`/`).
  *
  * Ordem das seções do concept: hero, letreiro, mapa do site, vitrine,
  * universos, como funciona, coleção Akatsuki, entregas, Coins e níveis,
  * CTA final e condições recolhidas. Valores e regras continuam vindo
  * dos serviços comerciais — Supabase `system_settings` primeiro,
  * fallback local temporário com aviso quando o banco ainda não tem as
- * chaves. Nada aqui altera `src/pages/LandingPage.tsx` nem a rota `/`.
+ * chaves. A Home antiga (`LandingPage`) continua disponível em `/landing`.
  */
 export default function NovaHome() {
   const sounds = useArcadeSounds();
@@ -319,7 +320,7 @@ export default function NovaHome() {
             Coins
           </a>
           <a
-            href="/nova-home/minha-conta"
+            href={PUBLIC_ROUTES.account}
             className="flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap border-2 border-[#3a2f14] bg-[#14110a] px-1 text-center text-[11px] font-bold uppercase tracking-[0.04em] text-[#f7f1de]"
           >
             Conta

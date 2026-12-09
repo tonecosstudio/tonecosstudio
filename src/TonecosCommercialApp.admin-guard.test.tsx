@@ -159,6 +159,19 @@ describe("commercial admin route authorization", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows the unavailable page for payment routes while subscriptions are disabled", async () => {
+    mocks.getUser.mockResolvedValue({ id: "administrator-1" });
+    mocks.hasAdminAccess.mockResolvedValue(true);
+    mocks.pathname = "/admin/pagamentos";
+    await renderCommercialAdminRoute();
+
+    expect(
+      await screen.findByText(
+        "Fila de comprovantes de assinatura indisponível",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("renders the existing admin workspace only after active grants are verified", async () => {
     mocks.getUser.mockResolvedValue({ id: "administrator-1" });
     mocks.hasAdminAccess.mockResolvedValue(true);

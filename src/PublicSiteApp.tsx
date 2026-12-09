@@ -1,6 +1,12 @@
 import { Suspense, lazy, type PropsWithChildren } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -8,7 +14,7 @@ import { ArcadeFrame } from "@/components/layouts/ArcadeFrame";
 import { ArcadeNavView } from "@/components/arcade/ArcadeNavView";
 import { ArcadeFooterView } from "@/components/arcade/ArcadeFooterView";
 import { CatalogBrowsingProvider } from "@/services/catalog/catalog-browsing-context";
-import { PUBLIC_ROUTES } from "@/config/routes";
+import { isNovaHomeRoute, PUBLIC_ROUTES } from "@/config/routes";
 
 const LandingPage = lazy(() => import("./pages/LandingPage"));
 const NovaHome = lazy(() => import("./pages/NovaHome"));
@@ -76,16 +82,15 @@ function PageLoader() {
  * PublicCatalogApp remains the separate catalog-subdomain entry.
  */
 /**
- * Chrome do site público: nas rotas /nova-home* a página usa o chrome do
- * concept (NovaHomeHeader/NovaHomeFooter, renderizados pela própria página)
+ * Chrome do site público: nas rotas da Nova Home (/, /minha-conta e os
+ * legados /nova-home*) a página usa o chrome do concept
+ * (NovaHomeHeader/NovaHomeFooter, renderizados pela própria página)
  * e NÃO a navegação/rodapé global do catálogo — ver NovaHomeHeader. Nas
  * demais rotas, o chrome global continua igual.
  */
 function PublicSiteChrome({ children }: PropsWithChildren) {
   const location = useLocation();
-  const isNovaHome =
-    location.pathname === PUBLIC_ROUTES.novaHome ||
-    location.pathname.startsWith(`${PUBLIC_ROUTES.novaHome}/`);
+  const isNovaHome = isNovaHomeRoute(location.pathname);
   return (
     <ArcadeFrame
       nav={isNovaHome ? null : <ArcadeNavView />}
@@ -112,21 +117,22 @@ export default function PublicSiteApp() {
               <PublicSiteChrome>
                 <Suspense fallback={<PageLoader />}>
                   <Routes>
-                    <Route
-                      path={PUBLIC_ROUTES.home}
-                      element={<LandingPage />}
-                    />
+                    <Route path={PUBLIC_ROUTES.home} element={<NovaHome />} />
                     <Route
                       path={PUBLIC_ROUTES.landing}
                       element={<LandingPage />}
                     />
                     <Route
                       path={PUBLIC_ROUTES.novaHome}
-                      element={<NovaHome />}
+                      element={<Navigate to={PUBLIC_ROUTES.home} replace />}
+                    />
+                    <Route
+                      path={PUBLIC_ROUTES.account}
+                      element={<NovaHomeAccount />}
                     />
                     <Route
                       path={PUBLIC_ROUTES.novaHomeAccount}
-                      element={<NovaHomeAccount />}
+                      element={<Navigate to={PUBLIC_ROUTES.account} replace />}
                     />
                     <Route
                       path={PUBLIC_ROUTES.catalogHub}

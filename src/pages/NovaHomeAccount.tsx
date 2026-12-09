@@ -26,8 +26,9 @@ const TABS: Array<{ id: AccountTabId; label: string }> = [
 ];
 
 /**
- * Minha Conta da Nova Home — página do concept (`/nova-home/minha-conta`),
- * separada da Home atual (`/`) e da conta real (`/perfil`).
+ * Minha Conta da Nova Home — página do concept (`/minha-conta`, com o
+ * legado `/nova-home/minha-conta` redirecionando para cá), na home
+ * principal (`/`) — separada da conta real (`/perfil`).
  *
  * Conta de EXEMPLO, sem login e sem Supabase: nível Guardião, 11/12 peças
  * rumo ao Lenda, 164 Coins, cashback de 7%, pedido Zoro em produção e
@@ -61,12 +62,12 @@ export default function NovaHomeAccount() {
       description="Minha conta TONART de exemplo: nível de colecionador, Coins, pedidos em produção, coleção Akatsuki e meus dados."
       keywords={["tonart", "minha conta", "coins", "colecionador", "akatsuki"]}
     >
-      <NovaHomeHeader sounds={sounds} sectionBase="/nova-home" />
+      <NovaHomeHeader sounds={sounds} sectionBase={PUBLIC_ROUTES.home} />
 
       <section className="px-5 py-14 sm:px-8 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <a
-            href={PUBLIC_ROUTES.novaHome}
+            href={PUBLIC_ROUTES.home}
             onClick={() => sounds.play("blip")}
             className={`inline-flex min-h-11 items-center text-[13px] font-bold uppercase tracking-[0.12em] text-[#ffd94d] hover:text-[#f5b90d] ${focus}`}
           >

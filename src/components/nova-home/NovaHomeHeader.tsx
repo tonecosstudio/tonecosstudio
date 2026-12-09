@@ -13,8 +13,8 @@ const condensed = "'Oswald', 'Inter', sans-serif";
  * navegação das seções, contador decorativo de moedas, interruptor de áudio
  * e o botão "Pedir a minha".
  *
- * Ele SUBSTITUI a navegação global do catálogo nas rotas /nova-home* (a
- * PublicSiteApp não renderiza ArcadeNavView ali): "Catálogo em organização"
+ * Ele SUBSTITUI a navegação global do catálogo nas rotas da Nova Home
+ * (o shell não renderiza ArcadeNavView ali): "Catálogo em organização"
  * e "A identificar" são navegação interna do acervo, não do concept — e o
  * rodapé global ("Atendimento em preparação. Esta prévia não recebe
  * solicitações.") contradizia os CTAs da página.
@@ -22,8 +22,8 @@ const condensed = "'Oswald', 'Inter', sans-serif";
  * O contador e o áudio moravam no hero; vieram para cá porque no concept
  * eles ficam no cabeçalho, e o hero traz só o "PRESS START — INSERT COIN".
  *
- * Os links de seção usam âncora na /nova-home; na /nova-home/minha-conta
- * apontam para /nova-home#seção (sectionBase="/nova-home").
+ * Os links de seção usam âncora na home (/); na /minha-conta apontam
+ * para /#seção (sectionBase="/").
  */
 export function NovaHomeHeader({
   sounds,

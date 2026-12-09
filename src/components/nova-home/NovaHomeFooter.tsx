@@ -8,7 +8,7 @@ const condensed = "'Oswald', 'Inter', sans-serif";
 /**
  * Rodapé da Nova Home — o rodapé do concept, fiel ao space: logo TON ART,
  * a frase da loja e o link do Instagram. Ele SUBSTITUI o rodapé global do
- * site nas rotas /nova-home* (a PublicSiteApp não renderiza
+ * site nas rotas da Nova Home (o shell não renderiza
  * ArcadeFooterView ali): o rodapé global diz "Atendimento em preparação.
  * Esta prévia não recebe solicitações.", o que contradiz os CTAs da página
  * ("Chamar no Instagram", "Pedir a minha").

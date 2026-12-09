@@ -477,3 +477,101 @@ site antigo — não com o do concept. O dono: "não está igual, está podre".
   pintura lenta é custo do modo dev, não da página.
 - Console segue com `ERR_CONNECTION_REFUSED` + "Erro ao buscar
   configurações de preços" sem Supabase (fallback local por desenho).
+- Console segue com `ERR_CONNECTION_REFUSED` + "Erro ao buscar
+  configurações de preços" sem Supabase (fallback local por desenho).
+
+## Fase 5 — Fase C: a Nova Home vira a home principal (2026-12-08)
+
+Unificação de roteamento/shell (direção do dono 08/12/2026: um só site/
+sistema). Sem mudar valores/regras (SSOT), sem Supabase, sem commit, push,
+merge ou deploy.
+
+### O que mudou
+
+- `/` passa a servir a Nova Home (hero PRESS START, Personagens, Como
+  Funciona, Universos, Akatsuki, Coins, Entregas, Minha Conta). A Home
+  antiga (`LandingPage`, "EM CONSTRUÇÃO") continua em `/landing`, intacta
+  (`git diff` de `LandingPage.tsx` vazio).
+- `/nova-home` redireciona para `/`; `/nova-home/minha-conta` redireciona
+  para `/minha-conta`. Links antigos não quebram.
+- `/minha-conta` é a nova rota canônica da conta de exemplo (antes
+  `/nova-home/minha-conta`).
+- Um só shell: o header e o rodapé do concept valem em todo o site
+  público. O chrome global antigo só aparece onde ainda faz sentido
+  (`/landing`, catálogo, contato etc.), sem duplicar — uma rota, um chrome.
+- `src/config/routes.ts`: `home: "/"`, `novaHome: "/nova-home"` (legado),
+  `account: "/minha-conta"` (novo); `isNovaHomeRoute(pathname)` novo
+  (normaliza barra final; vale para home, conta, novaHome e
+  novaHomeAccount) com o comentário "um só chrome por rota, em todas as
+  entradas (PublicSiteApp, CatalogMvpShell e App)".
+- `src/PublicSiteApp.tsx`: `/` e `/landing` (LandingPage), `/nova-home` →
+  redirect para `/`, `/minha-conta` (NovaHomeAccount);
+  `PublicSiteChrome` esconde o chrome global nas rotas Nova Home via
+  `isNovaHomeRoute` (antes era o teste inline `/nova-home*`).
+- `src/App.tsx` + `src/components/layouts/MainLayout.tsx`: mesma troca —
+  `/` serve NovaHome, `/nova-home` redireciona, `/minha-conta` serve a
+  conta; `MainLayout` recebe `hideGlobalChrome` e não renderiza
+  `ArcadeNav`/`ArcadeFooter` nas rotas Nova Home.
+- `src/CatalogMvpShell.tsx`: no modo não-comercial, `/` vira NovaHome e
+  entram as rotas legadas/conta; no modo comercial
+  (`VITE_TONECOS_COMMERCIAL_MVP`) nada muda — Home antiga + navegação
+  comercial próprias, app comercial intocado. O chrome do shell é
+  escondido nas rotas Nova Home via `CatalogMvpNav`/`CatalogMvpFooter`
+  internas (usam `useLocation`, retornam null).
+- `src/config/catalog-public-mvp.ts`: conjunto PUBLIC passa a incluir
+  home, account, novaHome e novaHomeAccount (antes não tinha a conta).
+- Links internos atualizados: `NovaHome.tsx` (cards do hub e barra móvel
+  apontam `/minha-conta`), `NovaHomeAccount.tsx` (`sectionBase` virou
+  `PUBLIC_ROUTES.home`, voltar aponta para `/`), `NovaHomeCoins.tsx`
+  (usa `PUBLIC_ROUTES.novaHomeAccount`), `NovaHomeHeader.tsx` (o padrão
+  de `sectionBase` é `""`, âncoras funcionam em `/`).
+- Caminhos de assets sob `/nova-home/` (`ent-*.jpg`, `hero.webp`,
+  `conta-*.webp`) NÃO são rotas — são arquivos em `public/nova-home/` e
+  continuam iguais.
+- Testes: `PublicSiteApp.test.tsx` (raiz serve a Nova Home sem chrome
+  global; `/landing` serve a antiga com chrome; legados redirecionam),
+  `NovaHomeHeader.test.tsx`, `NovaHomeAccount.test.tsx` (links para `/` e
+  `/#seção`), `routes.test.ts` (bloco novo `isNovaHomeRoute`).
+
+### Verificação (tudo no PC, branch `feat/nova-home-tonart`, HEAD `82602846`)
+
+- Prettier (14 arquivos tocados): exit 0 (5 arquivos precisaram de
+  `--write` antes).
+- Typecheck (`npm run typecheck`, `tsc -b`): exit 0 (84 s; a primeira
+  tentativa morreu no timeout de 60 s do comando, não no tsc).
+- ESLint (14 arquivos tocados): exit 0.
+- Vitest: 28/28 nos 5 arquivos tocados/relacionados
+  (`PublicSiteApp`, `NovaHomeHeader`, `NovaHomeAccount`, `routes`,
+  `NovaHome`); 51/51 nos 3 arquivos do shell/catálogo
+  (`catalog-public-mvp`, `TonecosCommercialApp.admin-guard`,
+  `TonecosCommercialApp.local-preview`). Ruído pré-existente no stderr:
+  jsdom sem o pacote `canvas` (`NovaHomeShowcase` desenha retrato em
+  canvas) — não é falha.
+- Build (`npm run build`): exit 0 (27,5 s; inclui os checks de segurança
+  do catálogo e o `assert-public-mvp-bundle`).
+- Ao vivo no host dev `http://localhost:8080` (Chrome headless via CDP,
+  1440px e 390px): `/` renderiza a Nova Home (PRESS START, header e
+  rodapé do concept, sem overflow-X); `/nova-home` termina em `/`
+  (redirect confirmado pelo `location.href` final); `/minha-conta`
+  renderiza a conta completa (GUARDIÃO 11/12, 164 Coins, 7% por pedido,
+  Zoro em produção com o stepper, Akatsuki 4/12, emblemas); o legado
+  `/nova-home/minha-conta` termina em `/minha-conta` com o mesmo
+  conteúdo; `/landing` segue com a Home antiga e o chrome global.
+  Ressalva de medição: o texto renderizado usa caixa alta via CSS
+  (`GUARDIÃO`, `ZORO`, `VISÃO GERAL`) — marcadores em caixa mista falham
+  na busca; não é defeito da página.
+- `vite preview` na porta 4173 (build sem as flags do site público) serve
+  OUTRA entrada (app de catálogo, 404 em `/minha-conta`) — o preview só
+  vale com as mesmas flags do dev (`VITE_TONART_PUBLIC_SITE_MVP=true`
+  etc.). O preview temporário foi parado; o dev 8080 segue no ar.
+
+### Pendências
+
+1. Ligar a conta aos dados reais (hoje só o exemplo fictício marcado).
+2. Aplicar o SQL comercial no Supabase (decisão do dono; sem ele, o aviso
+   "Fonte temporária" e os erros de console do Supabase seguem por desenho).
+3. Retarget da base do PR #232 para `main` após o merge do PR #230, e o
+   merge/deploy do #232 — só com ordem do dono.
+4. Qual entrada o `npm run build` sem flags deve gerar (site público,
+   catálogo ou comercial) — hoje o build padrão não serve a Nova Home no
+   `vite preview`; o dev com as flags serve.

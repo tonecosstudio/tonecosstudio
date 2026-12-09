@@ -1,10 +1,19 @@
 export const PUBLIC_ROUTES = {
   home: "/",
   landing: "/landing",
-  /** Nova Home TONART (concept) — página separada da Home atual. */
+  /**
+   * Nova Home TONART — endereço legado. A home principal agora é a
+   * raiz (PUBLIC_ROUTES.home); /nova-home redireciona para lá.
+   */
   novaHome: "/nova-home",
-  /** Minha Conta da Nova Home (exemplo, sem login) — dentro da /nova-home. */
+  /**
+   * Minha Conta da Nova Home (exemplo, sem login) — endereço legado.
+   * A conta pública agora é /minha-conta (PUBLIC_ROUTES.account);
+   * /nova-home/minha-conta redireciona para lá.
+   */
   novaHomeAccount: "/nova-home/minha-conta",
+  /** Minha Conta pública (exemplo, sem login) — página da Nova Home. */
+  account: "/minha-conta",
   arcadeLab: "/arcade-lab",
   migrateOrder: "/migrar-pedido",
   catalog: "/universo",
@@ -39,6 +48,25 @@ export const PUBLIC_ROUTES = {
 } as const;
 
 // Public catalog labels describe editorial status, never ingestion provenance.
+/**
+ * Rotas cuja página renderiza o próprio chrome da Nova Home
+ * (NovaHomeHeader/NovaHomeFooter): o shell global não renderiza a
+ * navegação/rodapé do catálogo nelas — um só chrome por rota, em todas
+ * as entradas (PublicSiteApp, CatalogMvpShell e App).
+ */
+export function isNovaHomeRoute(pathname: string): boolean {
+  const normalized =
+    pathname.length > 1 && pathname.endsWith("/")
+      ? pathname.slice(0, -1)
+      : pathname;
+  return (
+    normalized === PUBLIC_ROUTES.home ||
+    normalized === PUBLIC_ROUTES.account ||
+    normalized === PUBLIC_ROUTES.novaHome ||
+    normalized === PUBLIC_ROUTES.novaHomeAccount
+  );
+}
+
 export const PUBLIC_CATALOG_LABELS = {
   historical: "Catálogo",
   review: "Catálogo em organização",

@@ -150,15 +150,22 @@ function AppContent() {
             <Suspense fallback={<PageLoader />}>
               <CatalogPublicMvpGate>
                 <Routes>
-                  <Route path={PUBLIC_ROUTES.home} element={<LandingPage />} />
+                  <Route path={PUBLIC_ROUTES.home} element={<NovaHome />} />
                   <Route
                     path={PUBLIC_ROUTES.landing}
                     element={<LandingPage />}
                   />
-                  <Route path={PUBLIC_ROUTES.novaHome} element={<NovaHome />} />
+                  <Route
+                    path={PUBLIC_ROUTES.novaHome}
+                    element={<Navigate to={PUBLIC_ROUTES.home} replace />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.account}
+                    element={<NovaHomeAccount />}
+                  />
                   <Route
                     path={PUBLIC_ROUTES.novaHomeAccount}
-                    element={<NovaHomeAccount />}
+                    element={<Navigate to={PUBLIC_ROUTES.account} replace />}
                   />
                   <Route
                     path={PUBLIC_ROUTES.catalogHub}

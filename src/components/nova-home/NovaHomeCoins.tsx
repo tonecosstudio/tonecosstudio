@@ -334,7 +334,7 @@ export function NovaHomeCoins({
 
         <p className="mt-8 text-center">
           <a
-            href={PUBLIC_ROUTES.novaHomeAccount}
+            href={PUBLIC_ROUTES.account}
             onClick={() => sounds.play("blip")}
             className={`inline-flex min-h-12 items-center gap-2 border-2 border-[#f5b90d] px-5 text-sm font-bold uppercase tracking-[0.08em] text-[#ffd94d] hover:bg-[rgba(245,185,13,0.12)] ${focus}`}
           >

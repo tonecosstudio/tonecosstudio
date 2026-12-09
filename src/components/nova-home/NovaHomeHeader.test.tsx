@@ -67,17 +67,17 @@ describe("NovaHomeHeader", () => {
     expect(screen.queryByText(/A identificar/)).not.toBeInTheDocument();
   });
 
-  it("points section links at /nova-home from the account page", () => {
-    render(<NovaHomeHeader sounds={sounds} sectionBase="/nova-home" />);
+  it("points section links at the home root from the account page", () => {
+    render(<NovaHomeHeader sounds={sounds} sectionBase="/" />);
     expect(screen.getByRole("link", { name: "Personagens" })).toHaveAttribute(
       "href",
-      "/nova-home#personagens",
+      "/#personagens",
     );
     expect(
       screen.getByRole("link", { name: "Coins & Níveis" }),
-    ).toHaveAttribute("href", "/nova-home#coins");
+    ).toHaveAttribute("href", "/#coins");
     expect(
       screen.getByRole("link", { name: /TONART — voltar ao início/ }),
-    ).toHaveAttribute("href", "/nova-home");
+    ).toHaveAttribute("href", "/");
   });
 });

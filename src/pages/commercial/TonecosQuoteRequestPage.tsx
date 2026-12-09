@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { PUBLIC_ROUTES, TONECOS_COMMERCIAL_ROUTES } from "@/config/routes";
+import {
+  catalogModelDetailsPath,
+  PUBLIC_ROUTES,
+  TONECOS_COMMERCIAL_ROUTES,
+} from "@/config/routes";
 import { CatalogCopyLink } from "@/components/catalog/CatalogCopyLink";
 import { CONTACT } from "@/config/constants";
 import { buildSafeMailtoHref } from "@/lib/security/safe-open";
@@ -19,6 +23,11 @@ import {
   getMyTonecosProfile,
   getTonecosCurrentUser,
 } from "@/services/customer/tonecos-account-service";
+import {
+  fetchPricingSettings,
+  formatCurrency,
+  type DepositTiers,
+} from "@/services/pricing/pricing-settings-service";
 import {
   actionClass,
   CommercialPage,
@@ -42,6 +51,14 @@ function savedQuotePostalCode(profile: CustomerProfile): string {
     return "";
   const code = address.zipCode;
   return typeof code === "string" && /^[0-9]{8}$/.test(code) ? code : "";
+}
+
+/** Entrada escalonada da SSOT comercial; sem faixas, texto genérico sem valor fixo. */
+function depositScheduleText(tiers: DepositTiers | null): string {
+  if (!tiers) {
+    return "Entrada escalonada conforme o valor da peça, só via Pix.";
+  }
+  return `Entrada escalonada e só via Pix: até ${formatCurrency(tiers.tier1MaxPrice)} — ${formatCurrency(tiers.tier1Amount)}; até ${formatCurrency(tiers.tier2MaxPrice)} — ${formatCurrency(tiers.tier2Amount)}; acima — ${formatCurrency(tiers.tier3Amount)}.`;
 }
 
 /** Public email contact uses the existing studio inbox, not an anonymous Supabase write. */
@@ -165,6 +182,25 @@ export default function TonecosQuoteRequestPage() {
     };
   }, [user, authError, profileAttempt]);
 
+  const [depositTiers, setDepositTiers] = useState<DepositTiers | null>(null);
+
+  useEffect(() => {
+    // A entrada é escalonada e vive na SSOT comercial (Supabase primeiro,
+    // fallback local); sem as faixas, a página descreve a entrada sem
+    // fixar nenhum valor.
+    let active = true;
+    fetchPricingSettings()
+      .then((settings) => {
+        if (active) setDepositTiers(settings.depositTiers ?? null);
+      })
+      .catch(() => {
+        if (active) setDepositTiers(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   async function copyGuestQuote() {
     if (!guestEmailDraft) return;
     try {
@@ -234,7 +270,7 @@ export default function TonecosQuoteRequestPage() {
       title="Solicitar orçamento"
       intro={
         intent === "preorder"
-          ? "Escolha a pré-venda para solicitar sua peça com entrada de R$50 após a confirmação do valor e do prazo. O saldo é pago na finalização."
+          ? "Escolha a pré-venda para solicitar sua peça com entrada escalonada após a confirmação do valor e do prazo. O saldo é pago na finalização."
           : "Selecione modelos do catálogo, informe as quantidades e envie sua solicitação. O estúdio analisará os itens e informará valores e prazos. Nenhum pagamento é realizado agora."
       }
     >
@@ -308,7 +344,7 @@ export default function TonecosQuoteRequestPage() {
                     <div className="min-w-0 flex-1">
                       <Link
                         className="font-medium text-white/90 hover:underline"
-                        to={"/modelos/" + encodeURIComponent(item.slug)}
+                        to={catalogModelDetailsPath(item.slug)}
                       >
                         {item.name}
                       </Link>
@@ -413,7 +449,7 @@ export default function TonecosQuoteRequestPage() {
             <p className="mb-5 text-white/70">
               Nenhum modelo selecionado nesta visita.
             </p>
-            <Link className={secondaryClass} to="/modelos">
+            <Link className={secondaryClass} to={PUBLIC_ROUTES.catalogModels}>
               Escolher modelos
             </Link>
           </div>
@@ -513,7 +549,8 @@ export default function TonecosQuoteRequestPage() {
                         Quero fazer pré-venda
                       </span>
                       <span className="mt-1 block text-xs leading-5 text-white/55">
-                        R$50 de entrada; saldo restante na finalização.
+                        Entrada escalonada conforme o valor da peça; saldo
+                        restante na finalização.
                       </span>
                     </span>
                   </label>
@@ -522,9 +559,10 @@ export default function TonecosQuoteRequestPage() {
               {intent === "preorder" && (
                 <p className="text-xs leading-5 text-white/60">
                   Primeiro a TONART confirma o preço total e o prazo. Depois
-                  você recebe os dados de pagamento, envia o comprovante de R$50
-                  e acompanha a aprovação na sua conta. O saldo é calculado como
-                  valor total menos R$50.
+                  você recebe os dados de pagamento, envia o comprovante da
+                  entrada e acompanha a aprovação na sua conta. O saldo é
+                  calculado como valor total menos a entrada.{" "}
+                  {depositScheduleText(depositTiers)}
                 </p>
               )}
             </fieldset>
@@ -537,7 +575,7 @@ export default function TonecosQuoteRequestPage() {
                   <div className="min-w-0 flex-1">
                     <Link
                       className="font-medium text-white/90 hover:underline"
-                      to={"/modelos/" + encodeURIComponent(item.slug)}
+                      to={catalogModelDetailsPath(item.slug)}
                     >
                       {item.name}
                     </Link>
@@ -630,7 +668,7 @@ export default function TonecosQuoteRequestPage() {
             </label>
             <p className="text-xs text-white/55">
               {intent === "preorder"
-                ? "O pedido de pré-venda não gera cobrança imediata. O pagamento de R$50 só será solicitado após confirmação do orçamento e das instruções de pagamento."
+                ? "O pedido de pré-venda não gera cobrança imediata. O pagamento da entrada só será solicitado após confirmação do orçamento e das instruções de pagamento."
                 : "O envio registra apenas a referência dos modelos e sua solicitação; não gera compra ou cobrança."}
             </p>
             <div className="flex flex-wrap gap-3">
@@ -645,7 +683,7 @@ export default function TonecosQuoteRequestPage() {
                     ? "Solicitar pré-venda"
                     : "Enviar solicitação"}
               </button>
-              <Link className={secondaryClass} to="/modelos">
+              <Link className={secondaryClass} to={PUBLIC_ROUTES.catalogModels}>
                 Adicionar modelos
               </Link>
             </div>

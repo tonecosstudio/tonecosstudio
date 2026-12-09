@@ -87,11 +87,29 @@ describe("TONART isolated public main-site entry", () => {
     expect(isPublicSiteMvpConfigurationSafe()).toBe(false);
   });
 
-  it("serves the official construction hero at the main-site root", async () => {
+  it("serves the nova home at the main-site root", async () => {
+    render(<PublicSiteApp />);
+    expect(
+      await screen.findByRole("heading", { name: "NOVA HOME" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the official construction hero at /landing", async () => {
+    window.history.replaceState({}, "", "/landing");
     render(<PublicSiteApp />);
     expect(
       await screen.findByRole("heading", { name: "EM CONSTRUÇÃO" }),
     ).toBeInTheDocument();
+  });
+
+  it("redirects the legacy /nova-home address to the main-site root", async () => {
+    window.history.replaceState({}, "", "/nova-home");
+    render(<PublicSiteApp />);
+    expect(
+      await screen.findByRole("heading", { name: "NOVA HOME" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("global-nav")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("global-footer")).not.toBeInTheDocument();
   });
 
   it("keeps the canonical catalog hub available from the main site", async () => {
@@ -110,17 +128,17 @@ describe("TONART isolated public main-site entry", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps the global catalog nav and footer on the main site root", async () => {
+  it("keeps the global catalog nav and footer on the catalog hub", async () => {
+    window.history.replaceState({}, "", "/catalogo");
     render(<PublicSiteApp />);
     expect(
-      await screen.findByRole("heading", { name: "EM CONSTRUÇÃO" }),
+      await screen.findByRole("heading", { name: "CATÁLOGOS" }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("global-nav")).toBeInTheDocument();
     expect(screen.getByTestId("global-footer")).toBeInTheDocument();
   });
 
-  it("serves the nova home without the global catalog nav and footer", async () => {
-    window.history.replaceState({}, "", "/nova-home");
+  it("serves the nova home at the root without the global catalog nav and footer", async () => {
     render(<PublicSiteApp />);
     expect(
       await screen.findByRole("heading", { name: "NOVA HOME" }),
@@ -129,7 +147,17 @@ describe("TONART isolated public main-site entry", () => {
     expect(screen.queryByTestId("global-footer")).not.toBeInTheDocument();
   });
 
-  it("serves the nova home account without the global catalog nav and footer", async () => {
+  it("serves the nova home account at /minha-conta without the global catalog nav and footer", async () => {
+    window.history.replaceState({}, "", "/minha-conta");
+    render(<PublicSiteApp />);
+    expect(
+      await screen.findByRole("heading", { name: "MINHA CONTA" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("global-nav")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("global-footer")).not.toBeInTheDocument();
+  });
+
+  it("redirects the legacy account address to /minha-conta", async () => {
     window.history.replaceState({}, "", "/nova-home/minha-conta");
     render(<PublicSiteApp />);
     expect(

@@ -106,7 +106,7 @@ describe("NovaHomeAccount page", () => {
     }
     expect(
       screen.getByRole("link", { name: /Voltar para a nova home/ }),
-    ).toHaveAttribute("href", "/nova-home");
+    ).toHaveAttribute("href", "/");
   });
 
   it("uses the concept header and footer instead of the global catalog chrome", () => {
@@ -114,10 +114,10 @@ describe("NovaHomeAccount page", () => {
     const header = screen.getByRole("banner");
     expect(
       within(header).getByRole("link", { name: "Personagens" }),
-    ).toHaveAttribute("href", "/nova-home#personagens");
+    ).toHaveAttribute("href", "/#personagens");
     expect(
       within(header).getByRole("link", { name: "Coins & Níveis" }),
-    ).toHaveAttribute("href", "/nova-home#coins");
+    ).toHaveAttribute("href", "/#coins");
     const footer = screen.getByRole("contentinfo");
     expect(
       within(footer).getByRole("link", {

@@ -186,7 +186,11 @@ const commercialRoutes: ReactNode = (
       path={ADMIN_ROUTES.payments}
       element={
         <AdminAccessGate>
-          <AdminPaymentHub />
+          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+            <AdminPaymentHub />
+          ) : (
+            <SubscriptionUnavailable audience="admin" />
+          )}
         </AdminAccessGate>
       }
     />
@@ -194,7 +198,11 @@ const commercialRoutes: ReactNode = (
       path={ADMIN_ROUTES.paymentMethods}
       element={
         <AdminAccessGate>
-          <AdminPaymentHub />
+          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+            <AdminPaymentHub />
+          ) : (
+            <SubscriptionUnavailable audience="admin" />
+          )}
         </AdminAccessGate>
       }
     />
@@ -202,7 +210,11 @@ const commercialRoutes: ReactNode = (
       path={ADMIN_ROUTES.paymentKeys}
       element={
         <AdminAccessGate>
-          <AdminPaymentHub />
+          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+            <AdminPaymentHub />
+          ) : (
+            <SubscriptionUnavailable audience="admin" />
+          )}
         </AdminAccessGate>
       }
     />
@@ -210,7 +222,11 @@ const commercialRoutes: ReactNode = (
       path={ADMIN_ROUTES.paymentCalculator}
       element={
         <AdminAccessGate>
-          <AdminPaymentHub />
+          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+            <AdminPaymentHub />
+          ) : (
+            <SubscriptionUnavailable audience="admin" />
+          )}
         </AdminAccessGate>
       }
     />
@@ -218,7 +234,11 @@ const commercialRoutes: ReactNode = (
       path={ADMIN_ROUTES.preorders}
       element={
         <AdminAccessGate>
-          <AdminPaymentHub />
+          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+            <AdminPaymentHub />
+          ) : (
+            <SubscriptionUnavailable audience="admin" />
+          )}
         </AdminAccessGate>
       }
     />
@@ -226,7 +246,11 @@ const commercialRoutes: ReactNode = (
       path={ADMIN_ROUTES.paymentDetails}
       element={
         <AdminAccessGate>
-          <AdminPaymentHub />
+          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+            <AdminPaymentHub />
+          ) : (
+            <SubscriptionUnavailable audience="admin" />
+          )}
         </AdminAccessGate>
       }
     />
