@@ -705,3 +705,94 @@ merge ou deploy.
 5. Retarget da base do PR #232 para `main` apÃ³s o merge do PR #230, e o
    merge/deploy do #232 â€” sÃ³ com ordem do dono.
 
+
+## Fase 7 — Fonte da Akatsuki por cliente + SQL comercial preparado (09/12/2026)
+
+Escopo: só investigação (leitura) + documentação. Nenhum código mudou,
+nenhuma página mudou, nada aplicado no Supabase.
+
+### Akatsuki por cliente: sem fonte completa — segue "a confirmar"
+
+Veredito: NÃO existe hoje uma fonte completa e verificável para quantas
+peças da Akatsuki (12, escala 1/10) cada cliente tem. Por isso a Minha
+Conta real continua com `akatsukiOwned: null` ("a confirmar") e nenhum
+número foi inventado. O que existe, o que falta e o que seria preciso:
+
+O que existe (código + schema, sem prova ao vivo no banco de produção):
+
+- Assinaturas/planos: `listMyTonartPlanHistory` (só a própria conta)
+  lê `subscriptions` + `subscription_deliveries` e devolve, por plano:
+  `collectionName`, `collectionId`, `selectedModelSlugs`,
+  `collectionModelSlugs` e as entregas com `status` (enum
+  `purchase_status`: `pending | confirmed | in_production | shipped |
+  `delivered | cancelled | deposit_paid | awaiting_balance`) e
+  `modelSlug`. Dá para contar peças ENTREGUES de um plano — mas só do
+  plano, ver abaixo.
+- Schema de coleção: `collections` (`id, name, slug, ...`),
+  `collection_characters` (`collection_id, name, release_order,
+  release_month, status, source_model_id`) e
+  `subscription_deliveries.collection_character_id` /
+  `standalone_purchases.collection_character_id`
+  (`20260309154640_add_collection_character_id_to_purchases.sql`).
+- `user_characters` (`user_id, character_id, acquired_at,
+  acquisition_type, price_paid`) existe no schema, mas NENHUM serviço
+  de cliente a lê (só referências de tipo/admin) — não é fonte ligada.
+
+O que falta (por isso não foi ligado):
+
+1. Avulso sem leitura para o cliente: `standalone_purchases` só é lido
+   por serviços de admin. Quem comprou Akatsuki avulsa (R$ 300/peça)
+   não aparece em nenhuma fonte "minha" — contar só as entregas do
+   plano subcontaria esses clientes, apresentando um total errado.
+2. Sem identificador estável da Akatsuki: nenhuma migration tem seed
+   nem a string "Akatsuki"; a coleção só existe se criada no admin
+   (nome/slug definidos lá). `listMyTonartPlanHistory` devolve
+   `collectionName`, não o slug — identificar por nome é frágil.
+3. Sem as 12 identidades: nomes/slugs dos 12 personagens não constam
+   no repo nem no briefing. A grade da conta marca por índice
+   ("Peça 1..12"), não por personagem — mesmo com a contagem, não dá
+   para marcar QUAIS peças o cliente tem.
+4. Sem prova ao vivo no banco de produção: a linha da coleção Akatsuki
+   e eventuais entregas nunca foram verificadas no Supabase real
+   (só o preview local de dev, que não tem esses dados).
+
+Para resolver (trabalho futuro, decisão do dono): um serviço/RPC de
+cliente `listMyCollectionProgress(collectionSlug)` que some, só das
+próprias linhas, os `collection_character_id` distintos com
+`status = 'delivered'` em `subscription_deliveries` E em
+`standalone_purchases`, com a coleção Akatsuki confirmada no admin
+(slug fixo) e os 12 personagens cadastrados em `collection_characters`.
+Só então `loadRealTonecosAccount` pode preencher `akatsukiOwned` e a
+grade pode marcar as peças certas — com falha fechada para `null`
+("a confirmar") quando a fonte falhar, como já fazem `piecesOwned` e
+a etapa de produção.
+
+### SQL comercial: conferido e pronto para o dono aplicar
+
+- `docs/TONART-COMMERCIAL-SETTINGS.sql`: as 10 chaves conferidas uma a
+  uma contra a SSOT (entrada R$ 50/100/200; cashback 5%/7%/12 peças
+  8%; teto 40%; bônus do plano 10 Coins/peça) e contra o código — todas
+  as 10 são lidas por `coins-rules-service.ts`,
+  `pricing-settings-service.ts`, `novaHomePricing.ts` ou
+  `AdminSystemSettings.tsx`.
+- Schema conferido: `system_settings (key TEXT PRIMARY KEY, value TEXT
+  NOT NULL)` (`20260309143736_create_core_tables.sql`) — o
+  `insert ... on conflict (key) do update` funciona como está; o aviso
+  do cabeçalho do `.sql` ("ajuste os nomes de tabela/coluna") está
+  desatualizado e não precisa ser seguido.
+- Passo a passo para o dono: `docs/TONART-COMMERCIAL-SETTINGS-APLICAR.md`
+  (SQL Editor, conferência antes/depois, alternativa via
+  Admin > Configurações, e como desfazer). NADA foi aplicado no banco.
+
+### Pendências (atualizado)
+
+1. Aplicar o SQL comercial no Supabase — passo a passo pronto em
+   `docs/TONART-COMMERCIAL-SETTINGS-APLICAR.md` (decisão do dono).
+2. Flag `VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE` para liberar
+   a conta real no ar.
+3. Verificar o caminho real com Supabase de verdade (login real).
+4. Fonte da Akatsuki por cliente — investigada nesta fase, sem fonte
+   completa; depende do serviço/RPC descrito acima + coleção
+   confirmada no admin (decisão do dono).
+5. Retarget da base do PR #232 para `main` após o merge do PR #230, e
+   o merge/deploy do #232 — só com ordem do dono.
