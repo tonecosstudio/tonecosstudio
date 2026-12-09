@@ -11,6 +11,18 @@ const coinsRules = {
   planBonusPerPiece: 10,
 };
 
+const realAccountState = vi.hoisted(() => ({
+  data: { status: "unavailable" } as unknown,
+}));
+
+vi.mock("@/hooks/useRealTonecosAccount", () => ({
+  useRealTonecosAccount: () => ({
+    data: realAccountState.data,
+    isPending: false,
+    isError: false,
+  }),
+}));
+
 vi.mock("@/hooks/useCoinsRules", () => ({
   useCoinsRules: () => ({
     data: { rules: coinsRules, source: "supabase" },
@@ -64,6 +76,7 @@ function renderAccount() {
 
 describe("NovaHomeAccount page", () => {
   beforeEach(() => {
+    realAccountState.data = { status: "unavailable" } as unknown;
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({
@@ -174,6 +187,59 @@ describe("NovaHomeAccount page", () => {
     expect(
       screen.getByRole("switch", { name: "Atualizações de produção" }),
     ).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("shows the real account when the commercial services return one", () => {
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinEntries: [
+          {
+            id: "c0000000-0000-4000-8000-000000000001",
+            delta: 100,
+            type: "admin_credit",
+            reason: "Bônus de boas-vindas",
+            createdAt: "2026-11-12T16:00:00.000Z",
+          },
+        ],
+        piecesOwned: null,
+        orders: [
+          {
+            id: "a0000000-0000-4000-8000-000000000001",
+            createdAt: "2026-11-10T12:00:00.000Z",
+            status: "pending",
+            modelSummary: "naruto",
+            itemsCount: 1,
+            quotedAmount: 300,
+            depositAmount: 50,
+            remainingAmount: 250,
+            paymentStatus: null,
+            currentStage: null,
+          },
+        ],
+      },
+    } as unknown;
+    renderAccount();
+    expect(screen.queryByText(/Conta de exemplo/)).not.toBeInTheDocument();
+    expect(screen.getByText("Olá, Cliente Real.")).toBeInTheDocument();
+    expect(screen.getByText("150 Coins")).toBeInTheDocument();
+    expect(screen.getAllByText("A confirmar")).toHaveLength(2);
+    expect(screen.getByText("naruto")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Ver conta completa/ }),
+    ).toHaveAttribute("href", "/perfil");
+    fireEvent.click(screen.getByRole("tab", { name: "Coins" }));
+    expect(screen.getByText("+100 Coins")).toBeInTheDocument();
+    expect(screen.getByText("Bônus de boas-vindas")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Meus dados" }));
+    expect(screen.getByText("Cliente Real")).toBeInTheDocument();
+    expect(screen.getByText("cliente@exemplo.br")).toBeInTheDocument();
+    expect(screen.getAllByText("Só no perfil completo")).toHaveLength(2);
   });
 
   it("switches to the orders tab with the Zoro stepper", () => {

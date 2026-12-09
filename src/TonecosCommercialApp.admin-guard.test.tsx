@@ -166,9 +166,7 @@ describe("commercial admin route authorization", () => {
     await renderCommercialAdminRoute();
 
     expect(
-      await screen.findByText(
-        "Fila de comprovantes de assinatura indisponível",
-      ),
+      await screen.findByText("Fila de comprovantes de pagamento indisponível"),
     ).toBeInTheDocument();
   });
 

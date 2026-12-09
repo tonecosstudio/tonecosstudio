@@ -4,12 +4,19 @@ const focus =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[hsl(var(--gold-accent))]";
 
 /**
- * Meus dados da Minha Conta (exemplo): nenhum dado pessoal de verdade —
- * o exemplo não traz nome, e-mail, telefone ou endereço, e dado pessoal
- * não se inventa. Os dados da conta real aparecem aqui após o login.
- * As preferências abaixo são de exemplo e só vivem nesta página.
+ * Meus dados da Minha Conta.
+ *
+ * Exemplo: nenhum dado pessoal de verdade — o exemplo não traz nome,
+ * e-mail, telefone ou endereço, e dado pessoal não se inventa. Conta
+ * real: nome e e-mail do perfil do cliente logado (só os dele, só após
+ * o login); telefone, endereço e CPF continuam só no `/perfil` e nunca
+ * saem da Central. As preferências abaixo só vivem nesta página.
  */
-export function NovaHomeAccountData() {
+export function NovaHomeAccountData({
+  profile,
+}: {
+  profile?: { fullName: string | null; email: string | null };
+} = {}) {
   const [preferences, setPreferences] = useState({
     productionUpdates: true,
     news: true,
@@ -53,21 +60,31 @@ export function NovaHomeAccountData() {
           ▸ Meus dados
         </h3>
         <p className="mt-4 text-[16px] leading-[1.55] text-[#b3a888]">
-          Conta de exemplo — nenhum dado pessoal aqui. Nome, e-mail, telefone e
-          endereço da conta real aparecem nesta aba após o login, e nunca saem
-          da Central.
+          {profile
+            ? "Dados da sua conta — só você vê esta página após o login."
+            : "Conta de exemplo — nenhum dado pessoal aqui. Nome, e-mail, telefone e endereço da conta real aparecem nesta aba após o login, e nunca saem da Central."}
         </p>
         <dl className="mt-5 grid gap-3 border-t-2 border-dashed border-[#26200f] pt-5">
-          {["Nome", "E-mail", "Telefone", "Endereço"].map((field) => (
+          {(
+            [
+              { label: "Nome", value: profile?.fullName ?? null },
+              { label: "E-mail", value: profile?.email ?? null },
+              { label: "Telefone", value: null },
+              { label: "Endereço", value: null },
+            ] as Array<{ label: string; value: string | null }>
+          ).map((field) => (
             <div
-              key={field}
+              key={field.label}
               className="flex items-baseline justify-between gap-4"
             >
               <dt className="text-[14px] uppercase tracking-[0.1em] text-[#b3a888]">
-                {field}
+                {field.label}
               </dt>
               <dd className="text-right text-[15px] font-bold text-[#7d735c]">
-                Não informado neste exemplo
+                {field.value ??
+                  (profile
+                    ? "Só no perfil completo"
+                    : "Não informado neste exemplo")}
               </dd>
             </div>
           ))}
@@ -82,7 +99,9 @@ export function NovaHomeAccountData() {
           ▸ Preferências
         </h3>
         <p className="mt-4 text-[15px] leading-[1.55] text-[#b3a888]">
-          Preferências de exemplo — a escolha só vale nesta demonstração.
+          {profile
+            ? "Preferências desta página — a escolha só vale aqui."
+            : "Preferências de exemplo — a escolha só vale nesta demonstração."}
         </p>
         <ul className="mt-5 grid gap-4">
           {items.map((item) => (

@@ -3,7 +3,7 @@ import type {
   CoinsRules,
   CommercialRulesSource,
 } from "@/services/coins/coins-rules-service";
-import type { ExampleAccount } from "@/services/account/tonart-account-example";
+import type { AccountView } from "@/services/account/tonart-account-view";
 import { NovaHomeAccountStepper } from "./NovaHomeAccountStepper";
 
 const focus =
@@ -13,9 +13,15 @@ const pixelTitle =
   "text-[11px] leading-[2] text-[#ffd94d] [text-shadow:2px_2px_0_#000]";
 
 /**
- * Visão geral da Minha Conta (exemplo): pedido em produção com o stepper
- * de etapas e a foto da bancada, últimos Coins, coleção Akatsuki 4/12,
+ * Visão geral da Minha Conta: pedido em produção com o stepper de etapas
+ * e a foto da bancada (exemplo), últimos Coins, coleção Akatsuki,
  * níveis exclusivos da coleção, emblema e ranking.
+ *
+ * Na conta real, o pedido vem dos orçamentos do cliente: sem foto da
+ * bancada e sem etapa quando não há linha na fila de produção — nesses
+ * casos a etapa fica "a confirmar", nunca inventada. A quantidade da
+ * Akatsuki na conta real ainda não tem fonte verificada e fica
+ * "a confirmar".
  *
  * Quais 4 personagens da Akatsuki estão na coleção de exemplo não constam
  * no briefing nem no repo — a grade mostra os 12 espaços com 4 marcados
@@ -29,21 +35,24 @@ export function NovaHomeAccountOverview({
   onGoToCoins,
   onGoToLevels,
 }: {
-  account: ExampleAccount;
+  account: AccountView;
   rules?: CoinsRules;
   source?: CommercialRulesSource;
   onGoToCoins: () => void;
   onGoToLevels: () => void;
 }) {
   const order = account.orders[0];
-  const piecesReceived = account.profile.piecesReceived;
-  const level = rules
-    ? levelForPiecesReceived(piecesReceived, rules)
-    : undefined;
-  const akatsuki = account.akatsuki;
-  const akatsukiPercent = Math.round(
-    (akatsuki.ownedCount / akatsuki.total) * 100,
-  );
+  const piecesReceived = account.piecesReceived;
+  const level =
+    rules && piecesReceived !== null
+      ? levelForPiecesReceived(piecesReceived, rules)
+      : undefined;
+  const akatsukiOwned = account.akatsukiOwned;
+  const akatsukiTotal = account.akatsukiTotal;
+  const akatsukiPercent =
+    akatsukiOwned === null
+      ? null
+      : Math.round((akatsukiOwned / akatsukiTotal) * 100);
 
   return (
     <div className="grid gap-4">
@@ -55,19 +64,36 @@ export function NovaHomeAccountOverview({
           >
             ▸ Pedido em produção
           </h3>
-          <img
-            src={order.image}
-            alt={order.imageAlt}
-            className="mt-4 aspect-[3/2] w-full border-2 border-[#26200f] object-cover"
-          />
-          <p className="mt-4 text-[19px] font-bold uppercase tracking-[0.05em] text-[#f7f1de]">
-            {order.character}
-          </p>
-          <p className="mt-1 text-[15px] leading-[1.55] text-[#b3a888]">
-            Em produção na bancada — acompanhe as etapas abaixo. A etapa atual é
-            de exemplo, a confirmar com o estúdio.
-          </p>
-          <NovaHomeAccountStepper currentStage={order.currentStage} />
+          {order ? (
+            <>
+              {order.image && (
+                <img
+                  src={order.image}
+                  alt={order.imageAlt ?? ""}
+                  className="mt-4 aspect-[3/2] w-full border-2 border-[#26200f] object-cover"
+                />
+              )}
+              <p className="mt-4 text-[19px] font-bold uppercase tracking-[0.05em] text-[#f7f1de]">
+                {order.title}
+              </p>
+              <p className="mt-1 text-[15px] leading-[1.55] text-[#b3a888]">
+                {account.mode === "example"
+                  ? "Em produção na bancada — acompanhe as etapas abaixo. A etapa atual é de exemplo, a confirmar com o estúdio."
+                  : `Status: ${order.statusLabel}${order.detail ? ` — ${order.detail}` : ""}`}
+              </p>
+              {order.currentStage ? (
+                <NovaHomeAccountStepper currentStage={order.currentStage} />
+              ) : (
+                <p className="mt-3 text-[14.5px] leading-[1.55] text-[#b3a888]">
+                  Etapa a confirmar com o estúdio.
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="mt-4 text-[15px] leading-[1.55] text-[#b3a888]">
+              Nenhum pedido registrado nesta conta ainda.
+            </p>
+          )}
         </article>
 
         <div className="grid gap-4">
@@ -79,15 +105,29 @@ export function NovaHomeAccountOverview({
               ▸ Últimos Coins
             </h3>
             <p className="mt-4 text-[40px] font-bold leading-none text-[#f7f1de]">
-              {account.coins.balance.toLocaleString("pt-BR")}{" "}
+              {account.coinsBalance.toLocaleString("pt-BR")}{" "}
               <span className="text-[20px] text-[#ffd94d]">Coins</span>
             </p>
             <p className="mt-2 text-[15px] leading-[1.55] text-[#b3a888]">
-              Saldo da conta de exemplo. Cashback atual de{" "}
+              {account.mode === "example"
+                ? "Saldo da conta de exemplo."
+                : "Saldo da sua conta."}{" "}
+              Cashback atual de{" "}
               <b className="font-bold text-[#ffd94d]">
-                {level ? `${level.cashbackPercent}%` : "7%"} por pedido
+                {level
+                  ? `${level.cashbackPercent}%`
+                  : piecesReceived === null
+                    ? "a confirmar"
+                    : "7%"}{" "}
+                por pedido
               </b>{" "}
-              — nível {level ? level.name : "Guardião"}.
+              — nível{" "}
+              {level
+                ? level.name
+                : piecesReceived === null
+                  ? "a confirmar"
+                  : "Guardião"}
+              .
             </p>
             <button
               type="button"
@@ -106,23 +146,39 @@ export function NovaHomeAccountOverview({
               ▸ Seu nível
             </h3>
             <p className="mt-4 text-[19px] font-bold uppercase tracking-[0.05em] text-[#f7f1de]">
-              {level ? level.name : "Guardião"}
+              {level
+                ? level.name
+                : piecesReceived === null
+                  ? "A confirmar"
+                  : "Guardião"}
             </p>
             <p className="mt-1 text-[15px] leading-[1.55] text-[#b3a888]">
-              {piecesReceived} de 12 peças rumo ao{" "}
-              <b className="font-bold text-[#ffd94d]">Lenda</b> — falta 1 peça.
+              {piecesReceived === null ? (
+                "Peças recebidas a confirmar — o nível aparece aqui quando o estúdio confirmar."
+              ) : piecesReceived >= 12 ? (
+                "Lenda alcançado — 12 peças ou mais."
+              ) : (
+                <>
+                  {piecesReceived} de 12 peças rumo ao{" "}
+                  <b className="font-bold text-[#ffd94d]">Lenda</b> — falta{" "}
+                  {12 - piecesReceived} peça
+                  {12 - piecesReceived === 1 ? "" : "s"}.
+                </>
+              )}
             </p>
             <div
               className="mt-3 h-[10px] bg-[#26200f]"
               role="progressbar"
-              aria-valuenow={piecesReceived}
+              aria-valuenow={piecesReceived ?? 0}
               aria-valuemin={0}
               aria-valuemax={12}
               aria-label="Progresso rumo ao nível Lenda"
             >
               <div
                 className="h-full bg-[#f5b90d]"
-                style={{ width: `${(piecesReceived / 12) * 100}%` }}
+                style={{
+                  width: `${((piecesReceived ?? 0) / 12) * 100}%`,
+                }}
               />
             </div>
             <button
@@ -143,35 +199,41 @@ export function NovaHomeAccountOverview({
         >
           ▸ Coleção Akatsuki
         </h3>
-        <img
-          src={akatsuki.image}
-          alt={akatsuki.imageAlt}
-          className="mt-4 aspect-[21/9] w-full border-2 border-[#26200f] object-cover"
-        />
+        {account.akatsukiImage && (
+          <img
+            src={account.akatsukiImage}
+            alt={account.akatsukiImageAlt ?? ""}
+            className="mt-4 aspect-[21/9] w-full border-2 border-[#26200f] object-cover"
+          />
+        )}
         <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-[19px] font-bold uppercase tracking-[0.05em] text-[#f7f1de]">
-            {akatsuki.ownedCount} de {akatsuki.total} peças
+            {akatsukiOwned === null
+              ? "Quantidade a confirmar"
+              : `${akatsukiOwned} de ${akatsukiTotal} peças`}
           </p>
-          <p className="text-[14px] font-bold uppercase tracking-[0.08em] text-[#ffd94d]">
-            {akatsukiPercent}%
-          </p>
+          {akatsukiPercent !== null && (
+            <p className="text-[14px] font-bold uppercase tracking-[0.08em] text-[#ffd94d]">
+              {akatsukiPercent}%
+            </p>
+          )}
         </div>
         <div
           className="mt-3 h-[10px] bg-[#26200f]"
           role="progressbar"
-          aria-valuenow={akatsuki.ownedCount}
+          aria-valuenow={akatsukiOwned ?? 0}
           aria-valuemin={0}
-          aria-valuemax={akatsuki.total}
+          aria-valuemax={akatsukiTotal}
           aria-label="Progresso da coleção Akatsuki"
         >
           <div
             className="h-full bg-[#f5b90d]"
-            style={{ width: `${akatsukiPercent}%` }}
+            style={{ width: `${akatsukiPercent ?? 0}%` }}
           />
         </div>
         <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-          {Array.from({ length: akatsuki.total }, (_, index) => {
-            const owned = index < akatsuki.ownedCount;
+          {Array.from({ length: akatsukiTotal }, (_, index) => {
+            const owned = akatsukiOwned !== null && index < akatsukiOwned;
             return (
               <div
                 key={index}
@@ -202,8 +264,9 @@ export function NovaHomeAccountOverview({
           })}
         </div>
         <p className="mt-4 text-[13.5px] leading-[1.5] text-[#7d735c]">
-          Personagens da coleção de exemplo — a confirmar com o dono. Os nomes
-          dos personagens não constam no briefing nem no repo.
+          {account.mode === "example"
+            ? "Personagens da coleção de exemplo — a confirmar com o dono. Os nomes dos personagens não constam no briefing nem no repo."
+            : "Quantidade de peças da coleção a confirmar — sem fonte verificada no momento."}
         </p>
 
         <div className="mt-6 grid gap-4 border-t-2 border-dashed border-[#26200f] pt-5 sm:grid-cols-3">
@@ -215,7 +278,9 @@ export function NovaHomeAccountOverview({
               Guardião da Akatsuki
             </p>
             <p className="mt-1 text-[14.5px] leading-[1.5] text-[#b3a888]">
-              6 peças da coleção — faltam 2.
+              {akatsukiOwned === null
+                ? "Quantidade a confirmar."
+                : `6 peças da coleção — faltam ${Math.max(0, 6 - akatsukiOwned)}.`}
             </p>
           </div>
           <div>
@@ -226,7 +291,9 @@ export function NovaHomeAccountOverview({
               Mestre da Akatsuki
             </p>
             <p className="mt-1 text-[14.5px] leading-[1.5] text-[#b3a888]">
-              12 peças da coleção — faltam 8.
+              {akatsukiOwned === null
+                ? "Quantidade a confirmar."
+                : `12 peças da coleção — faltam ${Math.max(0, 12 - akatsukiOwned)}.`}
             </p>
           </div>
           <div>

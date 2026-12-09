@@ -575,3 +575,133 @@ merge ou deploy.
 4. Qual entrada o `npm run build` sem flags deve gerar (site público,
    catálogo ou comercial) — hoje o build padrão não serve a Nova Home no
    `vite preview`; o dev com as flags serve.
+
+## Fase 6 â€” Minha Conta ligada aos dados reais (09/12/2026)
+
+### Achado de investigaÃ§Ã£o (antes de escrever cÃ³digo)
+
+- As fontes reais JÃ existem, todas atrÃ¡s do gate comercial: perfil
+  (`tonecos-account-service.ts`, tabela `profiles`, sÃ³ a prÃ³pria conta),
+  Coins (`tonecos-coins-service.ts`, RPC `get_my_tonecos_coin_balance` +
+  tabela `tonecos_coin_entries`), pedidos/orÃ§amentos
+  (`catalog-quote-service.ts`, `loadMyCatalogQuotePage`), peÃ§as recebidas
+  (`customer-dashboard-service.ts`, `profiles.pieces_owned`), etapa de
+  produÃ§Ã£o (`order-progress-service.ts`, tabela `production_queue`),
+  planos/assinaturas (`subscriber-dashboard-service.ts`).
+- O gate que bloqueia a entrada pÃºblica: todo serviÃ§o comercial comeÃ§a com
+  `assertTonecosCommercialEnabled()` (`tonecos-commercial-authority.ts`),
+  que lanÃ§a `tonecos_commercial_mvp_disabled` quando
+  `VITE_TONECOS_COMMERCIAL_MVP !== "true"` OU (`PREVIEW_READ_ONLY` E sem
+  `LOCAL_SUPABASE_FALLBACK`) OU `VITE_PUBLIC_CATALOG_MVP === "true"`. No
+  dev do host 8080 (flags do site pÃºblico) nÃ£o hÃ¡ Supabase real â€” sÃ³ o
+  placeholder local â€” entÃ£o o caminho real NUNCA renderiza na entrada
+  pÃºblica. Ele sÃ³ renderiza na entrada comercial, onde `/minha-conta`
+  NÃƒO estava montada. Quebrar o gate foi descartado; a conta foi montada
+  na entrada comercial, no lugar certo.
+- NÃƒO existe fonte verificada que mapeie um cliente ao progresso da
+  Akatsuki (quais dos 12 personagens ele tem) â€” isso fica "a confirmar".
+
+### O que mudou
+
+- NOVO `src/services/account/tonart-real-account.ts`:
+  `loadRealTonecosAccount()` carrega em paralelo perfil, saldo de Coins,
+  extrato de Coins (20) e orÃ§amentos (10); peÃ§as recebidas e etapa de
+  produÃ§Ã£o sÃ£o fail-soft (null quando nÃ£o hÃ¡ dado/fila). Retorna
+  `{status: "real" | "logged-out" | "unavailable" | "error"}` â€” nunca
+  rejeita nos estados esperados. Erros classificados pela mensagem:
+  `tonecos_commercial_mvp_disabled` â†’ `unavailable`,
+  `tonecos_login_required` â†’ `logged-out`, resto â†’ `error`. CPF, endereÃ§o,
+  telefone e chave Pix NÃƒO passam por aqui â€” ficam sÃ³ no `/perfil`.
+- NOVO `src/services/account/tonart-account-view.ts`: modelo de exibiÃ§Ã£o
+  Ãºnico (`AccountView`, `mode: "example" | "real"`). Campos sem fonte real
+  sÃ£o `null` e a pÃ¡gina mostra "a confirmar" â€” nunca inventa nÃºmero.
+  Akatsuki Ã© sempre null no modo real (sem fonte verificada).
+- NOVO `src/hooks/useRealTonecosAccount.ts`: hook React Query no padrÃ£o
+  do `useCoinsRules` (stale 5 min, sem retry).
+- `src/pages/NovaHomeAccount.tsx`: usa o hook; enquanto carrega, mostra
+  o exemplo (sem esqueleto, sem dado pela metade); com `status === "real"`
+  renderiza a conta real, senÃ£o o exemplo. Nova prop
+  `chrome?: "concept" | "shell"` (padrÃ£o `"concept"`): na entrada
+  comercial (`chrome="shell"`) a pÃ¡gina pula `NovaHomeHeader`/`Footer`
+  para nÃ£o duplicar o chrome do shell comercial. Banner por estado: real
+  â†’ "Sua conta â€” estes sÃ£o os dados da sua conta TONART." + link
+  "Ver conta completa â–¸" para `/perfil`; exemplo + sem login â†’ texto do
+  exemplo + "Entre na sua conta" (`/login`); exemplo + indisponÃ­vel â†’
+  "A conta real nÃ£o estÃ¡ disponÃ­vel neste canal pÃºblico â€” ela vive no
+  canal comercial."; exemplo + erro â†’ "NÃ£o foi possÃ­vel carregar sua
+  conta real agora." NÃ­vel/cashback com peÃ§as null mostram "A confirmar".
+- 5 subcomponentes (`NovaHomeAccountOverview/Orders/Coins/Levels/Data`)
+  passam a receber o `AccountView`: pedido pode nÃ£o existir, imagem sÃ³
+  quando existe, stepper sÃ³ com etapa, extrato real lista as entradas,
+  Data mostra nome/e-mail do dono no modo real e "SÃ³ no perfil completo"
+  nas linhas de telefone/endereÃ§o.
+- `src/TonecosCommercialApp.tsx`: rota `PUBLIC_ROUTES.account`
+  (`/minha-conta`) â†’ `<NovaHomeAccount chrome="shell" />` atrÃ¡s do MESMO
+  gate de lanÃ§amento do `/perfil` (`CUSTOMER_ACCOUNTS_VISIBLE`, env
+  `VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE`; sem a flag, mostra
+  `CustomerAccountComingSoon`); `PUBLIC_ROUTES.novaHomeAccount`
+  redireciona para `/minha-conta`.
+- Testes: NOVO `tonart-real-account.test.ts` (5 testes, serviÃ§os mockados:
+  sem login, indisponÃ­vel, sucesso real, dados parciais, erro); novo teste
+  em `NovaHomeAccount.test.tsx` (modo real: Cliente Real, 150 Coins,
+  pedido naruto, peÃ§as a confirmar, link `/perfil`). CorreÃ§Ã£o de um teste
+  defasado PRÃ‰-EXISTENTE no HEAD: `TonecosCommercialApp.admin-guard`
+  esperava "Fila de comprovantes de assinatura indisponÃ­vel", mas o commit
+  `0863cc9e` mudou o texto para "Fila de comprovantes de pagamento
+  indisponÃ­vel" sem atualizar o teste â€” expectativa atualizada para o
+  texto novo (o componente nÃ£o foi tocado aqui).
+
+### VerificaÃ§Ã£o (tudo no PC, branch `feat/nova-home-tonart`)
+
+- Prettier (12 arquivos tocados, `--write`): exit 0.
+- Typecheck (`npm run typecheck:app`): exit 0.
+- ESLint (12 arquivos tocados): exit 0 (lento no PC carregado, ~14 min).
+- Vitest: `tonart-real-account.test.ts` 5/5, `NovaHomeAccount.test.tsx`
+  8/8, `TonecosCommercialApp.admin-guard.test.tsx` 8/8 â€” 21/21. Ressalva:
+  as duas primeiras rodadas falharam por infra, nÃ£o por teste: o pool do
+  Vitest estourou o timeout ao subir o worker (`[vitest-pool]: Failed to
+  start forks worker`, PC carregado â€” mesmo flake visto no PR #232); na
+  terceira rodada tudo passou em segundos. Um teste novo falhou de
+  verdade na segunda rodada (`getByText("A confirmar")` com 2 ocorrÃªncias
+  no modo real) â€” corrigido no teste para `getAllByText` com 2.
+- Build (`npm run build`): exit 0 (5m 38s; chunk `NovaHomeAccount`
+  37,19 kB no `dist/`).
+- Ao vivo no host dev 8080 (entrada pÃºblica, Chrome headless via CDP,
+  1440px e 390px): `/minha-conta` mostra o exemplo (GUARDIÃƒO 11/12,
+  164 Coins, ZORO em produÃ§Ã£o, Akatsuki 4/12) + o aviso de indisponÃ­vel
+  ("A conta real nÃ£o estÃ¡ disponÃ­vel neste canal pÃºblico"); sem
+  overflow-X nos dois tamanhos. Ressalva de mediÃ§Ã£o: o texto renderizado
+  usa caixa alta via CSS (`GUARDIÃƒO`, `ZORO`) â€” marcadores em caixa mista
+  falham na busca; nÃ£o Ã© defeito da pÃ¡gina.
+- Ao vivo no segundo dev 8091 (entrada comercial, flags
+  `VITE_TONECOS_COMMERCIAL_MVP=true`, `VITE_PUBLIC_CATALOG_MVP=false`,
+  `VITE_PREVIEW_READ_ONLY=false`,
+  `VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE=true`,
+  `VITE_CATALOG_QUOTES_ENABLED=true`, `VITE_TONECOS_COINS_ENABLED=true`;
+  servidor parado depois do check, 8080 intacto): `/minha-conta`
+  renderiza o CAMINHO REAL com os dados locais de preview (fictÃ­cios,
+  sÃ³ em dev â€” NÃƒO Ã© cliente real): "OlÃ¡, Marina Oliveira.", 150 Coins,
+  pedido NARUTO (status pending, total R$ 300, entrada R$ 50, restante
+  R$ 250), "Etapa a confirmar com o estÃºdio." (sem fila de produÃ§Ã£o),
+  nÃ­vel e Akatsuki "a confirmar" (peÃ§as recebidas sem fonte no preview),
+  link "Ver conta completa â–¸" para `/perfil`; nav comercial uma sÃ³ vez
+  (sem duplicar o header do concept â€” `chrome="shell"` funciona); sem
+  overflow-X em 1440px e 390px.
+- O caminho real com Supabase de verdade ainda NÃƒO foi verificado ao vivo
+  (sÃ³ o preview local em dev) â€” ver pendÃªncias.
+
+### PendÃªncias
+
+1. Aplicar o SQL comercial no Supabase (decisÃ£o do dono; sem ele, o aviso
+   "Fonte temporÃ¡ria" segue por desenho no site pÃºblico).
+2. Flag de lanÃ§amento `VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE`
+   para liberar a conta real no ar (hoje o `/minha-conta` comercial mostra
+   "em breve" sem ela, por desenho).
+3. Verificar o caminho real com Supabase de verdade (login real, saldo,
+   pedidos e produÃ§Ã£o de um cliente real) â€” o check desta fase usou sÃ³ o
+   preview local de dev.
+4. Fonte verificada do progresso da Akatsuki por cliente (hoje "a
+   confirmar" no modo real).
+5. Retarget da base do PR #232 para `main` apÃ³s o merge do PR #230, e o
+   merge/deploy do #232 â€” sÃ³ com ordem do dono.
+
