@@ -1030,7 +1030,9 @@ export default function TelegramStudioCatalog({
                         <div className="space-y-2 p-3 pb-1 md:px-4 md:pt-4">
                           {showStudioModelTags && model.variant.trim() && (
                             <span
-                              aria-label={"Variante do estúdio: " + model.variant}
+                              aria-label={
+                                "Variante do estúdio: " + model.variant
+                              }
                               className="inline-flex max-w-full items-center rounded-full border border-[#8c7655]/70 bg-[#2b281f] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-[#e4c99f]"
                             >
                               {model.variant}
