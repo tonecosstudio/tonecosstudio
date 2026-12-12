@@ -672,7 +672,7 @@ describe("Telegram-only public studio gallery", () => {
       categorySlug: "animes-desenhos",
       franchise: "One Piece",
       franchiseSlug: "one-piece",
-      variant: "",
+      variant: "Chibi",
       tags: [{ kind: "character", id: "ace", label: "Ace", slug: "ace" }],
     };
     const fetcher = vi.fn(async (input: string) => {
