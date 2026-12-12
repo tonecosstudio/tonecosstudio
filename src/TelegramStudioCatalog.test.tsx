@@ -201,7 +201,10 @@ describe("Telegram-only public studio gallery", () => {
       vi.fn(async (input: string) => {
         const path = String(input);
         if (path.endsWith("/" + id))
-          return Response.json({ ...detail, images: detail.images.slice(0, 1) });
+          return Response.json({
+            ...detail,
+            images: detail.images.slice(0, 1),
+          });
         return Response.json({
           total: 1,
           offset: 0,
@@ -238,7 +241,12 @@ describe("Telegram-only public studio gallery", () => {
               detail.images[1],
             ],
           });
-        return Response.json({ total: 1, offset: 0, limit: 24, items: [model] });
+        return Response.json({
+          total: 1,
+          offset: 0,
+          limit: 24,
+          items: [model],
+        });
       }),
     );
     render(<TelegramStudioCatalog />);
@@ -402,7 +410,11 @@ describe("Telegram-only public studio gallery", () => {
         if (String(input).endsWith("/studios"))
           return Response.json({ studios: [{ studio: "3DXM", total: 1 }] });
         if (String(input).endsWith("/" + id))
-          return Response.json({ ...provisional, galleryVersion: detail.galleryVersion, images: detail.images });
+          return Response.json({
+            ...provisional,
+            galleryVersion: detail.galleryVersion,
+            images: detail.images,
+          });
         return Response.json({
           total: 1,
           offset: 0,
@@ -503,7 +515,11 @@ describe("Telegram-only public studio gallery", () => {
       "fetch",
       vi.fn(async (input: string) => {
         if (String(input).endsWith("/" + id))
-          return Response.json({ ...approved, galleryVersion: detail.galleryVersion, images: detail.images });
+          return Response.json({
+            ...approved,
+            galleryVersion: detail.galleryVersion,
+            images: detail.images,
+          });
         return Response.json({
           total: 1,
           offset: 0,
@@ -571,7 +587,11 @@ describe("Telegram-only public studio gallery", () => {
       "fetch",
       vi.fn(async (input: string) => {
         if (String(input).endsWith("/" + id))
-          return Response.json({ ...uncategorized, galleryVersion: detail.galleryVersion, images: detail.images });
+          return Response.json({
+            ...uncategorized,
+            galleryVersion: detail.galleryVersion,
+            images: detail.images,
+          });
         return Response.json({
           total: 1,
           offset: 0,

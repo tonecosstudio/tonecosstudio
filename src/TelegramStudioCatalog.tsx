@@ -127,11 +127,16 @@ function validateGalleryDetail(value: unknown, selectedId: string): Detail {
     }
     const thumbHash =
       typeof image.thumb === "string" && image.thumb.startsWith(expectedPrefix)
-        ? /^([a-f0-9]{64})\/thumb$/.exec(image.thumb.slice(expectedPrefix.length))?.[1]
+        ? /^([a-f0-9]{64})\/thumb$/.exec(
+            image.thumb.slice(expectedPrefix.length),
+          )?.[1]
         : undefined;
     const displayHash =
-      typeof image.display === "string" && image.display.startsWith(expectedPrefix)
-        ? /^([a-f0-9]{64})\/display$/.exec(image.display.slice(expectedPrefix.length))?.[1]
+      typeof image.display === "string" &&
+      image.display.startsWith(expectedPrefix)
+        ? /^([a-f0-9]{64})\/display$/.exec(
+            image.display.slice(expectedPrefix.length),
+          )?.[1]
         : undefined;
     if (!thumbHash || !displayHash || thumbHash !== displayHash) {
       throw new Error("telegram_gallery_media_mismatch");
