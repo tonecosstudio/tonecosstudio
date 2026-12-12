@@ -10,6 +10,12 @@ import {
   formatDeadlineStatus,
 } from "@/lib/shipping-deadline";
 
+const getFutureCycle = () => {
+  const now = new Date();
+  const futureMonth = new Date(now.getFullYear(), now.getMonth() + 2, 1);
+  return { month: futureMonth.getMonth() + 1, year: futureMonth.getFullYear() };
+};
+
 describe("DeliveryManagement - Shipping Deadline Integration", () => {
   describe("Deadline calculation for deliveries", () => {
     it("should calculate deadline status for past month delivery", () => {
@@ -22,8 +28,14 @@ describe("DeliveryManagement - Shipping Deadline Integration", () => {
     });
 
     it("should calculate deadline status for future month delivery", () => {
-      // January 2027 - definitely in the future
-      const status = getDeliveryDeadlineStatus(1, 2027, "in_production", []);
+      // Future cycle (two months ahead)
+      const futureCycle = getFutureCycle();
+      const status = getDeliveryDeadlineStatus(
+        futureCycle.month,
+        futureCycle.year,
+        "in_production",
+        [],
+      );
 
       expect(status.isOverdue).toBe(false);
       expect(status.daysRemaining).toBeGreaterThan(0);
@@ -101,10 +113,11 @@ describe("DeliveryManagement - Shipping Deadline Integration", () => {
       );
       expect(overdueStatus.isOverdue).toBe(true);
 
-      // Future month
+      // Future cycle (two months ahead)
+      const futureCycle = getFutureCycle();
       const onTimeStatus = getDeliveryDeadlineStatus(
-        1,
-        2027,
+        futureCycle.month,
+        futureCycle.year,
         "in_production",
         [],
       );
