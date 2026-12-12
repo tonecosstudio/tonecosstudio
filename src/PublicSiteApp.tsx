@@ -19,7 +19,6 @@ import { isNovaHomeRoute, PUBLIC_ROUTES } from "@/config/routes";
 const LandingPage = lazy(() => import("./pages/LandingPage"));
 const NovaHome = lazy(() => import("./pages/NovaHome"));
 const NovaHomeAccount = lazy(() => import("./pages/NovaHomeAccount"));
-const CatalogEntryPage = lazy(() => import("./pages/CatalogEntryPage"));
 const CatalogArcade = lazy(() => import("./pages/CatalogArcade"));
 const CatalogModelsArcade = lazy(() => import("./pages/CatalogModelsArcade"));
 const CatalogCharacterArcade = lazy(
@@ -101,6 +100,13 @@ function PublicSiteChrome({ children }: PropsWithChildren) {
   );
 }
 
+function CatalogEntryRedirect() {
+  const location = useLocation();
+  return (
+    <Navigate to={PUBLIC_ROUTES.catalogModels + location.search} replace />
+  );
+}
+
 export default function PublicSiteApp() {
   if (!isPublicSiteMvpConfigurationSafe()) {
     throw new Error("Site público exige build TONART somente leitura.");
@@ -136,11 +142,11 @@ export default function PublicSiteApp() {
                     />
                     <Route
                       path={PUBLIC_ROUTES.catalogHub}
-                      element={<CatalogEntryPage />}
+                      element={<CatalogEntryRedirect />}
                     />
                     <Route
                       path={PUBLIC_ROUTES.catalogHistorical}
-                      element={<CatalogModelsArcade />}
+                      element={<CatalogEntryRedirect />}
                     />
                     <Route
                       path={PUBLIC_ROUTES.catalogReview}

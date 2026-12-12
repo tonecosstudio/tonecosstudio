@@ -49,9 +49,6 @@ vi.mock("./pages/NovaHome", () => ({
 vi.mock("./pages/NovaHomeAccount", () => ({
   default: () => <h1>MINHA CONTA</h1>,
 }));
-vi.mock("./pages/CatalogEntryPage", () => ({
-  default: () => <h1>CATÁLOGOS</h1>,
-}));
 vi.mock("./pages/NotFoundArcade", () => ({
   default: () => <h1>404 Public Site</h1>,
 }));
