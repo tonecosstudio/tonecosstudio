@@ -1,0 +1,177 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { loadRealTonecosAccount } from "./tonart-real-account";
+
+const getTonecosCurrentUser = vi.fn();
+const getMyTonecosProfile = vi.fn();
+const getMyTonecosCoinBalance = vi.fn();
+const listMyTonecosCoinEntries = vi.fn();
+const loadMyCatalogQuotePage = vi.fn();
+const getCustomerDashboardStats = vi.fn();
+const fetchCustomerOrderProgress = vi.fn();
+const listMyCollectionProgress = vi.fn();
+
+vi.mock("@/services/customer/tonecos-account-service", () => ({
+  getTonecosCurrentUser: (...args: unknown[]) => getTonecosCurrentUser(...args),
+  getMyTonecosProfile: (...args: unknown[]) => getMyTonecosProfile(...args),
+}));
+
+vi.mock("@/services/coins/tonecos-coins-service", () => ({
+  getMyTonecosCoinBalance: (...args: unknown[]) =>
+    getMyTonecosCoinBalance(...args),
+  listMyTonecosCoinEntries: (...args: unknown[]) =>
+    listMyTonecosCoinEntries(...args),
+}));
+
+vi.mock("@/services/customer/catalog-quote-service", () => ({
+  loadMyCatalogQuotePage: (...args: unknown[]) =>
+    loadMyCatalogQuotePage(...args),
+}));
+
+vi.mock("@/services/customer/customer-dashboard-service", () => ({
+  getCustomerDashboardStats: (...args: unknown[]) =>
+    getCustomerDashboardStats(...args),
+}));
+
+vi.mock("@/services/customer/order-progress-service", () => ({
+  fetchCustomerOrderProgress: (...args: unknown[]) =>
+    fetchCustomerOrderProgress(...args),
+}));
+
+vi.mock("@/services/collections/collection-progress-service", () => ({
+  AKATSUKI_COLLECTION_SLUG: "akatsuki",
+  listMyCollectionProgress: (...args: unknown[]) =>
+    listMyCollectionProgress(...args),
+}));
+
+const USER = {
+  id: "11111111-1111-4111-8111-111111111111",
+  email: "cliente@exemplo.br",
+};
+
+function mockLoggedIn() {
+  getTonecosCurrentUser.mockResolvedValue(USER);
+  getMyTonecosProfile.mockResolvedValue({
+    full_name: "Cliente Real",
+    email: "cliente@exemplo.br",
+  });
+  getMyTonecosCoinBalance.mockResolvedValue({
+    balance: 150,
+    totalEarned: 200,
+    totalSpent: 50,
+    entryCount: 2,
+    updatedAt: "2026-11-12T16:00:00.000Z",
+  });
+  listMyTonecosCoinEntries.mockResolvedValue([
+    {
+      id: "c0000000-0000-4000-8000-000000000001",
+      delta: 100,
+      type: "admin_credit",
+      reason: "Bônus de boas-vindas",
+      createdAt: "2026-11-12T16:00:00.000Z",
+    },
+  ]);
+  loadMyCatalogQuotePage.mockResolvedValue({
+    total: 1,
+    limit: 10,
+    offset: 0,
+    rows: [
+      {
+        id: "a0000000-0000-4000-8000-000000000001",
+        status: "pending",
+        createdAt: "2026-11-10T12:00:00.000Z",
+        items: [{ slug: "naruto", quantity: 1 }],
+        quotedAmount: 300,
+        depositAmount: 50,
+        remainingAmount: 250,
+        paymentStatus: null,
+      },
+    ],
+  });
+  getCustomerDashboardStats.mockResolvedValue({
+    collector: { pieces_owned: 4 },
+  });
+  fetchCustomerOrderProgress.mockResolvedValue({
+    currentStage: "painting",
+  });
+  listMyCollectionProgress.mockResolvedValue({
+    collectionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    collectionSlug: "akatsuki",
+    collectionName: "Akatsuki",
+    total: 12,
+    owned: 5,
+    ownedCharacterIds: [],
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("loadRealTonecosAccount", () => {
+  it("returns logged-out without a session", async () => {
+    getTonecosCurrentUser.mockResolvedValue(null);
+    await expect(loadRealTonecosAccount()).resolves.toEqual({
+      status: "logged-out",
+    });
+    expect(getMyTonecosProfile).not.toHaveBeenCalled();
+  });
+
+  it("returns unavailable when the commercial entry is disabled", async () => {
+    getTonecosCurrentUser.mockRejectedValue(
+      new Error("tonecos_commercial_mvp_disabled"),
+    );
+    await expect(loadRealTonecosAccount()).resolves.toEqual({
+      status: "unavailable",
+    });
+  });
+
+  it("loads profile, coins, quotes and pieces for a logged-in customer", async () => {
+    mockLoggedIn();
+    const result = await loadRealTonecosAccount();
+    expect(result.status).toBe("real");
+    if (result.status !== "real") return;
+    expect(result.account.displayName).toBe("Cliente Real");
+    expect(result.account.email).toBe("cliente@exemplo.br");
+    expect(result.account.coinsBalance).toBe(150);
+    expect(result.account.coinsTotalEarned).toBe(200);
+    expect(result.account.piecesOwned).toBe(4);
+    expect(result.account.akatsukiOwned).toBe(5);
+    expect(result.account.akatsukiTotal).toBe(12);
+    expect(result.account.orders).toHaveLength(1);
+    expect(result.account.orders[0]).toMatchObject({
+      status: "pending",
+      modelSummary: "naruto",
+      quotedAmount: 300,
+      depositAmount: 50,
+      remainingAmount: 250,
+      currentStage: "painting",
+    });
+    expect(loadMyCatalogQuotePage).toHaveBeenCalledWith(USER.id, {
+      limit: 10,
+    });
+  });
+
+  it("keeps the account when pieces and production stage are unknown", async () => {
+    mockLoggedIn();
+    getCustomerDashboardStats.mockRejectedValue(new Error("offline"));
+    fetchCustomerOrderProgress.mockRejectedValue(
+      new Error("Pedido nao encontrado na fila de producao"),
+    );
+    listMyCollectionProgress.mockRejectedValue(new Error("offline"));
+    const result = await loadRealTonecosAccount();
+    expect(result.status).toBe("real");
+    if (result.status !== "real") return;
+    expect(result.account.piecesOwned).toBeNull();
+    expect(result.account.akatsukiOwned).toBeNull();
+    expect(result.account.akatsukiTotal).toBeNull();
+    expect(result.account.orders[0].currentStage).toBeNull();
+  });
+
+  it("returns error when a required source fails", async () => {
+    mockLoggedIn();
+    getMyTonecosProfile.mockRejectedValue(new Error("boom"));
+    await expect(loadRealTonecosAccount()).resolves.toEqual({
+      status: "error",
+    });
+  });
+});

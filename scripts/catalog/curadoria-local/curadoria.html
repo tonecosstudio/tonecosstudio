@@ -115,6 +115,7 @@ small{color:var(--muted)}.sep{height:1px;background:var(--line);margin:18px 0}
 <section id="studioMissionsPanel" class="sync-panel" aria-label="Duas missões de curadoria por estúdio">
 <h2>Missões visuais por estúdio</h2>
 <p class="sub">Pranchas paginadas dos estúdios e das coleções Telegram ainda sem galeria (origens não classificadas ficam separadas). Mesma evidência física para duas missões: galeria e identidade. Revisão e publicação continuam separadas.</p>
+<p class="sub" role="note"><strong>Ordem editorial obrigatória:</strong> concluir primeiro a Fase A (WebP sem nome ou não identificados pelas mensagens). A Fase B (revisão visual dos nomes iniciais do Telegram) só começa quando A estiver zerada. As opções técnicas abaixo não autorizam executar as fases em paralelo.</p>
 <div class="mission-controls">
 <label for="studioMissionStudio">Estúdio<select id="studioMissionStudio" aria-label="Selecionar estúdio"></select></label>
 <label for="studioMissionKind">Missão<select id="studioMissionKind"><option value="grouping">1. Mesma escultura / galeria</option><option value="naming">2. Nome / personagem / franquia</option></select></label>
@@ -217,7 +218,7 @@ small{color:var(--muted)}.sep{height:1px;background:var(--line);margin:18px 0}
 <section id="legacyBatchPanel" aria-label="Remessa de revisão visual" class="sync-panel">
  <h3>Revisão editorial em lote</h3>
  <p class="sub">Até 12 galerias por remessa, cada uma com decisão e justificativa próprias. Inspecione todas as páginas da prancha; não se trata de publicação comercial.</p>
- <label for="legacyBatchAttested"><input id="legacyBatchAttested" type="checkbox"> Conferi todas as fotos desta galeria na prancha, não somente as amostras.</label>
+ <div id="legacyBatchReopenWrap" hidden><label for="legacyBatchReopenConfirmed"><input id="legacyBatchReopenConfirmed" type="checkbox"> Autorizo reabrir esta galeria confirmada para revisão editorial, sem liberar publicação.</label><p class="sub">A reabertura exige a conferência física do SHA-256 de todos os originais e fica registrada no histórico.</p></div><label for="legacyBatchAttested"><input id="legacyBatchAttested" type="checkbox"> Conferi todas as fotos desta galeria na prancha, não somente as amostras.</label>
  <div class="buttons"><button id="legacyBatchStage" type="button">Adicionar esta revisão à remessa</button></div>
  <div id="legacyBatchList" class="sub" aria-live="polite"></div>
  <div class="buttons"><button id="legacyBatchSubmit" type="button" disabled>Registrar remessa no histórico</button><button id="legacyBatchClear" type="button" disabled>Limpar remessa</button></div>

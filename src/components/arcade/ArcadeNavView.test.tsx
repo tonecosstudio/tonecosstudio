@@ -10,6 +10,8 @@ const signup = vi.hoisted(() => ({
 }));
 beforeEach(() => {
   signup.status = "disabled";
+  vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "false");
+  vi.stubEnv("VITE_TONART_COINS_PUBLICLY_VISIBLE", "false");
 });
 
 import { ArcadeNavView } from "./ArcadeNavView";
@@ -24,6 +26,12 @@ function renderNavigation(startPath: string, destination: string) {
 }
 
 describe("TONART shared public/mobile navigation", () => {
+  it("shows the Tonecos signature below the TONART wordmark", () => {
+    renderNavigation("/", "/universo");
+    expect(
+      screen.getByRole("link", { name: "TONART by Tonecos" }),
+    ).toBeInTheDocument();
+  });
   it("links directly to both catalog sections in desktop and mobile navigation", () => {
     renderNavigation("/catalogo/antigos", "/universo");
 
@@ -65,7 +73,7 @@ describe("TONART shared public/mobile navigation", () => {
     const mobileMenu = document.getElementById("tonart-mobile-navigation");
     expect(mobileMenu).not.toBeNull();
     const links = [...(mobileMenu?.querySelectorAll("a") ?? [])];
-    expect(links).toHaveLength(7);
+    expect(links).toHaveLength(6);
     expect(
       links.some(
         (link) => link.getAttribute("href") === "/catalogo/a-identificar",
@@ -92,8 +100,9 @@ describe("TONART shared public/mobile navigation", () => {
     },
   );
 
-  it("shows registration only after the canonical Auth check enables it", () => {
+  it("shows registration only after account launch and canonical Auth both enable it", () => {
     signup.status = "enabled";
+    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "true");
     renderNavigation("/", "/universo");
     expect(screen.getByRole("link", { name: "CRIAR CONTA" })).toHaveAttribute(
       "href",
@@ -104,6 +113,26 @@ describe("TONART shared public/mobile navigation", () => {
       2,
     );
   });
+  it("hides public account access even when a customer session exists before account launch", () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <ArcadeNavView visibleUser isAdmin={false} />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.queryByRole("link", { name: "CONTA" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Abrir notificações" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "ENTRAR" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "CRIAR CONTA" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("closes the expanded menu after a route change outside the menu", async () => {
     renderNavigation("/", "/universo");
     fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));

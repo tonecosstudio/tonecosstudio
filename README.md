@@ -1,8 +1,20 @@
 # TONART Studio
 
+> **Atenção:** os blocos de estado, homologação e checkpoints abaixo foram verificados em **13/11/2026** e são um registro histórico, não o estado atual. O estado operacional mais recente fica em [URGENTE.md](URGENTE.md) e, para a frente comercial, em [docs/TONART-COLECOES-ASSINATURAS-COINS.md](docs/TONART-COLECOES-ASSINATURAS-COINS.md). Antes de afirmar algo sobre produção, confira esses documentos e o deploy.
+
 **Estado verificado em 13/11/2026.** O frontend oficial está no projeto Vercel `tonart-studio-public`, domínio **https://tonartstudio.com.br**, com o código-fonte do site em `tonecosstudio/tonecosstudio/main`. O catálogo público continua usando **um único Worker** `tonecos-catalogo-api` da conta Cloudflare Tonecos (D1 + R2); o publicador ativo do Worker permanece no repositório `washingtonmsdj/catalogo`. A cópia em `services/catalogo/` está **staged-offline**, não é um segundo publicador. O Cloudflare Pages é somente uma prévia protegida.
 
 **Não confundir os dois marcos:** a vitrine visual está publicada em pré-lançamento, mas a **indexação e o lançamento público definitivo ainda não têm GO**. A implantação comercial Vercel atual habilita conta e orçamentos; isso **não** significa checkout, pagamentos ou conta completa.
+
+## Atualizações posteriores a 13/11 (conforme a documentação do repositório)
+
+Resumo do que `docs/TONART-COLECOES-ASSINATURAS-COINS.md` registra em 15–16/11/2026; é um índice, não uma nova verificação.
+
+- As PRs [#27](https://github.com/tonecosstudio/tonecosstudio/pull/27) (comercial) e [#28](https://github.com/tonecosstudio/tonecosstudio/pull/28) (curadoria editorial privada) foram integradas à `main` em 16/11.
+- No Supabase canônico foram aplicadas as migrations novas e implantadas as Edge Functions `admin-rpc`, `tonart-commercial-offers` e `tonart-quotes`.
+- Os gates `tonart_collection_commerce_enabled` e `tonart_extra_commerce_enabled` permanecem **desligados**: nenhuma cobrança, assinatura ou Coins está ativa.
+- Seguem sem prova: E2E com JWT real de cliente e de administrador; a CI do GitHub Actions estava bloqueada em 16/11, então o run #1403 acima não vale como aprovação atual.
+- O foco editorial mais recente (25/11) está em [URGENTE.md](URGENTE.md).
 
 ## Autoridades únicas (SSOT)
 

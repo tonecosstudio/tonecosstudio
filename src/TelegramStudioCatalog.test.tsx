@@ -26,10 +26,11 @@ const model = {
 };
 const detail = {
   ...model,
+  galleryVersion: 1,
   images: [
-    { position: 1, thumb: media("thumb"), display: media("display") },
+    { position: 0, thumb: media("thumb"), display: media("display") },
     {
-      position: 2,
+      position: 1,
       thumb: media("thumb").replace(sha, sha2),
       display: media("display").replace(sha, sha2),
     },
@@ -147,8 +148,14 @@ describe("Telegram-only public studio gallery", () => {
 
   it("shows studio collections and shares a deep link without commercial actions", async () => {
     const fetcher = mockCatalog();
-    render(<TelegramStudioCatalog />);
+    const { container } = render(<TelegramStudioCatalog />);
     expect(await screen.findByText("Aang")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: /baixar imagem|adicionar à black friday/i,
+      }),
+    ).not.toBeInTheDocument();
+    expect(container.querySelector("a[download]")).toBeNull();
     expect(
       screen.queryByText(/solicitar orçamento|carrinho|cadastro|login/i),
     ).not.toBeInTheDocument();
@@ -162,6 +169,11 @@ describe("Telegram-only public studio gallery", () => {
         exact: false,
       }),
     ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", {
+        name: /baixar imagem|adicionar à black friday/i,
+      }),
+    ).not.toBeInTheDocument();
     fireEvent.click(
       within(dialog).getByRole("button", { name: /próxima foto/i }),
     );
@@ -181,6 +193,70 @@ describe("Telegram-only public studio gallery", () => {
     expect(
       requests.find(([uri]) => String(uri).endsWith("/" + id))?.[1]?.cache,
     ).toBe("no-store");
+  });
+
+  it("rejects partial or cross-model gallery payloads instead of presenting them as complete", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) => {
+        const path = String(input);
+        if (path.endsWith("/" + id))
+          return Response.json({
+            ...detail,
+            images: detail.images.slice(0, 1),
+          });
+        return Response.json({
+          total: 1,
+          offset: 0,
+          limit: 24,
+          items: [model],
+        });
+      }),
+    );
+    render(<TelegramStudioCatalog />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /abrir galeria de aang/i }),
+    );
+    expect(
+      await screen.findByText("Não foi possível abrir esta galeria."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /Aang, imagem/ })).toBeNull();
+  });
+
+  it("rejects gallery images whose URLs belong to a different model", async () => {
+    const otherModel = "tg_" + "d".repeat(24);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) => {
+        const path = String(input);
+        if (path.endsWith("/" + id))
+          return Response.json({
+            ...detail,
+            images: [
+              {
+                position: 0,
+                thumb: detail.images[0].thumb.replace(id, otherModel),
+                display: detail.images[0].display.replace(id, otherModel),
+              },
+              detail.images[1],
+            ],
+          });
+        return Response.json({
+          total: 1,
+          offset: 0,
+          limit: 24,
+          items: [model],
+        });
+      }),
+    );
+    render(<TelegramStudioCatalog />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /abrir galeria de aang/i }),
+    );
+    expect(
+      await screen.findByText("Não foi possível abrir esta galeria."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /Aang, imagem/ })).toBeNull();
   });
 
   it("isolates the full-screen model post above the catalog and restores focus and scrolling", async () => {
@@ -269,8 +345,9 @@ describe("Telegram-only public studio gallery", () => {
         if (path.endsWith("/" + id))
           return Response.json({
             ...single,
+            galleryVersion: 0,
             images: [
-              { position: 1, thumb: media("thumb"), display: media("display") },
+              { position: 0, thumb: media("thumb"), display: media("display") },
             ],
           });
         return Response.json({
@@ -333,7 +410,11 @@ describe("Telegram-only public studio gallery", () => {
         if (String(input).endsWith("/studios"))
           return Response.json({ studios: [{ studio: "3DXM", total: 1 }] });
         if (String(input).endsWith("/" + id))
-          return Response.json({ ...provisional, images: detail.images });
+          return Response.json({
+            ...provisional,
+            galleryVersion: detail.galleryVersion,
+            images: detail.images,
+          });
         return Response.json({
           total: 1,
           offset: 0,
@@ -434,7 +515,11 @@ describe("Telegram-only public studio gallery", () => {
       "fetch",
       vi.fn(async (input: string) => {
         if (String(input).endsWith("/" + id))
-          return Response.json({ ...approved, images: detail.images });
+          return Response.json({
+            ...approved,
+            galleryVersion: detail.galleryVersion,
+            images: detail.images,
+          });
         return Response.json({
           total: 1,
           offset: 0,
@@ -502,7 +587,11 @@ describe("Telegram-only public studio gallery", () => {
       "fetch",
       vi.fn(async (input: string) => {
         if (String(input).endsWith("/" + id))
-          return Response.json({ ...uncategorized, images: detail.images });
+          return Response.json({
+            ...uncategorized,
+            galleryVersion: detail.galleryVersion,
+            images: detail.images,
+          });
         return Response.json({
           total: 1,
           offset: 0,

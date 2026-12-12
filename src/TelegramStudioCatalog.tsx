@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ArrowUpRight, Search } from "lucide-react";
 import TelegramModelGallery from "./TelegramModelGallery";
 import { PUBLIC_CATALOG_LABELS, PUBLIC_ROUTES } from "@/config/routes";
-import { CatalogImageDownload } from "@/components/catalog/CatalogImageDownload";
 import {
   CatalogExplorerHeader,
   CatalogGridListToggle,
@@ -37,7 +36,7 @@ type Model = {
   cover: string | null;
 };
 type GalleryImage = { position: number; thumb: string; display: string };
-type Detail = Model & { images: GalleryImage[] };
+type Detail = Model & { galleryVersion: number; images: GalleryImage[] };
 type Page = { total: number; offset: number; limit: number; items: Model[] };
 type Studio = { studio: string; total: number };
 type Route = {
@@ -101,6 +100,49 @@ function imageUrl(path: string | null | undefined): string | undefined {
     )
     ? "/catalogo-api" + path
     : undefined;
+}
+
+function validateGalleryDetail(value: unknown, selectedId: string): Detail {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("telegram_gallery_invalid_payload");
+  }
+  const detail = value as Partial<Detail>;
+  if (
+    detail.id !== selectedId ||
+    !Number.isSafeInteger(detail.imageCount) ||
+    (detail.imageCount ?? 0) < 1 ||
+    !Number.isSafeInteger(detail.galleryVersion) ||
+    (detail.galleryVersion ?? -1) < 0 ||
+    !Array.isArray(detail.images) ||
+    detail.images.length !== detail.imageCount
+  ) {
+    throw new Error("telegram_gallery_integrity_conflict");
+  }
+
+  const expectedPrefix = "/api/telegram-studios/" + selectedId + "/media/";
+  for (let index = 0; index < detail.images.length; index += 1) {
+    const image = detail.images[index] as Partial<GalleryImage> | null;
+    if (!image || image.position !== index) {
+      throw new Error("telegram_gallery_position_mismatch");
+    }
+    const thumbHash =
+      typeof image.thumb === "string" && image.thumb.startsWith(expectedPrefix)
+        ? /^([a-f0-9]{64})\/thumb$/.exec(
+            image.thumb.slice(expectedPrefix.length),
+          )?.[1]
+        : undefined;
+    const displayHash =
+      typeof image.display === "string" &&
+      image.display.startsWith(expectedPrefix)
+        ? /^([a-f0-9]{64})\/display$/.exec(
+            image.display.slice(expectedPrefix.length),
+          )?.[1]
+        : undefined;
+    if (!thumbHash || !displayHash || thumbHash !== displayHash) {
+      throw new Error("telegram_gallery_media_mismatch");
+    }
+  }
+  return detail as Detail;
 }
 
 function readRoute(): Route {
@@ -417,9 +459,10 @@ export default function TelegramStudioCatalog({
     setPhotoIndex(0);
     setCopyMessage("");
     if (selected) {
-      get<Detail>("/" + selected, c.signal)
+      get<unknown>("/" + selected, c.signal)
         .then((data) => {
-          if (!c.signal.aborted) setDetail(data);
+          const verified = validateGalleryDetail(data, selected);
+          if (!c.signal.aborted) setDetail(verified);
         })
         .catch(() => {
           if (!c.signal.aborted)
@@ -983,15 +1026,6 @@ export default function TelegramStudioCatalog({
                           <CatalogCardIdentity name={model.name} />
                         </div>
                       </button>
-                      <CatalogImageDownload
-                        src={imageUrl(model.cover)?.replace(
-                          /\/thumb$/,
-                          "/display",
-                        )}
-                        name={model.name}
-                        id={model.id}
-                        className="mx-3 mt-2"
-                      />
                       <CatalogCardTagRow
                         label={"Filtros de " + model.name}
                         groups={tagGroups}

@@ -15,12 +15,18 @@ import { ArcadeFrame } from "@/components/layouts/ArcadeFrame";
 import { ArcadeNavView } from "@/components/arcade/ArcadeNavView";
 import { ArcadeFooterView } from "@/components/arcade/ArcadeFooterView";
 import { CatalogBrowsingProvider } from "@/services/catalog/catalog-browsing-context";
-import { PUBLIC_ROUTES, TONECOS_COMMERCIAL_ROUTES } from "@/config/routes";
+import {
+  isNovaHomeRoute,
+  PUBLIC_ROUTES,
+  TONECOS_COMMERCIAL_ROUTES,
+} from "@/config/routes";
 import PublicCatalogContact from "@/pages/PublicCatalogContact";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 
 const Home = lazy(() => import("@/pages/LandingPage"));
+const NovaHome = lazy(() => import("@/pages/NovaHome"));
+const NovaHomeAccount = lazy(() => import("@/pages/NovaHomeAccount"));
 const Universe = lazy(() => import("@/pages/CatalogArcade"));
 const Models = lazy(() => import("@/pages/CatalogModelsArcade"));
 const TelegramCatalog = lazy(() => import("@/TelegramStudioCatalog"));
@@ -89,6 +95,27 @@ function NotFound() {
   );
 }
 
+/**
+ * Chrome do shell do catálogo: nas rotas da Nova Home (/, /minha-conta e
+ * os legados /nova-home*) a página usa o chrome do concept — o shell não
+ * renderiza a navegação/rodapé global ali. No app comercial, a navegação
+ * própria (TonecosCommercialNav) é mantida como antes: o chrome do concept
+ * só vale para a entrada pública do catálogo.
+ */
+function CatalogMvpNav({ navigation }: { navigation?: ReactNode }) {
+  const { pathname } = useLocation();
+  const isCommercial = import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true";
+  if (!isCommercial && isNovaHomeRoute(pathname)) return null;
+  return navigation ?? <ArcadeNavView />;
+}
+
+function CatalogMvpFooter() {
+  const { pathname } = useLocation();
+  const isCommercial = import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true";
+  if (!isCommercial && isNovaHomeRoute(pathname)) return null;
+  return <ArcadeFooterView />;
+}
+
 export function CatalogMvpShell({
   navigation,
   extraRoutes,
@@ -107,8 +134,8 @@ export function CatalogMvpShell({
           <PublicRouteScrollReset />
           <CatalogBrowsingProvider>
             <ArcadeFrame
-              nav={navigation ?? <ArcadeNavView />}
-              footer={<ArcadeFooterView />}
+              nav={<CatalogMvpNav navigation={navigation} />}
+              footer={<CatalogMvpFooter />}
             >
               <Suspense
                 fallback={
@@ -121,15 +148,35 @@ export function CatalogMvpShell({
                   <Route
                     path={PUBLIC_ROUTES.home}
                     element={
-                      import.meta.env.VITE_PUBLIC_CATALOG_MVP === "true" &&
-                      import.meta.env.VITE_CATALOG_GALLERY_HOME === "true" ? (
+                      import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true" ? (
+                        <Home />
+                      ) : import.meta.env.VITE_PUBLIC_CATALOG_MVP === "true" &&
+                        import.meta.env.VITE_CATALOG_GALLERY_HOME === "true" ? (
                         <Navigate to={PUBLIC_ROUTES.catalogModels} replace />
                       ) : (
-                        <Home />
+                        <NovaHome />
                       )
                     }
                   />
                   <Route path={PUBLIC_ROUTES.landing} element={<Home />} />
+                  {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP !== "true" && (
+                    <Route
+                      path={PUBLIC_ROUTES.novaHome}
+                      element={<Navigate to={PUBLIC_ROUTES.home} replace />}
+                    />
+                  )}
+                  {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP !== "true" && (
+                    <Route
+                      path={PUBLIC_ROUTES.account}
+                      element={<NovaHomeAccount />}
+                    />
+                  )}
+                  {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP !== "true" && (
+                    <Route
+                      path={PUBLIC_ROUTES.novaHomeAccount}
+                      element={<Navigate to={PUBLIC_ROUTES.account} replace />}
+                    />
+                  )}
                   <Route
                     path={PUBLIC_ROUTES.catalogHub}
                     element={<CatalogEntryRedirect />}

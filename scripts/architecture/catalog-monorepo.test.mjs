@@ -286,8 +286,9 @@ test('M5 ownership is manual-only, isolated from builds and Cloudflare', () => {
   assert.ok(workflow.includes('- verify'));
   assert.ok(workflow.includes('cancel-in-progress: >-'));
 
-  const verifyGuard = "    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')";
-  assert.equal(workflow.split(verifyGuard).length - 1, 4, 'four heavy jobs must skip M5 ownership-only runs');
+  const verifyGuard = "    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')";
+  assert.equal(workflow.split(verifyGuard).length - 1, 4, 'four heavy jobs must run for pushes, PRs and explicit verify');
+  assert.ok(workflow.includes("pull_request:\n    branches:"), 'Quality Gate must validate pull requests');
 
   const manualJob = workflow.split('  catalog-m5-ownership:')[1]
     ?.split('  catalog-controlled-worker-release:')[0];

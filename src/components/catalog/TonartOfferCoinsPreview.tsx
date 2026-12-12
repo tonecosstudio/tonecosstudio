@@ -12,6 +12,7 @@ import {
   priceEligibleExtra,
 } from "@/services/commercial/tonart-commerce-rules";
 import type { TonartCommercialOffer } from "@/services/commercial/tonart-commercial-offer";
+import { isTonartCoinsPubliclyVisible } from "@/config/tonart-launch-visibility";
 
 const formatBrl = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -52,7 +53,7 @@ export function TonartOfferCoinsPreview({
     offer.coinsEligible,
   );
 
-  if (!offer.coinsEligible) return null;
+  if (!isTonartCoinsPubliclyVisible() || !offer.coinsEligible) return null;
 
   if (
     identityQuery.isPending ||

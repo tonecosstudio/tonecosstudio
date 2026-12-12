@@ -1,4 +1,5 @@
 /** Shared contact page; commercial quote CTA stays isolated behind build-time flags. */
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Mail } from "lucide-react";
 import { Page } from "@/components/layouts/Page";
@@ -11,18 +12,39 @@ import {
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { CONTACT } from "@/config/constants";
 import { buildSafeMailtoHref } from "@/lib/security/safe-open";
+import { isCatalogPublicMvpEnabled } from "@/config/catalog-public-mvp";
+import {
+  isTonartCoinsPubliclyVisible,
+  isTonartPreorderEntryPubliclyVisible,
+} from "@/config/tonart-launch-visibility";
+import {
+  fetchPricingSettings,
+  formatCurrency,
+  type DepositTiers,
+} from "@/services/pricing/pricing-settings-service";
 
-const contactTopics = {
-  "pre-venda": {
+/** Entrada escalonada da SSOT comercial; sem faixas, texto genérico sem valor fixo. */
+function depositScheduleText(tiers: DepositTiers | null): string {
+  if (!tiers) {
+    return "Entrada escalonada conforme o valor da peça, só via Pix.";
+  }
+  return `Entrada escalonada e só via Pix: até ${formatCurrency(tiers.tier1MaxPrice)} — ${formatCurrency(tiers.tier1Amount)}; até ${formatCurrency(tiers.tier2MaxPrice)} — ${formatCurrency(tiers.tier2Amount)}; acima — ${formatCurrency(tiers.tier3Amount)}.`;
+}
+
+function preorderTopic() {
+  return {
     title: "Sua pré-venda começa aqui",
-    subtitle: "R$50 NO PEDIDO. O RESTANTE, NA FINALIZAÇÃO.",
+    subtitle: "ENTRADA ESCALONADA NO PEDIDO. O RESTANTE, NA FINALIZAÇÃO.",
     heading: "Vamos escolher sua próxima peça",
     description:
-      "Envie o modelo desejado e suas preferências de tamanho e acabamento. A equipe confirma o orçamento e o prazo com você. A entrada de R$50 é abatida integralmente do preço da peça, e o saldo é pago na finalização.",
-    subject: "Pré-venda TONART — entrada de R$50",
-    body: "Olá, TONART! Quero solicitar uma pré-venda com entrada de R$50 e o restante na finalização.\n\nModelo ou link: \nTamanho desejado: \nAcabamento: \nCEP para entrega: \n\nGostaria de confirmar o valor total e o prazo da peça.",
+      "Envie o modelo desejado e suas preferências de tamanho e acabamento. A equipe confirma o orçamento e o prazo com você. A entrada é abatida integralmente do preço da peça, e o saldo é pago na finalização.",
+    subject: "Pré-venda TONART — entrada escalonada",
+    body: "Olá, TONART! Quero solicitar uma pré-venda com entrada escalonada e o restante na finalização.\n\nModelo ou link: \nTamanho desejado: \nAcabamento: \nCEP para entrega: \n\nGostaria de confirmar o valor total e o prazo da peça.",
     action: "Solicitar pré-venda por e-mail",
-  },
+  } as const;
+}
+
+const contactTopics = {
   coins: {
     title: "Atendimento Coins",
     subtitle: "SUA CARTEIRA TONART, COM ATENDIMENTO DO ESTÚDIO.",
@@ -38,9 +60,32 @@ const contactTopics = {
 export default function PublicCatalogContact() {
   const [searchParams] = useSearchParams();
   const subject = searchParams.get("assunto");
-  const topic =
-    subject === "pre-venda" || subject === "coins"
-      ? contactTopics[subject]
+  const publicCatalogOnly = isCatalogPublicMvpEnabled();
+  const preorderVisible =
+    !publicCatalogOnly &&
+    subject === "pre-venda" &&
+    isTonartPreorderEntryPubliclyVisible();
+  const [depositTiers, setDepositTiers] = useState<DepositTiers | null>(null);
+  useEffect(() => {
+    if (!preorderVisible) return;
+    let active = true;
+    fetchPricingSettings()
+      .then((settings) => {
+        if (active) setDepositTiers(settings.depositTiers ?? null);
+      })
+      .catch(() => {
+        if (active) setDepositTiers(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [preorderVisible]);
+  const topic = preorderVisible
+    ? preorderTopic()
+    : !publicCatalogOnly &&
+        subject === "coins" &&
+        isTonartCoinsPubliclyVisible()
+      ? contactTopics.coins
       : null;
   const baseEmailHref = buildSafeMailtoHref(CONTACT.CONTACT_EMAIL);
   const emailHref =
@@ -54,7 +99,7 @@ export default function PublicCatalogContact() {
   const quotesAvailable =
     import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true" &&
     import.meta.env.VITE_PREVIEW_READ_ONLY === "false" &&
-    import.meta.env.VITE_PUBLIC_CATALOG_MVP !== "true";
+    !publicCatalogOnly;
 
   return (
     <Page
@@ -88,12 +133,14 @@ export default function PublicCatalogContact() {
                   ? "Gostou de algum modelo? Selecione as referências no catálogo e envie uma solicitação de orçamento para análise de valor e prazo. Para dúvidas gerais, você também pode escrever por e-mail. Nenhum pagamento é realizado nesta etapa."
                   : "Gostou de algum modelo ou tem dúvidas sobre referências, escalas e acabamentos? Escreva diretamente para a TONART Studio. Este catálogo é para consulta; o contato não formaliza uma encomenda."}
             </p>
-            {subject === "pre-venda" ? (
+            {subject === "pre-venda" &&
+            !publicCatalogOnly &&
+            isTonartPreorderEntryPubliclyVisible() ? (
               <dl className="grid grid-cols-2 gap-4 border-y border-[hsl(var(--gold-accent)/0.2)] py-5 text-left">
                 <div>
                   <dt className="text-xs text-[hsl(0,0%,65%)]">No pedido</dt>
-                  <dd className="mt-2 text-2xl font-semibold text-[hsl(var(--gold-accent))]">
-                    R$50
+                  <dd className="mt-2 text-sm font-semibold leading-6 text-[hsl(var(--gold-accent))]">
+                    {depositScheduleText(depositTiers)}
                   </dd>
                 </div>
                 <div>
@@ -105,18 +152,14 @@ export default function PublicCatalogContact() {
               </dl>
             ) : null}
             <div className="flex flex-col items-center gap-3">
-              {quotesAvailable && subject !== "coins" ? (
+              {quotesAvailable &&
+              subject !== "coins" &&
+              subject !== "pre-venda" ? (
                 <Link
-                  to={
-                    subject === "pre-venda"
-                      ? PUBLIC_ROUTES.catalogModels + "?tipo=pre-venda"
-                      : PUBLIC_ROUTES.quoteRequest
-                  }
+                  to={PUBLIC_ROUTES.quoteRequest}
                   className="inline-flex min-h-11 items-center justify-center bg-[hsl(var(--gold-accent))] px-5 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-black transition-colors hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--gold-accent))]"
                 >
-                  {subject === "pre-venda"
-                    ? "ESCOLHER MODELOS"
-                    : "SOLICITAR ORÇAMENTO"}
+                  SOLICITAR ORÇAMENTO
                 </Link>
               ) : null}
               {emailHref ? (

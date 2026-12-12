@@ -38,6 +38,10 @@ vi.mock("@/pages/commercial/TonecosAccountPage", () => ({
   default: () => <p>Formulário público de entrada</p>,
 }));
 
+vi.mock("@/pages/commercial/TonecosCustomerAccountComingSoonPage", () => ({
+  default: () => <p>Área do cliente em preparação para clientes</p>,
+}));
+
 vi.mock("@/pages/commercial/TonecosAdminQuotesPage", () => ({
   default: () => <p>Área protegida de orçamentos</p>,
 }));
@@ -74,6 +78,33 @@ async function renderCommercialAdminRoute() {
 }
 
 describe("commercial admin route authorization", () => {
+  it("shows the account preparation page instead of exposing customer account routes", async () => {
+    mocks.pathname = "/perfil";
+    await renderCommercialAdminRoute();
+    expect(
+      await screen.findByText("Área do cliente em preparação para clientes"),
+    ).toBeInTheDocument();
+    expect(mocks.hasAdminAccess).not.toHaveBeenCalled();
+  });
+
+  it("shows the preparation page for quote history until the account system is launched", async () => {
+    mocks.pathname = "/meus-orcamentos";
+    await renderCommercialAdminRoute();
+    expect(
+      await screen.findByText("Área do cliente em preparação para clientes"),
+    ).toBeInTheDocument();
+    expect(mocks.hasAdminAccess).not.toHaveBeenCalled();
+  });
+
+  it("restores the customer account route only after its launch flag is enabled", async () => {
+    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "true");
+    mocks.pathname = "/perfil";
+    await renderCommercialAdminRoute();
+    expect(
+      await screen.findByText("Formulário público de entrada"),
+    ).toBeInTheDocument();
+  });
+
   it("redirects guests to login with the original admin destination and never checks admin grants", async () => {
     mocks.getUser.mockResolvedValue(null);
     mocks.pathname =
@@ -126,6 +157,17 @@ describe("commercial admin route authorization", () => {
     expect(
       screen.queryByText("Área protegida de orçamentos"),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows the unavailable page for payment routes while subscriptions are disabled", async () => {
+    mocks.getUser.mockResolvedValue({ id: "administrator-1" });
+    mocks.hasAdminAccess.mockResolvedValue(true);
+    mocks.pathname = "/admin/pagamentos";
+    await renderCommercialAdminRoute();
+
+    expect(
+      await screen.findByText("Fila de comprovantes de pagamento indisponível"),
+    ).toBeInTheDocument();
   });
 
   it("renders the existing admin workspace only after active grants are verified", async () => {

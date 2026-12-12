@@ -12,6 +12,7 @@ import { FloatingParticles, GlitchText } from "@/components/arcade/ArcadeEffects
 import { PUBLIC_ROUTES, isSafeInAppPath } from "@/config/routes";
 import { AUTH_PASSWORD_POLICY, isPasswordPolicyCompliant } from "@/config/auth";
 import { BRAND_NAME } from "@/config/brand";
+import { TONART_LEGAL_DOCUMENT_VERSIONS } from "@/config/legal-document-versions";
 
 const PREVIEW_READ_ONLY = import.meta.env.VITE_PREVIEW_READ_ONLY === "true";
 
@@ -42,6 +43,8 @@ export default function LoginArcade() {
     params.get("mode") === "signup" ? "signup" : "login",
   );
   const [password, setPassword] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const isSignupPasswordValid = mode !== "signup" || isPasswordPolicyCompliant(password);
 
@@ -56,6 +59,14 @@ export default function LoginArcade() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (mode === "signup" && (!termsAccepted || !privacyAccepted)) {
+      toast({
+        title: "Aceite necessário",
+        description: "Para criar a conta, leia e aceite os Termos de Uso e a Política de Privacidade.",
+        variant: "destructive",
+      });
+      return;
+    }
     if (!isSignupPasswordValid) {
       toast({
         title: "Senha fraca",
@@ -83,6 +94,7 @@ export default function LoginArcade() {
           password,
           fullName: sanitizedName,
           phone: sanitizedPhone || undefined,
+          legalAcceptance: { termsAccepted, privacyAccepted },
           emailRedirectTo: window.location.origin,
         });
         if (emailConfirmationRequired) {
@@ -91,6 +103,8 @@ export default function LoginArcade() {
             description: "Se o cadastro for aceito, você receberá instruções de confirmação no endereço informado.",
           });
           setMode("login");
+          setTermsAccepted(false);
+          setPrivacyAccepted(false);
         } else {
           toast({
             title: "Acesso iniciado",
@@ -290,9 +304,51 @@ export default function LoginArcade() {
                   )}
                 </div>
 
+                {mode === "signup" && (
+                  <div className="space-y-4 border-t border-[hsl(0,0%,12%)] pt-5">
+                    <label className="flex items-start gap-3 text-xs leading-relaxed text-[hsl(0,0%,65%)]">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={termsAccepted}
+                        onChange={(event) => setTermsAccepted(event.target.checked)}
+                        disabled={isLoading}
+                        className="mt-0.5 h-4 w-4 accent-[hsl(var(--gold-accent))]"
+                      />
+                      <span>
+                        Li e aceito os{" "}
+                        <Link to={PUBLIC_ROUTES.terms} className="text-[hsl(var(--gold-accent))] underline">
+                          Termos de Uso
+                        </Link>{" "}
+                        (versão {TONART_LEGAL_DOCUMENT_VERSIONS.terms}).
+                      </span>
+                    </label>
+                    <label className="flex items-start gap-3 text-xs leading-relaxed text-[hsl(0,0%,65%)]">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={privacyAccepted}
+                        onChange={(event) => setPrivacyAccepted(event.target.checked)}
+                        disabled={isLoading}
+                        className="mt-0.5 h-4 w-4 accent-[hsl(var(--gold-accent))]"
+                      />
+                      <span>
+                        Li e aceito a{" "}
+                        <Link to={PUBLIC_ROUTES.privacy} className="text-[hsl(var(--gold-accent))] underline">
+                          Política de Privacidade
+                        </Link>{" "}
+                        (versão {TONART_LEGAL_DOCUMENT_VERSIONS.privacy}).
+                      </span>
+                    </label>
+                    <p className="text-[hsl(0,0%,35%)] font-mono text-[9px] leading-relaxed">
+                      Esses aceites são necessários para criar a conta e não autorizam mensagens promocionais.
+                    </p>
+                  </div>
+                )}
+
                 <button
                   type="submit"
-                  disabled={isLoading || !formData.email || !password || !isSignupPasswordValid}
+                  disabled={isLoading || !formData.email || !password || !isSignupPasswordValid || (mode === "signup" && (!termsAccepted || !privacyAccepted))}
                   className="w-full h-12 flex items-center justify-center gap-2 bg-[hsl(var(--gold-accent))] text-[hsl(0,0%,5%)] font-mono uppercase tracking-[0.15em] text-sm hover:brightness-110 shadow-[0_0_15px_hsl(var(--gold-accent)/0.2)] hover:shadow-[0_0_25px_hsl(var(--gold-accent)/0.4)] transition-all disabled:opacity-40 disabled:shadow-none"
                 >
                   {isLoading ? (
@@ -312,7 +368,12 @@ export default function LoginArcade() {
                 <div className="pt-4 border-t border-[hsl(0,0%,12%)]">
                   <button
                     type="button"
-                    onClick={() => { setMode((m) => (m === "login" ? "signup" : "login")); setPassword(""); }}
+                    onClick={() => {
+                      setMode((m) => (m === "login" ? "signup" : "login"));
+                      setPassword("");
+                      setTermsAccepted(false);
+                      setPrivacyAccepted(false);
+                    }}
                     disabled={isLoading}
                     className="w-full h-11 border border-[hsl(var(--gold-accent)/0.3)] text-[hsl(var(--gold-accent))] hover:bg-[hsl(var(--gold-accent)/0.05)] font-mono uppercase tracking-wider text-xs transition-all"
                   >
@@ -323,7 +384,7 @@ export default function LoginArcade() {
 
               <div className="mt-6 pt-5 border-t border-[hsl(0,0%,12%)] text-center">
                 <p className="text-[hsl(0,0%,30%)] font-mono text-[9px] tracking-wider">
-                  Ao continuar, você concorda com os{" "}
+                  Ao criar uma conta, você deverá aceitar expressamente os{" "}
                   <Link to={PUBLIC_ROUTES.terms} className="text-[hsl(var(--gold-accent)/0.7)] hover:text-[hsl(var(--gold-accent))] underline">
                     Termos
                   </Link>{" "}

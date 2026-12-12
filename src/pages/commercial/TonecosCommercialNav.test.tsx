@@ -1,12 +1,18 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Link, MemoryRouter } from "react-router-dom";
 import { CatalogBrowsingProvider } from "@/services/catalog/catalog-browsing-context";
 import TonecosCommercialNav from "./TonecosCommercialNav";
 
+beforeEach(() => {
+  vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "false");
+  vi.stubEnv("VITE_TONART_COINS_PUBLICLY_VISIBLE", "false");
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 describe("TONART responsive commercial navigation", () => {
@@ -47,6 +53,30 @@ describe("TONART responsive commercial navigation", () => {
       "false",
     );
     expect(links).toHaveClass("hidden");
+  });
+
+  it("hides customer account and Coins navigation while keeping public contact and quotes", () => {
+    show();
+    const nav = document.getElementById("tonart-commercial-nav-links");
+    const labels = [...(nav?.querySelectorAll("a") ?? [])].map((link) =>
+      link.textContent?.trim(),
+    );
+    expect(labels).toContain("Solicitar orçamento");
+    expect(labels).toContain("Contato");
+    expect(labels).not.toContain("Minha conta");
+    expect(labels).not.toContain("Meus orçamentos");
+    expect(labels).not.toContain("Minhas moedas");
+  });
+
+  it("restores account navigation only when the account launch flag is enabled", () => {
+    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "true");
+    show();
+    const nav = document.getElementById("tonart-commercial-nav-links");
+    const labels = [...(nav?.querySelectorAll("a") ?? [])].map((link) =>
+      link.textContent?.trim(),
+    );
+    expect(labels).toContain("Minha conta");
+    expect(labels).toContain("Meus orçamentos");
   });
 
   it("closes the mobile menu when navigation happens outside its own links", () => {

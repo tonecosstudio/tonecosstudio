@@ -1,0 +1,229 @@
+/**
+ * Minha Conta (Nova Home) — conta REAL, lida dos serviços comerciais.
+ *
+ * Fontes reais já existentes no repo (nada novo no banco, nenhum SQL):
+ * - identidade e perfil: `getTonecosCurrentUser` / `getMyTonecosProfile`
+ *   (`tonecos-account-service`, tabela `profiles`, só a própria conta);
+ * - Coins: `getMyTonecosCoinBalance` / `listMyTonecosCoinEntries`
+ *   (`tonecos-coins-service`, razão do Coins, só a própria conta);
+ * - pedidos: `loadMyCatalogQuotePage` (`catalog-quote-service`, os
+ *   orçamentos/pedidos do cliente, com valores só quando aprovados);
+ * - peças recebidas: `getCustomerDashboardStats` (`profiles.pieces_owned`,
+ *   opcional — se falhar, o nível fica "a confirmar", nunca inventado);
+ * - etapa de produção: `fetchCustomerOrderProgress` por pedido
+ *   (fila de produção; sem linha na fila, a etapa fica desconhecida).
+ * - coleção Akatsuki: `listMyCollectionProgress` ("akatsuki")
+ *   (`collection-progress-service`, entregas com `status = 'delivered'`
+ *   no plano e no avulso; sem coleção configurada no admin, fica
+ *   "a confirmar", nunca inventado).
+ *
+ * Falha fechada por estado, nunca por número inventado:
+ * - `logged-out`: sem sessão — a página mostra o exemplo com o convite
+ *   para entrar;
+ * - `unavailable`: os serviços comerciais estão desligados nesta entrada
+ *   (`tonecos_commercial_mvp_disabled` — a entrada pública nunca importa
+ *   controladores de auth; a conta real só existe na entrada comercial);
+ * - `error`: qualquer outra falha — a página mostra o exemplo com aviso.
+ *
+ * NUNCA se lê dado de outro cliente: todos os serviços são "meus"
+ * (o próprio `auth.uid()`), e nenhum CPF, endereço ou chave Pix é
+ * exposto aqui — esses campos continuam só no `/perfil`.
+ */
+
+import {
+  getMyTonecosProfile,
+  getTonecosCurrentUser,
+} from "@/services/customer/tonecos-account-service";
+import {
+  getMyTonecosCoinBalance,
+  listMyTonecosCoinEntries,
+  type TonecosCoinEntry,
+} from "@/services/coins/tonecos-coins-service";
+import {
+  loadMyCatalogQuotePage,
+  type CustomerCatalogQuote,
+} from "@/services/customer/catalog-quote-service";
+import { getCustomerDashboardStats } from "@/services/customer/customer-dashboard-service";
+import { fetchCustomerOrderProgress } from "@/services/customer/order-progress-service";
+import {
+  AKATSUKI_COLLECTION_SLUG,
+  listMyCollectionProgress,
+} from "@/services/collections/collection-progress-service";
+import type { ProductionStage } from "@/types/production";
+
+export type RealTonecosAccountOrder = {
+  id: string;
+  createdAt: string;
+  status: string;
+  /** Modelos do pedido, como vieram no orçamento (`slug ×quantidade`). */
+  modelSummary: string;
+  itemsCount: number;
+  quotedAmount: number | null;
+  depositAmount: number | null;
+  remainingAmount: number | null;
+  paymentStatus: string | null;
+  /** Etapa na fila de produção; `null` = sem linha na fila, a confirmar. */
+  currentStage: ProductionStage | null;
+};
+
+export type RealTonecosAccount = {
+  displayName: string | null;
+  email: string | null;
+  coinsBalance: number;
+  coinsTotalEarned: number;
+  coinsTotalSpent: number;
+  coinEntries: TonecosCoinEntry[];
+  /** Peças recebidas (`profiles.pieces_owned`); `null` = a confirmar. */
+  piecesOwned: number | null;
+  /** Peças da Akatsuki com entrega confirmada; `null` = a confirmar. */
+  akatsukiOwned: number | null;
+  /** Total de personagens da coleção Akatsuki; `null` = a confirmar. */
+  akatsukiTotal: number | null;
+  orders: RealTonecosAccountOrder[];
+};
+
+export type RealTonecosAccountResult =
+  | { status: "real"; account: RealTonecosAccount }
+  | { status: "logged-out" }
+  | { status: "unavailable" }
+  | { status: "error" };
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function isCommercialDisabled(error: unknown): boolean {
+  return errorMessage(error).includes("tonecos_commercial_mvp_disabled");
+}
+
+function isLoginRequired(error: unknown): boolean {
+  return errorMessage(error).includes("tonecos_login_required");
+}
+
+/** Peças recebidas é opcional: sem ela, o nível fica "a confirmar". */
+async function loadPiecesOwned(userId: string): Promise<number | null> {
+  try {
+    const stats = await getCustomerDashboardStats(userId);
+    const owned = stats.collector?.pieces_owned ?? null;
+    return typeof owned === "number" &&
+      Number.isSafeInteger(owned) &&
+      owned >= 0
+      ? owned
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Etapa de produção por pedido; sem linha na fila, fica desconhecida. */
+async function loadOrderStage(
+  quoteId: string,
+): Promise<ProductionStage | null> {
+  try {
+    const progress = await fetchCustomerOrderProgress(
+      quoteId,
+      "standalone_purchase",
+    );
+    return progress.currentStage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Progresso da Akatsuki; sem coleção configurada no admin ou sem
+ * leitura, fica "a confirmar" — nunca inventa um número.
+ */
+async function loadAkatsukiProgress(
+  userId: string,
+): Promise<{ owned: number; total: number } | null> {
+  try {
+    const progress = await listMyCollectionProgress(
+      userId,
+      AKATSUKI_COLLECTION_SLUG,
+    );
+    return progress === null
+      ? null
+      : { owned: progress.owned, total: progress.total };
+  } catch {
+    return null;
+  }
+}
+
+function toRealOrder(
+  quote: CustomerCatalogQuote,
+  currentStage: ProductionStage | null,
+): RealTonecosAccountOrder {
+  const itemsCount = quote.items.reduce(
+    (total, item) => total + item.quantity,
+    0,
+  );
+  return {
+    id: quote.id,
+    createdAt: quote.createdAt,
+    status: quote.status,
+    modelSummary: quote.items
+      .map((item) =>
+        item.quantity > 1 ? `${item.slug} ×${item.quantity}` : item.slug,
+      )
+      .join(", "),
+    itemsCount,
+    quotedAmount: quote.quotedAmount,
+    depositAmount: quote.depositAmount,
+    remainingAmount: quote.remainingAmount,
+    paymentStatus: quote.paymentStatus,
+    currentStage,
+  };
+}
+
+/**
+ * Carrega a conta real do cliente logado. Nunca rejeita por estado
+ * esperado (`logged-out`, `unavailable` e `error` são resultados, não
+ * exceções) — o chamador decide o que mostrar em cada estado.
+ */
+export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult> {
+  let user: { id: string; email: string | null } | null;
+  try {
+    user = await getTonecosCurrentUser();
+  } catch (error) {
+    if (isCommercialDisabled(error)) return { status: "unavailable" };
+    if (isLoginRequired(error)) return { status: "logged-out" };
+    return { status: "error" };
+  }
+  if (!user) return { status: "logged-out" };
+
+  try {
+    const [profile, balance, entries, quotes] = await Promise.all([
+      getMyTonecosProfile(),
+      getMyTonecosCoinBalance(),
+      listMyTonecosCoinEntries(20),
+      loadMyCatalogQuotePage(user.id, { limit: 10 }),
+    ]);
+    const [piecesOwned, stages, akatsuki] = await Promise.all([
+      loadPiecesOwned(user.id),
+      Promise.all(quotes.rows.map((quote) => loadOrderStage(quote.id))),
+      loadAkatsukiProgress(user.id),
+    ]);
+    return {
+      status: "real",
+      account: {
+        displayName: profile.full_name?.trim()
+          ? profile.full_name
+          : (user.email ?? null),
+        email: profile.email ?? user.email,
+        coinsBalance: balance.balance,
+        coinsTotalEarned: balance.totalEarned,
+        coinsTotalSpent: balance.totalSpent,
+        coinEntries: entries,
+        piecesOwned,
+        akatsukiOwned: akatsuki === null ? null : akatsuki.owned,
+        akatsukiTotal: akatsuki === null ? null : akatsuki.total,
+        orders: quotes.rows.map((quote, index) =>
+          toRealOrder(quote, stages[index] ?? null),
+        ),
+      },
+    };
+  } catch {
+    return { status: "error" };
+  }
+}

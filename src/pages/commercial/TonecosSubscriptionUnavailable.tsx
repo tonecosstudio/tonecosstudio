@@ -28,12 +28,12 @@ export function TonecosSubscriptionUnavailablePanel({
     >
       <h2 className="text-lg font-semibold">
         {isAdmin
-          ? "Fila de comprovantes de assinatura indisponível"
+          ? "Fila de comprovantes de pagamento indisponível"
           : "Assinaturas indisponíveis"}
       </h2>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-white/65">
         {isAdmin
-          ? "A revisão de assinaturas não está acessível neste canal. O fluxo atual de orçamentos segue disponível na administração."
+          ? "A revisão de pagamentos não está acessível neste canal. O fluxo atual de orçamentos segue disponível na administração."
           : "Não foi possível consultar planos ou assinaturas neste canal. Seus orçamentos e informações da conta continuam disponíveis."}
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
@@ -79,10 +79,10 @@ export default function TonecosSubscriptionUnavailablePage({
 
   return (
     <CommercialPage
-      title={isAdmin ? "Comprovantes de assinatura" : "Planos de assinatura"}
+      title={isAdmin ? "Comprovantes de pagamento" : "Planos de assinatura"}
       intro={
         isAdmin
-          ? "Revise comprovantes e pagamentos de assinaturas."
+          ? "Revise comprovantes e pagamentos."
           : "Consulte as opções disponíveis para sua conta."
       }
     >
