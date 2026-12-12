@@ -186,6 +186,7 @@ export const ADMIN_ROUTES = {
   userDetails: "/admin/users/:userId",
   userDetailsSection: "/admin/users/:userId/:section",
   catalog: "/admin/catalogo",
+  telegramCollector: "/admin/telegram-collector",
   catalogCollections: "/admin/catalogo/colecoes",
   catalogCreditCharacters: "/admin/catalogo/personagens-coins",
   financialHub: "/admin/financeiro",

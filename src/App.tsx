@@ -98,6 +98,9 @@ const AdminPaymentHub = lazy(
 const AdminCommunication = lazy(
   () => import("./pages/admin/support/AdminCommunication"),
 );
+const AdminTelegramCollector = lazy(
+  () => import("./pages/admin/collector/AdminTelegramCollector"),
+);
 const AdminCollectionsHub = lazy(
   () => import("./pages/admin/collections/AdminCollectionsHub"),
 );
@@ -453,6 +456,14 @@ function AppContent() {
                     element={
                       <RequireAdmin>
                         <AdminUserDetails />
+                      </RequireAdmin>
+                    }
+                  />
+                  <Route
+                    path={ADMIN_ROUTES.telegramCollector}
+                    element={
+                      <RequireAdmin>
+                        <AdminTelegramCollector />
                       </RequireAdmin>
                     }
                   />

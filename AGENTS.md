@@ -12,8 +12,6 @@ Separação funcional desejada: acervo WebP por estúdio; referências JPG por e
 
 Ver decisão completa em docs/IDENTIDADE-E-PROVENIENCIA-CATALOGO.md, subordinado ao SSOT docs/CATALOGO-PUBLICO-TELEGRAM-SSOT.md.
 
-
-
 ## Contrato de imagem única no acervo e galeria completa no site — decisão do proprietário (01/12/2026)
 
 **Drive (`G:\Meu Drive\Catalogo\Novos`):** manter uma única imagem representativa/capa por modelo ou galeria. Não colocar as imagens secundárias da galeria em `Novos`, não criar pastas/cadastros de produto a partir delas e não contar cada render como um modelo. As demais vistas permanecem associadas à mesma identidade na Curadoria e nos assets de origem. Na Wicked, os 527 WebPs secundários mapeados são complementos de 321 galerias, não 527 produtos faltantes; os 803 registros continuam com uma imagem principal cada.
@@ -153,3 +151,30 @@ Ao encerrar uma alteração, atualizar o checkpoint de URGENTE.md com base/HEAD,
 ## Migração monorepo — ordem obrigatória
 
 O [plano único de migração](docs/MIGRACAO_CATALOGO_MONOREPO.md) e o manifesto **config/catalog-code-consolidation.json** são autoridade de fases M0–M6; o guard **npm run catalog:monorepo:check** deve passar antes de registrar avanço. Não considerar a proposta antiga de transferir o repo para tonecosstudio/catalogo como plano vigente. PR #266 e demais correções posteriores (#267–#269) já foram integradas à origem: qualquer futura extração para `services/catalogo/` precisa revalidar e importar o **estado corrente** antes do cutover, testar offline, isolar CI, autorizar um único writer e só depois aposentar URLs/arquivar o repositório Washington. Não duplicar frontend, D1, R2, Worker, workflows ou permissões.
+
+## Contrato de trabalho das IAs (Forge único — F0)
+
+Vale para qualquer agente (GPT/Muse, Claude, Codex) neste repositório. Definido pelo dono no plano "Forge único"; fonte versionada em `ordaxsystems/forge:docs/FORGE-UNICO-CONTRATO.md`. Em conflito com regras mais antigas deste arquivo, a regra mais restritiva vale até o dono decidir.
+
+**Antes de começar**
+
+1. ✓ **Entrar pelo Forge.** Primeira chamada de toda sessão: `forge_discover` e o handoff do Espaço. Nenhuma ação no PC fora do Forge.
+2. **Retomar antes de criar.** Se já existe Task ou Spec para o assunto, continuar nela. Criar uma nova só quando nada existente cobre.
+3. **Trabalho grande começa por Spec.** Mais de uma Task ou mais de um dia de trabalho → Spec com requisitos e critérios de aceite, desenho e tasks. Ajuste pequeno → Task direta.
+4. ✓ **Reservar antes de mexer.** Sem reserva, sem efeito.
+
+**Durante**
+
+5. ✓ **Trabalhar só no worktree da Task.** O Forge abre worktree e branch com o nome da Task; a IA não cria pastas nem branches por conta própria e nunca troca branch de outro checkout.
+6. **Atualizar a Task a cada passo que mude o estado:** começou, descobriu algo, mudou de plano, bloqueou, terminou. Quem chegar depois precisa entender sem perguntar.
+7. **Um lugar para cada coisa.** Decisões e conhecimento em Pages ou na Spec do Espaço; nada de documento solto em pasta, nem `.md` novo na raiz do repositório sem Task que peça.
+8. ✓ **Não repetir efeito incerto.** Conferir o recibo antes.
+9. **Conversar pela Task.** Para pedir algo a outro agente, criar ou comentar uma Task. Duas IAs no mesmo arquivo: quem não tem a reserva espera ou pede.
+
+**Antes de sair**
+
+10. ✓ **Nada órfão.** Toda Task reservada termina em um destes estados: _pronta_ (com evidência), _bloqueada_ (com motivo e o que falta) ou _devolvida_ (com handoff). Toda branch tem Task; todo PR aponta para a Task.
+11. ✓ **Pronto é pronto.** Critério de aceite atendido, testes rodados, PR aberto ou mergeado, worktree limpo. "Fiz quase tudo" é _bloqueada_, não _pronta_.
+12. ✓ **Limpar o que abriu.** Worktree removido depois do merge; arquivos temporários só na pasta de rascunho do Forge, apagados no fechamento.
+
+**Regra de transição (até a F2):** ver o anexo em `ordaxsystems/forge:docs/FORGE-UNICO-CONTRATO.md` — ele suspende a forma absoluta da regra 1 até a F2 e expira quando o repositório virar projeto do Forge único.
