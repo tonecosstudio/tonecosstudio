@@ -49,8 +49,14 @@ function getSupabaseUrl() {
 }
 
 function getServiceRoleKey() {
-  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!service) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not configured");
+  const service =
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
+    Deno.env.get("SUPABASE_SECRET_KEY");
+  if (!service) {
+    throw new Error(
+      "SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SECRET_KEY is not configured",
+    );
+  }
   return service;
 }
 
@@ -79,14 +85,28 @@ export async function getClaims(req: Request) {
 }
 
 export function getServiceClient() {
-  return createClient(getSupabaseUrl(), getServiceRoleKey());
+  return createClient(getSupabaseUrl(), getServiceRoleKey(), {
+    auth: {
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: false,
+    },
+  });
 }
 
 /** Private, non-reversible rate key used for public TONART inquiries. */
-export async function createPrivateRateFingerprint(value: string): Promise<string> {
-  const material = new TextEncoder().encode(getServiceRoleKey() + ":tonart-quote-rate:" + value);
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", material));
-  return Array.from(digest).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+export async function createPrivateRateFingerprint(
+  value: string,
+): Promise<string> {
+  const material = new TextEncoder().encode(
+    getServiceRoleKey() + ":tonart-quote-rate:" + value,
+  );
+  const digest = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", material),
+  );
+  return Array.from(digest)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 export function callServiceRoleFunction(

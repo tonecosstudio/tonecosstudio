@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { PUBLIC_ROUTES, TONECOS_COMMERCIAL_ROUTES } from "@/config/routes";
+import {
+  catalogModelDetailsPath,
+  PUBLIC_ROUTES,
+  TONECOS_COMMERCIAL_ROUTES,
+} from "@/config/routes";
+import { CatalogCopyLink } from "@/components/catalog/CatalogCopyLink";
 import { CONTACT } from "@/config/constants";
 import { buildSafeMailtoHref } from "@/lib/security/safe-open";
 import type { PublicCatalogModel } from "@/services/catalog/public-catalog-gateway";
 import { useCatalogBrowsing } from "@/services/catalog/catalog-browsing-context";
+import {
+  isTonartCustomerAccountsPubliclyVisible,
+  isTonartPreorderEntryPubliclyVisible,
+} from "@/config/tonart-launch-visibility";
 import {
   quoteItemsFromSelection,
   submitCatalogQuoteRequest,
@@ -14,6 +23,11 @@ import {
   getMyTonecosProfile,
   getTonecosCurrentUser,
 } from "@/services/customer/tonecos-account-service";
+import {
+  fetchPricingSettings,
+  formatCurrency,
+  type DepositTiers,
+} from "@/services/pricing/pricing-settings-service";
 import {
   actionClass,
   CommercialPage,
@@ -37,6 +51,14 @@ function savedQuotePostalCode(profile: CustomerProfile): string {
     return "";
   const code = address.zipCode;
   return typeof code === "string" && /^[0-9]{8}$/.test(code) ? code : "";
+}
+
+/** Entrada escalonada da SSOT comercial; sem faixas, texto genérico sem valor fixo. */
+function depositScheduleText(tiers: DepositTiers | null): string {
+  if (!tiers) {
+    return "Entrada escalonada conforme o valor da peça, só via Pix.";
+  }
+  return `Entrada escalonada e só via Pix: até ${formatCurrency(tiers.tier1MaxPrice)} — ${formatCurrency(tiers.tier1Amount)}; até ${formatCurrency(tiers.tier2MaxPrice)} — ${formatCurrency(tiers.tier2Amount)}; acima — ${formatCurrency(tiers.tier3Amount)}.`;
 }
 
 /** Public email contact uses the existing studio inbox, not an anonymous Supabase write. */
@@ -85,9 +107,15 @@ export default function TonecosQuoteRequestPage() {
   const [searchParams] = useSearchParams();
   const [user, setUser] = useState<Identity | null | undefined>(undefined);
   const [authError, setAuthError] = useState(false);
-  const signupAvailability = useTonecosSignupAvailability(
-    user === null && !authError && selectedModels.length > 0,
+  const signupAvailabilityFromAuth = useTonecosSignupAvailability(
+    isTonartCustomerAccountsPubliclyVisible() &&
+      user === null &&
+      !authError &&
+      selectedModels.length > 0,
   );
+  const signupAvailability = isTonartCustomerAccountsPubliclyVisible()
+    ? signupAvailabilityFromAuth
+    : "disabled";
   const [authAttempt, setAuthAttempt] = useState(0);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [notes, setNotes] = useState("");
@@ -105,7 +133,10 @@ export default function TonecosQuoteRequestPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [intent, setIntent] = useState<CatalogQuoteIntent>(() =>
-    searchParams.get("tipo") === "pre-venda" ? "preorder" : "quote",
+    searchParams.get("tipo") === "pre-venda" &&
+    isTonartPreorderEntryPubliclyVisible()
+      ? "preorder"
+      : "quote",
   );
 
   useEffect(() => {
@@ -150,6 +181,25 @@ export default function TonecosQuoteRequestPage() {
       active = false;
     };
   }, [user, authError, profileAttempt]);
+
+  const [depositTiers, setDepositTiers] = useState<DepositTiers | null>(null);
+
+  useEffect(() => {
+    // A entrada é escalonada e vive na SSOT comercial (Supabase primeiro,
+    // fallback local); sem as faixas, a página descreve a entrada sem
+    // fixar nenhum valor.
+    let active = true;
+    fetchPricingSettings()
+      .then((settings) => {
+        if (active) setDepositTiers(settings.depositTiers ?? null);
+      })
+      .catch(() => {
+        if (active) setDepositTiers(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function copyGuestQuote() {
     if (!guestEmailDraft) return;
@@ -220,11 +270,27 @@ export default function TonecosQuoteRequestPage() {
       title="Solicitar orçamento"
       intro={
         intent === "preorder"
-          ? "Escolha a pré-venda para solicitar sua peça com entrada de R$50 após a confirmação do valor e do prazo. O saldo é pago na finalização."
+          ? "Escolha a pré-venda para solicitar sua peça com entrada escalonada após a confirmação do valor e do prazo. O saldo é pago na finalização."
           : "Selecione modelos do catálogo, informe as quantidades e envie sua solicitação. O estúdio analisará os itens e informará valores e prazos. Nenhum pagamento é realizado agora."
       }
     >
       <div className="max-w-3xl">
+        <section className="mb-6 border border-[hsl(var(--gold-accent)/0.25)] bg-white/[0.02] p-4 sm:p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-white">
+            Compartilhe a referência
+          </h2>
+          <div className="mt-4 border-t border-white/10 pt-4">
+            <p className="text-xs leading-relaxed text-white/60">
+              <strong className="text-white/80">
+                Sistema de conta em preparação:
+              </strong>{" "}
+              estamos preparando uma área do cliente para reunir seus dados,
+              solicitações de orçamento e atualizações do atendimento. Em breve,
+              essa experiência estará disponível. Por enquanto, você pode pedir
+              seu orçamento por e-mail sem criar conta.
+            </p>
+          </div>
+        </section>
         {error && (
           <p
             role="alert"
@@ -239,60 +305,90 @@ export default function TonecosQuoteRequestPage() {
         {authError ? (
           <div role="alert" className={panelClass}>
             <p className="mb-4 text-sm text-white/70">
-              Não foi possível verificar sua sessão. Tente novamente antes de
-              entrar na conta.
+              Não foi possível validar sua sessão. Você ainda pode pedir o
+              orçamento por e-mail, sem criar cadastro.
             </p>
-            <button
-              type="button"
-              className={secondaryClass}
-              onClick={() => setAuthAttempt((n) => n + 1)}
-            >
-              Tentar novamente
-            </button>
-            <Link
-              className={secondaryClass + " ml-3"}
-              to={PUBLIC_ROUTES.contact}
-            >
-              Contato por e-mail
-            </Link>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                className={secondaryClass}
+                onClick={() => setAuthAttempt((n) => n + 1)}
+              >
+                Tentar novamente
+              </button>
+              {guestEmailDraft ? (
+                <a className={actionClass} href={guestEmailDraft.href}>
+                  Pedir orçamento por e-mail
+                </a>
+              ) : (
+                <Link className={secondaryClass} to={PUBLIC_ROUTES.contact}>
+                  Contato por e-mail
+                </Link>
+              )}
+            </div>
           </div>
         ) : user === null && selectedModels.length > 0 ? (
           <div className={panelClass}>
             <p className="mb-5 text-sm leading-relaxed text-white/70">
               {guestEmailDraft
-                ? "Você pode solicitar um orçamento por e-mail, sem criar conta. Para acompanhar pedidos em Meus Orçamentos, entre com sua conta existente."
-                : "Entre com sua conta para enviar a seleção e acompanhar a resposta da TONART Studio."}
-              {signupAvailability === "disabled" &&
-                " Novos cadastros estão fechados nesta etapa."}
+                ? "Você pode solicitar um orçamento por e-mail, sem criar conta. Em breve, a TONART terá uma área do cliente para reunir solicitações e atualizações do atendimento."
+                : "O atendimento por e-mail continua disponível enquanto a nova área do cliente é preparada."}
             </p>
+            {selectedModels.length > 0 && (
+              <ul className="mb-5 space-y-4 border-y border-white/10 py-4">
+                {selectedModels.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        className="font-medium text-white/90 hover:underline"
+                        to={catalogModelDetailsPath(item.slug)}
+                      >
+                        {item.name}
+                      </Link>
+                      <p className="text-xs text-white/50">{item.code}</p>
+                    </div>
+                    <CatalogCopyLink
+                      slug={item.slug}
+                      className="w-full max-w-[15rem] sm:w-auto"
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="flex flex-wrap gap-3">
               {guestEmailDraft && (
                 <a className={actionClass} href={guestEmailDraft.href}>
                   Pedir orçamento por e-mail
                 </a>
               )}
-              <Link
-                className={guestEmailDraft ? secondaryClass : actionClass}
-                to={
-                  TONECOS_COMMERCIAL_ROUTES.login +
-                  "?next=" +
-                  encodeURIComponent(TONECOS_COMMERCIAL_ROUTES.request)
-                }
-              >
-                Entrar
-              </Link>
-              {signupAvailability === "enabled" && (
+              {isTonartCustomerAccountsPubliclyVisible() && (
                 <Link
-                  className={secondaryClass}
+                  className={guestEmailDraft ? secondaryClass : actionClass}
                   to={
                     TONECOS_COMMERCIAL_ROUTES.login +
-                    "?mode=signup&next=" +
+                    "?next=" +
                     encodeURIComponent(TONECOS_COMMERCIAL_ROUTES.request)
                   }
                 >
-                  Criar conta
+                  Entrar
                 </Link>
               )}
+              {isTonartCustomerAccountsPubliclyVisible() &&
+                signupAvailability === "enabled" && (
+                  <Link
+                    className={secondaryClass}
+                    to={
+                      TONECOS_COMMERCIAL_ROUTES.login +
+                      "?mode=signup&next=" +
+                      encodeURIComponent(TONECOS_COMMERCIAL_ROUTES.request)
+                    }
+                  >
+                    Criar conta
+                  </Link>
+                )}
             </div>
             {guestEmailDraft && (
               <>
@@ -300,7 +396,8 @@ export default function TonecosQuoteRequestPage() {
                   {guestEmailDraft.prefilled
                     ? "O e-mail inclui as referências selecionadas. Revise e envie a mensagem no seu aplicativo de e-mail."
                     : "A seleção é extensa para um link de e-mail preenchido. Abra seu aplicativo de e-mail e copie o texto completo abaixo; nenhuma referência será omitida."}{" "}
-                  A resposta será por e-mail, sem protocolo em Meus Orçamentos.
+                  Nesta etapa, o retorno é feito por e-mail. O histórico online
+                  de solicitações fará parte da futura área do cliente.
                 </p>
                 <details className="mt-4 border-t border-white/15 pt-4">
                   <summary className="cursor-pointer text-sm text-white/80 underline-offset-4 hover:underline">
@@ -352,7 +449,7 @@ export default function TonecosQuoteRequestPage() {
             <p className="mb-5 text-white/70">
               Nenhum modelo selecionado nesta visita.
             </p>
-            <Link className={secondaryClass} to="/modelos">
+            <Link className={secondaryClass} to={PUBLIC_ROUTES.catalogModels}>
               Escolher modelos
             </Link>
           </div>
@@ -361,29 +458,40 @@ export default function TonecosQuoteRequestPage() {
         ) : user && !authError && profileError ? (
           <div role="alert" className={panelClass}>
             <p className="mb-4 text-sm text-white/70">
-              Não foi possível carregar seus dados. A solicitação não será
-              enviada sem conferir sua conta.
+              Não foi possível carregar seus dados. A área do cliente está em
+              preparação; você pode concluir esta solicitação por e-mail.
             </p>
-            <button
-              type="button"
-              className={secondaryClass}
-              onClick={() => setProfileAttempt((n) => n + 1)}
-            >
-              Tentar carregar dados
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                className={secondaryClass}
+                onClick={() => setProfileAttempt((n) => n + 1)}
+              >
+                Tentar carregar dados
+              </button>
+              {guestEmailDraft && (
+                <a className={actionClass} href={guestEmailDraft.href}>
+                  Pedir orçamento por e-mail
+                </a>
+              )}
+            </div>
           </div>
         ) : user && !authError && profile && !profile.full_name?.trim() ? (
           <div className={panelClass}>
             <p className="mb-4 text-sm text-white/70">
-              Complete seu nome na Minha Conta antes de solicitar o orçamento.
-              Seus dados são cadastrados apenas uma vez.
+              A área do cliente está em preparação. Para não interromper seu
+              atendimento, envie esta seleção por e-mail e informe seu nome e
+              contato na mensagem.
             </p>
-            <Link
-              className={actionClass}
-              to={TONECOS_COMMERCIAL_ROUTES.account}
-            >
-              Completar Minha Conta
-            </Link>
+            {guestEmailDraft ? (
+              <a className={actionClass} href={guestEmailDraft.href}>
+                Pedir orçamento por e-mail
+              </a>
+            ) : (
+              <Link className={actionClass} to={PUBLIC_ROUTES.contact}>
+                Falar com a TONART
+              </Link>
+            )}
           </div>
         ) : user && !authError && profile ? (
           <form
@@ -426,31 +534,35 @@ export default function TonecosQuoteRequestPage() {
                     </span>
                   </span>
                 </label>
-                <label className="flex cursor-pointer items-start gap-3 border border-white/15 p-4 has-[:checked]:border-[hsl(var(--gold-accent))]">
-                  <input
-                    type="radio"
-                    name="quote-intent"
-                    value="preorder"
-                    checked={intent === "preorder"}
-                    onChange={() => setIntent("preorder")}
-                    className="mt-1 accent-[hsl(var(--gold-accent))]"
-                  />
-                  <span>
-                    <span className="block text-sm font-medium">
-                      Quero fazer pré-venda
+                {isTonartPreorderEntryPubliclyVisible() && (
+                  <label className="flex cursor-pointer items-start gap-3 border border-white/15 p-4 has-[:checked]:border-[hsl(var(--gold-accent))]">
+                    <input
+                      type="radio"
+                      name="quote-intent"
+                      value="preorder"
+                      checked={intent === "preorder"}
+                      onChange={() => setIntent("preorder")}
+                      className="mt-1 accent-[hsl(var(--gold-accent))]"
+                    />
+                    <span>
+                      <span className="block text-sm font-medium">
+                        Quero fazer pré-venda
+                      </span>
+                      <span className="mt-1 block text-xs leading-5 text-white/55">
+                        Entrada escalonada conforme o valor da peça; saldo
+                        restante na finalização.
+                      </span>
                     </span>
-                    <span className="mt-1 block text-xs leading-5 text-white/55">
-                      R$50 de entrada; saldo restante na finalização.
-                    </span>
-                  </span>
-                </label>
+                  </label>
+                )}
               </div>
               {intent === "preorder" && (
                 <p className="text-xs leading-5 text-white/60">
                   Primeiro a TONART confirma o preço total e o prazo. Depois
-                  você recebe os dados de pagamento, envia o comprovante de R$50
-                  e acompanha a aprovação na sua conta. O saldo é calculado como
-                  valor total menos R$50.
+                  você recebe os dados de pagamento, envia o comprovante da
+                  entrada e acompanha a aprovação na sua conta. O saldo é
+                  calculado como valor total menos a entrada.{" "}
+                  {depositScheduleText(depositTiers)}
                 </p>
               )}
             </fieldset>
@@ -463,11 +575,15 @@ export default function TonecosQuoteRequestPage() {
                   <div className="min-w-0 flex-1">
                     <Link
                       className="font-medium text-white/90 hover:underline"
-                      to={"/modelos/" + encodeURIComponent(item.slug)}
+                      to={catalogModelDetailsPath(item.slug)}
                     >
                       {item.name}
                     </Link>
                     <p className="text-xs text-white/50">{item.code}</p>
+                    <CatalogCopyLink
+                      slug={item.slug}
+                      className="mt-3 max-w-[15rem]"
+                    />
                   </div>
                   <label className="flex items-center gap-2 text-xs">
                     <span>Quantidade</span>
@@ -552,7 +668,7 @@ export default function TonecosQuoteRequestPage() {
             </label>
             <p className="text-xs text-white/55">
               {intent === "preorder"
-                ? "O pedido de pré-venda não gera cobrança imediata. O pagamento de R$50 só será solicitado após confirmação do orçamento e das instruções de pagamento."
+                ? "O pedido de pré-venda não gera cobrança imediata. O pagamento da entrada só será solicitado após confirmação do orçamento e das instruções de pagamento."
                 : "O envio registra apenas a referência dos modelos e sua solicitação; não gera compra ou cobrança."}
             </p>
             <div className="flex flex-wrap gap-3">
@@ -567,7 +683,7 @@ export default function TonecosQuoteRequestPage() {
                     ? "Solicitar pré-venda"
                     : "Enviar solicitação"}
               </button>
-              <Link className={secondaryClass} to="/modelos">
+              <Link className={secondaryClass} to={PUBLIC_ROUTES.catalogModels}>
                 Adicionar modelos
               </Link>
             </div>

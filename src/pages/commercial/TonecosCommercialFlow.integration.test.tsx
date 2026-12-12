@@ -24,6 +24,8 @@ const USER = "11111111-1111-4111-8111-111111111111";
 const QUOTE = "22222222-2222-4222-8222-222222222222";
 const mocks = vi.hoisted(() => {
   vi.stubEnv("VITE_CATALOG_QUOTES_ENABLED", "true");
+  vi.stubEnv("VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE", "true");
+  vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "false");
   vi.stubEnv("VITE_CONTACT_EMAIL", "atendimento@example.com");
   vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
   vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "local-test-publishable-key");
@@ -158,6 +160,7 @@ function renderApp(
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("VITE_CATALOG_QUOTES_ENABLED", "true");
+  vi.stubEnv("VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE", "true");
   mocks.getUser.mockResolvedValue({ id: USER, email: "cliente@example.com" });
   mocks.hasAdmin.mockResolvedValue(false);
   mocks.signupAvailability.mockReturnValue("enabled");
@@ -296,20 +299,21 @@ describe("TONART commercial screens: account → request → history → respons
     );
   });
 
-  it("keeps logged-out quote selection and sends visitors to sign in", async () => {
+  it("keeps a logged-out quote selection and does not expose account access before launch", async () => {
     mocks.getUser.mockResolvedValue(null);
     renderApp("/solicitar-orcamento", true);
     expect(
-      await screen.findByRole("link", { name: "Entrar" }),
+      await screen.findByRole("link", { name: "Pedir orçamento por e-mail" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute(
-      "href",
-      "/login?next=%2Fsolicitar-orcamento",
-    );
-    expect(screen.getByRole("link", { name: "Criar conta" })).toHaveAttribute(
-      "href",
-      "/login?mode=signup&next=%2Fsolicitar-orcamento",
-    );
+    expect(
+      screen.queryByRole("link", { name: "Entrar" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Criar conta" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Sistema de conta em preparação/),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Enviar solicitação" }),
     ).not.toBeInTheDocument();
@@ -327,8 +331,12 @@ describe("TONART commercial screens: account → request → history → respons
     const href = contact.getAttribute("href") ?? "";
     expect(href).toMatch(/^mailto:/);
     expect(contact).toHaveClass("font-semibold");
-    const login = screen.getByRole("link", { name: "Entrar" });
-    expect(login).not.toHaveClass("font-semibold");
+    expect(
+      screen.getByRole("button", { name: "Copiar link para Instagram" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Entrar" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText(/solicitar um orçamento por e-mail, sem criar conta/),
     ).toBeInTheDocument();
@@ -337,7 +345,9 @@ describe("TONART commercial screens: account → request → history → respons
     expect(message).toContain("TC-NARUTO");
     expect(message).toContain("CEP para estimativa de entrega:");
     expect(
-      screen.getByText(/sem protocolo em Meus Orçamentos/),
+      screen.getByText(
+        /histórico online de solicitações fará parte da futura área do cliente/,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Criar conta" }),
@@ -467,7 +477,7 @@ describe("TONART commercial screens: account → request → history → respons
     renderApp("/solicitar-orcamento", true);
     expect(
       await screen.findByText(
-        "Não foi possível verificar sua sessão. Tente novamente antes de entrar na conta.",
+        "Não foi possível validar sua sessão. Você ainda pode pedir o orçamento por e-mail, sem criar cadastro.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -537,7 +547,7 @@ describe("TONART commercial screens: account → request → history → respons
     );
   });
 
-  it("routes a selected catalog model into the R$50 pre-sale request", async () => {
+  it("routes a selected catalog model into the pre-sale request with a tiered deposit", async () => {
     mocks.submit.mockResolvedValue(QUOTE);
     renderApp("/solicitar-orcamento?tipo=pre-venda", true);
     const submit = await screen.findByRole("button", {
@@ -547,7 +557,9 @@ describe("TONART commercial screens: account → request → history → respons
       screen.getByRole("radio", { name: /Quero fazer pré-venda/ }),
     ).toBeChecked();
     expect(
-      screen.getByText(/R\$50 só será solicitado após confirmação/),
+      screen.getByText(
+        /pagamento da entrada só será solicitado após confirmação/,
+      ),
     ).toBeInTheDocument();
     fireEvent.click(submit);
     await waitFor(() =>
@@ -621,7 +633,7 @@ describe("TONART commercial screens: account → request → history → respons
     expect(mocks.submit).not.toHaveBeenCalled();
   });
 
-  it("sends an incomplete customer to the existing My Account", async () => {
+  it("offers the email path when a customer profile is incomplete and account pages are hidden", async () => {
     mocks.getProfile.mockResolvedValueOnce({
       id: USER,
       email: "cliente@example.com",
@@ -630,8 +642,14 @@ describe("TONART commercial screens: account → request → history → respons
     });
     renderApp("/solicitar-orcamento", true);
     expect(
-      await screen.findByRole("link", { name: "Completar Minha Conta" }),
-    ).toHaveAttribute("href", "/perfil");
+      await screen.findByText(/área do cliente está em preparação/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Pedir orçamento por e-mail" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Completar Minha Conta" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Enviar solicitação" }),
     ).not.toBeInTheDocument();
@@ -951,7 +969,7 @@ describe("TONART commercial screens: account → request → history → respons
     );
   });
 
-  it("preserves selected models and offers login if the session expires during submission", async () => {
+  it("preserves selected models and offers email when the session expires during submission", async () => {
     mocks.submit.mockRejectedValueOnce(new Error("User not authenticated"));
     renderApp("/solicitar-orcamento", true);
     fireEvent.click(
@@ -962,10 +980,12 @@ describe("TONART commercial screens: account → request → history → respons
         "Sua sessão expirou. Entre novamente para continuar.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute(
-      "href",
-      "/login?next=%2Fsolicitar-orcamento",
-    );
+    expect(
+      screen.getByRole("link", { name: "Pedir orçamento por e-mail" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Entrar" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByText("Nenhum modelo selecionado nesta visita."),
     ).not.toBeInTheDocument();
@@ -1608,7 +1628,7 @@ describe("TONART commercial screens: account → request → history → respons
       screen.queryByRole("button", { name: "Criar conta" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Novos cadastros estão fechados nesta etapa/),
+      screen.getByText(/cadastro está temporariamente indisponível/i),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Esqueci minha senha" }),
@@ -1616,19 +1636,21 @@ describe("TONART commercial screens: account → request → history → respons
     expect(mocks.signUp).not.toHaveBeenCalled();
   });
 
-  it("preserves selected quote models and only offers login when signup is closed", async () => {
+  it("preserves selected quote models while customer login and signup remain hidden", async () => {
     mocks.getUser.mockResolvedValue(null);
     mocks.signupAvailability.mockReturnValue("disabled");
     renderApp("/solicitar-orcamento", true);
-    expect(await screen.findByRole("link", { name: "Entrar" })).toHaveAttribute(
-      "href",
-      "/login?next=%2Fsolicitar-orcamento",
-    );
+    expect(
+      await screen.findByRole("link", { name: "Pedir orçamento por e-mail" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Entrar" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Criar conta" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Novos cadastros estão fechados nesta etapa/),
+      screen.getByText(/Em breve, a TONART terá uma área do cliente/i),
     ).toBeInTheDocument();
   });
 
@@ -1638,6 +1660,7 @@ describe("TONART commercial screens: account → request → history → respons
       userId: USER,
       emailConfirmationRequired: true,
     });
+    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "true");
     renderApp("/login?mode=signup&next=%2Fsolicitar-orcamento");
     expect(
       await screen.findByRole("button", { name: "Criar conta" }),
@@ -1651,6 +1674,10 @@ describe("TONART commercial screens: account → request → history → respons
     fireEvent.change(screen.getByLabelText("Senha"), {
       target: { value: "StrongPass123!" },
     });
+    fireEvent.click(screen.getByLabelText(/Li e aceito os Termos de Uso/));
+    fireEvent.click(
+      screen.getByLabelText(/Li e aceito a Política de Privacidade/),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
     expect(
       await screen.findByText(
@@ -1666,6 +1693,10 @@ describe("TONART commercial screens: account → request → history → respons
       password: "StrongPass123!",
       fullName: "Cliente",
       returnTo: "/solicitar-orcamento",
+      legalAcceptance: {
+        termsAccepted: true,
+        privacyAccepted: true,
+      },
     });
 
     fireEvent.click(

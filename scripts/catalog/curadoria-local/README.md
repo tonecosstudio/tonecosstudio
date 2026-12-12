@@ -3,6 +3,8 @@ Total output lines: 659
 
 # Curadoria Visual TONART — aplicativo local
 
+Regra vigente: consultar a seção Curadoria de arquivos WebP no SSOT. Fase A (todos os WebP sem nome/não identificados) deve ser concluída antes da Fase B (revisão visual dos WebP nomeados inicialmente pelo Telegram). Mensagens servem à descoberta inicial; após confirmação visual não são reanalisadas por rotina. Originais Telegram permanecem intactos. Somente WebP de curadoria são renomeados e separados por estúdio; cada alteração preserva SHA-256 e nome anterior. Este README descreve recursos técnicos do host, não substitui a ordem operacional do SSOT.
+
 ## Separar esculturas distintas em galeria já auditada — Wicked
 
 O `POST /api/split-audited-variant` corrige uma galeria *já auditada* de **exatamente duas fotos** que na verdade são variantes/esculturas diferentes (ex.: uma imagem de Busto e outra de Full Size). Não modifica o endpoint legado nem cria outro banco/serviço. Corpo: `group_key`, `revision`, `selected_message_id`, `proofs` (todos os dois `message_id`/`sha256`/`revision`), `corrected_variant`, `official_url` individual `https://3dwicked.gumroad.com/l/...` e `note` com descrição de ambas as esculturas.
@@ -377,9 +379,12 @@ essa funcao. A API e vinculada a `127.0.0.1:8769` e continua privada.
   agrupados; a revisao interativa existente decide os IDs de fotos livres.
 - `GET /api/catalog-sync` compara **somente leitura** com a vitrine
   `catalogo.tonartstudio.com.br`, usando IDs de galeria em vez de nome
-  aproximado. Rejeita paginas incompletas/duplicadas e faz no maximo uma
-  coleta publica por host a cada 30 minutos. Responde `local_only`,
-  `site_only`, `differences` e totais por estudio; nunca escreve D1/R2.
+  aproximado. Compara estúdio, título, variante e total de imagens vinculadas
+  à ficha; contagens inválidas, páginas incompletas ou IDs duplicados invalidam
+  a leitura. Reutiliza o inventário verificado por até 6 horas; após falha,
+  aplica intervalo de 30 minutos antes de nova tentativa.
+  Responde `local_only`, `site_only`, `differences` e totais por estúdio;
+  nunca escreve D1/R2 nem publica automaticamente.
 
 O **OrdaX MCP** usa as capacidades existentes de terminal, observacao de
 tela e navegador para chamar estas rotas locais e revisar as pranchas. Nao
@@ -434,4 +439,8 @@ Se a origem retornar erro ou dados incompletos, o host responde HTTP 503 e o có
 - **Consultas puras:** `/api/stats`, `/api/items`, `/api/names`, `/api/models`, `/api/gallery-candidates`, `/api/album-candidates` e sugestões visuais leem SQLite em modo somente leitura. Apenas o ciclo de ingestão incremental e as operações de revisão explícitas podem modificar o SQLite local.
 - **MCP com contrato comum:** `/api/capabilities` declara a operação `images.thumbnail` e `system.performance`; `/api/performance` mostra acertos, falhas, bytes e evicções da cache. O MCP deve usar esses contratos de host sem serviços, pastas, banco ou indexadores paralelos.
 - **Fonte e limites:** o download Telegram e a publicação do catálogo pertencem aos owners existentes; manter `Geral +50k` e outros estúdios fora de intervenções concorrentes; jamais publicar propostas como direitos verificados. Os controles funcionam mesmo com dezenas de milhares de mensagens porque não varrem/reexportam a coleção por clique.
+
+## Checkpoint operacional — 30/11/2026
+
+479 WebP organizados por estúdio, zero na raiz. Fase A: 273 itens inicialmente; 2 já confirmados e renomeados, 271 restantes. Fase B: 206 itens inicialmente; 9 já confirmados e renomeados, 197 restantes; revisar somente após zerar A. Total renomeado: 11 (9 Wicked, 2 StepanovSculpts); 468 ainda sem rename editorial concluído. Elegibilidade: estado confirmado e estúdio, título, variante e referência oficial preenchidos. Guardar separadamente SHA físico do WebP e SHA da mídia original Telegram, mais nome/caminho anterior e novo. Originais Telegram permanecem intocados. Recibos: AUDITORIA-MOVIMENTACAO-WEBP-2026-11-30.csv e AUDITORIA-RENOMEACAO-WEBP-2026-11-30.csv.
 

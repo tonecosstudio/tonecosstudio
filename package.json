@@ -7,6 +7,10 @@
     "dev": "vite",
     "dev:arcade-preview": "cross-env VITE_TONECOS_COMMERCIAL_MVP=false VITE_PUBLIC_CATALOG_MVP=false vite",
     "catalog:monorepo:check": "node --test scripts/architecture/catalog-monorepo.test.mjs",
+    "collector:install": "npm --prefix apps/telegram-image-collector ci",
+    "collector:start": "npm --prefix apps/telegram-image-collector start",
+    "collector:test": "npm --prefix apps/telegram-image-collector test",
+    "collector:check": "npm --prefix apps/telegram-image-collector run check",
     "build": "npm run catalog:monorepo:check && node scripts/security/assert-catalog-mvp-build.mjs && node --test scripts/branding/generate-og-image.test.mjs scripts/cloudflare/catalog-pages-proxy.test.mjs scripts/security/assert-public-mvp-bundle.test.mjs scripts/security/edge-cors.test.mjs scripts/seo/generate-public-index.test.mjs && vite build && node scripts/security/assert-public-mvp-bundle.mjs && node scripts/branding/generate-og-image.mjs && node scripts/seo/generate-public-index.mjs",
     "build:dev": "vite build --mode development",
     "typecheck": "tsc -b --pretty false",
@@ -136,7 +140,7 @@
     "cmdk": "^1.1.1",
     "date-fns": "^3.6.0",
     "date-fns-tz": "^3.2.0",
-    "dompurify": "^3.3.2",
+    "dompurify": "^3.5.1",
     "dotenv": "^17.3.1",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.38.0",
@@ -168,7 +172,7 @@
     "@commitlint/cli": "^18.6.1",
     "@commitlint/config-conventional": "^18.6.3",
     "@eslint/js": "^9.32.0",
-    "@imgly/background-removal-node": "^1.4.5",
+    "@imgly/background-removal-node": "1.1.5",
     "@tailwindcss/typography": "^0.5.16",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.0.0",
@@ -177,7 +181,7 @@
     "@types/react": "^18.3.23",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react-swc": "^3.11.0",
-    "@vitest/coverage-v8": "^3.2.4",
+    "@vitest/coverage-v8": "^4.1.12",
     "autoprefixer": "^10.4.21",
     "cross-env": "^7.0.3",
     "esbuild": "0.28.2",
@@ -192,15 +196,22 @@
     "lovable-tagger": "^1.1.13",
     "postcss": "^8.5.6",
     "prettier": "^3.8.1",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "standard-version": "^9.5.0",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.38.0",
     "vite": "^7.3.1",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
   },
   "engines": {
     "node": "24.x"
+  },
+  "overrides": {
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "6.1.5"
+    },
+    "sharp": "$sharp",
+    "ws": "^8.23.1"
   }
 }

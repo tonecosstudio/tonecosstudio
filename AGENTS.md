@@ -1,5 +1,35 @@
 # AGENTS — TONART Studio
 
+## Nova decisão canônica — identidade, fonte e cópia do catálogo (01/12/2026)
+
+O catálogo público mantém **cópias próprias** dos WebPs selecionados do acervo dos estúdios. A duplicação física entre acervo interno e catálogo é intencional; a duplicação de cadastro/modelo não é. Cada escultura/modelo deve ter uma identidade canônica única e metadados de proveniência que liguem a cópia pública ao arquivo do estúdio, ao estúdio de origem e, quando disponível, à origem Telegram. O usuário pode ver uma atribuição discreta como “Fonte: Wicked Studio”; IDs técnicos, hashes e caminhos internos não aparecem na interface pública.
+
+Antes de cadastrar/copiar, consultar a identidade e os arquivos já registrados: hash igual bloqueia cópia repetida; mesma origem/modelo é reutilizada; semelhança visual ou nome igual apenas gera candidato de revisão, nunca fusão automática. Mesmo personagem não significa mesma escultura; preservar versões, variantes e ângulos realmente distintos. A IA deve consultar os registros existentes antes de propor novo modelo e apresentar candidatos de duplicidade ao fluxo editorial.
+
+Metadados mínimos a mapear nas autoridades existentes: model_id estável; studio_id/nome da fonte; source_asset_id ou vínculo equivalente; origem externa (chat_id/message_id, quando houver); nome e variante; papel do arquivo (original do estúdio, referência, cópia pública ou derivado); caminho/chave de armazenamento; nome do arquivo; formato; SHA-256 do arquivo de origem e SHA-256 da cópia; derived_from/relação de cópia; estado editorial e de publicação. Não criar banco, catálogo, Worker, publicador ou SSOT adicional. SQLite continua autoridade editorial da Curadoria; D1 mantém fichas online e R2 as mídias online, conforme contratos já existentes. Primeiro mapear os campos/relacionamentos atuais; não criar migration/tabela até provar lacuna real e obter autorização do owner correto.
+
+Separação funcional desejada: acervo WebP por estúdio; referências JPG por estúdio em árvore própria; cópias públicas por categoria/franquia/personagem/modelo, sem pasta de estúdio na navegação do catálogo; auditoria de nomes, cópias e hashes. Telegram bruto permanece intocado. A proposta de pastas é estrutura-alvo, não prova de que os diretórios já foram criados ou de que arquivos foram movidos.
+
+Ver decisão completa em docs/IDENTIDADE-E-PROVENIENCIA-CATALOGO.md, subordinado ao SSOT docs/CATALOGO-PUBLICO-TELEGRAM-SSOT.md.
+
+## Contrato de imagem única no acervo e galeria completa no site — decisão do proprietário (01/12/2026)
+
+**Drive (`G:\Meu Drive\Catalogo\Novos`):** manter uma única imagem representativa/capa por modelo ou galeria. Não colocar as imagens secundárias da galeria em `Novos`, não criar pastas/cadastros de produto a partir delas e não contar cada render como um modelo. As demais vistas permanecem associadas à mesma identidade na Curadoria e nos assets de origem. Na Wicked, os 527 WebPs secundários mapeados são complementos de 321 galerias, não 527 produtos faltantes; os 803 registros continuam com uma imagem principal cada.
+
+**Site TONART:** manter uma única ficha/model_id no D1 para a escultura. No R2 e na relação de imagens já existente, manter a capa (`cover`) e todas as imagens de galeria (`gallery`) autorizadas, cada uma ligada ao mesmo model_id. Cards/listagens mostram somente a capa; a página de detalhe carrega a galeria completa pela rota de leitura do Worker (`api/models/:slug/images`), respeitando `gallery_version`, `image_count` e paginação. A área Telegram usa o endpoint de estúdios do mesmo Worker/D1/R2, não um segundo catálogo.
+
+**Anti-divergência:** validar identidade do modelo, versão da galeria, total esperado, IDs únicos, vínculo da capa e continuidade da paginação. Se a resposta divergir, falhar fechado e sinalizar a inconsistência; nunca inventar imagem, aceitar total parcial como completo ou transformar uma foto secundária em produto. Corrigir pelo fluxo e pelos owners canônicos existentes (Curadoria SQLite → importador/Worker → D1/R2), sem sincronizador, banco, Worker ou escrita SQL paralelos. Drive é projeção/acervo de consulta, não escritor da identidade online.
+
+## Curadoria WebP — regra vigente (30/11/2026)
+
+Telegram é a fonte de descoberta inicial, não uma fonte de validação recorrente. Primeiro concluir todos os WebP sem nome ou não identificados pelas mensagens; somente depois revisar visualmente os WebP que receberam nomes iniciais do Telegram. Cada imagem deve ser examinada, identificada (personagem/franquia/estúdio), pesquisada em fonte oficial quando necessário, classificada como escultura completa/busto/diorama/acessório, registrada no SQLite canônico e renomeada somente na cópia WebP. Preservar SHA-256, nome/caminho anterior e vínculo estável. Os originais baixados do Telegram nunca são renomeados, movidos, convertidos ou excluídos. Todos os WebP de curadoria ficam separados por estúdio em G:\Meu Drive\TONART - Gestão interna\00 - WEBP EM ORGANIZAÇÃO; não reanalisar mensagens de identidades já confirmadas. Política operacional detalhada: G:\Meu Drive\TONART - Gestão interna\POLITICA-CURADORIA-WEBP.md e a seção correspondente no SSOT. Esta regra prevalece sobre instruções antigas de filas paralelas e materialização JPEG/hardlink.
+
+## Checkpoint histórico — 30/11/2026 (contagens parcialmente supersedidas em 01/12)
+
+**Correção vigente:** o conjunto da organização foi conferido com 479 WebPs no total e 72 WebPs na pasta Wicked. Os 550 arquivos da pasta local modelos-revisados/Wicked são JPGs de referência, não WebPs pendentes. Os 72 Wicked estão renomeados, com 72 linhas no recibo e sem divergência de hash na última conferência. Isso não prova que todos os WebPs da origem Telegram foram encontrados. As contagens de Fase A/Fase B e “11 renomeados” abaixo são checkpoints históricos de 30/11, não o estado atual do lote Wicked.
+
+479 WebP organizados por estúdio, zero na raiz. Fase A: 273 itens inicialmente; 2 já confirmados e renomeados, 271 restantes. Fase B: 206 itens inicialmente; 9 já confirmados e renomeados, 197 restantes; revisar somente após zerar A. Total renomeado: 11 (9 Wicked, 2 StepanovSculpts); 468 ainda sem rename editorial concluído. Elegibilidade: estado confirmado e estúdio, título, variante e referência oficial preenchidos. Guardar separadamente SHA físico do WebP e SHA da mídia original Telegram, mais nome/caminho anterior e novo. Originais Telegram permanecem intocados. Recibos: AUDITORIA-MOVIMENTACAO-WEBP-2026-11-30.csv e AUDITORIA-RENOMEACAO-WEBP-2026-11-30.csv.
+
 ## Diretriz canônica — catálogo privado Drive (24/11/2026)
 
 **Leitura obrigatória para próximos chats de curadoria, ingestão e organização:** [decisão Drive + Telegram no SSOT](docs/CATALOGO-PUBLICO-TELEGRAM-SSOT.md#decisão-canônica-do-proprietário--acervo-drive-e-ingestão-telegram-24112026). Telegram bruto permanece na origem reutilizável, fora do Catalogo; `G:\Meu Drive\Catalogo` recebe WebP curados e reconciliados com modelos históricos, com nomes legíveis, SHA-256 original/WebP e IDs estáveis. **Decisão mais recente do proprietário de 25/11/2026 — substitui a regra named-only anterior:** todo modelo Telegram elegível deve ter ficha única e estável, inicialmente privada; disponibilizar prévias não comerciais autorizadas em duas visualizações do mesmo catálogo: `/catalogo/em-revisao` para nomes identificados (prováveis ou confirmados) e `/catalogo/a-identificar` para nomes vazios/identificadores provisórios. Ao receber nome válido da Curadoria, a mesma ficha passa automaticamente à primeira visualização, sem nova importação, ID, imagem ou galeria. No `G:\Meu Drive\Catalogo`, manter todos os modelos elegíveis: sem nome em `A identificar`; ao identificar, mover a mesma galeria. A busca global do site inclui ambas as origens e visualizações, sem filtro implícito de página; detalhes e critérios no SSOT. Preservar o gate individual de prévia, autenticação, direitos, rejeições, propriedade das imagens e conflitos reais de identidade; não liberar conteúdo não elegível nem marcar direitos como aprovados. Os 1.701 candidatos/513 retidos anteriores são um checkpoint, não autorização de escrita; reconciliar estado vivo e revalidar antes de importar. Identidade inicial estável, nomes/tags/galerias atualizados pela Curadoria SSOT, sem recriar fichas. Aplicar a [prioridade operacional vigente](docs/CATALOGO-PUBLICO-TELEGRAM-SSOT.md#prioridade-operacional--telegram-principal-histórico-complementar-25112026): cobertura Telegram primeiro e histórico complementar, links opcionais; preservar originais, deduplicar antes de copiar, não publicar nem alterar direitos. No Drive, organizar exclusivamente por categoria/franquia/personagem/modelo/variante, sem nomes de modeladores nos caminhos; autoria permanece na curadoria e no site. Para a mesma escultura auditada, a versão Telegram tem precedência; remover da árvore somente duplicatas históricas comprovadas depois de materializar/verificar WebP canônico, sincronização remota e recibo, pela lixeira recuperável. Preservar ângulos exclusivos e esculturas distintas, mesmo personagem não significa mesmo modelo. DINO contínuo por estúdio, cache único; não duplicar processos. Drive é acervo de contingência, SQLite é autoridade editorial, D1/R2 conservam papéis online. Inventário, reconciliação e exportador ainda exigem prova; nenhum segundo catálogo.
@@ -45,7 +75,7 @@
 
 ## Checkpoint global da Curadoria Telegram — 21/11/2026
 
-- **Leitura obrigatória antes de trabalhar no catálogo/curadoria:** [docs/CATALOGO-PUBLICO-TELEGRAM-SSOT.md, seção 13](docs/CATALOGO-PUBLICO-TELEGRAM-SSOT.md#13-estado-transversal-de-todos-os-estúdios-e-sincronização--21112026) e, no desktop autorizado, `C:\Users\ordax\Documents\TONART-Telegram-Import\espelho-telegram\CURADORIA-DIVISAO-POR-ESTUDIO.md` (inventário atualizado; consultar SQLite real). Não depender de mensagens anteriores de chat.
+- **Leitura obrigatória antes de trabalhar no catálogo/curadoria:** [docs/CATALOGO-PUBLICO-TELEGRAM-SSOT.md, seção 13](docs/CATALOGO-PUBLICO-TELEGRAM-SSOT.md#13-estado-transversal-de-todos-os-estúdios-e-sincronização--21112026) e, no desktop autorizado, `C:\Users\ordax\Documents\TONART-Telegram-Import\espelho-telegram\CURADORIA-DIVISAO-POR-ESTUDIO.md` (ponteiro para a regra operacional; não contém inventário; consultar a política WebP e o SQLite vivo). Não depender de mensagens anteriores de chat.
 - **Abrangência auditada:** 27.202 mídias Telegram, inclusive 18.556 do Geral +50k; fora desse tópico, 106 tópicos com 8.646 mídias, 8.183 títulos, 463 sem título e 5.495 identidades candidatas por galeria/imagem individual. Esses números **não** são modelos ou licenças aprovados.
 - **D1 da vitrine (atualizado):** 4.262 modelos de 96 estúdios e 6.152 imagens; 3.034 novas concessões individuais de prévia não comercial e 1.228 fichas históricas. A Curadoria SQLite ainda não possui sincronização **contínua** de cada nova revisão; existe importação auditada em três ondas, não publicação comercial. O histórico dos 44 placeholders Abe3D está na documentação.
 - **Backup remoto integral conferido:** SQLite 53.473.280 bytes salvo como snapshot privado gzip 13.595.813 bytes em [Google Drive TONART](https://drive.google.com/file/d/1W2mMk6iYaT_v8ytNVa7IBMef3OyxAoQc/view); SHA-256 gzip `4c0cdbb8a3d8dc7464446ec142690b8226fd16de325846297986761bbccf54bb`, SQLite `22d15cd581378ec4000c21416dff1338e351f9fca46b5af827b34ca70344a309`. Foi baixado novamente via conector Drive e validado com `quick_check=ok`, 27.202 assets e 8.183 nomes. É backup imutável, não segundo banco de curadoria. Detalhes no SSOT.
@@ -121,3 +151,30 @@ Ao encerrar uma alteração, atualizar o checkpoint de URGENTE.md com base/HEAD,
 ## Migração monorepo — ordem obrigatória
 
 O [plano único de migração](docs/MIGRACAO_CATALOGO_MONOREPO.md) e o manifesto **config/catalog-code-consolidation.json** são autoridade de fases M0–M6; o guard **npm run catalog:monorepo:check** deve passar antes de registrar avanço. Não considerar a proposta antiga de transferir o repo para tonecosstudio/catalogo como plano vigente. PR #266 e demais correções posteriores (#267–#269) já foram integradas à origem: qualquer futura extração para `services/catalogo/` precisa revalidar e importar o **estado corrente** antes do cutover, testar offline, isolar CI, autorizar um único writer e só depois aposentar URLs/arquivar o repositório Washington. Não duplicar frontend, D1, R2, Worker, workflows ou permissões.
+
+## Contrato de trabalho das IAs (Forge único — F0)
+
+Vale para qualquer agente (GPT/Muse, Claude, Codex) neste repositório. Definido pelo dono no plano "Forge único"; fonte versionada em `ordaxsystems/forge:docs/FORGE-UNICO-CONTRATO.md`. Em conflito com regras mais antigas deste arquivo, a regra mais restritiva vale até o dono decidir.
+
+**Antes de começar**
+
+1. ✓ **Entrar pelo Forge.** Primeira chamada de toda sessão: `forge_discover` e o handoff do Espaço. Nenhuma ação no PC fora do Forge.
+2. **Retomar antes de criar.** Se já existe Task ou Spec para o assunto, continuar nela. Criar uma nova só quando nada existente cobre.
+3. **Trabalho grande começa por Spec.** Mais de uma Task ou mais de um dia de trabalho → Spec com requisitos e critérios de aceite, desenho e tasks. Ajuste pequeno → Task direta.
+4. ✓ **Reservar antes de mexer.** Sem reserva, sem efeito.
+
+**Durante**
+
+5. ✓ **Trabalhar só no worktree da Task.** O Forge abre worktree e branch com o nome da Task; a IA não cria pastas nem branches por conta própria e nunca troca branch de outro checkout.
+6. **Atualizar a Task a cada passo que mude o estado:** começou, descobriu algo, mudou de plano, bloqueou, terminou. Quem chegar depois precisa entender sem perguntar.
+7. **Um lugar para cada coisa.** Decisões e conhecimento em Pages ou na Spec do Espaço; nada de documento solto em pasta, nem `.md` novo na raiz do repositório sem Task que peça.
+8. ✓ **Não repetir efeito incerto.** Conferir o recibo antes.
+9. **Conversar pela Task.** Para pedir algo a outro agente, criar ou comentar uma Task. Duas IAs no mesmo arquivo: quem não tem a reserva espera ou pede.
+
+**Antes de sair**
+
+10. ✓ **Nada órfão.** Toda Task reservada termina em um destes estados: _pronta_ (com evidência), _bloqueada_ (com motivo e o que falta) ou _devolvida_ (com handoff). Toda branch tem Task; todo PR aponta para a Task.
+11. ✓ **Pronto é pronto.** Critério de aceite atendido, testes rodados, PR aberto ou mergeado, worktree limpo. "Fiz quase tudo" é _bloqueada_, não _pronta_.
+12. ✓ **Limpar o que abriu.** Worktree removido depois do merge; arquivos temporários só na pasta de rascunho do Forge, apagados no fechamento.
+
+**Regra de transição (até a F2):** ver o anexo em `ordaxsystems/forge:docs/FORGE-UNICO-CONTRATO.md` — ele suspende a forma absoluta da regra 1 até a F2 e expira quando o repositório virar projeto do Forge único.

@@ -528,6 +528,17 @@ All colors MUST be HSL.
   }
 }
 
+/* PRESS START — INSERT COIN: pisca no hero da Nova Home (/nova-home). */
+@keyframes press-start-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
 /* Estilos para o carrossel de personagens */
 .carrossel-container {
   scrollbar-width: thin;

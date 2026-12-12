@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Bookmark } from "lucide-react";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
-import { CatalogImageDownload } from "@/components/catalog/CatalogImageDownload";
+import { CatalogCopyLink } from "@/components/catalog/CatalogCopyLink";
 import {
   CatalogExplorerHeader,
   CatalogGridListToggle,
@@ -870,42 +870,16 @@ export default function CatalogModelsArcade() {
                             )}
                           </div>
                         </Link>
-                        <CatalogImageDownload
-                          src={
-                            model.telegramPreview
-                              ? model.telegramPreview.cover
-                                ? "/catalogo-api" +
-                                  model.telegramPreview.cover.replace(
-                                    /\/thumb$/,
-                                    "/display",
-                                  )
-                                : null
-                              : gateway.mediaUrl(model.coverStorageKey)
-                          }
-                          name={model.name}
-                          id={model.id}
-                          className="mx-3 mb-2"
-                        />
+                        {!model.telegramPreview && (
+                          <CatalogCopyLink
+                            slug={model.slug}
+                            className="mx-3 mb-3"
+                          />
+                        )}
                         <CatalogCardTagRow
                           label={"Filtros de " + model.name}
                           groups={tagGroups}
                         />
-                        {!model.telegramPreview && (
-                          <button
-                            type="button"
-                            onClick={() => toggleSelected(model)}
-                            disabled={
-                              !isSelected &&
-                              selectedModels.length >= MAX_CANONICAL_SELECTION
-                            }
-                            aria-pressed={isSelected}
-                            className="mx-3 mb-3 inline-flex min-h-11 items-center justify-center border border-[hsl(0,0%,25%)] px-2 text-xs font-medium hover:border-[hsl(var(--gold-accent))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40"
-                          >
-                            {isSelected
-                              ? "Remover da seleção"
-                              : "Adicionar à seleção"}
-                          </button>
-                        )}
                       </div>
                     </CatalogModelCardShell>
                   );

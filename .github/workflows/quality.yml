@@ -48,6 +48,10 @@ on:
       - 'src/pages/admin/production/**'
       - 'src/pages/admin/users/**'
       - 'src/pages/catalog/CanonicalModelDetails*'
+      - 'src/pages/PublicCatalogContact*'
+      - 'src/lib/security/safe-open.ts'
+      - 'src/TelegramStudioCatalog*'
+      - 'src/TelegramModelGallery*'
       - 'src/pages/commercial/**'
       - 'src/pages/LandingPage*'
       - 'src/pages/TermsArcade*'
@@ -62,6 +66,7 @@ on:
       - 'src/integrations/supabase/tonecos-mvp.types.ts'
       - 'src/types/coins.ts'
       - 'public/_headers'
+      - 'vitest.config.ts'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/quality.yml'
@@ -100,7 +105,7 @@ concurrency:
 
 jobs:
   quality:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
     name: Build, test and security
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -158,7 +163,7 @@ jobs:
           fi
 
   unit:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
     name: Unit coverage
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -182,7 +187,7 @@ jobs:
         run: npm run test:coverage
 
   build:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
     name: Production build and dependency audit
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -209,7 +214,7 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
   authority:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'verify')
     name: Authority audits
     runs-on: ubuntu-latest
     timeout-minutes: 30

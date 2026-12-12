@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TonartOfferCoinsPreview } from "./TonartOfferCoinsPreview";
 import type { TonartCommercialOffer } from "@/services/commercial/tonart-commercial-offer";
 
@@ -52,6 +52,11 @@ function renderPreview() {
 describe("TonartOfferCoinsPreview", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("VITE_TONART_COINS_PUBLICLY_VISIBLE", "true");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("separa Coins, saldo em reais e frete e permite simular sem Coins", async () => {
@@ -76,7 +81,9 @@ describe("TonartOfferCoinsPreview", () => {
     expect(screen.getByText(/Redução configurada: R\$\s?12,50/)).toBeTruthy();
     expect(screen.getByText(/219,99/)).toBeTruthy();
     expect(
-      screen.getByText(/O cenário de assinante depende de um contrato elegível confirmado/i),
+      screen.getByText(
+        /O cenário de assinante depende de um contrato elegível confirmado/i,
+      ),
     ).toBeTruthy();
 
     fireEvent.click(

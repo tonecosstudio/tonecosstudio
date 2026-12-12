@@ -9,7 +9,7 @@ const {routeTelegramStudioShowcase} = await import("data:text/javascript;base64,
 const id="tg_abcdef0123456789abcdef01",sha="a".repeat(64),base="https://worker.test/api/telegram-studios";
 function fixture(){
  const queries=[],keys=[],bindings=[];
- const row={id,name:"Escultura Teste",telegram_studio:"Studio A",telegram_character:"Escultura Teste",variant_name:"Busto",telegram_origin_id:"2370335738",telegram_name_provisional:1,telegram_gallery_order:'[1212]',image_count:1,cover_sha:sha,category:"Anime",category_slug:"anime",franchise:"One Piece",franchise_slug:"one-piece"};
+ const row={id,name:"Escultura Teste",telegram_studio:"Studio A",telegram_character:"Escultura Teste",variant_name:"Busto",telegram_origin_id:"2370335738",telegram_name_provisional:1,telegram_gallery_order:'[1212]',telegram_revision:4,image_count:1,cover_sha:sha,category:"Anime",category_slug:"anime",franchise:"One Piece",franchise_slug:"one-piece"};
  const sources=[{image_id:"tg:1212",source_sha256:sha,position:0}];
  return {row,sources,queries,keys,bindings,env:{
   DB:{prepare(sql){queries.push(sql);let params=[];return {
@@ -348,10 +348,14 @@ test("provisional filter is server-side and rejects unexpected values",async()=>
  assert.equal((await routeTelegramStudioShowcase(request("?provisional=1&provisional=0"),env)).status,400);
  assert.equal((await routeTelegramStudioShowcase(request("?provisional=true"),env)).status,400);
 });
-test("detail and gallery are bound to mapped model SHA",async()=>{
- const {env,keys}=fixture();
+test("detail and gallery are bound to mapped model SHA and canonical revision",async()=>{
+ const {env,keys,row}=fixture();
  const res=await routeTelegramStudioShowcase(request("/"+id),env);
- assert.equal(res.status,200);assert.equal((await res.json()).images.length,1);
+ assert.equal(res.status,200);
+ const detail=await res.json();
+ assert.equal(detail.images.length,1);
+ assert.equal(detail.imageCount,1);
+ assert.equal(detail.galleryVersion,row.telegram_revision);
  const img=await routeTelegramStudioShowcase(request("/"+id+"/media/"+sha+"/display"),env);
  assert.equal(img.status,200);assert.equal(img.headers.get("content-type"),"image/webp");
  assert.equal(img.headers.get("cache-control"),"no-store");
@@ -367,6 +371,7 @@ test("public gallery and cover follow the private editor's confirmed photo order
  sources.push({image_id:"tg:3434",source_sha256:otherSha,position:1});
  row.image_count=2;
  row.telegram_gallery_order="[3434,1212]";
+ row.cover_sha=otherSha;
  const detail=await routeTelegramStudioShowcase(request("/"+id),env);
  assert.equal(detail.status,200);
  const gallery=(await detail.json()).images;
@@ -380,17 +385,57 @@ test("public gallery and cover follow the private editor's confirmed photo order
  assert.ok(queries.some(x=>x.includes("m.cover_storage_key")&&x.includes("s.source_sha256")));
  // Malformed or repeated order metadata must never duplicate or drop a source.
  row.telegram_gallery_order="[1212,1212]";
+ row.cover_sha=sha;
  const repeated=await routeTelegramStudioShowcase(request("/"+id),env);
  assert.deepEqual((await repeated.json()).images.map(x=>x.display),[
    "/api/telegram-studios/"+id+"/media/"+sha+"/display",
    "/api/telegram-studios/"+id+"/media/"+otherSha+"/display",
  ]);
  row.telegram_gallery_order="invalid-json";
+ row.cover_sha=sha;
  const malformed=await routeTelegramStudioShowcase(request("/"+id),env);
  assert.deepEqual((await malformed.json()).images.map(x=>x.display),[
    "/api/telegram-studios/"+id+"/media/"+sha+"/display",
    "/api/telegram-studios/"+id+"/media/"+otherSha+"/display",
  ]);
+});
+
+test("public gallery fails closed on incomplete, invalid, oversized or mismatched sources",async()=>{
+ const partial=fixture();
+ partial.row.image_count=2;
+ assert.equal((await routeTelegramStudioShowcase(request("/"+id),partial.env)).status,503);
+
+ const invalidHash=fixture();
+ invalidHash.sources[0].source_sha256="not-a-sha";
+ assert.equal((await routeTelegramStudioShowcase(request("/"+id),invalidHash.env)).status,503);
+
+ const wrongCover=fixture();
+ wrongCover.row.cover_sha="b".repeat(64);
+ assert.equal((await routeTelegramStudioShowcase(request("/"+id),wrongCover.env)).status,503);
+
+ const negativeRevision=fixture();
+ negativeRevision.row.telegram_revision=-1;
+ assert.equal((await routeTelegramStudioShowcase(request("/"+id),negativeRevision.env)).status,503);
+
+ const initialRevision=fixture();
+ initialRevision.row.telegram_revision=0;
+ const initialDetail=await routeTelegramStudioShowcase(request("/"+id),initialRevision.env);
+ assert.equal(initialDetail.status,200);
+ assert.equal((await initialDetail.json()).galleryVersion,0);
+
+ const gap=fixture();
+ gap.sources[0].position=1;
+ assert.equal((await routeTelegramStudioShowcase(request("/"+id),gap.env)).status,503);
+
+ const duplicateSource=fixture();
+ duplicateSource.sources.push({image_id:"tg:3434",source_sha256:sha,position:1});
+ duplicateSource.row.image_count=2;
+ duplicateSource.row.telegram_gallery_order="[1212,3434]";
+ assert.equal((await routeTelegramStudioShowcase(request("/"+id),duplicateSource.env)).status,503);
+
+ const oversized=fixture();
+ oversized.row.image_count=81;
+ assert.equal((await routeTelegramStudioShowcase(request("/"+id),oversized.env)).status,503);
 });
 
 test("invalid queries, media keys and methods never read private R2",async()=>{

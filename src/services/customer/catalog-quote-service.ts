@@ -7,7 +7,7 @@ import {
 } from "@/services/customer/tonecos-account-service";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database as TonecosMvpDatabase } from "@/integrations/supabase/tonecos-mvp.types";
-const tonecos = supabase as unknown as SupabaseClient<TonecosMvpDatabase>;
+import { log } from "@/lib/logger";
 import {
   assertCurrentUserId,
   requireAuthenticatedUserId,
@@ -26,6 +26,8 @@ import {
   deletePaymentVoucher,
   uploadPaymentVoucher,
 } from "@/services/payments/payment-voucher-storage-service";
+
+const tonecos = supabase as unknown as SupabaseClient<TonecosMvpDatabase>;
 
 /** One commercial quote authority: Supabase quotes. Catalog model slugs come from D1. */
 export type CatalogQuoteItem = { slug: string; quantity: number };
@@ -78,41 +80,51 @@ export type CustomerCatalogQuotePage = {
   rows: CustomerCatalogQuote[];
 };
 
-const requireCommercialQuoteMode = assertTonecosQuotesEnabled;
-
-const LOCAL_PREVIEW_QUOTE: CustomerCatalogQuote = {
-  id: TONECOS_LOCAL_PREVIEW_QUOTE_ID,
-  status: "pending",
-  createdAt: "2026-11-10T12:00:00.000Z",
-  deadline: null,
-  notes: "Gostaria de receber uma cotação para este modelo.",
-  items: [{ slug: "naruto", quantity: 1 }],
-  quotedAmount: null,
-  listAmount: null,
-  discountPercent: 0,
-  discountAmount: 0,
-  responseMessage: null,
-  whatsapp: "5511900000000",
-  postalCode: "01401000",
-  scale: "1/10",
-  finishing: "pintado",
-  isPreorder: false,
-  depositAmount: null,
-  remainingAmount: null,
-  paymentStatus: null,
-  paymentLink: null,
-  pixKey: null,
-  paymentInstructions: null,
-  paymentLinkSentAt: null,
-  finalPaymentNotifiedAt: null,
-  readyForFinalPayment: false,
-  paymentVoucherPath: null,
-  paymentVoucherType: null,
-  paymentVoucherRejectionReason: null,
-  coinAmountApplied: 0,
-  commercialOfferSnapshot: null,
-  commercialShippingAmountBrl: null,
-};
+/**
+ * Orçamento fictício do preview local. Os literais só existem no build de
+ * desenvolvimento: `import.meta.env.DEV` é constante em build e o bundler
+ * elimina este ramo do bundle de produção. A guarda de runtime
+ * (isTonecosLocalPreviewEnabled) continua valendo em dev.
+ */
+function getLocalPreviewQuote(): CustomerCatalogQuote {
+  if (!import.meta.env.DEV) {
+    throw new Error("tonecos_local_preview_unavailable");
+  }
+  const previewQuote: CustomerCatalogQuote = {
+    id: TONECOS_LOCAL_PREVIEW_QUOTE_ID,
+    status: "pending",
+    createdAt: "2026-11-10T12:00:00.000Z",
+    deadline: null,
+    notes: "Gostaria de receber uma cotação para este modelo.",
+    items: [{ slug: "naruto", quantity: 1 }],
+    quotedAmount: null,
+    listAmount: null,
+    discountPercent: 0,
+    discountAmount: 0,
+    responseMessage: null,
+    whatsapp: "5511900000000",
+    postalCode: "01401000",
+    scale: "1/10",
+    finishing: "pintado",
+    isPreorder: false,
+    depositAmount: null,
+    remainingAmount: null,
+    paymentStatus: null,
+    paymentLink: null,
+    pixKey: null,
+    paymentInstructions: null,
+    paymentLinkSentAt: null,
+    finalPaymentNotifiedAt: null,
+    readyForFinalPayment: false,
+    paymentVoucherPath: null,
+    paymentVoucherType: null,
+    paymentVoucherRejectionReason: null,
+    coinAmountApplied: 0,
+    commercialOfferSnapshot: null,
+    commercialShippingAmountBrl: null,
+  };
+  return previewQuote;
+}
 
 function validateItems(items: readonly CatalogQuoteItem[]): CatalogQuoteItem[] {
   if (
@@ -157,7 +169,7 @@ export async function submitCatalogQuoteRequest(
   preferences: CatalogQuotePreferences = {},
   intent: CatalogQuoteIntent = "quote",
 ): Promise<string> {
-  requireCommercialQuoteMode();
+  assertTonecosQuotesEnabled();
   if (isTonecosLocalPreviewEnabled()) {
     throw new Error("catalog_quote_local_preview_read_only");
   }
@@ -349,12 +361,221 @@ async function fetchMyQuotePage(
   };
 }
 
+type QuoteRowConversionContext = {
+  userId: string;
+  paymentSchemaAvailable: boolean;
+  promotionSchemaAvailable: boolean;
+  commercialOrderSchemaAvailable: boolean;
+  coinPaymentsByQuoteHundredths: Map<string, number>;
+};
+
+/**
+ * Converte uma linha do histórico; lança erro quando a linha é inválida.
+ * O chamador pula a linha em vez de derrubar a página inteira.
+ */
+function toCustomerCatalogQuote(
+  row: QuoteDbRow,
+  context: QuoteRowConversionContext,
+): CustomerCatalogQuote {
+  const {
+    userId,
+    paymentSchemaAvailable,
+    promotionSchemaAvailable,
+    commercialOrderSchemaAvailable,
+    coinPaymentsByQuoteHundredths,
+  } = context;
+  const items = validateListedItems(row.requested_catalog_models);
+  if (
+    typeof row.id !== "string" ||
+    typeof row.status !== "string" ||
+    typeof row.created_at !== "string" ||
+    typeof row.catalog_requested_at !== "string" ||
+    !row.catalog_requested_at ||
+    (row.admin_response !== null &&
+      (typeof row.admin_response !== "string" ||
+        row.admin_response.length > 2000))
+  ) {
+    throw new Error("catalog_quote_row_invalid");
+  }
+  const cancelledExtraOrder =
+    row.commercial_offer_snapshot != null &&
+    row.status === "archived" &&
+    row.payment_status === "failed";
+  const voucherPath = paymentSchemaAvailable
+    ? (row.payment_voucher_path ?? null)
+    : null;
+  const voucherType = !paymentSchemaAvailable
+    ? null
+    : row.payment_voucher_type === "deposit"
+      ? "deposit"
+      : row.payment_voucher_type === "final"
+        ? "final"
+        : row.payment_voucher_type === "full"
+          ? "full"
+          : null;
+  const quotedAmount =
+    !cancelledExtraOrder &&
+    ["answered", "archived"].includes(row.status) &&
+    row.total_amount !== null &&
+    row.total_amount > 0
+      ? row.total_amount
+      : null;
+  const listAmount = promotionSchemaAvailable
+    ? cancelledExtraOrder
+      ? null
+      : (validPositiveMoney(row.list_amount) ??
+        validPositiveMoney(row.total_amount))
+    : cancelledExtraOrder
+      ? null
+      : validPositiveMoney(row.total_amount);
+  const discountPercent = promotionSchemaAvailable
+    ? validDiscountPercent(row.discount_percent)
+    : 0;
+  const discountAmount = promotionSchemaAvailable
+    ? validNonNegativeMoney(row.discount_amount)
+    : 0;
+  if (
+    discountPercent === null ||
+    discountAmount === null ||
+    (quotedAmount !== null &&
+      (listAmount === null ||
+        listAmount < quotedAmount ||
+        Math.abs(listAmount - discountAmount - quotedAmount) > 0.001 ||
+        Math.abs(
+          Math.round(
+            ((listAmount * discountPercent) / 100 + Number.EPSILON) * 100,
+          ) /
+            100 -
+            discountAmount,
+        ) > 0.001))
+  ) {
+    throw new Error("catalog_quote_promotion_invalid");
+  }
+  if (
+    voucherPath != null &&
+    (typeof voucherPath !== "string" ||
+      !new RegExp(
+        `^quotes/${userId.toLowerCase()}/${row.id.toLowerCase()}/[0-9]{10,16}-[0-9a-f]{16}\\.(jpg|jpeg|png|pdf)$`,
+      ).test(voucherPath))
+  ) {
+    throw new Error("catalog_quote_voucher_path_invalid");
+  }
+  const commercialOfferSnapshot =
+    commercialOrderSchemaAvailable && row.commercial_offer_snapshot != null
+      ? decodeTonartExtraOrderSnapshot(row.commercial_offer_snapshot)
+      : null;
+  let commercialShippingAmountBrl: number | null = null;
+  const rawCommercialShipping = row.commercial_shipping_amount_brl;
+  if (
+    commercialOrderSchemaAvailable &&
+    rawCommercialShipping !== null &&
+    rawCommercialShipping !== undefined
+  ) {
+    let shippingHundredths: number;
+    try {
+      shippingHundredths = decimalToHundredths(
+        typeof rawCommercialShipping === "number" ||
+          typeof rawCommercialShipping === "string"
+          ? rawCommercialShipping
+          : "",
+      );
+    } catch {
+      throw new Error("catalog_quote_commercial_shipping_invalid");
+    }
+    if (shippingHundredths < 0 || shippingHundredths > 9_999_999_999) {
+      throw new Error("catalog_quote_commercial_shipping_invalid");
+    }
+    commercialShippingAmountBrl = shippingHundredths / 100;
+  }
+  if (
+    commercialOfferSnapshot &&
+    (items.length !== 1 ||
+      items[0].slug !== commercialOfferSnapshot.catalogModelSlug ||
+      items[0].quantity !== 1 ||
+      row.desired_scale !== commercialOfferSnapshot.scale ||
+      row.finishing !==
+        (commercialOfferSnapshot.finishing === "painted"
+          ? "pintado"
+          : "sem pintura") ||
+      (commercialOfferSnapshot.shippingMode === "fixed" &&
+        commercialShippingAmountBrl !==
+          commercialOfferSnapshot.configuredShippingAmountBrl) ||
+      (commercialOfferSnapshot.shippingMode === "quote_required" &&
+        row.status === "answered" &&
+        commercialShippingAmountBrl === null) ||
+      (quotedAmount !== null &&
+        Math.abs(
+          quotedAmount -
+            commercialOfferSnapshot.itemPriceBrl -
+            (commercialShippingAmountBrl ?? 0),
+        ) > 0.001) ||
+      (listAmount !== null &&
+        Math.abs(
+          listAmount -
+            commercialOfferSnapshot.itemPriceBrl -
+            (commercialShippingAmountBrl ?? 0),
+        ) > 0.001) ||
+      discountPercent !== 0 ||
+      discountAmount !== 0)
+  ) {
+    throw new Error("catalog_quote_commercial_order_invalid");
+  }
+  return {
+    id: row.id,
+    status: row.status,
+    createdAt: row.created_at,
+    deadline: row.deadline,
+    notes: row.notes,
+    items,
+    quotedAmount,
+    listAmount,
+    discountPercent,
+    discountAmount,
+    responseMessage: row.admin_response,
+    whatsapp: row.customer_whatsapp,
+    postalCode: row.postal_code,
+    scale: row.desired_scale,
+    finishing: row.finishing,
+    isPreorder: paymentSchemaAvailable && row.is_preorder === true,
+    depositAmount: paymentSchemaAvailable
+      ? validPositiveMoney(row.deposit_amount)
+      : null,
+    remainingAmount: paymentSchemaAvailable
+      ? validPositiveMoney(row.remaining_amount)
+      : null,
+    paymentStatus: paymentSchemaAvailable ? (row.payment_status ?? null) : null,
+    paymentLink: paymentSchemaAvailable
+      ? validOptionalText(row.payment_link, 2000)
+      : null,
+    pixKey: paymentSchemaAvailable ? validOptionalText(row.pix_key, 220) : null,
+    paymentInstructions: paymentSchemaAvailable
+      ? validOptionalText(row.payment_instructions, 4000)
+      : null,
+    paymentLinkSentAt: paymentSchemaAvailable
+      ? (row.payment_link_sent_at ?? null)
+      : null,
+    finalPaymentNotifiedAt: paymentSchemaAvailable
+      ? (row.final_payment_notified_at ?? null)
+      : null,
+    readyForFinalPayment:
+      paymentSchemaAvailable && row.ready_for_final_payment === true,
+    paymentVoucherPath: voucherPath,
+    paymentVoucherType: voucherType,
+    paymentVoucherRejectionReason: paymentSchemaAvailable
+      ? validOptionalText(row.payment_voucher_rejection_reason, 500)
+      : null,
+    coinAmountApplied: (coinPaymentsByQuoteHundredths.get(row.id) ?? 0) / 100,
+    commercialOfferSnapshot,
+    commercialShippingAmountBrl,
+  };
+}
+
 /** Own records only; the quotes RLS policy remains the database's authority. */
 export async function loadMyCatalogQuotePage(
   userId: string,
   options: { limit?: number; offset?: number; quoteId?: string } = {},
 ): Promise<CustomerCatalogQuotePage> {
-  if (!isTonecosLocalPreviewEnabled()) requireCommercialQuoteMode();
+  if (!isTonecosLocalPreviewEnabled()) assertTonecosQuotesEnabled();
   const limit = options.limit ?? 20;
   const offset = options.offset ?? 0;
   const quoteId = options.quoteId;
@@ -379,9 +600,10 @@ export async function loadMyCatalogQuotePage(
     if (userId !== TONECOS_LOCAL_PREVIEW_USER_ID) {
       throw new Error("tonecos_login_required");
     }
+    const previewQuote = getLocalPreviewQuote();
     const matchesSelection =
-      quoteId === undefined || quoteId.toLowerCase() === LOCAL_PREVIEW_QUOTE.id;
-    const rows = matchesSelection && offset === 0 ? [LOCAL_PREVIEW_QUOTE] : [];
+      quoteId === undefined || quoteId.toLowerCase() === previewQuote.id;
+    const rows = matchesSelection && offset === 0 ? [previewQuote] : [];
     return {
       total: matchesSelection ? 1 : 0,
       limit,
@@ -393,7 +615,9 @@ export async function loadMyCatalogQuotePage(
   await assertCurrentUserId(userId);
   // A deep link is resolved by the same protected quotes relation and RLS,
   // not by paging through a customer's history or exposing a public lookup.
-  // Fall back only for the known optional preorder/promotion columns.
+  // Fall back only for the known optional preorder/promotion columns: each
+  // failed attempt drops exactly the column group the server reports as
+  // missing, until only the legacy selection remains.
   let paymentSchemaAvailable = true;
   let promotionSchemaAvailable = true;
   let commercialOrderSchemaAvailable = true;
@@ -414,71 +638,53 @@ export async function loadMyCatalogQuotePage(
       QUOTE_HISTORY_SELECT,
     );
   }
-  if (result.error) {
-    if (isMissingPromotionSchemaColumn(result.error)) {
+  while (result.error) {
+    if (
+      promotionSchemaAvailable &&
+      isMissingPromotionSchemaColumn(result.error)
+    ) {
       promotionSchemaAvailable = false;
       result = await fetchMyQuotePage(
         userId,
         quoteId,
         limit,
         offset,
-        QUOTE_HISTORY_SELECT_WITHOUT_PROMOTION,
+        paymentSchemaAvailable
+          ? QUOTE_HISTORY_SELECT_WITHOUT_PROMOTION
+          : QUOTE_HISTORY_SELECT_LEGACY,
       );
-    } else if (isMissingPreorderSchemaColumn(result.error)) {
+      continue;
+    }
+    if (paymentSchemaAvailable && isMissingPreorderSchemaColumn(result.error)) {
       paymentSchemaAvailable = false;
       result = await fetchMyQuotePage(
         userId,
         quoteId,
         limit,
         offset,
-        QUOTE_HISTORY_SELECT_WITHOUT_PAYMENT,
+        promotionSchemaAvailable
+          ? QUOTE_HISTORY_SELECT_WITHOUT_PAYMENT
+          : QUOTE_HISTORY_SELECT_LEGACY,
       );
+      continue;
     }
-  }
-  if (
-    result.error &&
-    promotionSchemaAvailable &&
-    isMissingPromotionSchemaColumn(result.error)
-  ) {
-    promotionSchemaAvailable = false;
-    result = await fetchMyQuotePage(
-      userId,
-      quoteId,
-      limit,
-      offset,
-      QUOTE_HISTORY_SELECT_LEGACY,
-    );
-  }
-  if (
-    result.error &&
-    paymentSchemaAvailable &&
-    isMissingPreorderSchemaColumn(result.error)
-  ) {
-    paymentSchemaAvailable = false;
-    result = await fetchMyQuotePage(
-      userId,
-      quoteId,
-      limit,
-      offset,
-      QUOTE_HISTORY_SELECT_LEGACY,
-    );
+    break;
   }
   const { data, error, count } = result;
   if (error) throw error;
 
   const coinPaymentsByQuoteHundredths = new Map<string, number>();
-  const quoteIds = (data ?? []).map((row) => row.id);
-  if (
-    quoteIds.some(
-      (id) =>
-        typeof id !== "string" ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+  // Uma linha com id inválido é ignorada na conversão abaixo; ela nunca
+  // entra na consulta de Coins nem derruba o histórico.
+  const quoteIds = (data ?? [])
+    .map((row) => row.id)
+    .filter(
+      (id): id is string =>
+        typeof id === "string" &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
           id,
         ),
-    )
-  ) {
-    throw new Error("catalog_quote_rows_invalid");
-  }
+    );
   const coinPaymentSchemaAvailable =
     paymentSchemaAvailable &&
     (data ?? []).some((row) => typeof row.is_preorder === "boolean");
@@ -497,7 +703,11 @@ export async function loadMyCatalogQuotePage(
       try {
         amountHundredths = decimalToHundredths(amount);
       } catch {
-        throw new Error("catalog_quote_coin_payment_invalid");
+        // Um pagamento de Coins inválido é ignorado; o histórico segue.
+        log.warn("Ignorando pagamento de Coins inválido no histórico", {
+          quoteId: payment.quote_id,
+        });
+        continue;
       }
       if (
         !Number.isFinite(amount) ||
@@ -505,13 +715,20 @@ export async function loadMyCatalogQuotePage(
         amount > 100000 ||
         !quoteIds.includes(payment.quote_id)
       ) {
-        throw new Error("catalog_quote_coin_payment_invalid");
+        log.warn("Ignorando pagamento de Coins inválido no histórico", {
+          quoteId: payment.quote_id,
+        });
+        continue;
       }
       const applied =
         (coinPaymentsByQuoteHundredths.get(payment.quote_id) ?? 0) +
         amountHundredths;
-      if (applied > 10_000_000)
-        throw new Error("catalog_quote_coin_payment_invalid");
+      if (applied > 10_000_000) {
+        log.warn("Ignorando pagamento de Coins inválido no histórico", {
+          quoteId: payment.quote_id,
+        });
+        continue;
+      }
       coinPaymentsByQuoteHundredths.set(payment.quote_id, applied);
     }
   }
@@ -519,197 +736,27 @@ export async function loadMyCatalogQuotePage(
     throw new Error("catalog_quote_count_invalid");
   }
 
-  const rows = ((data ?? []) as QuoteDbRow[]).map(
-    (row): CustomerCatalogQuote => {
-      const items = validateListedItems(row.requested_catalog_models);
-      if (
-        typeof row.id !== "string" ||
-        typeof row.status !== "string" ||
-        typeof row.created_at !== "string" ||
-        typeof row.catalog_requested_at !== "string" ||
-        !row.catalog_requested_at ||
-        (row.admin_response !== null &&
-          (typeof row.admin_response !== "string" ||
-            row.admin_response.length > 2000))
-      ) {
-        throw new Error("catalog_quote_row_invalid");
+  // Uma linha inválida é ignorada e registrada; o restante do histórico
+  // continua disponível em vez de falhar a página inteira.
+  const rows = ((data ?? []) as QuoteDbRow[]).flatMap(
+    (row): CustomerCatalogQuote[] => {
+      try {
+        return [
+          toCustomerCatalogQuote(row, {
+            userId,
+            paymentSchemaAvailable,
+            promotionSchemaAvailable,
+            commercialOrderSchemaAvailable,
+            coinPaymentsByQuoteHundredths,
+          }),
+        ];
+      } catch (error) {
+        log.warn("Ignorando orçamento inválido no histórico", {
+          quoteId: typeof row.id === "string" ? row.id : null,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return [];
       }
-      const cancelledExtraOrder =
-        row.commercial_offer_snapshot != null &&
-        row.status === "archived" &&
-        row.payment_status === "failed";
-      const voucherPath = paymentSchemaAvailable
-        ? (row.payment_voucher_path ?? null)
-        : null;
-      const voucherType = !paymentSchemaAvailable
-        ? null
-        : row.payment_voucher_type === "deposit"
-          ? "deposit"
-          : row.payment_voucher_type === "final"
-            ? "final"
-            : row.payment_voucher_type === "full"
-              ? "full"
-              : null;
-      const quotedAmount =
-        !cancelledExtraOrder &&
-        ["answered", "archived"].includes(row.status) &&
-        row.total_amount !== null &&
-        row.total_amount > 0
-          ? row.total_amount
-          : null;
-      const listAmount = promotionSchemaAvailable
-        ? cancelledExtraOrder
-          ? null
-          : (validPositiveMoney(row.list_amount) ??
-            validPositiveMoney(row.total_amount))
-        : cancelledExtraOrder
-          ? null
-          : validPositiveMoney(row.total_amount);
-      const discountPercent = promotionSchemaAvailable
-        ? validDiscountPercent(row.discount_percent)
-        : 0;
-      const discountAmount = promotionSchemaAvailable
-        ? validNonNegativeMoney(row.discount_amount)
-        : 0;
-      if (
-        discountPercent === null ||
-        discountAmount === null ||
-        (quotedAmount !== null &&
-          (listAmount === null ||
-            listAmount < quotedAmount ||
-            Math.abs(listAmount - discountAmount - quotedAmount) > 0.001 ||
-            Math.abs(
-              Math.round(
-                ((listAmount * discountPercent) / 100 + Number.EPSILON) * 100,
-              ) /
-                100 -
-                discountAmount,
-            ) > 0.001))
-      ) {
-        throw new Error("catalog_quote_promotion_invalid");
-      }
-      if (
-        voucherPath != null &&
-        (typeof voucherPath !== "string" ||
-          !new RegExp(
-            `^quotes/${userId.toLowerCase()}/${row.id.toLowerCase()}/[0-9]{10,16}-[0-9a-f]{16}\\.(jpg|jpeg|png|pdf)$`,
-          ).test(voucherPath))
-      ) {
-        throw new Error("catalog_quote_voucher_path_invalid");
-      }
-      const commercialOfferSnapshot =
-        commercialOrderSchemaAvailable && row.commercial_offer_snapshot != null
-          ? decodeTonartExtraOrderSnapshot(row.commercial_offer_snapshot)
-          : null;
-      let commercialShippingAmountBrl: number | null = null;
-      const rawCommercialShipping = row.commercial_shipping_amount_brl;
-      if (
-        commercialOrderSchemaAvailable &&
-        rawCommercialShipping !== null &&
-        rawCommercialShipping !== undefined
-      ) {
-        let shippingHundredths: number;
-        try {
-          shippingHundredths = decimalToHundredths(
-            typeof rawCommercialShipping === "number" ||
-              typeof rawCommercialShipping === "string"
-              ? rawCommercialShipping
-              : "",
-          );
-        } catch {
-          throw new Error("catalog_quote_commercial_shipping_invalid");
-        }
-        if (shippingHundredths < 0 || shippingHundredths > 9_999_999_999) {
-          throw new Error("catalog_quote_commercial_shipping_invalid");
-        }
-        commercialShippingAmountBrl = shippingHundredths / 100;
-      }
-      if (
-        commercialOfferSnapshot &&
-        (items.length !== 1 ||
-          items[0].slug !== commercialOfferSnapshot.catalogModelSlug ||
-          items[0].quantity !== 1 ||
-          row.desired_scale !== commercialOfferSnapshot.scale ||
-          row.finishing !==
-            (commercialOfferSnapshot.finishing === "painted"
-              ? "pintado"
-              : "sem pintura") ||
-          (commercialOfferSnapshot.shippingMode === "fixed" &&
-            commercialShippingAmountBrl !==
-              commercialOfferSnapshot.configuredShippingAmountBrl) ||
-          (commercialOfferSnapshot.shippingMode === "quote_required" &&
-            row.status === "answered" &&
-            commercialShippingAmountBrl === null) ||
-          (quotedAmount !== null &&
-            Math.abs(
-              quotedAmount -
-                commercialOfferSnapshot.itemPriceBrl -
-                (commercialShippingAmountBrl ?? 0),
-            ) > 0.001) ||
-          (listAmount !== null &&
-            Math.abs(
-              listAmount -
-                commercialOfferSnapshot.itemPriceBrl -
-                (commercialShippingAmountBrl ?? 0),
-            ) > 0.001) ||
-          discountPercent !== 0 ||
-          discountAmount !== 0)
-      ) {
-        throw new Error("catalog_quote_commercial_order_invalid");
-      }
-      return {
-        id: row.id,
-        status: row.status,
-        createdAt: row.created_at,
-        deadline: row.deadline,
-        notes: row.notes,
-        items,
-        quotedAmount,
-        listAmount,
-        discountPercent,
-        discountAmount,
-        responseMessage: row.admin_response,
-        whatsapp: row.customer_whatsapp,
-        postalCode: row.postal_code,
-        scale: row.desired_scale,
-        finishing: row.finishing,
-        isPreorder: paymentSchemaAvailable && row.is_preorder === true,
-        depositAmount: paymentSchemaAvailable
-          ? validPositiveMoney(row.deposit_amount)
-          : null,
-        remainingAmount: paymentSchemaAvailable
-          ? validPositiveMoney(row.remaining_amount)
-          : null,
-        paymentStatus: paymentSchemaAvailable
-          ? (row.payment_status ?? null)
-          : null,
-        paymentLink: paymentSchemaAvailable
-          ? validOptionalText(row.payment_link, 2000)
-          : null,
-        pixKey: paymentSchemaAvailable
-          ? validOptionalText(row.pix_key, 220)
-          : null,
-        paymentInstructions: paymentSchemaAvailable
-          ? validOptionalText(row.payment_instructions, 4000)
-          : null,
-        paymentLinkSentAt: paymentSchemaAvailable
-          ? (row.payment_link_sent_at ?? null)
-          : null,
-        finalPaymentNotifiedAt: paymentSchemaAvailable
-          ? (row.final_payment_notified_at ?? null)
-          : null,
-        readyForFinalPayment:
-          paymentSchemaAvailable && row.ready_for_final_payment === true,
-        paymentVoucherPath: voucherPath,
-        paymentVoucherType: voucherType,
-        paymentVoucherRejectionReason: paymentSchemaAvailable
-          ? validOptionalText(row.payment_voucher_rejection_reason, 500)
-          : null,
-        coinAmountApplied:
-          (coinPaymentsByQuoteHundredths.get(row.id) ?? 0) / 100,
-        commercialOfferSnapshot,
-        commercialShippingAmountBrl,
-      };
     },
   );
 
@@ -768,7 +815,7 @@ export async function submitCatalogPreorderVoucher(input: {
   file: File;
   previousVoucherPath?: string | null;
 }): Promise<CatalogPreorderVoucherSubmission> {
-  requireCommercialQuoteMode();
+  assertTonecosQuotesEnabled();
   if (isTonecosLocalPreviewEnabled()) {
     throw new Error("catalog_quote_local_preview_read_only");
   }

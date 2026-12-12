@@ -21,6 +21,8 @@ type ModelRow = {
   telegram_origin_id: string; variant_name: string | null; image_count: number
   telegram_name_provisional: number
   telegram_gallery_order: string | null
+  telegram_revision?: number
+  cover_sha?: string | null
   category?: string
   category_slug?: string
   franchise?: string
@@ -188,8 +190,11 @@ export async function routeTelegramStudioShowcase(
     if (url.search) return json({ error: 'invalid_query' }, 400)
     const id = (mediaMatch || detailMatch)![1]
     if (!ID.test(id)) return json({ error: 'not_found' }, 404)
+    const detailProjection = detailMatch
+      ? ',m.telegram_revision,' + TELEGRAM_PUBLIC_COVER_SHA_SQL + ' AS cover_sha'
+      : ''
     const model = await env.DB.prepare('SELECT m.id,m.name,m.telegram_studio,m.telegram_character,m.telegram_origin_id,' +
-      'm.variant_name,m.image_count,m.telegram_name_provisional,m.telegram_gallery_order,' +
+      'm.variant_name,m.image_count,m.telegram_name_provisional,m.telegram_gallery_order' + detailProjection + ',' +
       ' (SELECT f.name FROM franchises f WHERE f.id=m.franchise_id) AS franchise,' +
       ' (SELECT f.slug FROM franchises f WHERE f.id=m.franchise_id) AS franchise_slug,' +
       ' (SELECT c.name FROM franchises f JOIN categories c ON c.id=f.category_id WHERE f.id=m.franchise_id) AS category,' +
@@ -214,15 +219,44 @@ export async function routeTelegramStudioShowcase(
       } })
     }
     const images = (await env.DB.prepare('SELECT image_id,source_sha256,position FROM model_image_sources ' +
-      'WHERE model_id=? AND gallery_version=1 ORDER BY position,image_id LIMIT 80')
+      'WHERE model_id=? AND gallery_version=1 ORDER BY position,image_id LIMIT 81')
       .bind(id).all<ImageRow>()).results
+    const imageIds = new Set<string>()
+    const sourceHashes = new Set<string>()
+    const positions = new Set<number>()
+    const validSources = images.every((image) => {
+      const message = /^tg:([1-9]\d*)$/.exec(image.image_id)
+      const messageId = message ? Number(message[1]) : NaN
+      if (!Number.isSafeInteger(messageId) || !SHA.test(image.source_sha256) ||
+          !Number.isSafeInteger(image.position) || image.position < 0 ||
+          imageIds.has(image.image_id) || sourceHashes.has(image.source_sha256) ||
+          positions.has(image.position)) return false
+      imageIds.add(image.image_id)
+      sourceHashes.add(image.source_sha256)
+      positions.add(image.position)
+      return true
+    })
+    const contiguousPositions = [...positions].sort((a, b) => a - b)
+      .every((position, index) => position === index)
+    if (!Number.isSafeInteger(model.image_count) || model.image_count < 1 ||
+        model.image_count > 80 || !Number.isSafeInteger(model.telegram_revision) ||
+        (model.telegram_revision ?? -1) < 0 || !validSources ||
+        images.length !== model.image_count || !contiguousPositions ||
+        !SHA.test(model.cover_sha ?? '')) {
+      return json({ error: 'gallery_integrity_conflict' }, 503)
+    }
     const ordered = orderedTelegramGallery(images, model.telegram_gallery_order)
-      .filter(x => SHA.test(x.source_sha256))
+    if (ordered.length !== model.image_count ||
+        ordered[0]?.source_sha256 !== model.cover_sha) {
+      return json({ error: 'gallery_integrity_conflict' }, 503)
+    }
     const tags = await loadCanonicalPublicModelTags(env.DB, [model])
-    return json({...normalize(model, tags.get(model.id) ?? []), images: ordered.map((x, position)=>({
-      position, thumb:ROOT+'/'+id+'/media/'+x.source_sha256+'/thumb',
-      display:ROOT+'/'+id+'/media/'+x.source_sha256+'/display',
-    })) })
+    return json({...normalize(model, tags.get(model.id) ?? []),
+      galleryVersion: model.telegram_revision,
+      images: ordered.map((x, position)=>({
+        position, thumb:ROOT+'/'+id+'/media/'+x.source_sha256+'/thumb',
+        display:ROOT+'/'+id+'/media/'+x.source_sha256+'/display',
+      })) })
   } catch {
     return json({ error: 'catalog_studios_unavailable' }, 503)
   }

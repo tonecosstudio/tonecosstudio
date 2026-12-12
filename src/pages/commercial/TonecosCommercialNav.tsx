@@ -3,24 +3,34 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { BRAND_SHORT_NAME } from "@/config/brand";
 import { TONECOS_COMMERCIAL_ROUTES } from "@/config/routes";
+import {
+  isTonartCoinsPubliclyVisible,
+  isTonartCustomerAccountsPubliclyVisible,
+} from "@/config/tonart-launch-visibility";
 import { useCatalogBrowsing } from "@/services/catalog/catalog-browsing-context";
-
-const links = [
-  { href: "/", label: "Início" },
-  { href: "/modelos", label: "Modelos" },
-  {
-    href: TONECOS_COMMERCIAL_ROUTES.request,
-    label: "Solicitar orçamento",
-  },
-  { href: TONECOS_COMMERCIAL_ROUTES.history, label: "Meus orçamentos" },
-  { href: TONECOS_COMMERCIAL_ROUTES.account, label: "Minha conta" },
-  { href: TONECOS_COMMERCIAL_ROUTES.coins, label: "Minhas moedas" },
-];
 
 export default function TonecosCommercialNav() {
   const { selectedModels } = useCatalogBrowsing();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const links = [
+    { href: "/", label: "Início" },
+    { href: "/modelos", label: "Modelos" },
+    {
+      href: TONECOS_COMMERCIAL_ROUTES.request,
+      label: "Solicitar orçamento",
+    },
+    ...(isTonartCustomerAccountsPubliclyVisible()
+      ? [
+          { href: TONECOS_COMMERCIAL_ROUTES.history, label: "Meus orçamentos" },
+          { href: TONECOS_COMMERCIAL_ROUTES.account, label: "Minha conta" },
+        ]
+      : []),
+    { href: "/contato", label: "Contato" },
+    ...(isTonartCoinsPubliclyVisible()
+      ? [{ href: TONECOS_COMMERCIAL_ROUTES.coins, label: "Minhas moedas" }]
+      : []),
+  ];
 
   useEffect(() => {
     setMenuOpen(false);

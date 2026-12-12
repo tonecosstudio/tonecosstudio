@@ -179,10 +179,24 @@ describe("Tonecos canonical model discovery UI", () => {
       "href",
       "/catalogo/em-revisao?modelo=" + telegramId,
     );
+    const historicalCard = historical.closest("article")!;
+    expect(
+      within(historicalCard).getByRole("button", {
+        name: "Copiar link para Instagram",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(historicalCard).queryByRole("button", { name: /Baixar imagem/ }),
+    ).not.toBeInTheDocument();
     const card = preview.closest("article")!;
     expect(within(card).getByText("Em revisão")).toBeInTheDocument();
     expect(
       within(card).queryByRole("button", { name: "Adicionar à seleção" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(card).queryByRole("button", {
+        name: "Copiar link para Instagram",
+      }),
     ).not.toBeInTheDocument();
     expect(
       calls.filter(({ url }) => url.pathname.endsWith("/api/catalog")),
@@ -238,10 +252,10 @@ describe("Tonecos canonical model discovery UI", () => {
     ).toBeInTheDocument();
     expect(within(card!).getByText("2 fotos")).toBeInTheDocument();
     expect(
-      within(card!).getByRole("button", {
-        name: "Adicionar \u00e0 sele\u00e7\u00e3o",
+      within(card!).queryByRole("button", {
+        name: /Adicionar.*sele\u00e7\u00e3o|Remover.*sele\u00e7\u00e3o/i,
       }),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Imagens em preparação" }),
     ).not.toBeInTheDocument();
@@ -390,63 +404,32 @@ describe("Tonecos canonical model discovery UI", () => {
     ).toHaveLength(2);
   });
 
-  it("preserves selected IDs across cursor pages without creating a commercial order", async () => {
+  it("hides the selection action from historical catalog cards", async () => {
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
     const { calls } = setupFetch();
     await renderCatalog();
+
     const firstLink = await screen.findByRole("link", {
       name: "Ver detalhes de Escultura original",
     });
-    expect(firstLink).toHaveAttribute("href", "/modelos/escultura-original");
-    expect(calls).toHaveLength(1);
+    const card = firstLink.closest("article")!;
     expect(
-      calls.some((call) => call.url.pathname.endsWith("/api/categories")),
-    ).toBe(false);
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Adicionar à seleção" }),
-    );
-    expect(
-      screen.getByRole("button", {
-        name: "Abrir seleção para orçamento com 1 modelo",
+      within(card).queryByRole("button", {
+        name: /Adicionar.*sele\u00e7\u00e3o|Remover.*sele\u00e7\u00e3o/i,
       }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Remover da seleção" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
+    ).not.toBeInTheDocument();
 
-    await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura seguinte",
-    });
-    expect(
-      calls.some((call) => call.url.searchParams.get("cursor") === "page-two"),
-    ).toBe(true);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Adicionar à seleção" }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Página anterior" }));
-    await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
-    });
     fireEvent.click(
       screen.getByRole("button", {
-        name: /Abrir seleção para orçamento com 2 modelos/,
+        name: /Abrir sele\u00e7\u00e3o para or\u00e7amento com 0 modelos/i,
       }),
     );
     const selection = screen.getByRole("dialog");
-    expect(selection).toHaveTextContent("2 de 50 modelos selecionados.");
-    expect(selection).toHaveTextContent("Escultura original");
-    expect(selection).toHaveTextContent("Escultura seguinte");
-    fireEvent.click(
-      within(selection).getByRole("button", {
-        name: "Remover Escultura original da seleção",
-      }),
+    expect(selection).toHaveTextContent("0 de 50 modelos selecionados.");
+    expect(selection).toHaveTextContent(
+      "Sua sele\u00e7\u00e3o est\u00e1 vazia.",
     );
-    expect(selection).toHaveTextContent("1 de 50 modelos selecionados.");
-    expect(selection).not.toHaveTextContent("Escultura original");
     expect(calls.every((call) => call.init.method === "GET")).toBe(true);
-    expect(selection).toHaveTextContent("Nenhum orçamento foi enviado.");
   });
 
   it("keeps advanced filters compact on mobile and applies the drafted search with a category", async () => {
@@ -833,8 +816,7 @@ it("returns to the same catalog search and folder filters after opening a model"
   ).toBe(true);
 });
 
-it("keeps page two and a provisional selection across model detail navigation", async () => {
-  vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
+it("hides card selection and preserves page two across model detail navigation", async () => {
   const { calls, fetcher } = setupFetch();
   vi.stubGlobal(
     "fetch",
@@ -897,45 +879,53 @@ it("keeps page two and a provisional selection across model detail navigation", 
       </CatalogBrowsingProvider>
     </QueryClientProvider>,
   );
-  await screen.findByRole("link", {
+  const firstCard = await screen.findByRole("link", {
     name: "Ver detalhes de Escultura original",
   });
-  fireEvent.click(screen.getByRole("button", { name: "Adicionar à seleção" }));
-  fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
-  await screen.findByRole("link", {
+  expect(
+    within(firstCard.closest("article")!).queryByRole("button", {
+      name: /Adicionar.*sele\u00e7\u00e3o|Remover.*sele\u00e7\u00e3o/i,
+    }),
+  ).not.toBeInTheDocument();
+
+  fireEvent.click(
+    screen.getByRole("button", { name: /Pr\u00f3xima p\u00e1gina/ }),
+  );
+  const nextCard = await screen.findByRole("link", {
     name: "Ver detalhes de Escultura seguinte",
   });
-  fireEvent.click(screen.getByRole("button", { name: "Adicionar à seleção" }));
-  fireEvent.click(
-    screen.getByRole("link", { name: "Ver detalhes de Escultura seguinte" }),
-  );
   expect(
-    await screen.findByRole("button", { name: "Remover da seleção" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  const back = await screen.findByRole("link", { name: "Voltar ao catálogo" });
+    within(nextCard.closest("article")!).queryByRole("button", {
+      name: /Adicionar.*sele\u00e7\u00e3o|Remover.*sele\u00e7\u00e3o/i,
+    }),
+  ).not.toBeInTheDocument();
+
+  fireEvent.click(nextCard);
+  const back = await screen.findByRole("link", {
+    name: /Voltar ao cat\u00e1logo/,
+  });
   expect(back).toHaveAttribute("href", "/modelos");
   fireEvent.click(back);
+
   const returnedCard = await screen.findByRole("link", {
     name: "Ver detalhes de Escultura seguinte",
   });
   await waitFor(() => expect(returnedCard).toHaveFocus());
   expect(
-    screen.getByText("Página 2 · 1 modelo nesta página"),
+    screen.getByText(/P\u00e1gina 2 \u00b7 1 modelo nesta p\u00e1gina/),
   ).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Página anterior" })).toBeEnabled();
   expect(
-    screen.getByRole("button", { name: "Remover da seleção" }),
-  ).toHaveAttribute("aria-pressed", "true");
+    screen.getByRole("button", { name: /P\u00e1gina anterior/ }),
+  ).toBeEnabled();
   fireEvent.click(
     screen.getByRole("button", {
-      name: /Abrir seleção para orçamento com 2 modelos/,
+      name: /Abrir sele\u00e7\u00e3o para or\u00e7amento com 0 modelos/i,
     }),
   );
   const selection = screen.getByRole("dialog");
-  expect(selection).toHaveTextContent("2 de 50 modelos selecionados.");
-  expect(selection).toHaveTextContent("Escultura original");
-  expect(selection).toHaveTextContent("Escultura seguinte");
-  expect(selection).toHaveTextContent("Nenhum orçamento foi enviado.");
+  expect(selection).toHaveTextContent("0 de 50 modelos selecionados.");
+  expect(selection).toHaveTextContent("Sua sele\u00e7\u00e3o est\u00e1 vazia.");
+  expect(selection).toHaveTextContent("Nenhum or\u00e7amento foi enviado.");
   expect(calls.every(({ init }) => init.method === "GET")).toBe(true);
 });
 
@@ -1031,9 +1021,7 @@ describe("Tonecos shareable model detail UI", () => {
       }),
     ).toHaveAttribute("src", BASE + "/media/detail/img-two.webp");
     expect(
-      screen.getByText(
-        /A equipe confirma disponibilidade, frete e prazo antes de qualquer contratação/,
-      ),
+      screen.getByRole("heading", { name: "Peça sob consulta" }),
     ).toBeInTheDocument();
     expect(requests.every((request) => request.method === "GET")).toBe(true);
     expect(requests).toHaveLength(3);
@@ -1084,9 +1072,7 @@ describe("Tonecos shareable model detail UI", () => {
     ).toBeInTheDocument();
     expect(calls).toBe(2);
     expect(
-      screen.getByText(
-        /A equipe confirma disponibilidade, frete e prazo antes de qualquer contratação/,
-      ),
+      screen.getByRole("heading", { name: "Peça sob consulta" }),
     ).toBeInTheDocument();
   });
 

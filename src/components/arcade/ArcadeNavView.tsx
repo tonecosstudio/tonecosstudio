@@ -13,6 +13,10 @@ import {
   PUBLIC_ROUTES,
   PUBLIC_SUBSCRIPTIONS_ENABLED,
 } from "@/config/routes";
+import {
+  isTonartCoinsPubliclyVisible,
+  isTonartCustomerAccountsPubliclyVisible,
+} from "@/config/tonart-launch-visibility";
 
 const PREVIEW_READ_ONLY = import.meta.env.VITE_PREVIEW_READ_ONLY === "true";
 
@@ -25,7 +29,6 @@ const navLinks: Array<{ to: string; label: string }> = [
   },
   { to: PUBLIC_ROUTES.catalogReview, label: PUBLIC_CATALOG_LABELS.review },
   { to: PUBLIC_ROUTES.catalogUnidentified, label: "A identificar" },
-  { to: PUBLIC_ROUTES.about, label: "SOBRE" },
   { to: PUBLIC_ROUTES.contact, label: "CONTATO" },
 ];
 
@@ -59,7 +62,13 @@ export function ArcadeNavView({
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
-  const showPublicSignup = !visibleUser && !PREVIEW_READ_ONLY && signupEnabled;
+  const customerAccountsVisible = isTonartCustomerAccountsPubliclyVisible();
+  const coinsVisible = isTonartCoinsPubliclyVisible();
+  const showPublicSignup =
+    customerAccountsVisible &&
+    !visibleUser &&
+    !PREVIEW_READ_ONLY &&
+    signupEnabled;
 
   // Navigation may happen outside the menu (browser Back, catalog cards,
   // footer links). Never leave an expanded mobile menu on the next page.
@@ -103,12 +112,17 @@ export function ArcadeNavView({
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 md:px-6">
         <Link
           to={PUBLIC_ROUTES.home}
-          className="inline-flex min-h-11 shrink-0 items-center text-xl font-semibold tracking-[0.12em] text-white"
+          className="inline-flex min-h-11 shrink-0 flex-col items-start justify-center gap-0.5 text-white"
           style={{
             fontFamily: "Georgia, 'Times New Roman', serif",
           }}
         >
-          {BRAND_SHORT_NAME}
+          <span className="text-xl font-semibold leading-none tracking-[0.12em]">
+            {BRAND_SHORT_NAME}
+          </span>
+          <span className="font-sans text-[9px] font-medium leading-none tracking-[0.16em] text-[hsl(0,0%,55%)]">
+            by Tonecos
+          </span>
         </Link>
 
         <div className="hidden items-center gap-3 lg:flex xl:gap-5">
@@ -123,6 +137,7 @@ export function ArcadeNavView({
             </Link>
           ))}
           {visibleUser &&
+            customerAccountsVisible &&
             authNavLinks.map((link) => (
               <Link
                 key={link.to}
@@ -144,7 +159,7 @@ export function ArcadeNavView({
         </div>
 
         <div className="flex items-center gap-3">
-          {visibleUser && (
+          {visibleUser && customerAccountsVisible && (
             <button
               type="button"
               onClick={() => navigate(AUTH_ROUTES.notifications)}
@@ -154,10 +169,10 @@ export function ArcadeNavView({
               <Bell className="h-4 w-4" />
             </button>
           )}
-          {visibleUser && (
+          {visibleUser && coinsVisible && (
             <CoinCounter balance={userBalance} isLoading={balanceLoading} />
           )}
-          {!visibleUser && !PREVIEW_READ_ONLY && (
+          {customerAccountsVisible && !visibleUser && !PREVIEW_READ_ONLY && (
             <button
               type="button"
               onClick={() => navigate(PUBLIC_ROUTES.login)}
@@ -223,6 +238,7 @@ export function ArcadeNavView({
           </Link>
         )}
         {visibleUser &&
+          customerAccountsVisible &&
           authNavLinks.map((link) => (
             <Link
               key={link.to}
@@ -234,7 +250,7 @@ export function ArcadeNavView({
               {link.label}
             </Link>
           ))}
-        {visibleUser && (
+        {visibleUser && customerAccountsVisible && (
           <Link
             to={AUTH_ROUTES.notifications}
             onClick={() => setMobileOpen(false)}

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearAllRateLimits, RATE_LIMITS } from "@/lib/security/rate-limiter";
+import { TONART_LEGAL_DOCUMENT_VERSIONS } from "@/config/legal-document-versions";
 vi.mock("@/config/supabase-environment", () => ({
   SUPABASE_URL: "https://icmtmaakjucmuzxnofkd.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "public-key-for-tests",
@@ -81,6 +82,17 @@ describe("auth-session-service rate limits", () => {
     })).rejects.toThrow("tonecos_login_incomplete");
   });
 
+  it("rejects signup when either legal document has not been accepted", async () => {
+    await expect(signUpWithPasswordCredentials({
+      email: "client@example.com",
+      password: "Aaaaaaaa111!",
+      fullName: "Cliente",
+      emailRedirectTo: "https://tonartstudio.com.br/login",
+      legalAcceptance: { termsAccepted: true, privacyAccepted: false },
+    })).rejects.toThrow("tonart_legal_acceptance_required");
+    expect(authMock.signUp).not.toHaveBeenCalled();
+  });
+
   it("keeps email-confirmation pending separate from an authenticated session", async () => {
     authMock.signUp.mockResolvedValue({
       data: { user: { id: "pending-user" }, session: null },
@@ -89,6 +101,7 @@ describe("auth-session-service rate limits", () => {
 
     await expect(
       signUpWithPasswordCredentials({
+        legalAcceptance: { termsAccepted: true, privacyAccepted: true },
         email: " NEW@Example.com ",
         password: "Aaaaaaaa111!",
         fullName: "Cliente Tonecos",
@@ -101,7 +114,13 @@ describe("auth-session-service rate limits", () => {
       password: "Aaaaaaaa111!",
       options: {
         emailRedirectTo: "https://tonecos.example/login",
-        data: { full_name: "Cliente Tonecos" },
+        data: {
+          full_name: "Cliente Tonecos",
+          tonart_terms_accepted: true,
+          tonart_privacy_accepted: true,
+          tonart_terms_version: TONART_LEGAL_DOCUMENT_VERSIONS.terms,
+          tonart_privacy_version: TONART_LEGAL_DOCUMENT_VERSIONS.privacy,
+        },
       },
     });
   });
@@ -117,6 +136,7 @@ describe("auth-session-service rate limits", () => {
 
     await expect(
       signUpWithPasswordCredentials({
+        legalAcceptance: { termsAccepted: true, privacyAccepted: true },
         email: "cliente@example.com",
         password: "Aaaaaaaa111!",
         fullName: "Cliente Tonecos",
@@ -134,6 +154,7 @@ describe("auth-session-service rate limits", () => {
     for (let attempt = 0; attempt < RATE_LIMITS.register.maxRequests; attempt++) {
       await expect(
         signUpWithPasswordCredentials({
+        legalAcceptance: { termsAccepted: true, privacyAccepted: true },
           email: "new@example.com",
           password: "Aaaaaaaa111!",
           fullName: "New User",
@@ -144,6 +165,7 @@ describe("auth-session-service rate limits", () => {
 
     await expect(
       signUpWithPasswordCredentials({
+        legalAcceptance: { termsAccepted: true, privacyAccepted: true },
         email: "new@example.com",
         password: "Aaaaaaaa111!",
         fullName: "New User",
@@ -222,6 +244,7 @@ describe("auth-session-service rate limits", () => {
       email: "newuser@example.com",
       password: "Aaaaaaaa111!",
       fullName: "Cliente TONART",
+      legalAcceptance: { termsAccepted: true, privacyAccepted: true },
       emailRedirectTo: "https://tonartstudio.com.br/login",
     };
     for (let attempt = 0; attempt < RATE_LIMITS.register.maxRequests; attempt++) {
@@ -229,6 +252,7 @@ describe("auth-session-service rate limits", () => {
     }
     await expect(
       signUpWithPasswordCredentials({
+        legalAcceptance: { termsAccepted: true, privacyAccepted: true },
         ...registration,
         email: "NEWUSER@example.com",
       }),

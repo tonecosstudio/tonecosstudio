@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  calculateDepositForPrice,
   calculateNetValues,
   calculatePixPrice,
   calculateRemaining,
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   in: vi.fn(),
   rpc: vi.fn(),
   error: vi.fn(),
+  warn: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -20,7 +22,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 vi.mock("@/lib/logger", () => ({
-  log: { error: mocks.error },
+  log: { error: mocks.error, warn: mocks.warn },
 }));
 
 const official = {
@@ -57,6 +59,11 @@ describe("commercial pricing settings — single authority", () => {
       "pix_discount_percentage",
       "monthly_production_limit",
       "sales_open_day",
+      "deposit_tier_1_max_price",
+      "deposit_tier_1_amount",
+      "deposit_tier_2_max_price",
+      "deposit_tier_2_amount",
+      "deposit_tier_3_amount",
     ]);
     expect(pricing).toMatchObject({
       defaultPriceFull: 500,
@@ -66,6 +73,15 @@ describe("commercial pricing settings — single authority", () => {
       monthlyProductionLimit: 25,
       salesOpenDay: 14,
     });
+    expect(pricing.depositTiers).toEqual({
+      tier1MaxPrice: 500,
+      tier1Amount: 50,
+      tier2MaxPrice: 1500,
+      tier2Amount: 100,
+      tier3Amount: 200,
+    });
+    expect(pricing.depositTiersSource).toBe("local-fallback");
+    expect(mocks.warn).toHaveBeenCalled();
   });
 
   it("keeps commercial values authoritative when optional production metrics fail", async () => {
@@ -227,5 +243,104 @@ describe("commercial pricing settings — single authority", () => {
     expect(updated.defaultPricePix).toBe(560);
     expect(mocks.in).toHaveBeenCalledTimes(2);
     expect(await fetchPricingSettings()).toBe(updated);
+  });
+
+  it("reads the tiered entry from system_settings when configured", async () => {
+    mocks.in.mockResolvedValueOnce({
+      data: rows({
+        ...official,
+        deposit_tier_1_max_price: "500",
+        deposit_tier_1_amount: "50",
+        deposit_tier_2_max_price: "1500",
+        deposit_tier_2_amount: "100",
+        deposit_tier_3_amount: "200",
+      }),
+      error: null,
+    });
+    const result = await fetchPricingSettings();
+    expect(result.depositTiers).toEqual({
+      tier1MaxPrice: 500,
+      tier1Amount: 50,
+      tier2MaxPrice: 1500,
+      tier2Amount: 100,
+      tier3Amount: 200,
+    });
+    expect(result.depositTiersSource).toBe("supabase");
+  });
+
+  it("fails closed when only part of the tiered entry is configured", async () => {
+    mocks.in.mockResolvedValueOnce({
+      data: rows({ ...official, deposit_tier_1_amount: "50" }),
+      error: null,
+    });
+    await expect(fetchPricingSettings()).rejects.toThrow(
+      "Configuração comercial inválida: deposit_tier_1_max_price",
+    );
+  });
+
+  it("refuses an inconsistent tiered entry", async () => {
+    mocks.in.mockResolvedValueOnce({
+      data: rows({
+        ...official,
+        deposit_tier_1_max_price: "1500",
+        deposit_tier_1_amount: "50",
+        deposit_tier_2_max_price: "500",
+        deposit_tier_2_amount: "100",
+        deposit_tier_3_amount: "200",
+      }),
+      error: null,
+    });
+    await expect(fetchPricingSettings()).rejects.toThrow(
+      "Configuração comercial inválida: deposit_tier_2_max_price",
+    );
+  });
+
+  it("calculates the tiered entry for a piece price", () => {
+    const tiers = {
+      tier1MaxPrice: 500,
+      tier1Amount: 50,
+      tier2MaxPrice: 1500,
+      tier2Amount: 100,
+      tier3Amount: 200,
+    };
+    expect(
+      calculateDepositForPrice(250, {
+        defaultDepositAmount: 50,
+        depositTiers: tiers,
+      }),
+    ).toBe(50);
+    expect(
+      calculateDepositForPrice(500, {
+        defaultDepositAmount: 50,
+        depositTiers: tiers,
+      }),
+    ).toBe(50);
+    expect(
+      calculateDepositForPrice(501, {
+        defaultDepositAmount: 50,
+        depositTiers: tiers,
+      }),
+    ).toBe(100);
+    expect(
+      calculateDepositForPrice(1500, {
+        defaultDepositAmount: 50,
+        depositTiers: tiers,
+      }),
+    ).toBe(100);
+    expect(
+      calculateDepositForPrice(1501, {
+        defaultDepositAmount: 50,
+        depositTiers: tiers,
+      }),
+    ).toBe(200);
+    expect(calculateDepositForPrice(880, { defaultDepositAmount: 50 })).toBe(
+      50,
+    );
+    expect(() =>
+      calculateDepositForPrice(-1, {
+        defaultDepositAmount: 50,
+        depositTiers: tiers,
+      }),
+    ).toThrow("Configuração comercial inválida: totalPrice");
   });
 });

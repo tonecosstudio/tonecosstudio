@@ -10,6 +10,7 @@ import { FileText, Shield, AlertTriangle, Scale } from "lucide-react";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { CONTACT } from "@/config/constants";
 import { isCatalogPublicMvpEnabled } from "@/config/catalog-public-mvp";
+import { TONART_LEGAL_DOCUMENT_VERSIONS } from "@/config/legal-document-versions";
 
 export function TermsArcadeView({ settings }: { settings?: SystemSettings }) {
   const readOnly = import.meta.env.VITE_PREVIEW_READ_ONLY === "true";
@@ -105,7 +106,7 @@ export function TermsArcadeView({ settings }: { settings?: SystemSettings }) {
       <ArcadeHero
         badge="TONART STUDIO"
         title="TERMOS DE USO"
-        subtitle={publicMvp ? "Informações sobre o uso do catálogo" : commercialMvp ? "Condições para contas e orçamentos" : "Última atualização: 03/02/2026"}
+        subtitle={publicMvp ? "Informações sobre o uso do catálogo" : `Versão ${TONART_LEGAL_DOCUMENT_VERSIONS.terms} · Condições de uso do TONART Studio`}
         compact
       />
 

@@ -336,7 +336,7 @@ describe("published model/gallery identity on the public detail page", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("explains that Coins apply only to eligible extras, not quotes or plan payments", async () => {
+  it("keeps Coins explanations and wallet links hidden until their launch is enabled", async () => {
     vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
@@ -345,22 +345,18 @@ describe("published model/gallery identity on the public detail page", () => {
     expect(
       await screen.findByRole("heading", { name: "Animal original" }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Como funcionam as Coins"));
-
     expect(
-      screen.getByText(
-        /Orçamentos, entrada de pré-venda, parcelas de plano e frete ficam fora do uso de Coins/,
-      ),
-    ).toBeInTheDocument();
+      screen.queryByText("Como funcionam as Coins"),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", {
+      screen.queryByRole("link", {
         name: "Consultar saldo e movimentações de Coins",
       }),
-    ).toHaveAttribute("href", "/moedas");
+    ).not.toBeInTheDocument();
     expect(io).toHaveBeenCalled();
   });
 
-  it("shows configured price, variant and Coins eligibility without assuming a wallet balance", async () => {
+  it("keeps all commercial offer details hidden while the model page is consultation-only", async () => {
     vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
@@ -384,22 +380,34 @@ describe("published model/gallery identity on the public detail page", () => {
     const { io } = mountGallery({ total: 1 });
 
     expect(
-      await screen.findByRole("heading", { name: "Condições da peça" }),
+      await screen.findByRole("heading", { name: "Peça sob consulta" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Escala 1/10 · Pintado")).toBeInTheDocument();
-    expect(screen.getByText(/R\$\s*237,50/)).toBeInTheDocument();
+    expect(screen.queryByText("Escala 1/10 · Pintado")).not.toBeInTheDocument();
+    expect(screen.queryByText(/R\$\s*237,50/)).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Elegível para Coins no valor da peça/),
-    ).toBeInTheDocument();
+      screen.queryByText(/Elegível para Coins no valor da peça/),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Entre para consultar seu saldo e simular o abatimento de Coins/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /Nenhum pedido é enviado automaticamente/,
+      screen.queryByText(
+        /Entre para consultar seu saldo e simular o abatimento de Coins/,
       ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Baixar imagem/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Adicionar à Black Friday/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Copiar link para Instagram" }),
     ).toBeInTheDocument();
-    expect(offerServiceMocks.list).toHaveBeenCalledWith("animal-original");
+    expect(
+      screen.getByText(/cole em uma conversa do Instagram Direct/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Peça sob consulta" }),
+    ).toBeInTheDocument();
+    expect(offerServiceMocks.list).not.toHaveBeenCalled();
     expect(io).toHaveBeenCalled();
   });
 
@@ -930,27 +938,18 @@ describe("published model/gallery identity on the public detail page", () => {
     expect(io).toHaveBeenCalledTimes(1);
   });
 
-  it("allows provisional selection directly from the model detail without a write request", async () => {
+  it("keeps model details in consultation mode without selection actions", async () => {
     const { io } = mountGallery({ total: 1 });
-    const add = await screen.findByRole("button", {
-      name: "Adicionar à seleção",
-    });
-    expect(add).toHaveAttribute("aria-pressed", "false");
+    await screen.findByRole("heading", { name: "Animal original" });
     expect(
-      screen.getByText(/Minha seleção: 0 de 50 modelos\./),
-    ).toBeInTheDocument();
-    fireEvent.click(add);
-    const remove = screen.getByRole("button", { name: "Remover da seleção" });
-    expect(remove).toHaveAttribute("aria-pressed", "true");
+      screen.queryByRole("button", { name: "Adicionar à seleção" }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Minha seleção: 1 de 50 modelos\./),
-    ).toBeInTheDocument();
-    fireEvent.click(remove);
+      screen.queryByRole("button", { name: "Remover da seleção" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Minha seleção:/)).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Adicionar à seleção" }),
-    ).toHaveAttribute("aria-pressed", "false");
-    expect(
-      screen.getByText(/Minha seleção: 0 de 50 modelos\./),
+      screen.getByRole("button", { name: /copiar link/i }),
     ).toBeInTheDocument();
     expect(io).toHaveBeenCalledTimes(2);
     for (const [url, options] of io.mock.calls) {
@@ -959,59 +958,36 @@ describe("published model/gallery identity on the public detail page", () => {
     }
   });
 
-  it("does not navigate to a quote when a new model cannot fit in the full selection", async () => {
+  it("keeps the model quote CTA hidden even when commercial flags are enabled", async () => {
     vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
 
-    const items: PublicCatalogModel[] = Array.from(
-      { length: 50 },
-      (_, index) => ({
-        id: "selected-" + index,
-        slug: "selected-" + index,
-        code: "TS-SEL-" + index,
-        name: "Selecionado " + index,
-        variantName: "",
-        category: "Games",
-        categorySlug: "games",
-        franchise: "Exemplo",
-        franchiseSlug: "exemplo",
-        collection: null,
-        folderPath: null,
-        imageCount: 0,
-        galleryVersion: 0,
-        coverStorageKey: null,
-      }),
-    );
-    window.localStorage.setItem(
-      "tonart:pending-quote-selection:v1",
-      JSON.stringify({
-        expiresAt: Date.now() + 60_000,
-        items,
-      }),
-    );
-
     mountGallery({ total: 1 });
+    await screen.findByRole("heading", { name: "Animal original" });
 
-    const add = await screen.findByRole("button", {
-      name: "Adicionar à seleção",
-    });
-    expect(add).toBeDisabled();
     expect(
       screen.queryByRole("link", {
         name: "Solicitar orçamento deste modelo",
       }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", {
+      screen.queryByRole("button", {
         name: "Solicitar orçamento deste modelo",
       }),
-    ).toBeDisabled();
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Sua seleção já tem 50 modelos. Remova um modelo antes de incluir esta referência no orçamento.",
-      ),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "Adicionar à seleção" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Remover da seleção" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Condições da peça" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Como funcionam as Coins" }),
+    ).not.toBeInTheDocument();
   });
 
   it("uses published card/thumbnail variants only if their image requests fail", async () => {

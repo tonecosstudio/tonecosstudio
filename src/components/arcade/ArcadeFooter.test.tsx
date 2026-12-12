@@ -32,22 +32,58 @@ describe("Tonecos MVP footer", () => {
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "true");
     mount();
     expect(
-      screen.getByText("Atendimento em preparação. Esta prévia não recebe solicitações."),
+      screen.getByText(
+        "Atendimento em preparação. Esta prévia não recebe solicitações.",
+      ),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Minha Conta" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Pagamentos" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Wishlist" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Contato" })).toHaveAttribute("href", "/contato");
+    expect(
+      screen.queryByRole("link", { name: "Minha Conta" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Dashboard" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Pagamentos" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Wishlist" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Contato" })).toHaveAttribute(
+      "href",
+      "/contato",
+    );
+    expect(
+      screen.queryByRole("link", { name: "Sobre" }),
+    ).not.toBeInTheDocument();
     expect(mock.useSystemSettings).toHaveBeenCalledWith({ enabled: false });
   });
 
-  it("keeps the single canonical account entry in the commercial environment", () => {
+  it("hides the customer account section until the account launch flag is enabled", () => {
     mount();
-    expect(screen.getByRole("link", { name: "Minha Conta" })).toHaveAttribute("href", "/perfil");
-    expect(screen.queryByRole("link", { name: "Pagamentos" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Wishlist" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Minha Conta" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Minha Conta" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Pagamentos" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Dashboard" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Wishlist" }),
+    ).not.toBeInTheDocument();
     expect(mock.useSystemSettings).toHaveBeenCalledWith({ enabled: true });
+  });
+
+  it("restores the account section only when its public launch flag is enabled", () => {
+    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "true");
+    mount();
+    expect(screen.getByRole("link", { name: "Minha Conta" })).toHaveAttribute(
+      "href",
+      "/perfil",
+    );
   });
 });
