@@ -51,10 +51,7 @@ describe("Cloudflare Pages canonical public catalog", () => {
     ).toBe("http://127.0.0.1:8080/catalogo-api/");
     expect(
       resolveCanonicalCatalogApiBase("", "http://localhost:5173", false),
-    ).toBe("http://localhost:5173/catalogo-api/");
-    expect(
-      resolveCanonicalCatalogApiBase(undefined, "http://127.0.0.1:5173", false),
-    ).toBe("http://127.0.0.1:5173/catalogo-api/");
+    ).toBe("");
   });
 
   it("accepts only the exact first-party Pages endpoint in production", () => {

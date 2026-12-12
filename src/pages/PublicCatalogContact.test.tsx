@@ -131,9 +131,7 @@ describe("TONART catalog contact commercial flag", () => {
 
   it("falls back to generic entry text when pricing settings fail", async () => {
     vi.stubEnv("VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE", "true");
-    pricingMocks.fetchPricingSettings.mockRejectedValue(
-      new Error("offline"),
-    );
+    pricingMocks.fetchPricingSettings.mockRejectedValue(new Error("offline"));
     mount("/contato?assunto=pre-venda");
     expect(
       await screen.findByText(

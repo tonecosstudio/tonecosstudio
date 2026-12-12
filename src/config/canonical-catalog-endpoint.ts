@@ -26,7 +26,8 @@ export function resolveCanonicalCatalogApiBase(
       const origin = new URL(pageOrigin ?? "");
       if (
         origin.protocol === "http:" &&
-        ["localhost", "127.0.0.1"].includes(origin.hostname)
+        ["localhost", "127.0.0.1"].includes(origin.hostname) &&
+        origin.port === "8080"
       ) {
         return new URL(CANONICAL_CATALOG_PROXY_PATH, origin.origin).toString();
       }
