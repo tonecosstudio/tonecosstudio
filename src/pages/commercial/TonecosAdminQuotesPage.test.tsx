@@ -24,6 +24,15 @@ vi.mock("@/services/admin/config/catalog-quote-admin-service", () => ({
   changeCatalogQuoteStatus: mocks.status,
 }));
 
+const pricingMocks = vi.hoisted(() => ({
+  fetchPricingSettings: vi.fn(),
+  calculateDepositForPrice: vi.fn(),
+}));
+vi.mock("@/services/pricing/pricing-settings-service", () => ({
+  fetchPricingSettings: pricingMocks.fetchPricingSettings,
+  calculateDepositForPrice: pricingMocks.calculateDepositForPrice,
+}));
+
 import TonecosAdminQuotesPage from "./TonecosAdminQuotesPage";
 
 const quoteA = {
@@ -119,7 +128,9 @@ describe("TONART administrative quote directory", () => {
     show();
     await screen.findByText("Solicitação #33333333");
     fireEvent.change(
-      screen.getByRole("textbox", { name: "Valor-base antes da promoção (R$) 33333333" }),
+      screen.getByRole("textbox", {
+        name: "Valor-base antes da promoção (R$) 33333333",
+      }),
       { target: { value: "1.249,90" } },
     );
     fireEvent.change(
@@ -144,18 +155,24 @@ describe("TONART administrative quote directory", () => {
     show();
     await screen.findByText("Solicitação #33333333");
     fireEvent.change(
-      screen.getByRole("textbox", { name: "Valor-base antes da promoção (R$) 33333333" }),
+      screen.getByRole("textbox", {
+        name: "Valor-base antes da promoção (R$) 33333333",
+      }),
       { target: { value: "300,00" } },
     );
     fireEvent.change(
-      screen.getByRole("spinbutton", { name: "Desconto Black Friday 33333333" }),
+      screen.getByRole("spinbutton", {
+        name: "Desconto Black Friday 33333333",
+      }),
       { target: { value: "50" } },
     );
     fireEvent.change(
       screen.getByRole("textbox", { name: "Mensagem ao cliente 33333333" }),
       { target: { value: "Condição válida durante a Black Friday." } },
     );
-    expect(screen.getByText(/Total após desconto:.*150,00/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Total após desconto:.*150,00/),
+    ).toBeInTheDocument();
     fireEvent.click(
       screen.getAllByRole("button", { name: "Registrar resposta" })[0],
     );
@@ -169,11 +186,86 @@ describe("TONART administrative quote directory", () => {
     );
   });
 
+  it("blocks a pre-order total at or below its recorded entry", async () => {
+    mocks.page.mockResolvedValueOnce({
+      total: 1,
+      limit: 25,
+      offset: 0,
+      rows: [{ ...quoteA, isPreorder: true, depositAmount: 100 }],
+    });
+    show();
+    await screen.findByText("Solicitação #33333333");
+    fireEvent.change(
+      screen.getByRole("textbox", {
+        name: "Valor-base antes da promoção (R$) 33333333",
+      }),
+      { target: { value: "90,00" } },
+    );
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Mensagem ao cliente 33333333" }),
+      { target: { value: "Proposta válida por sete dias." } },
+    );
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Registrar resposta" })[0],
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent?.replace(/\u00a0/g, " ")).toContain(
+      "entrada de R$ 100,00",
+    );
+    expect(mocks.answer).not.toHaveBeenCalled();
+    expect(pricingMocks.fetchPricingSettings).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the tiered entry from pricing settings without a recorded deposit", async () => {
+    const tiers = {
+      tier1MaxPrice: 500,
+      tier1Amount: 50,
+      tier2MaxPrice: 1500,
+      tier2Amount: 100,
+      tier3Amount: 200,
+    };
+    pricingMocks.fetchPricingSettings.mockResolvedValue({
+      depositTiers: tiers,
+    });
+    pricingMocks.calculateDepositForPrice.mockReturnValue(50);
+    mocks.page.mockResolvedValueOnce({
+      total: 1,
+      limit: 25,
+      offset: 0,
+      rows: [{ ...quoteA, isPreorder: true, depositAmount: null }],
+    });
+    show();
+    await screen.findByText("Solicitação #33333333");
+    fireEvent.change(
+      screen.getByRole("textbox", {
+        name: "Valor-base antes da promoção (R$) 33333333",
+      }),
+      { target: { value: "40,00" } },
+    );
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Mensagem ao cliente 33333333" }),
+      { target: { value: "Proposta válida por sete dias." } },
+    );
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Registrar resposta" })[0],
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent?.replace(/\u00a0/g, " ")).toContain(
+      "entrada de R$ 50,00",
+    );
+    expect(mocks.answer).not.toHaveBeenCalled();
+    expect(pricingMocks.calculateDepositForPrice).toHaveBeenCalledWith(40, {
+      depositTiers: tiers,
+    });
+  });
+
   it("rejects malformed currency input before calling the privileged quote service", async () => {
     show();
     await screen.findByText("Solicitação #33333333");
     fireEvent.change(
-      screen.getByRole("textbox", { name: "Valor-base antes da promoção (R$) 33333333" }),
+      screen.getByRole("textbox", {
+        name: "Valor-base antes da promoção (R$) 33333333",
+      }),
       { target: { value: "1.249,999" } },
     );
     fireEvent.change(
@@ -221,15 +313,17 @@ describe("TONART administrative quote directory", () => {
       total: 1,
       limit: 25,
       offset: 0,
-      rows: [{
-        ...quoteA,
-        status: "answered",
-        quotedAmount: 150,
-        listAmount: 300,
-        discountPercent: 50,
-        discountAmount: 150,
-        responseMessage: "Condição válida por sete dias.",
-      }],
+      rows: [
+        {
+          ...quoteA,
+          status: "answered",
+          quotedAmount: 150,
+          listAmount: 300,
+          discountPercent: 50,
+          discountAmount: 150,
+          responseMessage: "Condição válida por sete dias.",
+        },
+      ],
     });
 
     show();
@@ -237,7 +331,10 @@ describe("TONART administrative quote directory", () => {
     const link = await screen.findByRole("link", {
       name: "Preparar e-mail de resposta",
     });
-    const body = decodeURIComponent(link.getAttribute("href") ?? "").replace(/\u00a0/g, " ");
+    const body = decodeURIComponent(link.getAttribute("href") ?? "").replace(
+      /\u00a0/g,
+      " ",
+    );
     expect(body).toContain("Valor antes da Black Friday: R$ 300,00");
     expect(body).toContain("Black Friday (50%): −R$ 150,00");
     expect(body).toContain("Valor final com desconto: R$ 150,00");

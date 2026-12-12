@@ -22,6 +22,31 @@ with tempfile.TemporaryDirectory(prefix="tonart-sync-writer-") as folder:
     host.DB_PATH=host.APP_DIR/"curadoria.sqlite3"
     host.TOKEN_PATH=host.APP_DIR/"local-token.txt"
     host.initialize()
+    with host.connect(host.DB_PATH) as db:
+        mode=str(db.execute("PRAGMA journal_mode").fetchone()[0]).casefold()
+        assert mode=="wal",mode
+        db.execute("""CREATE TABLE telegram_identity_coverage(
+            message_id INTEGER PRIMARY KEY,
+            evidence_fingerprint TEXT NOT NULL,
+            updated_at TEXT NOT NULL)""")
+        # Existing message 1 simulates changed metadata from the downloader.
+        db.execute("""INSERT INTO assets(
+            message_id,sha256,source_relative,original_topic,source_date,
+            source_caption,source_album,indexed_at
+        ) VALUES(1,?,?,?,?,?,?,?)""",(
+            "old-sha","StudioA/old.jpg","OldStudio","2026-11-21",
+            "legenda antiga","album-antigo","synthetic"
+        ))
+        db.execute("INSERT INTO annotations(message_id,status) VALUES(1,'pendente')")
+        db.execute("""INSERT INTO telegram_identity_coverage(
+            message_id,evidence_fingerprint,updated_at
+        ) VALUES(1,?,?)""",("f"*64,"synthetic"))
+    # A reader can remain open while writable connections use the already
+    # persistent WAL mode; opening another writer must not renegotiate it.
+    with host.connect(host.DB_PATH,readonly=True) as reader:
+        assert str(reader.execute("PRAGMA journal_mode").fetchone()[0]).casefold()=="wal"
+        with host.connect(host.DB_PATH) as writer:
+            assert str(writer.execute("PRAGMA journal_mode").fetchone()[0]).casefold()=="wal"
     with closing(sqlite3.connect(host.SOURCE_DB)) as source:
         source.executescript("""
           CREATE TABLE mensagens(
@@ -64,6 +89,9 @@ with tempfile.TemporaryDirectory(prefix="tonart-sync-writer-") as folder:
         rows=db.execute("SELECT COUNT(*),MAX(message_id) FROM assets").fetchone()
         assert tuple(rows)==(host.SYNC_WRITE_BATCH,host.SYNC_WRITE_BATCH),tuple(rows)
         assert db.execute("SELECT COUNT(*) FROM annotations").fetchone()[0]==host.SYNC_WRITE_BATCH
+        assert db.execute(
+            "SELECT evidence_fingerprint FROM telegram_identity_coverage WHERE message_id=1"
+        ).fetchone()[0]=="", "Changed asset must invalidate Telegram identity evidence"
 
     successful_writer_slices=[]
     def tracking_connect(path,readonly=False):
@@ -79,6 +107,10 @@ with tempfile.TemporaryDirectory(prefix="tonart-sync-writer-") as folder:
         assert host.sync()==0
         assert len(successful_writer_slices)==2,"No-op scan should not open writer"
 
+        with original_connect(host.DB_PATH) as db:
+            db.execute("""INSERT INTO telegram_identity_coverage(
+                message_id,evidence_fingerprint,updated_at
+            ) VALUES(300,?,?)""",("c"*64,"synthetic"))
         with closing(sqlite3.connect(host.SOURCE_DB)) as source:
             source.execute("""INSERT INTO topicos_mensagens(
               origem,mensagem,topico_nome,legenda,album_id)
@@ -87,6 +119,10 @@ with tempfile.TemporaryDirectory(prefix="tonart-sync-writer-") as folder:
             ))
             source.commit()
         assert host.sync()==1
+        with original_connect(host.DB_PATH,readonly=True) as db:
+            assert db.execute(
+                "SELECT evidence_fingerprint FROM telegram_identity_coverage WHERE message_id=300"
+            ).fetchone()[0]=="", "Changed caption must invalidate Telegram identity evidence"
         assert len(successful_writer_slices)==3
     finally:
         host.connect=original_connect

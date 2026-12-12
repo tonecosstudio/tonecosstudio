@@ -79,7 +79,7 @@ export function CatalogCopyLink({
           className="mt-2 text-xs leading-relaxed text-[hsl(0,0%,58%)]"
         >
           {status === "copied"
-            ? "Pronto! Cole o link no Direct ou no adesivo de link dos Stories."
+            ? "Pronto! Cole o link em uma conversa do Instagram Direct."
             : "Não foi possível copiar automaticamente. Verifique as permissões do navegador e tente novamente."}
         </p>
       )}

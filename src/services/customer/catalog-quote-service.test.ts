@@ -739,7 +739,7 @@ describe("authenticated Tonecos catalog quote boundary", () => {
     });
   });
 
-  it("rejects a customer quote whose discount percentage does not match its reduction", async () => {
+  it("skips a customer quote whose discount percentage does not match its reduction", async () => {
     const query = {
       select: vi.fn(),
       eq: vi.fn(),
@@ -772,9 +772,57 @@ describe("authenticated Tonecos catalog quote boundary", () => {
     });
     mocks.from.mockReturnValue(query);
 
-    await expect(loadMyCatalogQuotePage(USER)).rejects.toThrow(
-      "catalog_quote_promotion_invalid",
-    );
+    // Uma linha inconsistente é pulada e registrada; o histórico segue.
+    const page = await loadMyCatalogQuotePage(USER);
+
+    expect(page).toMatchObject({ total: 1, rows: [] });
+  });
+
+  it("keeps the valid rows when one quote in the page is inconsistent", async () => {
+    const query = {
+      select: vi.fn(),
+      eq: vi.fn(),
+      not: vi.fn(),
+      order: vi.fn(),
+      range: vi.fn(),
+    };
+    for (const method of ["select", "eq", "not", "order"] as const) {
+      query[method].mockReturnValue(query);
+    }
+    const validRow = {
+      id: QUOTE,
+      status: "answered",
+      created_at: "2026-11-14T00:00:00Z",
+      catalog_requested_at: "2026-11-14T00:00:00Z",
+      requested_catalog_models: [{ slug: "naruto", quantity: 1 }],
+      deadline: null,
+      notes: null,
+      total_amount: 300,
+      list_amount: 300,
+      discount_percent: 0,
+      discount_amount: 0,
+      admin_response: "Orçamento aprovado.",
+    };
+    const invalidRow = {
+      ...validRow,
+      id: USER,
+      total_amount: 150,
+      discount_percent: 0,
+      discount_amount: 150,
+      admin_response: "Resposta inconsistente.",
+    };
+    query.range.mockResolvedValue({
+      data: [validRow, invalidRow],
+      error: null,
+      count: 2,
+    });
+    mocks.from.mockReturnValue(query);
+
+    const page = await loadMyCatalogQuotePage(USER);
+
+    expect(page.total).toBe(2);
+    expect(page.rows).toHaveLength(1);
+    expect(page.rows[0]).toMatchObject({ id: QUOTE, quotedAmount: 300 });
   });
 
   it("falls back to ordinary quote history while promotion columns await migration", async () => {
@@ -856,7 +904,7 @@ describe("authenticated Tonecos catalog quote boundary", () => {
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
-  it("refuses legacy quotes and empty item sets if a query unexpectedly returns them", async () => {
+  it("skips legacy quotes and empty item sets if a query unexpectedly returns them", async () => {
     const query = {
       select: vi.fn(),
       eq: vi.fn(),
@@ -881,9 +929,7 @@ describe("authenticated Tonecos catalog quote boundary", () => {
       error: null,
       count: 1,
     });
-    await expect(listMyCatalogQuotes(USER)).rejects.toThrow(
-      "catalog_quote_row_invalid",
-    );
+    await expect(listMyCatalogQuotes(USER)).resolves.toEqual([]);
     query.range.mockResolvedValueOnce({
       data: [
         {
@@ -895,9 +941,7 @@ describe("authenticated Tonecos catalog quote boundary", () => {
       error: null,
       count: 1,
     });
-    await expect(listMyCatalogQuotes(USER)).rejects.toThrow(
-      "catalog_quote_selection_invalid",
-    );
+    await expect(listMyCatalogQuotes(USER)).resolves.toEqual([]);
     expect(query.not).toHaveBeenCalledWith("catalog_requested_at", "is", null);
   });
 

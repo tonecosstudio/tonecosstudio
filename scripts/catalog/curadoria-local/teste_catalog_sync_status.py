@@ -28,6 +28,8 @@ class CatalogSyncTests(unittest.TestCase):
         c = sqlite3.connect(self.db)
         try:
             c.execute("CREATE TABLE model_groups (group_key TEXT PRIMARY KEY, studio TEXT, title TEXT, variant TEXT, state TEXT)")
+            c.execute("CREATE TABLE model_group_members (message_id INTEGER PRIMARY KEY, group_key TEXT NOT NULL)")
+            c.execute("CREATE TABLE assets (message_id INTEGER PRIMARY KEY, sha256 TEXT NOT NULL)")
             c.executemany(
                 "INSERT INTO model_groups VALUES (?,?,?,?,?)",
                 [
@@ -35,6 +37,20 @@ class CatalogSyncTests(unittest.TestCase):
                     (f"{1:024x}", "Estudio Exemplo", "Modelo 1", "Especial", "provavel"),
                     (f"{99:024x}", "Outro", "Apenas host", "", "revisar"),
                 ],
+            )
+            c.executemany(
+                "INSERT INTO model_group_members VALUES (?,?)",
+                [
+                    (100, f"{0:024x}"),
+                    (101, f"{1:024x}"),
+                    (102, f"{1:024x}"),
+                    (103, f"{1:024x}"),
+                ],
+            )
+            c.executemany(
+                "INSERT INTO assets VALUES (?,?)",
+                [(100, "a" * 64), (101, "b" * 64),
+                 (102, "c" * 64), (103, "b" * 64)],
             )
             c.commit()
         finally:
@@ -75,7 +91,9 @@ class CatalogSyncTests(unittest.TestCase):
         self.assertEqual(result["site_only_count"], 48)
         self.assertEqual(result["local_only_by_state"], {"revisar": 1})
         self.assertEqual(result["differences_count"], 1)
-        self.assertEqual(result["differences"][0]["fields"], ["variant"])
+        self.assertEqual(result["differences"][0]["fields"], ["variant", "image_count"])
+        self.assertEqual(result["differences"][0]["local"]["image_count"], 2)
+        self.assertEqual(result["differences"][0]["site"]["image_count"], 1)
         c = sqlite3.connect(self.db)
         try:
             self.assertEqual(c.execute("SELECT count(*) FROM model_groups").fetchone()[0], 3)
@@ -114,6 +132,15 @@ class CatalogSyncTests(unittest.TestCase):
             self.assertIs(result, again)
             self.assertEqual(observed, later)
             self.assertEqual(upstream.call_count, 2)
+
+    def test_rejects_invalid_remote_gallery_image_count(self):
+        def invalid_count(url):
+            result = self.fake_fetch(url)
+            if result["offset"] == 0:
+                result["items"][0]["imageCount"] = "1"
+            return result
+        with self.assertRaisesRegex(RuntimeError, "Contagem de imagens invalida"):
+            sync.compare(self.db, invalid_count)
 
     def test_rejects_incomplete_pagination(self):
         def incomplete(url):

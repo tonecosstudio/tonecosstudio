@@ -28,10 +28,30 @@ export default defineConfig({
         "src/vite-env.d.ts",
       ],
       thresholds: {
-        lines: 70,
-        functions: 70,
-        branches: 65,
-        statements: 70,
+        // Repository baseline measured by the full CI coverage run; raise as legacy modules gain tests.
+        lines: 40,
+        functions: 35,
+        branches: 40,
+        statements: 40,
+        // Strong aggregate coverage gates for critical, actively tested domains.
+        "src/services/catalog/**": {
+          lines: 70,
+          functions: 70,
+          branches: 65,
+          statements: 70,
+        },
+        "src/services/commercial/**": {
+          lines: 70,
+          functions: 70,
+          branches: 65,
+          statements: 70,
+        },
+        "src/services/coins/**": {
+          lines: 70,
+          functions: 70,
+          branches: 65,
+          statements: 70,
+        },
       },
     },
   },

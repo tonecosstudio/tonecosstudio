@@ -78,12 +78,15 @@ def _site_inventory(fetch_json):
             key = matched.group(1)
             if key in site:
                 raise RuntimeError("Galeria duplicada durante leitura do catalogo")
+            image_count = item.get("imageCount")
+            if type(image_count) is not int or image_count < 0:
+                raise RuntimeError("Contagem de imagens invalida no catalogo")
             site[key] = {
                 "group_key": key,
                 "studio": str(item.get("studio") or "").strip(),
                 "title": str(item.get("name") or "").strip(),
                 "variant": str(item.get("variant") or "").strip(),
-                "image_count": int(item.get("imageCount") or 0),
+                "image_count": image_count,
             }
             if not site[key]["studio"] or not site[key]["title"]:
                 raise RuntimeError("Ficha sem estúdio ou nome")
@@ -119,15 +122,19 @@ def read_site_inventory(fetch_json=None, now=None):
 
 
 def compare(db_path, fetch_json=None):
-    """Compara por group_key (não por nome); nenhuma escrita no site ou SQLite."""
+    """Compara group_key, identidade editorial e total de imagens; nunca escreve no site ou SQLite."""
     site, observed_at = read_site_inventory(fetch_json)
     path = Path(db_path).resolve()
     db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=8)
     try:
         db.row_factory = sqlite3.Row
         rows = db.execute(
-            "SELECT group_key, studio, title, variant, state FROM model_groups "
-            "ORDER BY group_key"
+            "SELECT g.group_key, g.studio, g.title, g.variant, g.state, "
+            "COUNT(DISTINCT a.sha256) AS image_count "
+            "FROM model_groups g LEFT JOIN model_group_members m "
+            "ON m.group_key=g.group_key "
+            "LEFT JOIN assets a ON a.message_id=m.message_id "
+            "GROUP BY g.group_key ORDER BY g.group_key"
         ).fetchall()
     finally:
         db.close()
@@ -138,8 +145,10 @@ def compare(db_path, fetch_json=None):
     changes = []
     for key in sorted(common):
         a, b = local[key], site[key]
-        fields = [field for field in ("studio", "title", "variant")
-                  if (a[field] or "").strip() != (b[field] or "").strip()]
+        fields = [field for field in ("studio", "title", "variant", "image_count")
+                  if (int(a[field] or 0) != int(b[field] or 0)
+                      if field == "image_count" else
+                      (a[field] or "").strip() != (b[field] or "").strip())]
         if fields:
             changes.append({
                 "group_key": key, "studio": a["studio"], "title": a["title"],

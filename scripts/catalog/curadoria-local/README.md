@@ -379,9 +379,12 @@ essa funcao. A API e vinculada a `127.0.0.1:8769` e continua privada.
   agrupados; a revisao interativa existente decide os IDs de fotos livres.
 - `GET /api/catalog-sync` compara **somente leitura** com a vitrine
   `catalogo.tonartstudio.com.br`, usando IDs de galeria em vez de nome
-  aproximado. Rejeita paginas incompletas/duplicadas e faz no maximo uma
-  coleta publica por host a cada 30 minutos. Responde `local_only`,
-  `site_only`, `differences` e totais por estudio; nunca escreve D1/R2.
+  aproximado. Compara estúdio, título, variante e total de imagens vinculadas
+  à ficha; contagens inválidas, páginas incompletas ou IDs duplicados invalidam
+  a leitura. Reutiliza o inventário verificado por até 6 horas; após falha,
+  aplica intervalo de 30 minutos antes de nova tentativa.
+  Responde `local_only`, `site_only`, `differences` e totais por estúdio;
+  nunca escreve D1/R2 nem publica automaticamente.
 
 O **OrdaX MCP** usa as capacidades existentes de terminal, observacao de
 tela e navegador para chamar estas rotas locais e revisar as pranchas. Nao

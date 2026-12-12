@@ -10,6 +10,7 @@ import {
 } from "@/services/pricing/pricing-settings-service";
 
 export {
+  calculateDepositForPrice,
   calculateNetValues,
   formatCurrency,
   TAX_RATES,

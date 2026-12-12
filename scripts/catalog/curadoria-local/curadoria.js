@@ -56,7 +56,8 @@ function renderLegacyBatch(){
    const row=document.createElement("div");
    row.className="sub";
    text(row,"span",(review.title||review.group_key)+" · "+
-     review.decision+" · "+review.member_ids.length+" mensagens · ");
+     review.decision+" · "+review.member_ids.length+" mensagens"+
+     (review.reopen_confirmed?" · reabertura de grupo confirmado":"")+" · ");
    const remove=document.createElement("button");
    remove.type="button";remove.textContent="Retirar";
    remove.onclick=()=>{
@@ -80,6 +81,7 @@ function selectLegacyAuditGroup(item){
  chosenLegacyAudit=item;
  auditBoardEvidence=null;
  el("legacyBatchAttested").checked=false;
+ el("legacyBatchReopenConfirmed").checked=false;
  boardSplitSelection.clear();
  el("legacySplitForm").hidden=!item.split_eligible;
  el("legacySplitOpenNew").hidden=true;
@@ -96,23 +98,37 @@ function selectLegacyAuditGroup(item){
    item.risk_label+" · "+item.review_state;
  el("legacyAuditDecision").value="";
  el("legacyAuditNotes").value="";
- const audited=item.review_state==="audited";
+ const audited=item.review_state==="audited" && item.state!=="confirmado";
+ const requiresBatch=item.requires_complete_sha_audit===true || item.state==="confirmado";
  el("legacyAuditForm").hidden=audited;
+ el("legacyAuditSave").hidden=requiresBatch;
+ el("legacyBatchReopenWrap").hidden=item.state!=="confirmado";
  el("legacyAuditStatus").textContent=audited
    ?"Já existe revisão visual registrada. Esta galeria não será auditada novamente automaticamente."
-   :item.review_state==="attention"
-    ?"Há pendência editorial registrada; confira as imagens e a justificativa anterior."
-    :"Abra a prancha e compare todas as fotos antes de registrar uma conclusão.";
+   :item.state==="confirmado"
+    ?"Galeria confirmada: reabertura editorial explícita, prancha completa e SHA-256 físico são obrigatórios. Use a remessa."
+    :requiresBatch
+     ?"Grupo previamente revisado: use a remessa com conferência de todas as páginas e SHA-256 físico; a gravação direta foi desativada."
+    :item.review_state==="attention"
+     ?"Há pendência editorial registrada; confira as imagens e a justificativa anterior."
+     :"Abra a prancha e compare todas as fotos antes de registrar uma conclusão.";
 }
 el("legacyBatchStage").onclick=()=>{
  const item=chosenLegacyAudit;
  const decision=el("legacyAuditDecision").value;
  const note=el("legacyAuditNotes").value.trim();
  const proof=auditBoardEvidence;
- if(!item||item.review_state==="audited"||
+ if(!item||(item.review_state==="audited"&&item.state!=="confirmado")||
     !["same_sculpture","different_sculptures","needs_more_evidence"].includes(decision)||
     note.length<15||note.length>500){
    notify("Escolha uma conclusão e justifique individualmente a revisão visual.");return;
+ }
+ const reopenConfirmed=item.state==="confirmado";
+ if(reopenConfirmed&&!el("legacyBatchReopenConfirmed").checked){
+   notify("Confirme explicitamente a reabertura editorial desta galeria confirmada.");return;
+ }
+ if(!reopenConfirmed&&el("legacyBatchReopenConfirmed").checked){
+   notify("A reabertura só pode ser marcada para uma galeria atualmente confirmada.");return;
  }
  if(!el("legacyBatchAttested").checked || !proof ||
     proof.key!==item.group_key || proof.revision!==item.revision ||
@@ -130,11 +146,12 @@ el("legacyBatchStage").onclick=()=>{
  legacyBatchReviews.push({
    group_key:item.group_key,title:item.title,revision:item.revision,
    decision,note,member_ids:proof.member_ids.slice(),
-   sha256s:proof.sha256s.slice(),
+   sha256s:proof.sha256s.slice(),reopen_confirmed:reopenConfirmed,
  });
  renderLegacyBatch();
- el("legacyBatchAttested").checked=false;
- notify("Galeria preparada, ainda sem escrita. Selecione a próxima.");
+  el("legacyBatchAttested").checked=false;
+  el("legacyBatchReopenConfirmed").checked=false;
+  notify("Galeria preparada, ainda sem escrita. Selecione a próxima.");
 };
 el("legacyBatchClear").onclick=()=>{
  legacyBatchReviews.splice(0);renderLegacyBatch();
@@ -147,9 +164,10 @@ el("legacyBatchSubmit").onclick=async()=>{
    // Sending exact photo IDs and hashes protects reviews against concurrent
    // regrouping by another chat. One SQLite transaction commits all or none.
    const reviews=legacyBatchReviews.map(({group_key,revision,decision,note,
-       member_ids,sha256s})=>({
+       member_ids,sha256s,reopen_confirmed})=>({
        group_key,revision,decision,note,
        member_ids:member_ids.slice(),sha256s:sha256s.slice(),
+       reopen_confirmed:reopen_confirmed===true,
    }));
    const receipt=await post("/api/audit-legacy-galleries-batch",{reviews});
    if(!receipt.ok||!receipt.atomic||receipt.reviewed!==reviews.length){
@@ -161,6 +179,7 @@ el("legacyBatchSubmit").onclick=async()=>{
      receipt.reviewed+" galerias registradas atomicamente; sem publicação.";
    auditBoardEvidence=null;
    el("legacyBatchAttested").checked=false;
+   el("legacyBatchReopenConfirmed").checked=false;
    el("legacyAuditReview").hidden=true;
    resetReviewQueue();await refreshReviewQueue();
    notify("Remessa editorial registrada. Nenhuma mídia foi movida ou publicada.");

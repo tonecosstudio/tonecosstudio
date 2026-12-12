@@ -1,0 +1,22 @@
+{
+  "akatsuki": {
+    "image": "/nova-home/conta-colecao.webp",
+    "imageAlt": "Coleção Akatsuki — exemplo",
+    "ownedCount": 4,
+    "total": 12
+  },
+  "coins": { "balance": 164, "statement": [] },
+  "orders": [
+    {
+      "character": "Zoro",
+      "currentStage": "painting",
+      "id": "exemplo-zoro",
+      "image": "/nova-home/conta-producao.webp",
+      "imageAlt": "Foto da bancada de produção — exemplo",
+      "status": "em_producao"
+    }
+  ],
+  "profile": { "coinsBalance": 164, "piecesReceived": 11 },
+  "status": "EXEMPLO — DADOS FICTÍCIOS",
+  "version": 1
+}
