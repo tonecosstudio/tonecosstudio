@@ -27,7 +27,7 @@ describe("catalog model sharing", () => {
     );
   });
 
-  it("copies the product link and explains how to share it on Instagram", async () => {
+  it("copies the product link and gives a Direct-only sharing confirmation", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     const clipboardDescriptor = Object.getOwnPropertyDescriptor(
       navigator,
@@ -50,7 +50,7 @@ describe("catalog model sharing", () => {
       );
       expect(
         await screen.findByText(
-          "Pronto! Cole o link no Direct ou no adesivo de link dos Stories.",
+          "Pronto! Cole o link em uma conversa do Instagram Direct.",
         ),
       ).toBeInTheDocument();
       expect(
@@ -92,7 +92,7 @@ describe("catalog model sharing", () => {
         screen.getByRole("button", { name: "Copiar link para Instagram" }),
       );
       await screen.findByText(
-        "Pronto! Cole o link no Direct ou no adesivo de link dos Stories.",
+        "Pronto! Cole o link em uma conversa do Instagram Direct.",
       );
       expect(execCommand).toHaveBeenCalledWith("copy");
     } finally {

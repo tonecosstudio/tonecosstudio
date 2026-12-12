@@ -29,6 +29,7 @@ import {
 } from "@/config/tonart-launch-visibility";
 
 const Account = lazy(() => import("@/pages/commercial/TonecosAccountPage"));
+const NovaHomeAccount = lazy(() => import("@/pages/NovaHomeAccount"));
 const CustomerAccountComingSoon = lazy(
   () => import("@/pages/commercial/TonecosCustomerAccountComingSoonPage"),
 );
@@ -161,6 +162,28 @@ const commercialRoutes: ReactNode = (
         )
       }
     />
+    {/*
+      Minha Conta da Nova Home no canal comercial: aqui os serviços
+      comerciais estão ligados, então a página mostra a conta REAL do
+      cliente logado (perfil, Coins e pedidos) em vez do exemplo. Com
+      `chrome="shell"`, a página não renderiza o header/footer do
+      concept — o shell comercial já tem a própria navegação. Mesmo
+      portão de lançamento do `/perfil`: sem aprovação, "em breve".
+    */}
+    <Route
+      path={PUBLIC_ROUTES.account}
+      element={
+        CUSTOMER_ACCOUNTS_VISIBLE ? (
+          <NovaHomeAccount chrome="shell" />
+        ) : (
+          <CustomerAccountComingSoon />
+        )
+      }
+    />
+    <Route
+      path={PUBLIC_ROUTES.novaHomeAccount}
+      element={<Navigate to={PUBLIC_ROUTES.account} replace />}
+    />
     <Route path={TONECOS_COMMERCIAL_ROUTES.recovery} element={<Recovery />} />
     <Route
       path={TONECOS_COMMERCIAL_ROUTES.adminHome}
@@ -186,7 +209,11 @@ const commercialRoutes: ReactNode = (
       path={ADMIN_ROUTES.payments}
       element={
         <AdminAccessGate>
-          <AdminPaymentHub />
+          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+            <AdminPaymentHub />
+          ) : (
+            <SubscriptionUnavailable audience="admin" />
+          )}
         </AdminAccessGate>
       }
     />
@@ -194,7 +221,11 @@ const commercialRoutes: ReactNode = (
       path={ADMIN_ROUTES.paymentMethods}
       element={
         <AdminAccessGate>
-          <AdminPaymentHub />
+          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+            <AdminPaymentHub />
+          ) : (
+            <SubscriptionUnavailable audience="admin" />
+          )}
         </AdminAccessGate>
       }
     />
@@ -202,7 +233,11 @@ const commercialRoutes: ReactNode = (
       path={ADMIN_ROUTES.paymentKeys}
       element={
         <AdminAccessGate>
-          <AdminPaymentHub />
+          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+            <AdminPaymentHub />
+          ) : (
+            <SubscriptionUnavailable audience="admin" />
+          )}
         </AdminAccessGate>
       }
     />
@@ -210,7 +245,11 @@ const commercialRoutes: ReactNode = (
       path={ADMIN_ROUTES.paymentCalculator}
       element={
         <AdminAccessGate>
-          <AdminPaymentHub />
+          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+            <AdminPaymentHub />
+          ) : (
+            <SubscriptionUnavailable audience="admin" />
+          )}
         </AdminAccessGate>
       }
     />
@@ -218,7 +257,11 @@ const commercialRoutes: ReactNode = (
       path={ADMIN_ROUTES.preorders}
       element={
         <AdminAccessGate>
-          <AdminPaymentHub />
+          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+            <AdminPaymentHub />
+          ) : (
+            <SubscriptionUnavailable audience="admin" />
+          )}
         </AdminAccessGate>
       }
     />
@@ -226,7 +269,11 @@ const commercialRoutes: ReactNode = (
       path={ADMIN_ROUTES.paymentDetails}
       element={
         <AdminAccessGate>
-          <AdminPaymentHub />
+          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+            <AdminPaymentHub />
+          ) : (
+            <SubscriptionUnavailable audience="admin" />
+          )}
         </AdminAccessGate>
       }
     />

@@ -22,6 +22,8 @@ assert 'id="legacyBatchPanel"' in html
 assert 'id="legacyBatchStage"' in html
 assert 'id="legacyBatchSubmit"' in html
 assert 'id="legacyBatchAttested"' in html
+assert 'id="legacyBatchReopenWrap"' in html and 'id="legacyBatchReopenConfirmed"' in html
+assert 'reopen_confirmed:reopenConfirmed' in js
 assert 'gallery.legacy_batch_review' in (root/'tonart_curadoria.py').read_text(encoding='utf-8')
 assert 'async function navigateBoardGroup(step)' in js
 assert 'if(!el("boardDialog").open)el("boardDialog").showModal()' in js
@@ -216,7 +218,7 @@ const ids=['queueKind','queueVariant','legacyAuditState','legacyAuditRisk',
  'queueVariantLabel','legacyAuditReview','nameReview',
  'legacyAuditTitle','legacyAuditMeta','legacyAuditDecision','legacyAuditNotes',
  'legacyAuditOpenBoard','legacyAuditSave','legacyAuditForm','legacyAuditStatus',
- 'legacyBatchPanel','legacyBatchAttested','legacyBatchStage','legacyBatchList',
+ 'legacyBatchPanel','legacyBatchAttested','legacyBatchReopenWrap','legacyBatchReopenConfirmed','legacyBatchStage','legacyBatchList',
  'legacyBatchSubmit','legacyBatchClear','legacyBatchStatus',
  'legacySplitForm','legacySplitSave','legacySplitOpenNew','legacySplitTitle',
  'legacySplitVariant','legacySplitNote','legacySplitSelected','boardDialog','queueResults',
@@ -335,6 +337,28 @@ vm.runInContext(source.slice(start,end),ctx);
  assert.deepStrictEqual(Array.from(posts[2].payload.reviews[0].member_ids),[1,2,3]);
  assert.strictEqual(elements.legacyBatchSubmit.disabled,true);
  assert.strictEqual(elements.legacyBatchList.children.length,0);
+ // A historically audited gallery that became confirmed can be explicitly
+ // reopened through the batch flow; direct save remains unavailable.
+ const confirmed={...next,group_key:'d'.repeat(24),state:'confirmado',
+   review_state:'audited',requires_complete_sha_audit:true,revision:4,photos:2};
+ vm.runInContext('selectLegacyAuditGroup',ctx)(confirmed);
+ assert.strictEqual(elements.legacyAuditForm.hidden,false);
+ assert.strictEqual(elements.legacyAuditSave.hidden,true);
+ assert.strictEqual(elements.legacyBatchReopenWrap.hidden,false);
+ elements.legacyAuditDecision.value='same_sculpture';
+ elements.legacyAuditNotes.value='Duas vistas conferidas novamente após confirmação editorial.';
+ vm.runInContext('auditBoardEvidence={key:"d".repeat(24),revision:4,member_ids:[4,5],sha256s:["hash4","hash5"],pages:1,visited:new Set([0])}',ctx);
+ elements.legacyBatchAttested.checked=true;
+ elements.legacyBatchReopenConfirmed.checked=false;
+ elements.legacyBatchStage.onclick();
+ assert.strictEqual(elements.legacyBatchSubmit.disabled,true);
+ elements.legacyBatchReopenConfirmed.checked=true;
+ elements.legacyBatchStage.onclick();
+ assert.strictEqual(elements.legacyBatchSubmit.disabled,false);
+ await elements.legacyBatchSubmit.onclick();
+ assert.strictEqual(posts.length,4);
+ assert.strictEqual(posts[3].url,'/api/audit-legacy-galleries-batch');
+ assert.strictEqual(posts[3].payload.reviews[0].reopen_confirmed,true);
  console.log('NATIVE_GROUP_AUDIT_UI_E2E_OK');
 })().catch(e=>{console.error(e);process.exitCode=1});
 """

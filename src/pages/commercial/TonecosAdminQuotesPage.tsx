@@ -22,6 +22,10 @@ import {
   secondaryClass,
 } from "./CommercialPage";
 import { commercialQuoteErrorText } from "./commercial-quote-error-text";
+import {
+  calculateDepositForPrice,
+  fetchPricingSettings,
+} from "@/services/pricing/pricing-settings-service";
 
 const brl = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -57,6 +61,23 @@ function parseQuoteAmount(input: string): number {
   if (!br.test(raw) && !plain.test(raw)) return NaN;
   return Number(br.test(raw) ? raw.replace(/\./g, "").replace(",", ".") : raw);
 }
+/**
+ * Entrada da pré-venda: vale a entrada registrada no orçamento (SSOT do
+ * pedido); sem ela, a faixa escalonada da SSOT comercial para o total
+ * final. Sem nenhuma das duas, a validação fica com o servidor.
+ */
+async function resolvePreorderDeposit(
+  finalAmount: number,
+  recordedDeposit: number | null,
+): Promise<number | null> {
+  if (recordedDeposit !== null) return recordedDeposit;
+  try {
+    const settings = await fetchPricingSettings();
+    return calculateDepositForPrice(finalAmount, settings);
+  } catch {
+    return null;
+  }
+}
 function parseDiscountPercent(input: string): number {
   const raw = input.trim();
   if (!/^(?:0|[1-9]\d?)$/.test(raw)) return NaN;
@@ -64,18 +85,22 @@ function parseDiscountPercent(input: string): number {
   return value <= 50 ? value : NaN;
 }
 function discountedTotal(listAmount: number, discountPercent: number): number {
-  const discountAmount = Math.round(
-    ((listAmount * discountPercent) / 100 + Number.EPSILON) * 100,
-  ) / 100;
+  const discountAmount =
+    Math.round(((listAmount * discountPercent) / 100 + Number.EPSILON) * 100) /
+    100;
   return Number((listAmount - discountAmount).toFixed(2));
 }
 function quotePricingLines(quote: AdminCatalogQuote): string[] {
   const lines: string[] = [];
   if (quote.discountAmount > 0 && quote.listAmount !== null) {
     lines.push(`Valor antes da Black Friday: ${brl.format(quote.listAmount)}`);
-    lines.push(`Black Friday (${quote.discountPercent}%): −${brl.format(quote.discountAmount)}`);
+    lines.push(
+      `Black Friday (${quote.discountPercent}%): −${brl.format(quote.discountAmount)}`,
+    );
   }
-  lines.push(`${quote.discountAmount > 0 ? "Valor final com desconto" : "Valor informado"}: ${brl.format(quote.quotedAmount ?? 0)}`);
+  lines.push(
+    `${quote.discountAmount > 0 ? "Valor final com desconto" : "Valor informado"}: ${brl.format(quote.quotedAmount ?? 0)}`,
+  );
   return lines;
 }
 function quotedResponseEmail(quote: AdminCatalogQuote): string {
@@ -140,7 +165,9 @@ export default function TonecosAdminQuotesPage() {
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [price, setPrice] = useState<Record<string, string>>({});
-  const [discountPercent, setDiscountPercent] = useState<Record<string, string>>({});
+  const [discountPercent, setDiscountPercent] = useState<
+    Record<string, string>
+  >({});
   const [responseMessage, setResponseMessage] = useState<
     Record<string, string>
   >({});
@@ -230,16 +257,29 @@ export default function TonecosAdminQuotesPage() {
       } else {
         const amount = parseQuoteAmount(price[id] ?? "");
         const discount = parseDiscountPercent(discountPercent[id] ?? "0");
-        if (!Number.isFinite(amount) || amount <= 0 || amount > 99999999.99 || !Number.isFinite(discount)) {
+        if (
+          !Number.isFinite(amount) ||
+          amount <= 0 ||
+          amount > 99999999.99 ||
+          !Number.isFinite(discount)
+        ) {
           throw new Error("admin_catalog_quote_response_invalid");
         }
         const finalAmount = discountedTotal(amount, discount);
         if (finalAmount <= 0) {
           throw new Error("admin_catalog_quote_response_invalid");
         }
-        if (quote?.isPreorder && finalAmount <= (quote.depositAmount ?? 50)) {
-          setError("O total da pré-venda precisa ser maior que a entrada fixa de R$50.");
-          return;
+        if (quote?.isPreorder) {
+          const deposit = await resolvePreorderDeposit(
+            finalAmount,
+            quote.depositAmount,
+          );
+          if (deposit !== null && finalAmount <= deposit) {
+            setError(
+              `O total da pré-venda precisa ser maior que a entrada de ${brl.format(deposit)}.`,
+            );
+            return;
+          }
         }
         await answerCatalogQuoteRequest(id, amount, message, discount);
       }
@@ -261,7 +301,9 @@ export default function TonecosAdminQuotesPage() {
     if (busyId) return;
     const reason = (cancelReason[quoteId] ?? "").trim();
     if (reason.length < 4) {
-      setError("Informe um motivo com pelo menos quatro caracteres para o cancelamento.");
+      setError(
+        "Informe um motivo com pelo menos quatro caracteres para o cancelamento.",
+      );
       return;
     }
     setBusyId(quoteId);
@@ -270,7 +312,9 @@ export default function TonecosAdminQuotesPage() {
     try {
       await cancelAdminTonartExtraOrder(quoteId, reason);
       setCancelReason((current) => ({ ...current, [quoteId]: "" }));
-      setNotice("Pedido cancelado; Coins vinculados foram revertidos. Nenhum valor em reais foi estornado automaticamente.");
+      setNotice(
+        "Pedido cancelado; Coins vinculados foram revertidos. Nenhum valor em reais foi estornado automaticamente.",
+      );
       setAttempt((current) => current + 1);
     } catch (err) {
       setError(commercialQuoteErrorText(err, "admin"));
@@ -409,388 +453,479 @@ export default function TonecosAdminQuotesPage() {
         <ul className="grid max-w-4xl gap-4">
           {quotes.map((quote) => {
             const previewBase = parseQuoteAmount(price[quote.id] ?? "");
-            const previewPercent = parseDiscountPercent(discountPercent[quote.id] ?? "0");
-            const previewTotal = Number.isFinite(previewBase) && previewBase > 0 && Number.isFinite(previewPercent)
-              ? brl.format(discountedTotal(previewBase, previewPercent))
-              : null;
+            const previewPercent = parseDiscountPercent(
+              discountPercent[quote.id] ?? "0",
+            );
+            const previewTotal =
+              Number.isFinite(previewBase) &&
+              previewBase > 0 &&
+              Number.isFinite(previewPercent)
+                ? brl.format(discountedTotal(previewBase, previewPercent))
+                : null;
             return (
-            <li key={quote.id} className={panelClass}>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-semibold">
-                  {quote.commercialOfferSnapshot ? "Pedido extra" : "Solicitação"} #{quote.id.slice(0, 8)}
-                </h2>
-                <span className="border border-white/20 px-3 py-1 text-xs">
-                  {statusLabels[quote.status] ?? "Em atualização"}
-                </span>
-                {quote.isPreorder && (
-                  <span className="border border-[hsl(var(--gold-accent)/0.4)] px-3 py-1 text-xs text-[hsl(var(--gold-accent))]">
-                    Pré-venda · sinal {brl.format(quote.depositAmount ?? 50)}
+              <li key={quote.id} className={panelClass}>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-semibold">
+                    {quote.commercialOfferSnapshot
+                      ? "Pedido extra"
+                      : "Solicitação"}{" "}
+                    #{quote.id.slice(0, 8)}
+                  </h2>
+                  <span className="border border-white/20 px-3 py-1 text-xs">
+                    {statusLabels[quote.status] ?? "Em atualização"}
                   </span>
-                )}
+                  {quote.isPreorder && (
+                    <span className="border border-[hsl(var(--gold-accent)/0.4)] px-3 py-1 text-xs text-[hsl(var(--gold-accent))]">
+                      {quote.depositAmount === null
+                        ? "Pré-venda"
+                        : `Pré-venda · sinal ${brl.format(quote.depositAmount)}`}
+                    </span>
+                  )}
+                  {quote.commercialOfferSnapshot && (
+                    <span className="border border-[hsl(var(--gold-accent)/0.4)] px-3 py-1 text-xs text-[hsl(var(--gold-accent))]">
+                      Oferta do catálogo · pagamento em análise manual
+                    </span>
+                  )}
+                </div>
+                <p className="mb-1 text-sm text-white/80">
+                  {quote.customerName || "Cliente"}
+                </p>
+                <p className="mb-3 text-xs text-white/65">
+                  <a
+                    href={"mailto:" + encodeURIComponent(quote.customerEmail)}
+                    className="underline underline-offset-2 hover:text-white"
+                  >
+                    {quote.customerEmail}
+                  </a>
+                  {" · "}
+                  {new Date(quote.createdAt).toLocaleDateString("pt-BR")}
+                </p>
+                <ul className="space-y-2 text-sm">
+                  {quote.items.map((item) => (
+                    <li key={item.slug}>
+                      <Link
+                        to={"/modelos/" + encodeURIComponent(item.slug)}
+                        className="text-[hsl(var(--gold-accent))] hover:underline"
+                      >
+                        {item.slug.replace(/-/g, " ")}
+                      </Link>{" "}
+                      · {item.quantity}{" "}
+                      {item.quantity === 1 ? "unidade" : "unidades"}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs text-white/65">
+                  WhatsApp: {quote.whatsapp || "Não informado"} · CEP:{" "}
+                  {quote.postalCode || "Não informado"}
+                </p>
+                <p className="mt-1 text-xs text-white/65">
+                  Escala: {quote.scale || "A definir"} · Acabamento:{" "}
+                  {quote.finishing || "A definir"}
+                </p>
                 {quote.commercialOfferSnapshot && (
-                  <span className="border border-[hsl(var(--gold-accent)/0.4)] px-3 py-1 text-xs text-[hsl(var(--gold-accent))]">
-                    Oferta do catálogo · pagamento em análise manual
-                  </span>
-                )}
-              </div>
-              <p className="mb-1 text-sm text-white/80">
-                {quote.customerName || "Cliente"}
-              </p>
-              <p className="mb-3 text-xs text-white/65">
-                <a
-                  href={"mailto:" + encodeURIComponent(quote.customerEmail)}
-                  className="underline underline-offset-2 hover:text-white"
-                >
-                  {quote.customerEmail}
-                </a>
-                {" · "}
-                {new Date(quote.createdAt).toLocaleDateString("pt-BR")}
-              </p>
-              <ul className="space-y-2 text-sm">
-                {quote.items.map((item) => (
-                  <li key={item.slug}>
-                    <Link
-                      to={"/modelos/" + encodeURIComponent(item.slug)}
-                      className="text-[hsl(var(--gold-accent))] hover:underline"
-                    >
-                      {item.slug.replace(/-/g, " ")}
-                    </Link>{" "}
-                    · {item.quantity}{" "}
-                    {item.quantity === 1 ? "unidade" : "unidades"}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-xs text-white/65">
-                WhatsApp: {quote.whatsapp || "Não informado"} · CEP:{" "}
-                {quote.postalCode || "Não informado"}
-              </p>
-              <p className="mt-1 text-xs text-white/65">
-                Escala: {quote.scale || "A definir"} · Acabamento:{" "}
-                {quote.finishing || "A definir"}
-              </p>
-              {quote.commercialOfferSnapshot && (
-                <dl className="mt-3 grid gap-x-4 gap-y-2 border-l-2 border-[hsl(var(--gold-accent)/0.45)] pl-3 text-xs sm:grid-cols-2">
-                  <div>
-                    <dt className="text-white/50">Preço capturado da peça</dt>
-                    <dd className="mt-1 font-medium text-white/85">
-                      {brl.format(quote.commercialOfferSnapshot.itemPriceBrl)}
-                    </dd>
-                  </div>
-                  {quote.commercialOfferSnapshot.itemDiscountBrl > 0 ? (
+                  <dl className="mt-3 grid gap-x-4 gap-y-2 border-l-2 border-[hsl(var(--gold-accent)/0.45)] pl-3 text-xs sm:grid-cols-2">
                     <div>
-                      <dt className="text-white/50">Desconto do assinante capturado</dt>
-                      <dd className="mt-1 font-medium text-[hsl(var(--gold-accent))]">
-                        −{brl.format(quote.commercialOfferSnapshot.itemDiscountBrl)}
+                      <dt className="text-white/50">Preço capturado da peça</dt>
+                      <dd className="mt-1 font-medium text-white/85">
+                        {brl.format(quote.commercialOfferSnapshot.itemPriceBrl)}
                       </dd>
                     </div>
-                  ) : null}
-                  <div>
-                    <dt className="text-white/50">Coins reservados</dt>
-                    <dd className="mt-1 font-medium text-[hsl(var(--gold-accent))]">
-                      {brl.format(quote.commercialOfferSnapshot.coinsApplied)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-white/50">Frete</dt>
-                    <dd className="mt-1 font-medium text-white/85">
-                      {quote.commercialShippingAmountBrl === null
-                        ? "A informar na resposta"
-                        : brl.format(quote.commercialShippingAmountBrl)}
-                    </dd>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <dt className="text-white/50">Conteúdo e prazo da oferta</dt>
-                    <dd className="mt-1 leading-relaxed text-white/75">
-                      {quote.commercialOfferSnapshot.contentsDescription} · {quote.commercialOfferSnapshot.deliveryTerms}
-                    </dd>
-                  </div>
-                </dl>
-              )}
-              {quote.notes && (
-                <p className="mt-3 whitespace-pre-wrap text-sm text-white/65">
-                  {quote.notes}
-                </p>
-              )}
-              {(history[quote.id] ?? []).length > 0 && (
-                <section className="mt-4 border-t border-white/15 pt-4">
-                  <h3 className="text-sm font-semibold">
-                    Histórico do atendimento
-                  </h3>
-                  <ol className="mt-3 space-y-2">
-                    {(history[quote.id] ?? []).map((event) => (
-                      <li key={event.id} className="text-xs text-white/65">
-                        <span className="text-white/85">
-                          {adminEventLabel(event)}
-                        </span>
-                        {" · "}
-                        <time dateTime={event.createdAt}>
-                          {eventDate.format(new Date(event.createdAt))}
-                        </time>
-                      </li>
-                    ))}
-                  </ol>
-                </section>
-              )}
-              <div
-                className="mt-4 flex flex-wrap gap-2"
-                aria-label={"Andamento do orçamento " + quote.id.slice(0, 8)}
-              >
-                {quote.status === "pending" && (
-                  <button
-                    type="button"
-                    className={secondaryClass}
-                    disabled={busyId !== null}
-                    onClick={() => {
-                      void updateStatus(quote.id, "reviewing");
-                    }}
-                  >
-                    Marcar em análise
-                  </button>
+                    {quote.commercialOfferSnapshot.itemDiscountBrl > 0 ? (
+                      <div>
+                        <dt className="text-white/50">
+                          Desconto do assinante capturado
+                        </dt>
+                        <dd className="mt-1 font-medium text-[hsl(var(--gold-accent))]">
+                          −
+                          {brl.format(
+                            quote.commercialOfferSnapshot.itemDiscountBrl,
+                          )}
+                        </dd>
+                      </div>
+                    ) : null}
+                    <div>
+                      <dt className="text-white/50">Coins reservados</dt>
+                      <dd className="mt-1 font-medium text-[hsl(var(--gold-accent))]">
+                        {brl.format(quote.commercialOfferSnapshot.coinsApplied)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-white/50">Frete</dt>
+                      <dd className="mt-1 font-medium text-white/85">
+                        {quote.commercialShippingAmountBrl === null
+                          ? "A informar na resposta"
+                          : brl.format(quote.commercialShippingAmountBrl)}
+                      </dd>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <dt className="text-white/50">
+                        Conteúdo e prazo da oferta
+                      </dt>
+                      <dd className="mt-1 leading-relaxed text-white/75">
+                        {quote.commercialOfferSnapshot.contentsDescription} ·{" "}
+                        {quote.commercialOfferSnapshot.deliveryTerms}
+                      </dd>
+                    </div>
+                  </dl>
                 )}
-                {quote.status === "reviewing" && (
-                  <button
-                    type="button"
-                    className={secondaryClass}
-                    disabled={busyId !== null}
-                    onClick={() => {
-                      void updateStatus(quote.id, "pending");
-                    }}
-                  >
-                    Voltar para novo
-                  </button>
+                {quote.notes && (
+                  <p className="mt-3 whitespace-pre-wrap text-sm text-white/65">
+                    {quote.notes}
+                  </p>
                 )}
-                {quote.status !== "archived" && !quote.commercialOfferSnapshot && (
-                  <button
-                    type="button"
-                    className={secondaryClass}
-                    disabled={busyId !== null}
-                    onClick={() => {
-                      void updateStatus(quote.id, "archived");
-                    }}
-                  >
-                    Arquivar
-                  </button>
+                {(history[quote.id] ?? []).length > 0 && (
+                  <section className="mt-4 border-t border-white/15 pt-4">
+                    <h3 className="text-sm font-semibold">
+                      Histórico do atendimento
+                    </h3>
+                    <ol className="mt-3 space-y-2">
+                      {(history[quote.id] ?? []).map((event) => (
+                        <li key={event.id} className="text-xs text-white/65">
+                          <span className="text-white/85">
+                            {adminEventLabel(event)}
+                          </span>
+                          {" · "}
+                          <time dateTime={event.createdAt}>
+                            {eventDate.format(new Date(event.createdAt))}
+                          </time>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
                 )}
-                {quote.commercialOfferSnapshot && quote.canCancelExtraOrder && (
-                  <div className="grid w-full gap-2 border-t border-white/10 pt-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-                    <label className="block space-y-1 text-xs text-white/60">
-                      <span>Motivo para cancelar e reverter Coins</span>
-                      <input
-                        className={fieldClass}
-                        value={cancelReason[quote.id] ?? ""}
-                        maxLength={500}
-                        onChange={(event) => {
-                          const value = event.currentTarget.value;
-                          setCancelReason((current) => ({
-                            ...current,
-                            [quote.id]: value,
-                          }));
-                        }}
-                        placeholder="Informe o motivo do cancelamento"
-                      />
-                    </label>
+                <div
+                  className="mt-4 flex flex-wrap gap-2"
+                  aria-label={"Andamento do orçamento " + quote.id.slice(0, 8)}
+                >
+                  {quote.status === "pending" && (
                     <button
                       type="button"
-                      className={secondaryClass + " self-end"}
+                      className={secondaryClass}
                       disabled={busyId !== null}
-                      onClick={() => void cancelExtraOrder(quote.id)}
+                      onClick={() => {
+                        void updateStatus(quote.id, "reviewing");
+                      }}
                     >
-                      {busyId === quote.id ? "Cancelando…" : "Cancelar pedido e reverter Coins"}
+                      Marcar em análise
                     </button>
-                  </div>
-                )}
-                {quote.commercialOfferSnapshot && !quote.canCancelExtraOrder && quote.status !== "archived" && (
-                  <p className="w-full pt-2 text-xs text-white/50">
-                    Há instrução ou pagamento em andamento. O cancelamento precisa de conferência manual.
-                  </p>
-                )}
-              </div>
-              <div className="mt-5 border-t border-white/15 pt-4">
-                {quote.commercialOfferSnapshot && quote.status === "archived" ? (
-                  <p className="text-sm text-white/60">
-                    Pedido extra cancelado e Coins vinculados revertidos quando aplicável.
-                    {quote.responseMessage ? ` Motivo: ${quote.responseMessage}` : ""}
-                  </p>
-                ) : quote.status === "archived" && quote.quotedAmount === null ? (
-                  <p className="text-sm text-white/60">
-                    Solicitação arquivada sem valor.
-                  </p>
-                ) : quote.quotedAmount !== null ? (
-                  <div className="space-y-3">
-                    <p className="text-sm font-semibold">
-                      {quote.discountAmount > 0 ? "Valor final com desconto" : "Valor informado"}: {brl.format(quote.quotedAmount)}
+                  )}
+                  {quote.status === "reviewing" && (
+                    <button
+                      type="button"
+                      className={secondaryClass}
+                      disabled={busyId !== null}
+                      onClick={() => {
+                        void updateStatus(quote.id, "pending");
+                      }}
+                    >
+                      Voltar para novo
+                    </button>
+                  )}
+                  {quote.status !== "archived" &&
+                    !quote.commercialOfferSnapshot && (
+                      <button
+                        type="button"
+                        className={secondaryClass}
+                        disabled={busyId !== null}
+                        onClick={() => {
+                          void updateStatus(quote.id, "archived");
+                        }}
+                      >
+                        Arquivar
+                      </button>
+                    )}
+                  {quote.commercialOfferSnapshot &&
+                    quote.canCancelExtraOrder && (
+                      <div className="grid w-full gap-2 border-t border-white/10 pt-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                        <label className="block space-y-1 text-xs text-white/60">
+                          <span>Motivo para cancelar e reverter Coins</span>
+                          <input
+                            className={fieldClass}
+                            value={cancelReason[quote.id] ?? ""}
+                            maxLength={500}
+                            onChange={(event) => {
+                              const value = event.currentTarget.value;
+                              setCancelReason((current) => ({
+                                ...current,
+                                [quote.id]: value,
+                              }));
+                            }}
+                            placeholder="Informe o motivo do cancelamento"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          className={secondaryClass + " self-end"}
+                          disabled={busyId !== null}
+                          onClick={() => void cancelExtraOrder(quote.id)}
+                        >
+                          {busyId === quote.id
+                            ? "Cancelando…"
+                            : "Cancelar pedido e reverter Coins"}
+                        </button>
+                      </div>
+                    )}
+                  {quote.commercialOfferSnapshot &&
+                    !quote.canCancelExtraOrder &&
+                    quote.status !== "archived" && (
+                      <p className="w-full pt-2 text-xs text-white/50">
+                        Há instrução ou pagamento em andamento. O cancelamento
+                        precisa de conferência manual.
+                      </p>
+                    )}
+                </div>
+                <div className="mt-5 border-t border-white/15 pt-4">
+                  {quote.commercialOfferSnapshot &&
+                  quote.status === "archived" ? (
+                    <p className="text-sm text-white/60">
+                      Pedido extra cancelado e Coins vinculados revertidos
+                      quando aplicável.
+                      {quote.responseMessage
+                        ? ` Motivo: ${quote.responseMessage}`
+                        : ""}
                     </p>
-                    {quote.discountAmount > 0 && quote.listAmount !== null && (
-                      <p className="text-xs leading-5 text-white/65">
-                        Black Friday: {brl.format(quote.listAmount)} − {quote.discountPercent}% ({brl.format(quote.discountAmount)}) = {brl.format(quote.quotedAmount)}
+                  ) : quote.status === "archived" &&
+                    quote.quotedAmount === null ? (
+                    <p className="text-sm text-white/60">
+                      Solicitação arquivada sem valor.
+                    </p>
+                  ) : quote.quotedAmount !== null ? (
+                    <div className="space-y-3">
+                      <p className="text-sm font-semibold">
+                        {quote.discountAmount > 0
+                          ? "Valor final com desconto"
+                          : "Valor informado"}
+                        : {brl.format(quote.quotedAmount)}
                       </p>
-                    )}
-                    {quote.isPreorder && (
-                      <p className="text-xs text-white/65">
-                        Entrada: {brl.format(quote.depositAmount ?? 50)} · saldo na finalização: {quote.remainingAmount === null ? "aguardando cálculo" : brl.format(quote.remainingAmount)}
-                      </p>
-                    )}
-                    {quote.responseMessage && (
-                      <>
-                        <div className="border-l-2 border-[hsl(var(--gold-accent)/0.55)] pl-3">
-                          <p className="text-xs font-semibold uppercase tracking-wider text-white/55">
-                            Mensagem ao cliente
+                      {quote.discountAmount > 0 &&
+                        quote.listAmount !== null && (
+                          <p className="text-xs leading-5 text-white/65">
+                            Black Friday: {brl.format(quote.listAmount)} −{" "}
+                            {quote.discountPercent}% (
+                            {brl.format(quote.discountAmount)}) ={" "}
+                            {brl.format(quote.quotedAmount)}
                           </p>
-                          <p className="mt-2 whitespace-pre-wrap text-sm text-white/80">
-                            {quote.responseMessage}
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          <a
-                            className={secondaryClass}
-                            href={quotedResponseEmail(quote)}
-                          >
-                            Preparar e-mail de resposta
-                          </a>
-                          {quotedResponseWhatsApp(quote) && (
+                        )}
+                      {quote.isPreorder && (
+                        <p className="text-xs text-white/65">
+                          Entrada:{" "}
+                          {quote.depositAmount === null
+                            ? "a confirmar"
+                            : brl.format(quote.depositAmount)}{" "}
+                          · saldo na finalização:{" "}
+                          {quote.remainingAmount === null
+                            ? "aguardando cálculo"
+                            : brl.format(quote.remainingAmount)}
+                        </p>
+                      )}
+                      {quote.responseMessage && (
+                        <>
+                          <div className="border-l-2 border-[hsl(var(--gold-accent)/0.55)] pl-3">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-white/55">
+                              Mensagem ao cliente
+                            </p>
+                            <p className="mt-2 whitespace-pre-wrap text-sm text-white/80">
+                              {quote.responseMessage}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
                             <a
                               className={secondaryClass}
-                              href={quotedResponseWhatsApp(quote)!}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                              href={quotedResponseEmail(quote)}
                             >
-                              Preparar mensagem no WhatsApp
+                              Preparar e-mail de resposta
                             </a>
-                          )}
-                        </div>
-                        <p className="text-xs text-white/55">
-                          As mensagens abrem no aplicativo escolhido. Confirme o
-                          envio manualmente; a TONART não registra notificações
-                          não enviadas.
-                        </p>
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  <form
-                    onSubmit={(event) => {
-                      void reply(event, quote.id);
-                    }}
-                    className="grid gap-3 sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)]"
-                  >
-                    {quote.commercialOfferSnapshot ? (
-                      <div className="space-y-2 text-xs leading-5 text-white/65 sm:col-span-2">
-                        <p>
-                          O preço da peça e o desconto registrados nesta oferta não podem ser alterados. Os Coins já foram reservados; este atendimento calcula apenas o frete e o saldo final.
-                        </p>
-                        <p>
-                          Peça após desconto: {brl.format(quote.commercialOfferSnapshot.itemPriceBrl)} · Coins: {brl.format(quote.commercialOfferSnapshot.coinsApplied)}
-                        </p>
-                      </div>
-                    ) : quote.isPreorder && (
-                      <p className="text-xs leading-5 text-white/65 sm:col-span-2">
-                        Informe o valor-base antes da promoção. A Black Friday permite até 50% de desconto em todos os modelos; a entrada de R$50 e o saldo são calculados sobre o total final.
-                      </p>
-                    )}
-                    {quote.commercialOfferSnapshot ? (
-                      quote.commercialOfferSnapshot.shippingMode === "fixed" ? (
-                        <p className="text-sm text-white/75">
-                          Frete fixo da oferta: {brl.format(quote.commercialShippingAmountBrl ?? 0)}
-                        </p>
-                      ) : (
-                        <label className="block space-y-2 text-sm">
-                          <span>Frete a confirmar com o cliente (R$)</span>
-                          <input
-                            aria-label={"Frete do pedido extra (R$) " + quote.id.slice(0, 8)}
-                            className={fieldClass}
-                            type="text"
-                            inputMode="decimal"
-                            required
-                            maxLength={12}
-                            placeholder="Ex.: 24,90"
-                            value={price[quote.id] ?? ""}
-                            onChange={(event) => {
-                              const value = event.currentTarget.value;
-                              setPrice((current) => ({ ...current, [quote.id]: value }));
-                            }}
-                          />
-                        </label>
-                      )
-                    ) : (
-                      <>
-                        <label className="block space-y-2 text-sm">
-                          <span>Valor-base antes da promoção (R$)</span>
-                          <input
-                            aria-label={"Valor-base antes da promoção (R$) " + quote.id.slice(0, 8)}
-                            className={fieldClass}
-                            type="text"
-                            inputMode="decimal"
-                            required
-                            maxLength={12}
-                            placeholder={quote.isPreorder ? "Ex.: 300,00" : "Ex.: 1.249,90"}
-                            value={price[quote.id] ?? ""}
-                            onChange={(event) => {
-                              const value = event.currentTarget.value;
-                              setPrice((current) => ({ ...current, [quote.id]: value }));
-                            }}
-                          />
-                        </label>
-                        <label className="block space-y-2 text-sm">
-                          <span>Desconto Black Friday (%)</span>
-                          <input
-                            aria-label={"Desconto Black Friday " + quote.id.slice(0, 8)}
-                            className={fieldClass}
-                            type="number"
-                            inputMode="numeric"
-                            min={0}
-                            max={50}
-                            step={1}
-                            required
-                            value={discountPercent[quote.id] ?? "0"}
-                            onChange={(event) => {
-                              const value = event.currentTarget.value;
-                              setDiscountPercent((current) => ({ ...current, [quote.id]: value }));
-                            }}
-                          />
-                          {previewTotal ? (
-                            <p className="text-xs text-[hsl(var(--gold-accent))]" aria-live="polite">Total após desconto: {previewTotal}</p>
-                          ) : (
-                            <p className="text-xs text-white/50">Defina um desconto entre 0% e 50%.</p>
-                          )}
-                        </label>
-                      </>
-                    )}
-                    <label className="block space-y-2 text-sm">
-                      <span>Mensagem ao cliente</span>
-                      <textarea
-                        aria-label={
-                          "Mensagem ao cliente " + quote.id.slice(0, 8)
-                        }
-                        className={fieldClass + " min-h-24 py-3 sm:col-span-2"}
-                        required
-                        maxLength={2000}
-                        rows={3}
-                        placeholder="Informe validade, prazo estimado ou observações relevantes."
-                        value={responseMessage[quote.id] ?? ""}
-                        onChange={(event) => {
-                          const value = event.currentTarget.value;
-                          setResponseMessage((current) => ({
-                            ...current,
-                            [quote.id]: value,
-                          }));
-                        }}
-                      />
-                    </label>
-                    <div className="sm:col-span-2">
-                      <button
-                        type="submit"
-                        disabled={busyId !== null}
-                        className={actionClass}
-                      >
-                        {busyId === quote.id
-                          ? "Salvando..."
-                          : "Registrar resposta"}
-                      </button>
+                            {quotedResponseWhatsApp(quote) && (
+                              <a
+                                className={secondaryClass}
+                                href={quotedResponseWhatsApp(quote)!}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                Preparar mensagem no WhatsApp
+                              </a>
+                            )}
+                          </div>
+                          <p className="text-xs text-white/55">
+                            As mensagens abrem no aplicativo escolhido. Confirme
+                            o envio manualmente; a TONART não registra
+                            notificações não enviadas.
+                          </p>
+                        </>
+                      )}
                     </div>
-                  </form>
-                )}
-              </div>
-            </li>
+                  ) : (
+                    <form
+                      onSubmit={(event) => {
+                        void reply(event, quote.id);
+                      }}
+                      className="grid gap-3 sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)]"
+                    >
+                      {quote.commercialOfferSnapshot ? (
+                        <div className="space-y-2 text-xs leading-5 text-white/65 sm:col-span-2">
+                          <p>
+                            O preço da peça e o desconto registrados nesta
+                            oferta não podem ser alterados. Os Coins já foram
+                            reservados; este atendimento calcula apenas o frete
+                            e o saldo final.
+                          </p>
+                          <p>
+                            Peça após desconto:{" "}
+                            {brl.format(
+                              quote.commercialOfferSnapshot.itemPriceBrl,
+                            )}{" "}
+                            · Coins:{" "}
+                            {brl.format(
+                              quote.commercialOfferSnapshot.coinsApplied,
+                            )}
+                          </p>
+                        </div>
+                      ) : (
+                        quote.isPreorder && (
+                          <p className="text-xs leading-5 text-white/65 sm:col-span-2">
+                            Informe o valor-base antes da promoção. A Black
+                            Friday permite até 50% de desconto em todos os
+                            modelos; a entrada escalonada e o saldo são
+                            calculados sobre o total final.
+                          </p>
+                        )
+                      )}
+                      {quote.commercialOfferSnapshot ? (
+                        quote.commercialOfferSnapshot.shippingMode ===
+                        "fixed" ? (
+                          <p className="text-sm text-white/75">
+                            Frete fixo da oferta:{" "}
+                            {brl.format(quote.commercialShippingAmountBrl ?? 0)}
+                          </p>
+                        ) : (
+                          <label className="block space-y-2 text-sm">
+                            <span>Frete a confirmar com o cliente (R$)</span>
+                            <input
+                              aria-label={
+                                "Frete do pedido extra (R$) " +
+                                quote.id.slice(0, 8)
+                              }
+                              className={fieldClass}
+                              type="text"
+                              inputMode="decimal"
+                              required
+                              maxLength={12}
+                              placeholder="Ex.: 24,90"
+                              value={price[quote.id] ?? ""}
+                              onChange={(event) => {
+                                const value = event.currentTarget.value;
+                                setPrice((current) => ({
+                                  ...current,
+                                  [quote.id]: value,
+                                }));
+                              }}
+                            />
+                          </label>
+                        )
+                      ) : (
+                        <>
+                          <label className="block space-y-2 text-sm">
+                            <span>Valor-base antes da promoção (R$)</span>
+                            <input
+                              aria-label={
+                                "Valor-base antes da promoção (R$) " +
+                                quote.id.slice(0, 8)
+                              }
+                              className={fieldClass}
+                              type="text"
+                              inputMode="decimal"
+                              required
+                              maxLength={12}
+                              placeholder={
+                                quote.isPreorder
+                                  ? "Ex.: 300,00"
+                                  : "Ex.: 1.249,90"
+                              }
+                              value={price[quote.id] ?? ""}
+                              onChange={(event) => {
+                                const value = event.currentTarget.value;
+                                setPrice((current) => ({
+                                  ...current,
+                                  [quote.id]: value,
+                                }));
+                              }}
+                            />
+                          </label>
+                          <label className="block space-y-2 text-sm">
+                            <span>Desconto Black Friday (%)</span>
+                            <input
+                              aria-label={
+                                "Desconto Black Friday " + quote.id.slice(0, 8)
+                              }
+                              className={fieldClass}
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              max={50}
+                              step={1}
+                              required
+                              value={discountPercent[quote.id] ?? "0"}
+                              onChange={(event) => {
+                                const value = event.currentTarget.value;
+                                setDiscountPercent((current) => ({
+                                  ...current,
+                                  [quote.id]: value,
+                                }));
+                              }}
+                            />
+                            {previewTotal ? (
+                              <p
+                                className="text-xs text-[hsl(var(--gold-accent))]"
+                                aria-live="polite"
+                              >
+                                Total após desconto: {previewTotal}
+                              </p>
+                            ) : (
+                              <p className="text-xs text-white/50">
+                                Defina um desconto entre 0% e 50%.
+                              </p>
+                            )}
+                          </label>
+                        </>
+                      )}
+                      <label className="block space-y-2 text-sm">
+                        <span>Mensagem ao cliente</span>
+                        <textarea
+                          aria-label={
+                            "Mensagem ao cliente " + quote.id.slice(0, 8)
+                          }
+                          className={
+                            fieldClass + " min-h-24 py-3 sm:col-span-2"
+                          }
+                          required
+                          maxLength={2000}
+                          rows={3}
+                          placeholder="Informe validade, prazo estimado ou observações relevantes."
+                          value={responseMessage[quote.id] ?? ""}
+                          onChange={(event) => {
+                            const value = event.currentTarget.value;
+                            setResponseMessage((current) => ({
+                              ...current,
+                              [quote.id]: value,
+                            }));
+                          }}
+                        />
+                      </label>
+                      <div className="sm:col-span-2">
+                        <button
+                          type="submit"
+                          disabled={busyId !== null}
+                          className={actionClass}
+                        >
+                          {busyId === quote.id
+                            ? "Salvando..."
+                            : "Registrar resposta"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              </li>
             );
           })}
         </ul>

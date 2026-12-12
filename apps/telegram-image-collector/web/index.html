@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="app-token" content="__LOCAL_TOKEN__">
+  <meta name="color-scheme" content="light">
+  <title>Telegram Image Collector</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">TG</div>
+        <div><strong>Image Collector</strong><small>Telegram · local</small></div>
+      </div>
+      <nav>
+        <a href="#overview" class="nav-link active"><span>◫</span> Visão geral</a>
+        <a href="#sources" class="nav-link"><span>▤</span> Fontes monitoradas</a>
+        <a href="#cloud" class="nav-link">&#x2601; Biblioteca na nuvem</a>
+        <a href="#gallery" class="nav-link">&#x25EB; Galeria visual</a>
+        <a href="#settings" class="nav-link"><span>⚙</span> Configurações</a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="local-dot"></span>
+        Processamento no seu computador
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">COLETA AUTOMÁTICA</div>
+          <h1>Central de imagens</h1>
+        </div>
+        <div class="topbar-status">
+          <span id="connection-dot" class="status-dot"></span>
+          <span id="connection-label">Verificando host…</span>
+          <small id="live-refresh-status" class="live-refresh-status" aria-live="polite">Aguardando primeira resposta do host…</small>
+          <button id="monitor-button" class="button button-primary" disabled>Iniciar monitoramento</button>
+        </div>
+      </header>
+
+      <section id="overview" class="section">
+        <div class="welcome-row">
+          <div>
+            <h2>Seu conteúdo, organizado por postagem.</h2>
+            <p>Adicione grupos ou tópicos. O host acompanha novas mensagens e mantém a deduplicação mesmo depois de reiniciar.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card"><span>Fontes ativas</span><strong id="stat-sources">—</strong><small>Grupos e tópicos</small></article>
+          <article class="stat-card"><span>Imagens baixadas</span><strong id="stat-downloaded">—</strong><small>Arquivos confirmados</small></article>
+          <article class="stat-card"><span>WebP canônico</span><strong id="stat-webp">—</strong><small id="stat-webp-detail">Validando conversões</small></article>
+          <article class="stat-card"><span>Fila (incl. retry)</span><strong id="stat-pending">—</strong><small>Pendentes + falhas em nova tentativa</small></article>
+          <article class="stat-card"><span>Baixando agora</span><strong id="stat-downloading">—</strong><small>Downloads em execução</small></article>
+          <article class="stat-card"><span>Falhas</span><strong id="stat-failed">—</strong><small>Registradas para recuperação</small></article>
+        </div>
+      </section>
+
+      <section class="section two-column">
+        <article class="panel" id="account-panel">
+          <div class="panel-heading">
+            <div><div class="eyebrow">CONTA TELEGRAM</div><h2>Conexão e acesso</h2></div>
+            <span id="account-badge" class="badge badge-muted">Não conectado</span>
+          </div>
+          <div id="account-view" class="account-view">
+            <p class="muted">Insira as credenciais oficiais da sua aplicação Telegram. Elas ficam protegidas no Windows e não são enviadas a nenhum servidor externo.</p>
+            <form id="api-form" class="form-stack">
+              <label>API ID<input id="api-id" name="apiId" inputmode="numeric" autocomplete="off" placeholder="Ex.: 12345678" required></label>
+              <label>API HASH<input id="api-hash" name="apiHash" type="password" autocomplete="new-password" placeholder="32 caracteres" required></label>
+              <button class="button button-primary" type="submit">Salvar API e conectar</button>
+            </form>
+            <p class="helper">Obtenha em <a href="https://my.telegram.org/apps" target="_blank" rel="noreferrer">my.telegram.org → API development tools</a>.</p>
+          </div>
+          <div id="auth-prompt" class="auth-prompt" hidden>
+            <div id="auth-title" class="auth-title"></div>
+            <p id="auth-description" class="muted"></p>
+            <form id="auth-form" class="form-stack">
+              <label id="auth-label" for="auth-value">Valor solicitado</label>
+              <input id="auth-value" autocomplete="off" required>
+              <button class="button button-primary" type="submit">Enviar ao Telegram</button>
+            </form>
+          </div>
+          <div id="account-connected" class="connected-view" hidden>
+            <div class="connected-icon">✓</div>
+            <div><strong id="account-name">Conta conectada</strong><span id="account-username" class="muted"></span></div>
+            <button id="logout-button" class="button button-quiet">Desconectar</button>
+          </div>
+          <p id="auth-error" class="error-text" role="alert" hidden></p>
+        </article>
+
+        <article class="panel" id="source-add-panel">
+          <div class="panel-heading">
+            <div><div class="eyebrow">NOVA FONTE</div><h2>Adicionar grupo ou tópico</h2></div>
+            <span class="step-number">01</span>
+          </div>
+          <form id="source-form" class="form-stack">
+            <label>Link do Telegram<input id="source-link" type="url" placeholder="https://t.me/c/ID_DO_GRUPO/ID_DO_TOPICO" required></label>
+            <label class="check-row"><input id="source-backfill" type="checkbox" checked><span><strong>Baixar também o histórico</strong><small>Desmarque para começar somente a partir de agora.</small></span></label>
+            <button class="button button-primary" id="add-source-button" type="submit" disabled>Adicionar fonte</button>
+          </form>
+          <p class="helper">Cole o link do grupo, tópico ou mensagem. O sistema identifica o grupo e, quando possível, o tópico e seu nome automaticamente. Links privados exigem que a conta conectada seja membro.</p>
+        </article>
+      </section>
+
+      <section class="section panel" id="sources">
+        <div class="panel-heading">
+          <div><div class="eyebrow">MONITORAMENTO</div><h2>Fontes configuradas</h2></div>
+          <div class="source-meta"><span id="source-count" class="count-pill">0 fontes</span><span id="source-audit-status" class="count-pill">Históricos pendentes</span></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Fonte</th><th>Tipo</th><th>Histórico</th><th>Imagens</th><th>Fila</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="sources-body"><tr><td colspan="7" class="empty-cell">Nenhuma fonte adicionada.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section two-column" id="settings">
+        <article class="panel">
+          <div class="panel-heading"><div><div class="eyebrow">ARQUIVOS</div><h2>Pasta de destino</h2></div></div>
+          <form id="folder-form" class="form-stack">
+            <label>Caminho local<input id="download-folder" spellcheck="false"></label>
+            <div class="button-row">
+              <button class="button button-secondary" type="submit">Salvar pasta</button>
+              <button class="button button-quiet" type="button" id="open-folder">Abrir no Explorer</button>
+            </div>
+          </form>
+          <p class="helper">Cada fonte recebe uma pasta própria. Cada postagem cria uma subpasta com legenda e ID da mensagem.</p>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><div class="eyebrow">ATIVIDADE</div><h2>Execução do host</h2></div><span class="badge badge-live">LOCAL</span></div>
+          <div class="activity-summary">
+            <div><span class="local-dot"></span><strong>Host independente do navegador</strong></div>
+            <p class="muted">Depois de iniciar o monitoramento, você pode fechar esta aba. O host continua executando enquanto o processo estiver ativo.</p>
+            <p class="muted">A reconciliação periódica recupera postagens que chegarem durante uma desconexão.</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="section panel">
+        <div class="panel-heading"><div><div class="eyebrow">REGISTRO</div><h2>Atividade recente</h2></div><span class="muted small">Últimos eventos</span></div>
+        <div id="activity-list" class="activity-list"><div class="empty-cell">Aguardando atividade…</div></div>
+      </section>
+
+      <section class="section two-column" id="cloud">
+        <article class="panel">
+          <div class="panel-heading"><div><div class="eyebrow">BIBLIOTECA TONART</div><h2>Sincronização Supabase</h2></div><span id="cloud-badge" class="badge badge-muted">Desconectada</span></div>
+          <p class="muted">Arquivos e metadados são sincronizados em segundo plano para a biblioteca privada. A sessão fica protegida pelo Windows; a senha não é armazenada.</p>
+          <form id="cloud-login-form" class="form-stack">
+            <label>E-mail administrativo<input id="cloud-email" type="email" autocomplete="username" required></label>
+            <label>Senha Supabase<input id="cloud-password" type="password" autocomplete="current-password" required></label>
+            <div class="button-row"><button id="cloud-login-button" class="button button-primary" type="submit">Conectar biblioteca</button><button id="cloud-logout-button" class="button button-quiet" type="button" hidden>Desconectar</button></div>
+          </form>
+          <div class="cloud-metrics">
+            <div><span>Arquivos únicos</span><strong id="cloud-stored">—</strong></div>
+            <div><span>Ocorrências remotas</span><strong id="cloud-occurrences">—</strong></div>
+            <div><span>Fila local</span><strong id="cloud-queued">—</strong></div>
+            <div><span>Não classificados</span><strong id="cloud-unclassified">—</strong></div>
+          </div>
+          <div class="cloud-meter"><div id="cloud-meter-fill"></div></div>
+          <div class="cloud-status-line"><span id="cloud-storage-label">Cota de armazenamento não verificada</span><span id="cloud-sync-label">Sincronização parada</span></div>
+          <small id="cloud-sync-detail" class="cloud-sync-detail">Aguardando métricas de sincronização…</small>
+          <small id="cloud-dashboard-warning" class="cloud-dashboard-warning" hidden></small>
+          <div class="button-row cloud-actions"><button id="cloud-sync-button" class="button button-secondary" type="button" disabled>Iniciar sincronização</button><button id="cloud-refresh-button" class="button button-quiet" type="button" disabled>Atualizar estado</button></div>
+          <div class="cloud-restore">
+            <div class="cloud-status-line"><strong>Restauração deste computador</strong><span id="cloud-restore-progress">Ainda não iniciada</span></div>
+            <div class="button-row"><button id="cloud-restore-button" class="button button-secondary" type="button" disabled>Restaurar da nuvem para este computador</button></div>
+            <p class="helper">Reconstrói a biblioteca local a partir do Supabase, por lotes de 24 imagens, verificando SHA-256 e guardando o checkpoint para continuar depois de uma interrupção.</p>
+          </div>
+          <p class="helper">A fila trabalha com um arquivo por vez e preserva os originais locais. Ao atingir o orçamento configurado, pausa os envios sem apagar dados.</p>
+        </article>
+        <article class="panel cloud-explainer">
+          <div class="panel-heading"><div><div class="eyebrow">PROTEÇÃO DOS DADOS</div><h2>O que fica na nuvem</h2></div><span class="badge badge-live">PRIVADO</span></div>
+          <div class="cloud-architecture"><div><strong>Supabase Storage</strong><span>Arquivos originais únicos por SHA-256</span></div><div><strong>Postgres</strong><span>Fontes, postagens, ocorrências, classificação e auditoria</span></div><div><strong>Computador</strong><span>Cache local, fila de envio e cópia de trabalho</span></div></div>
+          <p class="muted">A biblioteca privada reúne metadados e imagens originais. A galeria usa prévias temporárias e apresenta o acervo em cartões visuais, sem tornar os arquivos públicos.</p>
+          <p class="muted">O acervo público do site TONART continua no fluxo atual do catálogo. Esta biblioteca Supabase é privada e destinada à coleta e curadoria.</p>
+        </article>
+      </section>
+
+      <section class="section panel" id="gallery">
+        <div class="panel-heading"><div><div class="eyebrow">CURADORIA VISUAL</div><h2>Galeria visual</h2></div><span id="gallery-count" class="count-pill">Conecte a biblioteca</span></div>
+        <form id="gallery-filter-form" class="gallery-filters">
+          <label>Buscar registro, personagem ou franquia<input id="gallery-search" placeholder="Digite para pesquisar..." autocomplete="off"></label>
+          <label>Classificação<select id="gallery-status"><option value="">Todas</option><option value="unclassified">Não classificadas</option><option value="classified">Classificadas</option><option value="review">Em revisão</option><option value="discarded">Descartadas</option></select></label>
+          <label>Studio<input id="gallery-studio" placeholder="Todos"></label>
+          <label>Franquia<input id="gallery-franchise" placeholder="Todas"></label>
+          <button class="button button-secondary" type="submit">Filtrar</button>
+        </form>
+        <div id="gallery-breadcrumb" class="gallery-breadcrumb" aria-live="polite"></div>
+        <div id="gallery-taxonomy" class="gallery-taxonomy"></div>
+        <p class="muted gallery-hint">Navegue por Studio → franquia → registros. A interface mostra metadados, estado WebP e classificação. As imagens ficam privadas no Storage; prévias só serão exibidas por URL assinada e temporária.</p>
+        <div id="gallery-grid" class="gallery-grid"><div class="gallery-empty">Conectando ao catálogo visual...</div></div>
+        <div class="gallery-footer"><span id="gallery-page-info" class="muted">Imagens carregadas sob demanda</span><button id="gallery-more" class="button button-secondary" type="button" hidden>Carregar mais imagens</button></div>
+      </section>
+
+      <dialog id="gallery-preview-dialog" class="gallery-preview-dialog"><button id="gallery-preview-close" class="button button-quiet" type="button">Fechar</button><img id="gallery-preview-image" alt=""><p id="gallery-preview-caption"></p></dialog>
+      <dialog id="curation-dialog" class="curation-dialog">
+        <form id="curation-form" class="form-stack">
+          <div class="panel-heading"><div><div class="eyebrow">REGISTRO AUDITÁVEL</div><h2>Classificar imagem</h2></div><button id="curation-close" class="button button-quiet" type="button">Fechar</button></div>
+          <input id="curation-id" type="hidden">
+          <input id="curation-local-id" type="hidden">
+          <label>Nome do arquivo<input id="curation-file-name" maxlength="240" required></label>
+          <label>Studio<input id="curation-studio" maxlength="120"></label>
+          <label>Franquia<input id="curation-franchise" maxlength="160"></label>
+          <label>Personagem<input id="curation-character" maxlength="160"></label>
+          <label>Estado<select id="curation-status"><option value="classified">Classificada</option><option value="review">Revisar</option><option value="unclassified">Não classificada</option><option value="discarded">Descartada</option></select></label>
+          <label>Pasta lógica<input id="curation-folder" maxlength="500" placeholder="Studio / Franquia / Personagem"></label>
+          <label>Duplicação<select id="curation-duplicate"><option value="none">Não identificada</option><option value="candidate">Possível duplicação (revisar)</option><option value="same_asset">Mesmo arquivo / mesmo hash</option><option value="confirmed">Duplicação confirmada</option><option value="dismissed">Falso positivo</option></select></label>
+          <label>ID da ocorrência canônica<input id="curation-duplicate-of" placeholder="Necessário para duplicação confirmada"></label>
+          <label>Observação da curadoria<textarea id="curation-note" rows="3" maxlength="1200"></textarea></label>
+          <div class="button-row"><button class="button button-primary" type="submit">Salvar e registrar histórico</button><button id="curation-cancel" class="button button-quiet" type="button">Cancelar</button></div>
+          <p class="helper">A alteração e seus valores anteriores ficam registrados no histórico de auditoria. Nenhuma imagem é removida por esta tela.</p>
+        </form>
+      </dialog>
+      <footer class="footer">Telegram Image Collector <span>•</span> Host local · Sem nuvem própria · SQLite</footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -4,6 +4,9 @@ import { isPreviewReadOnly } from "./supabase-environment";
 const PUBLIC = new Set<string>([
   PUBLIC_ROUTES.home,
   PUBLIC_ROUTES.landing,
+  PUBLIC_ROUTES.novaHome,
+  PUBLIC_ROUTES.novaHomeAccount,
+  PUBLIC_ROUTES.account,
   PUBLIC_ROUTES.catalog,
   PUBLIC_ROUTES.catalogModels,
   PUBLIC_ROUTES.catalogHub,

@@ -13,6 +13,7 @@ import {
   catalogModelDetailsPath,
   collectionCharacterDetailsPath,
   collectionDetailsPath,
+  isNovaHomeRoute,
   isSafeInAppPath,
   loginReturnToPath,
   paymentDetailsPath,
@@ -30,41 +31,43 @@ describe("route helpers", () => {
     expect(paymentDetailsPath("pay 1")).toBe("/perfil/pagamentos/pay%201");
     expect(adminPaymentDetailsPath("pay/1")).toBe("/admin/pagamentos/pay%2F1");
     expect(adminSupportConversationPath("conversation/1")).toBe(
-      "/admin/comunicacao/conversas/conversation%2F1"
+      "/admin/comunicacao/conversas/conversation%2F1",
     );
     expect(adminCyclesPath({ month: 5, year: 2026 })).toBe(
-      "/admin/creditos/ciclos?month=5&year=2026"
+      "/admin/creditos/ciclos?month=5&year=2026",
     );
     expect(adminUserDetailsPath("user/1")).toBe("/admin/users/user%2F1");
     expect(adminUserDetailsSectionPath("user/1", "address")).toBe(
-      "/admin/users/user%2F1/address"
+      "/admin/users/user%2F1/address",
     );
-    expect(collectionDetailsPath("my collection")).toBe("/colecoes/my%20collection");
+    expect(collectionDetailsPath("my collection")).toBe(
+      "/colecoes/my%20collection",
+    );
     expect(collectionCharacterDetailsPath("my collection", "char/1")).toBe(
-      "/colecoes/my%20collection/char%2F1"
+      "/colecoes/my%20collection/char%2F1",
     );
     expect(catalogModelDetailsPath("model/1")).toBe("/modelos/model%2F1");
     expect(
       catalogModelDetailsPath(
         "43e97b32-c0af-4b88-a49d-1d454f077b46",
-        "Androide 18"
-      )
-    ).toBe(
-      "/modelos/androide-18-43e97b32-c0af-4b88-a49d-1d454f077b46"
-    );
+        "Androide 18",
+      ),
+    ).toBe("/modelos/androide-18-43e97b32-c0af-4b88-a49d-1d454f077b46");
     expect(catalogCharacterPath("Freeza", "Dragon Ball")).toBe(
-      "/universo/personagem/freeza-dragon-ball"
+      "/universo/personagem/freeza-dragon-ball",
     );
     expect(catalogUniverseThemePath("anime")).toBe("/universo/anime");
     expect(catalogUniverseFranchisePath("anime", "dragon-ball")).toBe(
-      "/universo/anime/dragon-ball"
+      "/universo/anime/dragon-ball",
     );
     expect(catalogUniverseCharacterPath("anime", "dragon-ball", "freeza")).toBe(
-      "/universo/anime/dragon-ball/freeza"
+      "/universo/anime/dragon-ball/freeza",
     );
-    expect(subscribeCollectionPath("my collection")).toBe("/colecoes/my%20collection/assinar");
+    expect(subscribeCollectionPath("my collection")).toBe(
+      "/colecoes/my%20collection/assinar",
+    );
     expect(loginReturnToPath("/perfil/pagamentos?status=pending")).toBe(
-      "/login?next=%2Fperfil%2Fpagamentos%3Fstatus%3Dpending"
+      "/login?next=%2Fperfil%2Fpagamentos%3Fstatus%3Dpending",
     );
     expect(loginReturnToPath("https://evil.example")).toBe("/login?next=%2F");
     expect(loginReturnToPath("//evil.example")).toBe("/login?next=%2F");
@@ -73,11 +76,11 @@ describe("route helpers", () => {
   it("extracts model ids from friendly universe detail params", () => {
     expect(
       resolveCatalogModelIdFromParam(
-        "androide-18-43e97b32-c0af-4b88-a49d-1d454f077b46"
-      )
+        "androide-18-43e97b32-c0af-4b88-a49d-1d454f077b46",
+      ),
     ).toBe("43e97b32-c0af-4b88-a49d-1d454f077b46");
     expect(
-      resolveCatalogModelIdFromParam("43e97b32-c0af-4b88-a49d-1d454f077b46")
+      resolveCatalogModelIdFromParam("43e97b32-c0af-4b88-a49d-1d454f077b46"),
     ).toBe("43e97b32-c0af-4b88-a49d-1d454f077b46");
   });
 
@@ -108,13 +111,14 @@ describe("route helpers", () => {
     expect(resolveTonecosCustomerReturnPath("/perfil/../../admin")).toBe(
       "/perfil",
     );
-    expect(resolveTonecosCustomerReturnPath("/perfil/endereco?redirect=/admin")).toBe(
-      "/perfil",
-    );
+    expect(
+      resolveTonecosCustomerReturnPath("/perfil/endereco?redirect=/admin"),
+    ).toBe("/perfil");
   });
 
   it("preserves only an exact quote link through customer authentication", () => {
-    const quotePath = "/meus-orcamentos?quote=22222222-2222-4222-8222-222222222222";
+    const quotePath =
+      "/meus-orcamentos?quote=22222222-2222-4222-8222-222222222222";
     expect(resolveTonecosCustomerReturnPath(quotePath)).toBe(quotePath);
     expect(tonecosLoginReturnPath(quotePath)).toBe(
       "/login?next=" + encodeURIComponent(quotePath),
@@ -127,6 +131,27 @@ describe("route helpers", () => {
       "/meus-orcamentos?quote=22222222",
     ]) {
       expect(resolveTonecosCustomerReturnPath(invalid)).toBe("/perfil");
+    }
+  });
+
+  it("marks the nova home routes as concept-chrome routes", () => {
+    for (const path of [
+      "/",
+      "/minha-conta",
+      "/nova-home",
+      "/nova-home/minha-conta",
+    ]) {
+      expect(isNovaHomeRoute(path)).toBe(true);
+    }
+    expect(isNovaHomeRoute("/minha-conta/")).toBe(true);
+    for (const path of [
+      "/landing",
+      "/modelos",
+      "/catalogo",
+      "/sobre",
+      "/admin",
+    ]) {
+      expect(isNovaHomeRoute(path)).toBe(false);
     }
   });
 

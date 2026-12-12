@@ -26,6 +26,12 @@ function renderNavigation(startPath: string, destination: string) {
 }
 
 describe("TONART shared public/mobile navigation", () => {
+  it("shows the Tonecos signature below the TONART wordmark", () => {
+    renderNavigation("/", "/universo");
+    expect(
+      screen.getByRole("link", { name: "TONART by Tonecos" }),
+    ).toBeInTheDocument();
+  });
   it("links directly to both catalog sections in desktop and mobile navigation", () => {
     renderNavigation("/catalogo/antigos", "/universo");
 
@@ -67,7 +73,7 @@ describe("TONART shared public/mobile navigation", () => {
     const mobileMenu = document.getElementById("tonart-mobile-navigation");
     expect(mobileMenu).not.toBeNull();
     const links = [...(mobileMenu?.querySelectorAll("a") ?? [])];
-    expect(links).toHaveLength(7);
+    expect(links).toHaveLength(6);
     expect(
       links.some(
         (link) => link.getAttribute("href") === "/catalogo/a-identificar",

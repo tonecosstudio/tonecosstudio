@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "kind": "tonart-commercial-fallback",
+  "status": "TEMPORÁRIO SEM SUPABASE",
+  "decisionDate": "2026-12-06",
+  "source": "docs/TONART-COMMERCIAL-SETTINGS.sql — os mesmos valores; manter os dois sincronizados até o SQL ser aplicado",
+  "note": "Fallback local temporário. O Supabase system_settings continua sendo a fonte oficial: os serviços tentam o banco primeiro e só usam este manifesto quando as chaves novas ainda não existem no banco (ou a leitura falha). Nunca apresentar estes valores como dado do banco. Quando o dono aplicar o SQL (ou preencher em Admin > Configurações), o banco passa a vencer automaticamente, sem mudar código.",
+  "systemSettings": {
+    "deposit_tier_1_max_price": 500,
+    "deposit_tier_1_amount": 50,
+    "deposit_tier_2_max_price": 1500,
+    "deposit_tier_2_amount": 100,
+    "deposit_tier_3_amount": 200,
+    "coins_cashback_base_percent": 5,
+    "coins_cashback_collector_percent": 7,
+    "coins_cashback_legend_percent": 8,
+    "coins_usage_cap_percent": 40,
+    "coins_plan_bonus_per_piece": 10
+  },
+  "payment": {
+    "depositMethods": ["pix"],
+    "remainderMethods": ["pix", "credit_card"],
+    "settlementDaysAfterReady": 7,
+    "forfeitConvertsToCoins": true
+  },
+  "showcase": [
+    { "character": "Wolverine", "universe": "marvel", "price": 250 },
+    { "character": "Batman", "universe": "dc", "price": 250 },
+    { "character": "Superman", "universe": "dc", "price": 250 },
+    {
+      "character": "Mulher Maravilha",
+      "universe": "dc",
+      "price": 500,
+      "scale": "1/8",
+      "heightCm": 29
+    },
+    { "character": "Kratos", "universe": "games", "price": 315 },
+    { "character": "Magneto", "universe": "marvel", "price": 380 },
+    { "character": "Professor Xavier", "universe": "marvel", "price": 490 },
+    { "character": "Thanos", "universe": "marvel", "price": 880 }
+  ],
+  "collections": {
+    "akatsuki": {
+      "scale": "1/10",
+      "pieces": 12,
+      "plans": [
+        { "plan": "avulso", "pieces": 1, "price": 300, "bonusCoins": 0 },
+        { "plan": "trimestral", "pieces": 3, "price": 750, "bonusCoins": 30 },
+        { "plan": "semestral", "pieces": 6, "price": 1350, "bonusCoins": 60 },
+        { "plan": "completa", "pieces": 12, "price": 2400, "bonusCoins": 120 }
+      ]
+    }
+  }
+}

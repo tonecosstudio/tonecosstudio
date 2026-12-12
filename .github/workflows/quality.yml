@@ -66,6 +66,7 @@ on:
       - 'src/integrations/supabase/tonecos-mvp.types.ts'
       - 'src/types/coins.ts'
       - 'public/_headers'
+      - 'vitest.config.ts'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/quality.yml'

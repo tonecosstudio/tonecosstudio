@@ -24,7 +24,6 @@ import type { SystemSettings } from "@/hooks/useSystemSettings";
 const navLinks: Array<{ to: string; label: string }> = [
   { to: PUBLIC_ROUTES.home, label: "Início" },
   { to: PUBLIC_ROUTES.catalog, label: "Universo" },
-  { to: PUBLIC_ROUTES.about, label: "Sobre" },
   { to: PUBLIC_ROUTES.contact, label: "Contato" },
 ];
 

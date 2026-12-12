@@ -20,14 +20,17 @@ import {
 
 const tonecos = supabase as unknown as SupabaseClient<TonecosMvpDatabase>;
 type AccountProfile = TonecosMvpDatabase["public"]["Tables"]["profiles"]["Row"];
-type ProfileUpdate = TonecosMvpDatabase["public"]["Tables"]["profiles"]["Update"];
+type ProfileUpdate =
+  TonecosMvpDatabase["public"]["Tables"]["profiles"]["Update"];
 type TonecosAccountProfile = AccountProfile & { taxDetailsAvailable?: boolean };
 export const TONECOS_LOCAL_PREVIEW_USER_ID =
   "00000000-0000-4000-8000-000000000001";
 export const TONECOS_LOCAL_PREVIEW_QUOTE_ID =
   "a0000000-0000-4000-8000-000000000001";
-const PROFILE_SELECT = "id,email,full_name,phone,whatsapp,cpf,birth_date,delivery_address,preferred_contact_channel,quote_updates,production_updates,marketing_emails,created_at,updated_at" as const;
-const PROFILE_SELECT_WITHOUT_TAX_DETAILS = "id,email,full_name,phone,whatsapp,delivery_address,preferred_contact_channel,quote_updates,production_updates,marketing_emails,created_at,updated_at" as const;
+const PROFILE_SELECT =
+  "id,email,full_name,phone,whatsapp,cpf,birth_date,delivery_address,preferred_contact_channel,quote_updates,production_updates,marketing_emails,created_at,updated_at" as const;
+const PROFILE_SELECT_WITHOUT_TAX_DETAILS =
+  "id,email,full_name,phone,whatsapp,delivery_address,preferred_contact_channel,quote_updates,production_updates,marketing_emails,created_at,updated_at" as const;
 let localPreviewProfile: AccountProfile | null = null;
 let localPreviewSignedOut = false;
 // In-memory recovery proof, established only by Supabase's one-time OTP
@@ -35,6 +38,13 @@ let localPreviewSignedOut = false;
 let verifiedRecoveryUserId: string | null = null;
 
 function createLocalPreviewProfile(): AccountProfile {
+  // Os dados fictícios do preview local só existem no build de
+  // desenvolvimento: `import.meta.env.DEV` é constante em build e o
+  // bundler elimina este ramo (e os literais) do bundle de produção.
+  // A guarda de runtime (LOCAL_SUPABASE_FALLBACK) continua valendo em dev.
+  if (!import.meta.env.DEV) {
+    throw new Error("tonecos_local_preview_unavailable");
+  }
   const now = new Date().toISOString();
   return {
     id: TONECOS_LOCAL_PREVIEW_USER_ID,
@@ -90,7 +100,11 @@ export function isTonecosLocalPreviewEnabled(): boolean {
 
 function isMissingTaxProfileColumn(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
-  const value = error as { code?: unknown; message?: unknown; details?: unknown };
+  const value = error as {
+    code?: unknown;
+    message?: unknown;
+    details?: unknown;
+  };
   if (value.code !== "42703" && value.code !== "PGRST204") return false;
   const description = `${value.message ?? ""} ${value.details ?? ""}`;
   return /\b(cpf|birth_date)\b/i.test(description);
@@ -124,15 +138,45 @@ export type TonecosContactPreferences = {
 };
 
 const BRAZIL_STATES = new Set([
-  "AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG",
-  "PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO",
+  "AC",
+  "AL",
+  "AP",
+  "AM",
+  "BA",
+  "CE",
+  "DF",
+  "ES",
+  "GO",
+  "MA",
+  "MT",
+  "MS",
+  "MG",
+  "PA",
+  "PB",
+  "PR",
+  "PE",
+  "PI",
+  "RJ",
+  "RN",
+  "RS",
+  "RO",
+  "RR",
+  "SC",
+  "SP",
+  "SE",
+  "TO",
 ]);
 
-
-function cleanText(input: unknown, limit: number, required = false): string | null {
-  if (typeof input !== "string") throw new Error("tonecos_account_input_invalid");
+function cleanText(
+  input: unknown,
+  limit: number,
+  required = false,
+): string | null {
+  if (typeof input !== "string")
+    throw new Error("tonecos_account_input_invalid");
   const value = input.trim();
-  if (value.length > limit || (required && !value)) throw new Error("tonecos_account_input_invalid");
+  if (value.length > limit || (required && !value))
+    throw new Error("tonecos_account_input_invalid");
   return value || null;
 }
 
@@ -147,7 +191,11 @@ function validateEmail(email: string): string {
 /** Strict policy for NEW passwords, never retroactive to an existing sign-in. */
 function validateRegistrationCredentials(email: string, password: string) {
   const normalizedEmail = validateEmail(email);
-  if (typeof password !== "string" || !isPasswordPolicyCompliant(password) || password.length > 1024) {
+  if (
+    typeof password !== "string" ||
+    !isPasswordPolicyCompliant(password) ||
+    password.length > 1024
+  ) {
     throw new Error("tonecos_account_credentials_invalid");
   }
   return { email: normalizedEmail, password };
@@ -155,16 +203,23 @@ function validateRegistrationCredentials(email: string, password: string) {
 
 function validateSignInCredentials(email: string, password: string) {
   const normalizedEmail = validateEmail(email);
-  if (typeof password !== "string" || password.length === 0 || password.length > 1024) {
+  if (
+    typeof password !== "string" ||
+    password.length === 0 ||
+    password.length > 1024
+  ) {
     throw new Error("tonecos_account_credentials_invalid");
   }
   return { email: normalizedEmail, password };
 }
 
 function originRedirect(path: string): string {
-  if (typeof window === "undefined" || !window.location.origin ||
-      (window.location.protocol !== "https:" &&
-       !(import.meta.env.DEV && window.location.hostname === "localhost"))) {
+  if (
+    typeof window === "undefined" ||
+    !window.location.origin ||
+    (window.location.protocol !== "https:" &&
+      !(import.meta.env.DEV && window.location.hostname === "localhost"))
+  ) {
     throw new Error("tonecos_auth_redirect_unavailable");
   }
   return new URL(path, window.location.origin).toString();
@@ -183,13 +238,20 @@ export async function registerTonecosAccount(input: {
   returnTo?: string;
 }): Promise<{ userId: string | null; emailConfirmationRequired: boolean }> {
   assertTonecosCommercialEnabled();
-  const credentials = validateRegistrationCredentials(input.email, input.password);
+  const credentials = validateRegistrationCredentials(
+    input.email,
+    input.password,
+  );
   const fullName = cleanText(input.fullName, 160, true)!;
-  if (input.legalAcceptance?.termsAccepted !== true || input.legalAcceptance?.privacyAccepted !== true) {
+  if (
+    input.legalAcceptance?.termsAccepted !== true ||
+    input.legalAcceptance?.privacyAccepted !== true
+  ) {
     throw new Error("tonart_legal_acceptance_required");
   }
   return signUpWithPasswordCredentials({
-    ...credentials, fullName,
+    ...credentials,
+    fullName,
     legalAcceptance: input.legalAcceptance,
     emailRedirectTo: confirmationRedirect(input.returnTo),
   });
@@ -207,9 +269,14 @@ export async function resendTonecosSignupConfirmation(
   });
 }
 
-export async function signInTonecosAccount(email: string, password: string): Promise<string> {
+export async function signInTonecosAccount(
+  email: string,
+  password: string,
+): Promise<string> {
   assertTonecosCommercialEnabled();
-  return signInWithPasswordCredentials(validateSignInCredentials(email, password));
+  return signInWithPasswordCredentials(
+    validateSignInCredentials(email, password),
+  );
 }
 
 /** Changes an authenticated account password only after re-verifying the current password.
@@ -268,7 +335,10 @@ export async function signOutTonecosAccount(): Promise<void> {
   await signOutCurrentSession();
 }
 
-export async function getTonecosCurrentUser(): Promise<{ id: string; email: string | null } | null> {
+export async function getTonecosCurrentUser(): Promise<{
+  id: string;
+  email: string | null;
+} | null> {
   assertTonecosCommercialEnabled();
   if (LOCAL_SUPABASE_FALLBACK) {
     if (localPreviewSignedOut) return null;
@@ -288,7 +358,9 @@ export async function getTonecosCurrentUser(): Promise<{ id: string; email: stri
     if (error.name === "AuthSessionMissingError") return null;
     throw error;
   }
-  return data.user ? { id: data.user.id, email: data.user.email ?? null } : null;
+  return data.user
+    ? { id: data.user.id, email: data.user.email ?? null }
+    : null;
 }
 
 async function currentAccountId(): Promise<string> {
@@ -303,21 +375,26 @@ export async function getMyTonecosProfile(): Promise<TonecosAccountProfile> {
   assertTonecosCommercialEnabled();
   if (LOCAL_SUPABASE_FALLBACK) return { ...requireLocalPreviewProfile() };
   const id = await currentAccountId();
-  const profile = await tonecos.from("profiles")
+  const profile = await tonecos
+    .from("profiles")
     .select(PROFILE_SELECT)
-    .eq("id", id).single();
+    .eq("id", id)
+    .single();
   if (!profile.error) return profile.data;
   if (!isMissingTaxProfileColumn(profile.error)) throw profile.error;
 
-  const compatibleProfile = await tonecos.from("profiles")
+  const compatibleProfile = await tonecos
+    .from("profiles")
     .select(PROFILE_SELECT_WITHOUT_TAX_DETAILS)
-    .eq("id", id).single();
+    .eq("id", id)
+    .single();
   if (compatibleProfile.error) throw compatibleProfile.error;
   return markTaxDetailsUnavailable(compatibleProfile.data);
 }
 
 export async function updateMyTonecosProfile(input: {
-  fullName: string; phone: string;
+  fullName: string;
+  phone: string;
 }): Promise<AccountProfile> {
   assertTonecosCommercialEnabled();
   const full_name = cleanText(input.fullName, 160, true)!;
@@ -329,17 +406,21 @@ export async function updateMyTonecosProfile(input: {
   if (LOCAL_SUPABASE_FALLBACK) {
     return updateLocalPreviewProfile({ full_name, phone });
   }
-  const profile = await tonecos.from("profiles")
+  const profile = await tonecos
+    .from("profiles")
     .update({ full_name, phone })
     .eq("id", id)
-    .select(PROFILE_SELECT).single();
+    .select(PROFILE_SELECT)
+    .single();
   if (!profile.error) return profile.data;
   if (!isMissingTaxProfileColumn(profile.error)) throw profile.error;
 
-  const compatibleProfile = await tonecos.from("profiles")
+  const compatibleProfile = await tonecos
+    .from("profiles")
     .update({ full_name, phone })
     .eq("id", id)
-    .select(PROFILE_SELECT_WITHOUT_TAX_DETAILS).single();
+    .select(PROFILE_SELECT_WITHOUT_TAX_DETAILS)
+    .single();
   if (compatibleProfile.error) throw compatibleProfile.error;
   return markTaxDetailsUnavailable(compatibleProfile.data);
 }
@@ -348,14 +429,18 @@ export async function updateMyTonecosProfile(input: {
  * Updates only already-granted customer columns of public.profiles.
  * Never uses the legacy monorepo profile services or a second customer table.
  */
-async function updateMyComplementaryProfile(changes: ProfileUpdate): Promise<TonecosAccountProfile> {
+async function updateMyComplementaryProfile(
+  changes: ProfileUpdate,
+): Promise<TonecosAccountProfile> {
   assertTonecosCommercialEnabled();
   const id = await currentAccountId();
   if (LOCAL_SUPABASE_FALLBACK) return updateLocalPreviewProfile(changes);
-  const profile = await tonecos.from("profiles")
+  const profile = await tonecos
+    .from("profiles")
     .update(changes)
     .eq("id", id)
-    .select(PROFILE_SELECT).single();
+    .select(PROFILE_SELECT)
+    .single();
   if (!profile.error) return profile.data;
   if (!isMissingTaxProfileColumn(profile.error)) throw profile.error;
 
@@ -365,15 +450,19 @@ async function updateMyComplementaryProfile(changes: ProfileUpdate): Promise<Ton
   const compatibleChanges = { ...changes };
   delete compatibleChanges.cpf;
   delete compatibleChanges.birth_date;
-  const compatibleProfile = await tonecos.from("profiles")
+  const compatibleProfile = await tonecos
+    .from("profiles")
     .update(compatibleChanges)
     .eq("id", id)
-    .select(PROFILE_SELECT_WITHOUT_TAX_DETAILS).single();
+    .select(PROFILE_SELECT_WITHOUT_TAX_DETAILS)
+    .single();
   if (compatibleProfile.error) throw compatibleProfile.error;
   return markTaxDetailsUnavailable(compatibleProfile.data);
 }
 
-export async function updateMyTonecosWhatsapp(raw: string): Promise<AccountProfile> {
+export async function updateMyTonecosWhatsapp(
+  raw: string,
+): Promise<AccountProfile> {
   assertTonecosCommercialEnabled();
   return updateMyComplementaryProfile({ whatsapp: normalizeWhatsapp(raw) });
 }
@@ -420,19 +509,26 @@ function normalizeCpf(raw: string): string | null {
     const sum = digits
       .slice(0, length)
       .split("")
-      .reduce((total, digit, index) => total + Number(digit) * (length + 1 - index), 0);
+      .reduce(
+        (total, digit, index) => total + Number(digit) * (length + 1 - index),
+        0,
+      );
     const remainder = sum % 11;
     return remainder < 2 ? 0 : 11 - remainder;
   };
 
-  if (checkDigit(9) !== Number(digits[9]) || checkDigit(10) !== Number(digits[10])) {
+  if (
+    checkDigit(9) !== Number(digits[9]) ||
+    checkDigit(10) !== Number(digits[10])
+  ) {
     throw new Error("tonecos_account_cpf_invalid");
   }
   return digits;
 }
 
 function normalizeBirthDate(raw: string): string | null {
-  if (typeof raw !== "string") throw new Error("tonecos_account_birth_date_invalid");
+  if (typeof raw !== "string")
+    throw new Error("tonecos_account_birth_date_invalid");
   const birthDate = raw.trim();
   if (!birthDate) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
@@ -459,13 +555,28 @@ export async function updateMyTonecosDeliveryAddress(
   input: TonecosDeliveryAddress | null,
 ): Promise<AccountProfile> {
   assertTonecosCommercialEnabled();
-  if (input === null) return updateMyComplementaryProfile({ delivery_address: null });
+  if (input === null)
+    return updateMyComplementaryProfile({ delivery_address: null });
   const keys = Object.keys(input ?? {});
-  if (keys.some((key) => ![
-    "street", "number", "complement", "neighborhood", "city", "state", "zipCode", "country",
-  ].includes(key))) throw new Error("tonecos_account_address_invalid");
+  if (
+    keys.some(
+      (key) =>
+        ![
+          "street",
+          "number",
+          "complement",
+          "neighborhood",
+          "city",
+          "state",
+          "zipCode",
+          "country",
+        ].includes(key),
+    )
+  )
+    throw new Error("tonecos_account_address_invalid");
   const text = (value: unknown, max: number, optional = false) => {
-    if (typeof value !== "string") throw new Error("tonecos_account_address_invalid");
+    if (typeof value !== "string")
+      throw new Error("tonecos_account_address_invalid");
     const cleaned = value.trim();
     if ((!optional && !cleaned) || cleaned.length > max) {
       throw new Error("tonecos_account_address_invalid");
@@ -485,10 +596,18 @@ export async function updateMyTonecosDeliveryAddress(
   if (!BRAZIL_STATES.has(state) || input.country !== "BR") {
     throw new Error("tonecos_account_address_invalid");
   }
-  const complement = input.complement === undefined
-    ? undefined : text(input.complement, 160, true);
+  const complement =
+    input.complement === undefined
+      ? undefined
+      : text(input.complement, 160, true);
   const delivery_address: TonecosDeliveryAddress = {
-    street, number, neighborhood, city, state, zipCode, country: "BR",
+    street,
+    number,
+    neighborhood,
+    city,
+    state,
+    zipCode,
+    country: "BR",
     ...(complement ? { complement } : {}),
   };
   return updateMyComplementaryProfile({ delivery_address });
@@ -534,18 +653,27 @@ export async function requestTonecosPasswordReset(
 /** Validate the one-time recovery token directly with Supabase Auth.
  * Unlike the PKCE callback code, this works across browsers/devices without a stored verifier.
  */
-export async function verifyTonecosPasswordRecoveryToken(tokenHash: string): Promise<string> {
+export async function verifyTonecosPasswordRecoveryToken(
+  tokenHash: string,
+): Promise<string> {
   assertTonecosCommercialEnabled();
   verifiedRecoveryUserId = null;
-  if (typeof tokenHash !== "string" || !/^[A-Za-z0-9_-]{32,512}$/.test(tokenHash)) {
+  if (
+    typeof tokenHash !== "string" ||
+    !/^[A-Za-z0-9_-]{32,512}$/.test(tokenHash)
+  ) {
     throw new Error("tonecos_recovery_link_invalid");
   }
   const { data, error } = await tonecos.auth.verifyOtp({
     token_hash: tokenHash,
     type: "recovery",
   });
-  if (error || !data?.user?.id || !data.session ||
-      data.session.user?.id !== data.user.id) {
+  if (
+    error ||
+    !data?.user?.id ||
+    !data.session ||
+    data.session.user?.id !== data.user.id
+  ) {
     throw new Error("tonecos_recovery_link_invalid");
   }
   verifiedRecoveryUserId = data.user.id;
@@ -555,10 +683,15 @@ export async function verifyTonecosPasswordRecoveryToken(tokenHash: string): Pro
 }
 
 /** Recovered sessions are verified by Supabase Auth, never by browser query params. */
-export async function completeTonecosPasswordRecovery(password: string): Promise<void> {
+export async function completeTonecosPasswordRecovery(
+  password: string,
+): Promise<void> {
   assertTonecosCommercialEnabled();
-  if (typeof password !== "string" || password.length > 1024 ||
-      !isPasswordPolicyCompliant(password)) {
+  if (
+    typeof password !== "string" ||
+    password.length > 1024 ||
+    !isPasswordPolicyCompliant(password)
+  ) {
     throw new Error("tonecos_recovery_password_invalid");
   }
   const expectedId = verifiedRecoveryUserId;

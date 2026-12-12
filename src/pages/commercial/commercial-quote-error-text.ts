@@ -53,8 +53,7 @@ const exact: Record<string, string> = {
     "A situação escolhida não é válida para este orçamento.",
   admin_catalog_quote_status_result_invalid:
     "A mudança de situação não foi confirmada pelo servidor. Recarregue a solicitação.",
-  "Admin access required":
-    "Acesso administrativo não autorizado.",
+  "Admin access required": "Acesso administrativo não autorizado.",
   "Authentication required":
     "Sua sessão expirou. Entre novamente para continuar.",
   "User not authenticated":
@@ -90,9 +89,9 @@ const exact: Record<string, string> = {
   "Invalid quote response":
     "Informe um valor válido e uma mensagem ao cliente.",
   "Pre-order total must exceed the R$50 deposit":
-    "O total da pré-venda precisa ser superior à entrada de R$50.",
+    "O total da pré-venda precisa ser superior à entrada.",
   "Pre-order total after discount must exceed the R$50 deposit":
-    "O total da pré-venda após o desconto precisa ser superior à entrada de R$50.",
+    "O total da pré-venda após o desconto precisa ser superior à entrada.",
   "Discounted quote total must remain positive":
     "O total do orçamento após o desconto precisa ser maior que zero.",
   "Pre-order deposit is not available":
@@ -103,8 +102,7 @@ const exact: Record<string, string> = {
     "A equipe ainda não enviou as instruções de pagamento desta etapa.",
   "Invalid payment voucher path":
     "Não foi possível validar o comprovante. Selecione o arquivo novamente.",
-  "Invalid quote amount":
-    "Informe um valor válido para o orçamento.",
+  "Invalid quote amount": "Informe um valor válido para o orçamento.",
   "Invalid quote status":
     "A situação escolhida não é válida para este orçamento.",
   "Quote unavailable for pricing":
@@ -117,12 +115,15 @@ export function commercialQuoteErrorText(
   value: unknown,
   audience: QuoteErrorAudience = "customer",
 ): string {
-  const message = value instanceof Error
-    ? value.message.trim()
-    : value && typeof value === "object" && "message" in value &&
-        typeof (value as { message?: unknown }).message === "string"
-      ? ((value as { message: string }).message).trim()
-      : "";
+  const message =
+    value instanceof Error
+      ? value.message.trim()
+      : value &&
+          typeof value === "object" &&
+          "message" in value &&
+          typeof (value as { message?: unknown }).message === "string"
+        ? (value as { message: string }).message.trim()
+        : "";
 
   if (message && exact[message]) return exact[message];
 

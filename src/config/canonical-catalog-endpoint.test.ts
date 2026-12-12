@@ -145,13 +145,13 @@ describe("Cloudflare Pages canonical public catalog", () => {
     // scripts/cloudflare/catalog-pages-proxy.test.mjs on the same CI job.
   });
 
-  it("keeps Cloudflare CSP and the Vercel site manually deployable through one read-only API", () => {
+  it("keeps Cloudflare CSP and enables Git deployments for the canonical Vercel site through one read-only API", () => {
     expect(pagesHeaders).toContain("Content-Security-Policy:");
     expect(pagesHeaders).toContain("connect-src 'self'");
     expect(pagesHeaders).toContain("img-src 'self'");
     expect(pagesHeaders).not.toContain("workers.dev");
-    // Domain is served by Vercel, but source pushes never auto-publish.
-    expect(vercelConfig.git?.deploymentEnabled).toBe(false);
+    // The canonical Vercel project is Git-linked; indexing remains fail-closed in the release gate.
+    expect(vercelConfig.git?.deploymentEnabled).toBe(true);
     expect(vercelConfig.installCommand).toBe(
       "npm ci --onnxruntime-node-install-cuda=skip",
     );

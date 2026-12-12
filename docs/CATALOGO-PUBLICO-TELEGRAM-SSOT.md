@@ -3,6 +3,16 @@
 **Estado:** catálogo público separado e integração progressiva com a Curadoria.
 **Fonte única de código:** `tonecosstudio/tonecosstudio`, `main`. Sem repositório paralelo.
 
+**Decisão mais recente do proprietário (01/12/2026):** o catálogo público mantém cópias físicas próprias dos WebPs selecionados do acervo dos estúdios, ligadas à mesma identidade canônica do modelo e ao asset-fonte por metadados de proveniência. Isso substitui a regra anterior de não duplicar fisicamente entre acervo e catálogo, mas não autoriza duplicar fichas/modelos. Ver [IDENTIDADE-E-PROVENIENCIA-CATALOGO.md](IDENTIDADE-E-PROVENIENCIA-CATALOGO.md).
+
+## Contrato de imagem única no acervo e galeria completa no site — decisão do proprietário (01/12/2026)
+
+**Drive (`G:\Meu Drive\Catalogo\Novos`):** manter uma única imagem representativa/capa por modelo ou galeria. Não colocar as imagens secundárias da galeria em `Novos`, não criar pastas/cadastros de produto a partir delas e não contar cada render como um modelo. As demais vistas permanecem associadas à mesma identidade na Curadoria e nos assets de origem. Na Wicked, os 527 WebPs secundários mapeados são complementos de 321 galerias, não 527 produtos faltantes; os 803 registros continuam com uma imagem principal cada.
+
+**Site TONART:** manter uma única ficha/model_id no D1 para a escultura. No R2 e na relação de imagens já existente, manter a capa (`cover`) e todas as imagens de galeria (`gallery`) autorizadas, cada uma ligada ao mesmo model_id. Cards/listagens mostram somente a capa; a página de detalhe carrega a galeria completa pela rota de leitura do Worker (`api/models/:slug/images`), respeitando `gallery_version`, `image_count` e paginação. A área Telegram usa o endpoint de estúdios do mesmo Worker/D1/R2, não um segundo catálogo.
+
+**Anti-divergência:** validar identidade do modelo, versão da galeria, total esperado, IDs únicos, vínculo da capa e continuidade da paginação. Se a resposta divergir, falhar fechado e sinalizar a inconsistência; nunca inventar imagem, aceitar total parcial como completo ou transformar uma foto secundária em produto. Corrigir pelo fluxo e pelos owners canônicos existentes (Curadoria SQLite → importador/Worker → D1/R2), sem sincronizador, banco, Worker ou escrita SQL paralelos. Drive é projeção/acervo de consulta, não escritor da identidade online.
+
 ## Curadoria de arquivos WebP — regra canônica (30/11/2026)
 
 As mensagens/legendas/álbuns do Telegram servem à primeira descoberta de nome, personagem, franquia e estúdio. Após confirmação visual da imagem, não reanalisar essas mensagens por rotina: o registro canônico da Curadoria passa a ser a fonte da verdade.
@@ -13,7 +23,9 @@ Todos os WebP de curadoria ficam fisicamente separados por estúdio em G:\Meu Dr
 
 Esta regra prevalece sobre descrições antigas de análise paralela de legendas, hardlinks/JPEG como entrega final ou revisão recorrente de mensagens. Não criar outro banco, fila, serviço ou exportador. O Drive contém a cópia operacional detalhada em POLITICA-CURADORIA-WEBP.md.
 
-## Checkpoint operacional — 30/11/2026
+## Checkpoint histórico — 30/11/2026 (contagens parcialmente supersedidas em 01/12)
+
+**Correção vigente:** o conjunto da organização foi conferido com 479 WebPs no total e 72 WebPs na pasta Wicked. Os 550 arquivos em curadoria-local/modelos-revisados/Wicked são JPGs de referência, não WebPs pendentes. Os 72 Wicked estão renomeados, com 72 linhas no recibo e sem divergência de hash na última conferência; isso não prova que todos os WebPs da origem Telegram foram encontrados. As contagens de Fase A/Fase B e “11 renomeados” abaixo são checkpoints históricos de 30/11, não o estado atual do lote Wicked.
 
 479 WebP organizados por estúdio, zero na raiz. Fase A: 273 itens inicialmente; 2 já confirmados e renomeados, 271 restantes. Fase B: 206 itens inicialmente; 9 já confirmados e renomeados, 197 restantes; revisar somente após zerar A. Total renomeado: 11 (9 Wicked, 2 StepanovSculpts); 468 ainda sem rename editorial concluído. Elegibilidade: estado confirmado e estúdio, título, variante e referência oficial preenchidos. Guardar separadamente SHA físico do WebP e SHA da mídia original Telegram, mais nome/caminho anterior e novo. Originais Telegram permanecem intocados. Recibos: AUDITORIA-MOVIMENTACAO-WEBP-2026-11-30.csv e AUDITORIA-RENOMEACAO-WEBP-2026-11-30.csv.
 
