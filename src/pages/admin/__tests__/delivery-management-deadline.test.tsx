@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Integration tests for shipping deadline indicator in DeliveryManagement
  *
  * Validates: Requirements 15.8

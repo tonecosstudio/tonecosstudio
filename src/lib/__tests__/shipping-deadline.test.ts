@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Tests for shipping deadline calculation utilities
  *
  * Validates: Requirements 15.8

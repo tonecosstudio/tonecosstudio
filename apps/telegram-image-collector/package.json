@@ -1,0 +1,21 @@
+﻿{
+    "name":  "telegram-image-collector",
+    "version":  "1.0.0",
+    "private":  true,
+    "description":  "TONART Studio local Telegram ingestion, image gallery, and curation agent.",
+    "type":  "module",
+    "scripts":  {
+                    "start":  "node host/server.js",
+                    "mcp":  "node host/cli.js",
+                    "test":  "node --test",
+                    "check":  "node --check host/webp.js \u0026\u0026 node --check host/webp-migration.js \u0026\u0026 node --check host/webp-migrate-cli.js \u0026\u0026 node --check host/server.js \u0026\u0026 node --check host/telegram.js \u0026\u0026 node --check host/downloader.js \u0026\u0026 node --check host/store.js \u0026\u0026 node --check host/security.js \u0026\u0026 node --check host/core.js \u0026\u0026 node --check host/cli.js \u0026\u0026 node --check host/startup.js \u0026\u0026 node --check host/collector-agent.js \u0026\u0026 node --check host/cloud.js \u0026\u0026 node --check host/curation.js \u0026\u0026 node --check web/app.js",
+                    "webp:migrate":  "node host/webp-migrate-cli.js"
+                },
+    "engines":  {
+                    "node":  "\u003e=24.15.0"
+                },
+    "dependencies":  {
+                         "sharp":  "^0.35.6",
+                         "teleproto":  "^1.234.0"
+                     }
+}
