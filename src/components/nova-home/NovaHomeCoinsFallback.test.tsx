@@ -49,7 +49,7 @@ describe("NovaHomeCoins sem Supabase (fallback local)", () => {
       .getByText("Restante antes do envio")
       .closest("div") as HTMLElement;
     expect(within(restanteRow).getByText("R$ 250,00")).toBeInTheDocument();
-    expect(screen.getByText(/Fonte temporária/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Fonte temporária/)).toHaveLength(2);
   });
 
   it("uses the fallback tier 2 for R$ 1.500", () => {
