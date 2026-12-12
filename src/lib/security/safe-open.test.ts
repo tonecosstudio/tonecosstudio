@@ -71,9 +71,9 @@ describe("safe open helpers", () => {
     expect(assignSpy).not.toHaveBeenCalled();
   });
 
-  it("builds encoded mailto hrefs for trusted anchors", () => {
+  it("builds standard mailto hrefs for trusted anchors", () => {
     expect(buildSafeMailtoHref("admin+alerts@example.com")).toBe(
-      "mailto:admin%2Balerts@example.com",
+      "mailto:admin+alerts@example.com",
     );
   });
 
