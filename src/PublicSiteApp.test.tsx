@@ -49,8 +49,8 @@ vi.mock("./pages/NovaHome", () => ({
 vi.mock("./pages/NovaHomeAccount", () => ({
   default: () => <h1>MINHA CONTA</h1>,
 }));
-vi.mock("./pages/CatalogEntryPage", () => ({
-  default: () => <h1>CATÁLOGOS</h1>,
+vi.mock("./pages/CatalogModelsArcade", () => ({
+  default: () => <h1>MODELOS</h1>,
 }));
 vi.mock("./pages/NotFoundArcade", () => ({
   default: () => <h1>404 Public Site</h1>,
@@ -112,11 +112,11 @@ describe("TONART isolated public main-site entry", () => {
     expect(screen.queryByTestId("global-footer")).not.toBeInTheDocument();
   });
 
-  it("keeps the canonical catalog hub available from the main site", async () => {
+  it("redirects the legacy catalog hub to the unified models catalog", async () => {
     window.history.replaceState({}, "", "/catalogo");
     render(<PublicSiteApp />);
     expect(
-      await screen.findByRole("heading", { name: "CATÁLOGOS" }),
+      await screen.findByRole("heading", { name: "MODELOS" }),
     ).toBeInTheDocument();
   });
 
@@ -128,11 +128,11 @@ describe("TONART isolated public main-site entry", () => {
     ).toBeInTheDocument();
   });
 
-  it("keeps the global catalog nav and footer on the catalog hub", async () => {
+  it("keeps the global catalog nav and footer after the catalog hub redirect", async () => {
     window.history.replaceState({}, "", "/catalogo");
     render(<PublicSiteApp />);
     expect(
-      await screen.findByRole("heading", { name: "CATÁLOGOS" }),
+      await screen.findByRole("heading", { name: "MODELOS" }),
     ).toBeInTheDocument();
     expect(screen.getByTestId("global-nav")).toBeInTheDocument();
     expect(screen.getByTestId("global-footer")).toBeInTheDocument();
