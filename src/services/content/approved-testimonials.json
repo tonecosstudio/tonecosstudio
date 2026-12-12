@@ -1,0 +1,26 @@
+{
+  "testimonials": [
+    {
+      "name": null,
+      "piece": "Diorama Wolverine vs Dentes-de-Sabre",
+      "quote": "Recebi a peça e gostei muito do trabalho de vcs. Comprarei novamente"
+    },
+    {
+      "name": null,
+      "piece": "ThunderCats · os vilões",
+      "quote": "Ficaram perfeitos e são um dos destaques da minha coleção… trabalho impecável"
+    },
+    { "name": "Jeferson", "piece": "Kratos", "quote": "Esse veio 100%" },
+    {
+      "name": "Adegmar",
+      "piece": "Peça entregue",
+      "quote": "Superou minhas expectativas"
+    },
+    {
+      "name": "Brunna",
+      "piece": "Peça entregue",
+      "quote": "Ficou lindo. Deu tudo certo"
+    }
+  ],
+  "version": 1
+}

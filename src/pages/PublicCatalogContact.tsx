@@ -1,4 +1,5 @@
 /** Shared contact page; commercial quote CTA stays isolated behind build-time flags. */
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Mail } from "lucide-react";
 import { Page } from "@/components/layouts/Page";
@@ -16,18 +17,34 @@ import {
   isTonartCoinsPubliclyVisible,
   isTonartPreorderEntryPubliclyVisible,
 } from "@/config/tonart-launch-visibility";
+import {
+  fetchPricingSettings,
+  formatCurrency,
+  type DepositTiers,
+} from "@/services/pricing/pricing-settings-service";
 
-const contactTopics = {
-  "pre-venda": {
+/** Entrada escalonada da SSOT comercial; sem faixas, texto genérico sem valor fixo. */
+function depositScheduleText(tiers: DepositTiers | null): string {
+  if (!tiers) {
+    return "Entrada escalonada conforme o valor da peça, só via Pix.";
+  }
+  return `Entrada escalonada e só via Pix: até ${formatCurrency(tiers.tier1MaxPrice)} — ${formatCurrency(tiers.tier1Amount)}; até ${formatCurrency(tiers.tier2MaxPrice)} — ${formatCurrency(tiers.tier2Amount)}; acima — ${formatCurrency(tiers.tier3Amount)}.`;
+}
+
+function preorderTopic() {
+  return {
     title: "Sua pré-venda começa aqui",
-    subtitle: "R$50 NO PEDIDO. O RESTANTE, NA FINALIZAÇÃO.",
+    subtitle: "ENTRADA ESCALONADA NO PEDIDO. O RESTANTE, NA FINALIZAÇÃO.",
     heading: "Vamos escolher sua próxima peça",
     description:
-      "Envie o modelo desejado e suas preferências de tamanho e acabamento. A equipe confirma o orçamento e o prazo com você. A entrada de R$50 é abatida integralmente do preço da peça, e o saldo é pago na finalização.",
-    subject: "Pré-venda TONART — entrada de R$50",
-    body: "Olá, TONART! Quero solicitar uma pré-venda com entrada de R$50 e o restante na finalização.\n\nModelo ou link: \nTamanho desejado: \nAcabamento: \nCEP para entrega: \n\nGostaria de confirmar o valor total e o prazo da peça.",
+      "Envie o modelo desejado e suas preferências de tamanho e acabamento. A equipe confirma o orçamento e o prazo com você. A entrada é abatida integralmente do preço da peça, e o saldo é pago na finalização.",
+    subject: "Pré-venda TONART — entrada escalonada",
+    body: "Olá, TONART! Quero solicitar uma pré-venda com entrada escalonada e o restante na finalização.\n\nModelo ou link: \nTamanho desejado: \nAcabamento: \nCEP para entrega: \n\nGostaria de confirmar o valor total e o prazo da peça.",
     action: "Solicitar pré-venda por e-mail",
-  },
+  } as const;
+}
+
+const contactTopics = {
   coins: {
     title: "Atendimento Coins",
     subtitle: "SUA CARTEIRA TONART, COM ATENDIMENTO DO ESTÚDIO.",
@@ -44,16 +61,32 @@ export default function PublicCatalogContact() {
   const [searchParams] = useSearchParams();
   const subject = searchParams.get("assunto");
   const publicCatalogOnly = isCatalogPublicMvpEnabled();
-  const topic =
+  const preorderVisible =
     !publicCatalogOnly &&
     subject === "pre-venda" &&
-    isTonartPreorderEntryPubliclyVisible()
-      ? contactTopics["pre-venda"]
-      : !publicCatalogOnly &&
-          subject === "coins" &&
-          isTonartCoinsPubliclyVisible()
-        ? contactTopics.coins
-        : null;
+    isTonartPreorderEntryPubliclyVisible();
+  const [depositTiers, setDepositTiers] = useState<DepositTiers | null>(null);
+  useEffect(() => {
+    if (!preorderVisible) return;
+    let active = true;
+    fetchPricingSettings()
+      .then((settings) => {
+        if (active) setDepositTiers(settings.depositTiers ?? null);
+      })
+      .catch(() => {
+        if (active) setDepositTiers(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [preorderVisible]);
+  const topic = preorderVisible
+    ? preorderTopic()
+    : !publicCatalogOnly &&
+        subject === "coins" &&
+        isTonartCoinsPubliclyVisible()
+      ? contactTopics.coins
+      : null;
   const baseEmailHref = buildSafeMailtoHref(CONTACT.CONTACT_EMAIL);
   const emailHref =
     baseEmailHref && topic
@@ -106,8 +139,8 @@ export default function PublicCatalogContact() {
               <dl className="grid grid-cols-2 gap-4 border-y border-[hsl(var(--gold-accent)/0.2)] py-5 text-left">
                 <div>
                   <dt className="text-xs text-[hsl(0,0%,65%)]">No pedido</dt>
-                  <dd className="mt-2 text-2xl font-semibold text-[hsl(var(--gold-accent))]">
-                    R$50
+                  <dd className="mt-2 text-sm font-semibold leading-6 text-[hsl(var(--gold-accent))]">
+                    {depositScheduleText(depositTiers)}
                   </dd>
                 </div>
                 <div>

@@ -32,6 +32,8 @@ import {
 } from "@/config/routes";
 
 const LandingPage = lazy(() => import("./pages/LandingPage"));
+const NovaHome = lazy(() => import("./pages/NovaHome"));
+const NovaHomeAccount = lazy(() => import("./pages/NovaHomeAccount"));
 const ArcadeLab = lazy(() => import("./pages/ArcadeLab"));
 const CatalogArcade = lazy(() => import("./pages/CatalogArcade"));
 const CatalogModelsArcade = lazy(() => import("./pages/CatalogModelsArcade"));
@@ -151,10 +153,22 @@ function AppContent() {
             <Suspense fallback={<PageLoader />}>
               <CatalogPublicMvpGate>
                 <Routes>
-                  <Route path={PUBLIC_ROUTES.home} element={<LandingPage />} />
+                  <Route path={PUBLIC_ROUTES.home} element={<NovaHome />} />
                   <Route
                     path={PUBLIC_ROUTES.landing}
                     element={<LandingPage />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.novaHome}
+                    element={<Navigate to={PUBLIC_ROUTES.home} replace />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.account}
+                    element={<NovaHomeAccount />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.novaHomeAccount}
+                    element={<Navigate to={PUBLIC_ROUTES.account} replace />}
                   />
                   <Route
                     path={PUBLIC_ROUTES.catalogHub}

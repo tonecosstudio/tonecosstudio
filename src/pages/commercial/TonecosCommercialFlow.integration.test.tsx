@@ -547,7 +547,7 @@ describe("TONART commercial screens: account → request → history → respons
     );
   });
 
-  it("routes a selected catalog model into the R$50 pre-sale request", async () => {
+  it("routes a selected catalog model into the pre-sale request with a tiered deposit", async () => {
     mocks.submit.mockResolvedValue(QUOTE);
     renderApp("/solicitar-orcamento?tipo=pre-venda", true);
     const submit = await screen.findByRole("button", {
@@ -557,7 +557,9 @@ describe("TONART commercial screens: account → request → history → respons
       screen.getByRole("radio", { name: /Quero fazer pré-venda/ }),
     ).toBeChecked();
     expect(
-      screen.getByText(/R\$50 só será solicitado após confirmação/),
+      screen.getByText(
+        /pagamento da entrada só será solicitado após confirmação/,
+      ),
     ).toBeInTheDocument();
     fireEvent.click(submit);
     await waitFor(() =>
