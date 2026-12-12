@@ -648,7 +648,7 @@ export default function TelegramStudioCatalog({
           <CatalogExplorerHeader
             kind="review"
             unidentified={unidentified}
-            activeTab={view === "studios" ? "collections" : "explore"}
+            activeTab={studio || view === "studios" ? "collections" : "explore"}
             standalone={!embedded}
             search={draft}
             onSearchChange={(value) => {
@@ -685,7 +685,6 @@ export default function TelegramStudioCatalog({
             }
             coverUrl={imageUrl(page?.items[0]?.cover)}
             collectionHref={studiosHref}
-            activeTab={studio ? "collections" : "explore"}
             heroEyebrow={studio ? "COLEÇÃO POR ESTÚDIO" : undefined}
             heroTitle={studio || undefined}
             heroIntro={

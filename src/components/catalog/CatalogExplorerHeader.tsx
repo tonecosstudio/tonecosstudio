@@ -1,12 +1,5 @@
 import { useEffect, useRef, type FormEvent } from "react";
-import {
-  ArrowRight,
-  Grid2X2,
-  Layers3,
-  Search,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { Grid2X2, Layers3, Search, SlidersHorizontal, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PUBLIC_CATALOG_LABELS, PUBLIC_ROUTES } from "@/config/routes";
 import { orderCatalogCategories } from "./CatalogTaxonomy";
@@ -291,23 +284,6 @@ export function CatalogExplorerHeader({
           <SlidersHorizontal size={15} aria-hidden="true" />
           Filtros{filterCount ? ` (${filterCount})` : ""}
         </button>
-        {review ? (
-          <a
-            href={collectionHref}
-            className="ml-2 inline-flex min-h-11 shrink-0 items-center gap-2 px-2 font-mono text-[10px] uppercase tracking-wider text-[hsl(var(--gold-accent))] hover:underline"
-          >
-            <Layers3 size={15} aria-hidden="true" /> Coleções{" "}
-            <ArrowRight size={14} aria-hidden="true" />
-          </a>
-        ) : (
-          <Link
-            to={collectionHref}
-            className="ml-2 inline-flex min-h-11 shrink-0 items-center gap-2 px-2 font-mono text-[10px] uppercase tracking-wider text-[hsl(var(--gold-accent))] hover:underline"
-          >
-            <Layers3 size={15} aria-hidden="true" /> Coleções{" "}
-            <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        )}
       </div>
     </div>
   );
