@@ -43,16 +43,14 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { CANONICAL_CATALOG_API_BASE } from "@/config/canonical-catalog-endpoint";
+import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
 import {
-  createPublicCatalogGateway,
   validCatalogFolder,
   validCatalogSlug,
   type PublicCatalogModel,
 } from "@/services/catalog/public-catalog-gateway";
 
 const PAGE_SIZE = 36;
-const API_BASE = CANONICAL_CATALOG_API_BASE;
 const CATALOG_GRID_CLASS =
   "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 md:gap-4 2xl:gap-5";
 
@@ -147,9 +145,8 @@ export default function CatalogModelsArcade() {
   }, [category, franchise, folder, characterId, attributeId]);
 
   const gateway = useMemo(() => {
-    if (!API_BASE) return null;
     try {
-      return createPublicCatalogGateway(API_BASE, fetch);
+      return createCanonicalPublicCatalogGateway(fetch);
     } catch {
       return null;
     }

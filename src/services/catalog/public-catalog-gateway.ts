@@ -8,13 +8,21 @@ import {
   type CatalogTag,
   type CatalogTagKind,
 } from "@/types/catalog-tags";
+import {
+  SUPABASE_PUBLISHABLE_KEY,
+  SUPABASE_URL,
+} from "@/config/supabase-environment";
 
 /**
  * Read-only boundary for the canonical Tonecos catalog.
  *
- * Authority: the catalog's Cloudflare Worker (D1/R2), not Supabase.
- * No model mirroring, write path, token or implicit health preflight.
- * The public MVP uses the verified first-party Cloudflare Pages Function.
+ * Two transports share every decoder and validation in this module:
+ * the Cloudflare Worker (D1/R2) via createPublicCatalogGateway, and the
+ * Supabase public catalog (PostgREST RPC + public Storage bucket) via
+ * createSupabasePublicCatalogGateway. The owner decided on 2026-12-13 to
+ * move the public catalog to Supabase; the Worker remains the rollback
+ * path until the owner retires it. No write path, token or implicit
+ * health preflight on either transport.
  */
 export type PublicCatalogModel = {
   id: string;
@@ -417,6 +425,55 @@ export async function probeCanonicalCatalogMediaByte(
   }
 }
 
+/**
+ * Validates an untrusted catalog media key and returns its encoded route.
+ * Shared by both transports: the Worker/Pages proxy and the Supabase
+ * `catalog-public` Storage bucket expose only these media/* keys, never
+ * arbitrary API routes.
+ */
+function encodeCatalogMediaRoute(key: string | null): string | null {
+  if (!key?.startsWith("media/") || hasRestrictedExternalBrand(key))
+    return null;
+  const segments = key.split("/");
+  if (
+    CONFIRMED_SPECIALSTL_MODEL_IDS.has(segments[1] ?? "") &&
+    !isApprovedPublicMediaKey(key)
+  )
+    return null;
+  if (
+    segments.length < 2 ||
+    segments.length > 17 ||
+    segments
+      .slice(1)
+      .some(
+        (part) =>
+          !part ||
+          part === "." ||
+          part === ".." ||
+          /[:?#%\\]/.test(part) ||
+          Array.from(part).some(
+            (char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127,
+          ),
+      )
+  )
+    return null;
+  try {
+    // encodeURIComponent leaves !'()* raw; media paths permit only
+    // unreserved characters and valid percent-escaped bytes.
+    const encoded = segments.map((part) =>
+      encodeURIComponent(part).replace(
+        /[!'()*]/g,
+        (char) => "%" + char.charCodeAt(0).toString(16).toUpperCase(),
+      ),
+    );
+    if (encoded.some((part) => part.length > 256)) return null;
+    return encoded.join("/");
+  } catch {
+    // URI encoding rejects malformed Unicode rather than crashing a view.
+    return null;
+  }
+}
+
 export function createPublicCatalogGateway(
   baseUrl: string,
   fetcher: typeof fetch,
@@ -472,53 +529,25 @@ export function createPublicCatalogGateway(
     return response.json() as Promise<unknown>;
   }
 
+  const mediaUrl = (key: string | null): string | null => {
+    const route = encodeCatalogMediaRoute(key);
+    if (!route) return null;
+    if (base.pathname.length + route.length > 4096) return null;
+    return new URL(route, base).toString();
+  };
+  return buildPublicCatalogGateway(read, mediaUrl);
+}
+
+export type PublicCatalogGateway = ReturnType<
+  typeof buildPublicCatalogGateway
+>;
+
+function buildPublicCatalogGateway(
+  read: (path: string | URL, signal?: AbortSignal) => Promise<unknown>,
+  mediaUrl: (key: string | null) => string | null,
+) {
   return {
-    mediaUrl(key: string | null): string | null {
-      // The Worker and Pages proxy expose only /media/*, never arbitrary
-      // catalog API routes. Validate before turning untrusted keys into URLs.
-      if (!key?.startsWith("media/") || hasRestrictedExternalBrand(key))
-        return null;
-      const segments = key.split("/");
-      if (
-        CONFIRMED_SPECIALSTL_MODEL_IDS.has(segments[1] ?? "") &&
-        !isApprovedPublicMediaKey(key)
-      )
-        return null;
-      if (
-        segments.length < 2 ||
-        segments.length > 17 ||
-        segments
-          .slice(1)
-          .some(
-            (part) =>
-              !part ||
-              part === "." ||
-              part === ".." ||
-              /[:?#%\\]/.test(part) ||
-              Array.from(part).some(
-                (char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127,
-              ),
-          )
-      )
-        return null;
-      try {
-        // encodeURIComponent leaves !'()* raw; Pages media paths permit only
-        // unreserved characters and valid percent-escaped bytes.
-        const encoded = segments.map((part) =>
-          encodeURIComponent(part).replace(
-            /[!'()*]/g,
-            (char) => "%" + char.charCodeAt(0).toString(16).toUpperCase(),
-          ),
-        );
-        if (encoded.some((part) => part.length > 256)) return null;
-        const route = encoded.join("/");
-        if (base.pathname.length + route.length > 4096) return null;
-        return new URL(route, base).toString();
-      } catch {
-        // URI encoding rejects malformed Unicode rather than crashing a view.
-        return null;
-      }
-    },
+    mediaUrl,
 
     async listCategories(
       signal?: AbortSignal,
@@ -811,14 +840,17 @@ export function createPublicCatalogGateway(
       if (!Number.isInteger(limit) || limit < 1 || limit > 60)
         throw new Error("catalog_gallery_limit_invalid");
       validateCatalogCursor(filters.cursor, "catalog_gallery_cursor_invalid");
-      const url = new URL(
-        "api/models/" + encodeURIComponent(slug) + "/images",
-        base,
+      const params = new URLSearchParams();
+      params.set("limit", String(limit));
+      params.set("v", String(filters.version));
+      if (filters.cursor) params.set("cursor", filters.cursor);
+      const payload = await read(
+        "api/models/" +
+          encodeURIComponent(slug) +
+          "/images?" +
+          params.toString(),
+        signal,
       );
-      url.searchParams.set("limit", String(limit));
-      url.searchParams.set("v", String(filters.version));
-      if (filters.cursor) url.searchParams.set("cursor", filters.cursor);
-      const payload = await read(url, signal);
       if (!payload || typeof payload !== "object" || Array.isArray(payload))
         throw new Error("invalid_catalog_gallery");
       const row = payload as {
@@ -972,7 +1004,7 @@ export function createPublicCatalogGateway(
       filters: PublicCatalogFilters = {},
       signal?: AbortSignal,
     ): Promise<PublicCatalogPage> {
-      const url = new URL("api/catalog", base);
+      const params = new URLSearchParams();
       const query = filters.search?.trim();
       if (
         query &&
@@ -1008,23 +1040,20 @@ export function createPublicCatalogGateway(
         throw new Error("catalog_limit_invalid");
       }
       validateCatalogCursor(filters.cursor, "catalog_cursor_invalid");
-      url.searchParams.set("limit", String(limit));
+      params.set("limit", String(limit));
       if (filters.category && filters.category !== "all")
-        url.searchParams.set("category", filters.category);
-      if (filters.franchise)
-        url.searchParams.set("franchise", filters.franchise);
-      if (filters.characterId)
-        url.searchParams.set("character_id", filters.characterId);
-      if (filters.attributeId)
-        url.searchParams.set("attribute_id", filters.attributeId);
-      if (filters.folder) url.searchParams.set("folder", filters.folder);
-      if (query) url.searchParams.set("q", query);
+        params.set("category", filters.category);
+      if (filters.franchise) params.set("franchise", filters.franchise);
+      if (filters.characterId) params.set("character_id", filters.characterId);
+      if (filters.attributeId) params.set("attribute_id", filters.attributeId);
+      if (filters.folder) params.set("folder", filters.folder);
+      if (query) params.set("q", query);
       if (filters.globalSearch) {
-        url.searchParams.set("scope", "all");
+        params.set("scope", "all");
       }
-      if (filters.cursor) url.searchParams.set("cursor", filters.cursor);
+      if (filters.cursor) params.set("cursor", filters.cursor);
 
-      const payload = await read(url, signal);
+      const payload = await read("api/catalog?" + params.toString(), signal);
       if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
         throw new Error("invalid_catalog_page");
       }
@@ -1060,4 +1089,178 @@ export function createPublicCatalogGateway(
       };
     },
   };
+}
+
+type SupabaseCatalogRoute = {
+  fn: string;
+  args: Record<string, unknown>;
+  nullIsNotFound?: boolean;
+};
+
+/**
+ * Maps the gateway's internal `api/...` paths onto the public_catalog_*
+ * PostgREST RPC functions created by the 2026-12-13 cutover migration.
+ * The RPCs return Worker-identical JSON, including cursor encodings and
+ * the `__status` sentinel for folder/page errors the Worker reports as
+ * HTTP status codes.
+ */
+function supabaseCatalogRoute(path: string): SupabaseCatalogRoute {
+  const queryIndex = path.indexOf("?");
+  const pathname = queryIndex === -1 ? path : path.slice(0, queryIndex);
+  const params = new URLSearchParams(
+    queryIndex === -1 ? "" : path.slice(queryIndex + 1),
+  );
+  const segments = pathname.split("/");
+  const number = (value: string | null): number | null =>
+    value === null ? null : Number(value);
+  if (pathname === "api/categories") {
+    return { fn: "public_catalog_categories", args: {} };
+  }
+  if (pathname === "api/franchises") {
+    return {
+      fn: "public_catalog_franchises",
+      args: {
+        p_category: params.get("category"),
+        p_query: params.get("q"),
+        p_limit: number(params.get("limit")),
+      },
+    };
+  }
+  if (pathname === "api/folders") {
+    return {
+      fn: "public_catalog_folders",
+      args: {
+        p_category: params.get("category"),
+        p_franchise: params.get("franchise"),
+        p_parent: params.get("parent") ?? "",
+      },
+    };
+  }
+  if (pathname === "api/recent") {
+    return {
+      fn: "public_catalog_recent",
+      args: { p_limit: number(params.get("limit")) },
+    };
+  }
+  if (pathname === "api/catalog") {
+    return {
+      fn: "public_catalog_page",
+      args: {
+        p_category: params.get("category"),
+        p_franchise: params.get("franchise"),
+        p_folder: params.get("folder"),
+        p_character_id: params.get("character_id"),
+        p_attribute_id: params.get("attribute_id"),
+        p_query: params.get("q"),
+        p_global: params.get("scope") === "all",
+        p_limit: number(params.get("limit")),
+        p_cursor: params.get("cursor"),
+      },
+    };
+  }
+  if (
+    segments.length === 3 &&
+    segments[0] === "api" &&
+    segments[1] === "models"
+  ) {
+    return {
+      fn: "public_catalog_model",
+      args: { p_slug: decodeURIComponent(segments[2]) },
+      nullIsNotFound: true,
+    };
+  }
+  if (
+    segments.length === 4 &&
+    segments[0] === "api" &&
+    segments[1] === "models" &&
+    segments[3] === "images"
+  ) {
+    return {
+      fn: "public_catalog_gallery",
+      args: {
+        p_slug: decodeURIComponent(segments[2]),
+        p_version: number(params.get("v")),
+        p_limit: number(params.get("limit")),
+        p_cursor: params.get("cursor"),
+      },
+      nullIsNotFound: true,
+    };
+  }
+  throw new Error("catalog_route_not_supported");
+}
+
+/**
+ * Supabase transport for the public catalog (owner decision, 2026-12-13).
+ * Reads go through the public_catalog_* RPC functions with the browser
+ * publishable key; media URLs point at the public `catalog-public`
+ * Storage bucket under the same media/* keys the Worker serves.
+ */
+export function createSupabasePublicCatalogGateway(
+  fetcher: typeof fetch,
+  config: { url: string; publishableKey: string } = {
+    url: SUPABASE_URL,
+    publishableKey: SUPABASE_PUBLISHABLE_KEY,
+  },
+) {
+  const url = config.url?.trim().replace(/\/+$/, "") ?? "";
+  const publishableKey = config.publishableKey?.trim() ?? "";
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error("catalog_endpoint_not_configured");
+  }
+  if (
+    parsed.protocol !== "https:" ||
+    !publishableKey ||
+    publishableKey === "local-unconfigured-publishable-key" ||
+    publishableKey.startsWith("your-")
+  ) {
+    throw new Error("catalog_endpoint_not_configured");
+  }
+
+  async function read(
+    path: string | URL,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
+    const route = supabaseCatalogRoute(String(path));
+    const response = await fetcher(`${url}/rest/v1/rpc/${route.fn}`, {
+      method: "POST",
+      credentials: "omit",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        apikey: publishableKey,
+        Authorization: `Bearer ${publishableKey}`,
+      },
+      body: JSON.stringify(route.args),
+      signal,
+    });
+    if (!response.ok)
+      throw new Error(`catalog_request_failed_${response.status}`);
+    const payload = (await response.json()) as unknown;
+    if (payload === null) {
+      if (route.nullIsNotFound) {
+        throw new Error("catalog_request_failed_404");
+      }
+      return payload;
+    }
+    if (
+      typeof payload === "object" &&
+      !Array.isArray(payload) &&
+      "__status" in payload
+    ) {
+      throw new Error(
+        `catalog_request_failed_${String((payload as { __status: unknown }).__status)}`,
+      );
+    }
+    return payload;
+  }
+
+  const mediaUrl = (key: string | null): string | null => {
+    const route = encodeCatalogMediaRoute(key);
+    if (!route) return null;
+    return `${url}/storage/v1/object/public/catalog-public/${route}`;
+  };
+  return buildPublicCatalogGateway(read, mediaUrl);
 }

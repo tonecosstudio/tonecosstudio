@@ -25,8 +25,7 @@ import {
   CatalogModelCardShell,
 } from "@/components/catalog/CatalogTaxonomy";
 import { PUBLIC_ROUTES, catalogModelDetailsPath } from "@/config/routes";
-import { CANONICAL_CATALOG_API_BASE } from "@/config/canonical-catalog-endpoint";
-import { createPublicCatalogGateway } from "@/services/catalog/public-catalog-gateway";
+import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
 import { approvedPublicRenders } from "@/services/catalog/approved-public-renders";
 import { ApprovedHomeHighlights } from "./catalog/ApprovedModelShowcase";
 
@@ -139,9 +138,8 @@ export default function LandingPage() {
   // Use the existing indexed recent-publications endpoint, not an
   // alphabetical catalog page or a client-side full-acervo scan.
   const gateway = useMemo(() => {
-    if (!CANONICAL_CATALOG_API_BASE) return null;
     try {
-      return createPublicCatalogGateway(CANONICAL_CATALOG_API_BASE, fetch);
+      return createCanonicalPublicCatalogGateway(fetch);
     } catch {
       return null;
     }

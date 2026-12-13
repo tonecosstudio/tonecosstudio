@@ -30,7 +30,7 @@ import {
   catalogBrowsingScope,
   useCatalogBrowsing,
 } from "@/services/catalog/catalog-browsing-context";
-import { CANONICAL_CATALOG_API_BASE } from "@/config/canonical-catalog-endpoint";
+import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
 import {
   isCatalogMediaUnderReview,
   isCatalogPublicMvpEnabled,
@@ -40,13 +40,11 @@ import {
   isApprovedPublicCover,
 } from "@/services/catalog/approved-public-renders";
 import {
-  createPublicCatalogGateway,
   validCatalogFolder,
   validCatalogSlug,
   type PublicCatalogImage,
 } from "@/services/catalog/public-catalog-gateway";
 
-const API_BASE = CANONICAL_CATALOG_API_BASE;
 
 /** Restore only known first-party catalog filters from navigation state. */
 function catalogReturnPath(state: unknown): string {
@@ -249,9 +247,8 @@ export default function CanonicalModelDetails() {
     );
   }, [slug, location.state, catalogReturnTo, setUniverseReturnFocus]);
   const gateway = useMemo(() => {
-    if (!API_BASE) return null;
     try {
-      return createPublicCatalogGateway(API_BASE, fetch);
+      return createCanonicalPublicCatalogGateway(fetch);
     } catch {
       return null;
     }

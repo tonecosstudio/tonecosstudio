@@ -1,0 +1,210 @@
+import { describe, expect, it, vi } from "vitest";
+import { createSupabasePublicCatalogGateway } from "./public-catalog-gateway";
+
+const CONFIG = {
+  url: "https://icmtmaakjucmuzxnofkd.supabase.co",
+  publishableKey: "sb_publishable_test_key",
+};
+
+const row = {
+  id: "mdl-123",
+  slug: "animal-original",
+  code: "TCS-123",
+  name: "Escultura original",
+  variant_name: "Versão A",
+  category: "Originais",
+  category_slug: "originais",
+  franchise: "Autoral",
+  franchise_slug: "autoral",
+  collection: null,
+  folder_path: null,
+  image_count: 3,
+  gallery_version: 1,
+  cover_storage_key: "media/mdl_abc/img_def/card.webp",
+};
+
+function jsonResponse(payload: unknown, status = 200) {
+  return new Response(JSON.stringify(payload), { status });
+}
+
+describe("supabase public catalog transport", () => {
+  it("reads a catalog page through the public_catalog_page RPC", async () => {
+    const io = vi.fn(async () =>
+      jsonResponse({ items: [row], nextCursor: "next" }),
+    );
+    const gateway = createSupabasePublicCatalogGateway(
+      io as typeof fetch,
+      CONFIG,
+    );
+    const result = await gateway.listPage({
+      category: "originais",
+      search: "animal",
+      limit: 24,
+    });
+    expect(io).toHaveBeenCalledTimes(1);
+    const [url, options] = io.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe(
+      "https://icmtmaakjucmuzxnofkd.supabase.co/rest/v1/rpc/public_catalog_page",
+    );
+    expect(options.method).toBe("POST");
+    expect(options.credentials).toBe("omit");
+    expect(options.headers).toMatchObject({
+      apikey: "sb_publishable_test_key",
+      Authorization: "Bearer sb_publishable_test_key",
+    });
+    expect(JSON.parse(String(options.body))).toEqual({
+      p_category: "originais",
+      p_franchise: null,
+      p_folder: null,
+      p_character_id: null,
+      p_attribute_id: null,
+      p_query: "animal",
+      p_global: false,
+      p_limit: 24,
+      p_cursor: null,
+    });
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      id: "mdl-123",
+      slug: "animal-original",
+      coverStorageKey: "media/mdl_abc/img_def/card.webp",
+    });
+    expect(result.nextCursor).toBe("next");
+  });
+
+  it("reads categories through the public_catalog_categories RPC", async () => {
+    const io = vi.fn(async () =>
+      jsonResponse({
+        items: [
+          { id: "all", label: "Todos", count: 1, cover_storage_key: null },
+          {
+            id: "originais",
+            label: "Originais",
+            count: 1,
+            cover_storage_key: "media/mdl_abc/img_def/card.webp",
+          },
+        ],
+      }),
+    );
+    const gateway = createSupabasePublicCatalogGateway(
+      io as typeof fetch,
+      CONFIG,
+    );
+    const categories = await gateway.listCategories();
+    const [url] = io.mock.calls[0] as unknown as [string];
+    expect(url).toBe(
+      "https://icmtmaakjucmuzxnofkd.supabase.co/rest/v1/rpc/public_catalog_categories",
+    );
+    expect(categories.map((category) => category.id)).toEqual([
+      "all",
+      "originais",
+    ]);
+  });
+
+  it("maps a null model RPC result to catalog_request_failed_404", async () => {
+    const io = vi.fn(async () => jsonResponse(null));
+    const gateway = createSupabasePublicCatalogGateway(
+      io as typeof fetch,
+      CONFIG,
+    );
+    await expect(gateway.getModel("animal-original")).rejects.toThrow(
+      "catalog_request_failed_404",
+    );
+    const [url, options] = io.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toContain("/rest/v1/rpc/public_catalog_model");
+    expect(JSON.parse(String(options.body))).toEqual({
+      p_slug: "animal-original",
+    });
+  });
+
+  it("maps the __status sentinel to the Worker HTTP error shape", async () => {
+    const io = vi.fn(async () => jsonResponse({ __status: 404 }));
+    const gateway = createSupabasePublicCatalogGateway(
+      io as typeof fetch,
+      CONFIG,
+    );
+    await expect(
+      gateway.listFolders({
+        category: "originais",
+        franchise: "autoral",
+        parent: "nao-existe",
+      }),
+    ).rejects.toThrow("catalog_request_failed_404");
+  });
+
+  it("reads the gallery through the public_catalog_gallery RPC", async () => {
+    const image = {
+      id: "img-1",
+      role: "cover",
+      width: 800,
+      height: 1000,
+      bytes: 12345,
+      mime: "image/webp",
+      qualityScore: 0.9,
+      sourceSha256: "a".repeat(64),
+      variantKeys: {
+        thumb: "media/mdl_abc/img_def/thumb.webp",
+        card: "media/mdl_abc/img_def/card.webp",
+        detail: "media/mdl_abc/img_def/detail.webp",
+      },
+    };
+    const io = vi.fn(async () =>
+      jsonResponse({ items: [image], nextCursor: null, total: 1, version: 1 }),
+    );
+    const gateway = createSupabasePublicCatalogGateway(
+      io as typeof fetch,
+      CONFIG,
+    );
+    const page = await gateway.listGallery("animal-original", { version: 1 });
+    const [url, options] = io.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toContain("/rest/v1/rpc/public_catalog_gallery");
+    expect(JSON.parse(String(options.body))).toEqual({
+      p_slug: "animal-original",
+      p_version: 1,
+      p_limit: 24,
+      p_cursor: null,
+    });
+    expect(page.items).toHaveLength(1);
+    expect(page.total).toBe(1);
+  });
+
+  it("builds media URLs on the public catalog-public bucket", () => {
+    const io = vi.fn();
+    const gateway = createSupabasePublicCatalogGateway(
+      io as typeof fetch,
+      CONFIG,
+    );
+    expect(gateway.mediaUrl("media/mdl_abc/img_def/card.webp")).toBe(
+      "https://icmtmaakjucmuzxnofkd.supabase.co/storage/v1/object/public/catalog-public/media/mdl_abc/img_def/card.webp",
+    );
+    expect(gateway.mediaUrl("api/models/animal-original")).toBeNull();
+    expect(gateway.mediaUrl(null)).toBeNull();
+    expect(io).not.toHaveBeenCalled();
+  });
+
+  it("refuses unconfigured or placeholder Supabase settings", () => {
+    const io = vi.fn();
+    expect(() =>
+      createSupabasePublicCatalogGateway(io as typeof fetch, {
+        url: "http://127.0.0.1:54321",
+        publishableKey: "local-unconfigured-publishable-key",
+      }),
+    ).toThrow("catalog_endpoint_not_configured");
+    expect(() =>
+      createSupabasePublicCatalogGateway(io as typeof fetch, {
+        url: "https://your-project.supabase.co",
+        publishableKey: "your-supabase-publishable-key",
+      }),
+    ).toThrow("catalog_endpoint_not_configured");
+    expect(io).not.toHaveBeenCalled();
+  });
+});

@@ -1,7 +1,16 @@
 /**
  * One browser origin for the canonical, read-only catalog.
  * Cloudflare Pages Functions forwards only public read-only paths through
- * the native CATALOG_WORKER binding. No catalog rows are copied to Supabase.
+ * the native CATALOG_WORKER binding.
+ *
+ * Historical note: this module originally recorded "No catalog rows are
+ * copied to Supabase". The owner superseded that rule on 2026-12-13
+ * ("Pode migrar: criar o schema no Supabase e fazer a troca"): the public
+ * catalog now also lives in Supabase (public_catalog_* tables + the
+ * public `catalog-public` bucket, migration
+ * 20261213090000_public_catalog_supabase_cutover.sql). CATALOG_SOURCE
+ * selects which transport the public pages read; the Worker stays as the
+ * rollback path, and quotes/admin keep using the Worker bases below.
  */
 export const CANONICAL_CATALOG_PROXY_PATH = "/catalogo-api/";
 export const CANONICAL_CATALOG_WORKER_ORIGIN =
@@ -108,3 +117,11 @@ export const CANONICAL_CATALOG_ADMIN_API_BASE =
     typeof window === "undefined" ? undefined : window.location.origin,
     import.meta.env.PROD,
   );
+
+/**
+ * Public catalog transport: "worker" (default, rollback path) or
+ * "supabase" (owner decision, 2026-12-13). Set VITE_CATALOG_SOURCE=supabase
+ * in the deployment environment to cut the public pages over.
+ */
+export const CATALOG_SOURCE: "worker" | "supabase" =
+  import.meta.env.VITE_CATALOG_SOURCE === "supabase" ? "supabase" : "worker";

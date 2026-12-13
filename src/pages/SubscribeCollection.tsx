@@ -40,8 +40,7 @@ import {
 import { getTonecosCurrentUser } from "@/services/customer/tonecos-account-service";
 import { formatNumber } from "@/lib/utils";
 import { loadSubscriptionCatalogModels } from "@/services/subscriptions/subscription-catalog-service";
-import { CANONICAL_CATALOG_API_BASE } from "@/config/canonical-catalog-endpoint";
-import { createPublicCatalogGateway } from "@/services/catalog/public-catalog-gateway";
+import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
 import { getSubscriptionModelSelectionIssue } from "@/services/subscriptions/subscription-model-selection";
 import { sanitizeURL } from "@/lib/security/input-sanitizer";
 
@@ -65,9 +64,13 @@ export default function SubscribeCollection() {
     retryLoad,
   } = useSubscribeCollectionCheckout();
   const catalogGateway = useMemo(
-    () => CANONICAL_CATALOG_API_BASE
-      ? createPublicCatalogGateway(CANONICAL_CATALOG_API_BASE, fetch)
-      : null,
+    () => {
+      try {
+        return createCanonicalPublicCatalogGateway(fetch);
+      } catch {
+        return null;
+      }
+    },
     [],
   );
   const [selectedPlanId, setSelectedPlanId] = useState("");

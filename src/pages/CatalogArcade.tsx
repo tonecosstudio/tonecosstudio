@@ -12,12 +12,9 @@ import {
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { formatModelCountLabel } from "@/lib/catalog-model-count";
 import { CanonicalUniverseFolders } from "@/pages/catalog/CanonicalUniverseFolders";
-import { CANONICAL_CATALOG_API_BASE } from "@/config/canonical-catalog-endpoint";
+import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
 import { isCatalogMediaUnderReview } from "@/config/catalog-public-mvp";
-import {
-  createPublicCatalogGateway,
-  validCatalogFolder,
-} from "@/services/catalog/public-catalog-gateway";
+import { validCatalogFolder } from "@/services/catalog/public-catalog-gateway";
 
 const VALID_SLUG = /^[a-z0-9][a-z0-9-]{0,239}$/;
 
@@ -157,9 +154,8 @@ export default function CatalogArcade() {
   }
 
   const gateway = useMemo(() => {
-    if (!CANONICAL_CATALOG_API_BASE) return null;
     try {
-      return createPublicCatalogGateway(CANONICAL_CATALOG_API_BASE, fetch);
+      return createCanonicalPublicCatalogGateway(fetch);
     } catch {
       return null;
     }

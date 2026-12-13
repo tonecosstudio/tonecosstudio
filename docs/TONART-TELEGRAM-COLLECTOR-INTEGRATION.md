@@ -29,3 +29,35 @@ For local host automation, use a DPAPI-protected machine token with the narrow s
 The collector library migrations were copied byte-for-byte from the collector repository into this TONART repository. The machine identity migration source was backfilled from the already-applied remote migration ledger and verified against the live table constraints, nullability, defaults and service-role-only RLS policy. The Edge Function source was retrieved from the active deployed version and checked into this repository; this source synchronization does not deploy a new function version.
 
 Do not reapply the already-applied remote migrations to production. Future schema/function changes must be authored here, tested, reviewed and deployed through the existing Supabase owner gates.
+
+## Public site catalog on Supabase (owner decision, 2026-12-13)
+
+Separate from the collector sync above: the owner decided on 2026-12-13
+to move the **public site catalog** off Cloudflare (Worker
+`tonecos-catalogo-api`, D1 + R2) and onto this same Supabase project.
+This supersedes the older note in
+`src/config/canonical-catalog-endpoint.ts` ("No catalog rows are copied
+to Supabase") for the public catalog only — the rule is recorded as
+superseded, not erased.
+
+- Schema: migration
+  `supabase/migrations/20261213090000_public_catalog_supabase_cutover.sql`
+  creates `public_catalog_categories`, `public_catalog_franchises`,
+  `public_catalog_folders`, `public_catalog_models`,
+  `public_catalog_images`, the public Storage bucket `catalog-public`
+  (display WebP objects under the same `media/...` keys the Worker
+  serves from R2) and the `public_catalog_*` RPC functions, which return
+  Worker-identical JSON so the frontend decoders do not change.
+  The "do not create another bucket" rule above governs the **collector**
+  scope; `catalog-public` is the owner-approved public-catalog exception.
+- Load: `scripts/catalog/load-public-catalog-to-supabase.mjs` exports the
+  live Worker API and upserts rows + objects (resumable, count-verified).
+  Display versions are the ones the existing pipeline already generated
+  from the masters; masters are never recompressed or modified.
+- Cutover: `VITE_CATALOG_SOURCE=supabase` in the Pages environment makes
+  the public pages read through the RPCs and the bucket. Rollback is
+  flipping the variable back — the Worker stays deployed untouched.
+- Still on the Worker after this cut: quotes, admin and the
+  `/api/telegram-studios/...` media route. Retiring Worker/D1/R2 is a
+  later step, only after the site is proven on Supabase.
+- Owner steps to apply: `docs/TONART-PUBLIC-CATALOG-SUPABASE-APLICAR.md`.
