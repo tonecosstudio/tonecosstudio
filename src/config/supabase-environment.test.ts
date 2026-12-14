@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { resolveSupabaseEnvironment } from "@/config/supabase-environment";
+import {
+  resolvePublicSupabaseSettings,
+  resolveSupabaseEnvironment,
+} from "@/config/supabase-environment";
 
 describe("resolveSupabaseEnvironment", () => {
   it("uses a loopback, read-only client when local Supabase settings are missing", () => {
@@ -82,6 +85,37 @@ describe("resolveSupabaseEnvironment", () => {
       publishableKey: "",
       previewReadOnly: false,
       localFallback: false,
+    });
+  });
+});
+
+describe("resolvePublicSupabaseSettings", () => {
+  it("returns the configured remote pair untouched, even for a local runtime", () => {
+    expect(
+      resolvePublicSupabaseSettings({
+        url: "https://production-project.supabase.co",
+        publishableKey: "production-publishable-key",
+        localDevelopment: true,
+      }),
+    ).toEqual({
+      url: "https://production-project.supabase.co",
+      publishableKey: "production-publishable-key",
+    });
+  });
+
+  it("trims whitespace and keeps missing configuration empty", () => {
+    expect(
+      resolvePublicSupabaseSettings({
+        url: "  https://project.supabase.co  ",
+        publishableKey: "  public-key  ",
+      }),
+    ).toEqual({
+      url: "https://project.supabase.co",
+      publishableKey: "public-key",
+    });
+    expect(resolvePublicSupabaseSettings({})).toEqual({
+      url: "",
+      publishableKey: "",
     });
   });
 });

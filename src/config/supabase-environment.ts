@@ -67,6 +67,42 @@ export const SUPABASE_URL = resolvedEnvironment.url;
 export const SUPABASE_PUBLISHABLE_KEY = resolvedEnvironment.publishableKey;
 export const PREVIEW_READ_ONLY = resolvedEnvironment.previewReadOnly;
 
+export interface PublicSupabaseSettings {
+  url: string;
+  publishableKey: string;
+}
+
+/**
+ * The configured Supabase project for PUBLIC, read-only data: the pair
+ * exactly as set in the environment, WITHOUT the local-preview fallback
+ * above. That fallback exists so a local preview never drives the app's
+ * authenticated Supabase client against the remote project; it must not
+ * hijack the public catalog, whose public_catalog_* RPCs serve only
+ * published rows and whose publishable key is designed to ship in
+ * browsers. The owner's split-by-function decision (2026-12-13) has every
+ * runtime — the local dev site included — read catalog data from the
+ * configured project. With the guarded pair above, the catalog gateway
+ * factory rejected the fallback's placeholder key
+ * ("local-unconfigured-publishable-key") and no catalog request ever left
+ * the browser on a local runtime: the catalog simply never appeared.
+ */
+export function resolvePublicSupabaseSettings(
+  input: SupabaseEnvironmentInput,
+): PublicSupabaseSettings {
+  return {
+    url: input.url?.trim() ?? "",
+    publishableKey: input.publishableKey?.trim() ?? "",
+  };
+}
+
+const publicSettings = resolvePublicSupabaseSettings({
+  url: import.meta.env.VITE_SUPABASE_URL,
+  publishableKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+});
+
+export const PUBLIC_SUPABASE_URL = publicSettings.url;
+export const PUBLIC_SUPABASE_PUBLISHABLE_KEY = publicSettings.publishableKey;
+
 /** Resolve against the current browser origin, including local dev hostnames. */
 export function isPreviewReadOnly(): boolean {
   return resolveSupabaseEnvironment(
