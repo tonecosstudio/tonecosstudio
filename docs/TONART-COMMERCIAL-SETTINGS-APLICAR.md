@@ -43,7 +43,7 @@ desatualizado — o schema confere, não precisa ajustar nada.
    Se não voltar nenhuma linha, é porque as chaves ainda não existem —
    normal, é o estado atual (fallback local em uso).
 
-## Aplicar (opção A — SQL Editor, recomendado)
+## Aplicar (opção A — SQL Editor, recomendado — usar sempre)
 
 1. No Supabase, abrir **SQL Editor → New query**.
 2. Abrir o arquivo `docs/TONART-COMMERCIAL-SETTINGS.sql` no repo e copiar
@@ -53,10 +53,24 @@ desatualizado — o schema confere, não precisa ajustar nada.
 on conflict (key) do update`, então pode rodar de novo sem duplicar:
    se a chave já existir, só atualiza o valor.
 
-## Aplicar (opção B — sem SQL)
+## Aplicar (opção B — sem SQL) — NÃO recomendado
 
-Em **Admin > Configurações** no site, preencher os mesmos 10 campos
-(entrada escalonada + seção TONART Coins) e salvar. O efeito é o mesmo.
+Em **Admin > Configurações** no site, dá pra preencher os mesmos 10
+campos (entrada escalonada + seção TONART Coins) e salvar um por um.
+
+⚠️ **Não use esta opção pras chaves `deposit_tier_*`.** Este guia foi
+escrito antes da migration da entrada escalonada
+(`supabase/migrations/20261214143000_tonart_preorder_tiered_deposit.sql`).
+Com ela aplicada, as RPCs de pré-venda leem as 5 chaves `deposit_tier_*`
+como um conjunto único: conjunto parcial (1 a 4 chaves) ou inconsistente
+faz a leitura falhar de propósito (fail-closed) e as RPCs de pagamento
+de pré-venda param de responder. Salvar campo a campo deixa o conjunto
+parcial entre um salvamento e outro — qualquer uso da pré-venda nessa
+janela (ou um salvamento interrompido) derruba o fluxo.
+
+**Regra: aplicar sempre pela opção A.** O `.sql` é um único
+`insert ... on conflict (key) do update` com as 10 chaves: ou entram
+todas de uma vez, ou nenhuma — não existe estado parcial.
 
 ## Conferir depois de aplicar
 

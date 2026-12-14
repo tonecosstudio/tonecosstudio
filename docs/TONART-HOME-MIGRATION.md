@@ -65,6 +65,11 @@ improvisado para encaixar.
   no bundle do navegador. A regra escalonada é decisão comercial, não
   layout: precisa de decisão do dono + atualização do serviço comercial
   e do teste antes de ir para a Home.
+  **Resolvido em 06/12/2026 (decisão do dono, aplicada na Fase 2
+  abaixo): a regra vigente é a entrada escalonada** — R$ 50 até
+  R$ 500, R$ 100 de R$ 501 a R$ 1.500 e R$ 200 acima de R$ 1.500,
+  só Pix. O R$ 50 fixo acima é o registro do conflito como ele foi
+  encontrado na auditoria; não é mais a regra.
 - C2 — Simulador de Coins / cashback 5%/7%/8% / teto 40% / Akatsuki
   (R$ 300/750/1.350/2.400). Na Home pública esses conteúdos estão
   desligados por gate (`VITE_TONECOS_COINS_ENABLED=false`,
@@ -100,6 +105,9 @@ improvisado para encaixar.
 
 1. Confirmar a regra de entrada (escalonada × R$ 50 fixo) e onde ela
    vive (Supabase `system_settings` + serviço comercial).
+   **Decidido em 06/12/2026: vale a entrada escalonada** (R$ 50 até
+   R$ 500, R$ 100 de R$ 501 a R$ 1.500, R$ 200 acima de R$ 1.500,
+   só Pix), aplicada na Fase 2 abaixo.
 2. Autorizar a liberação de Coins/Akatsuki na Home pública (gates +
    testes) — hoje é comercial, não público.
 3. Decidir sobre PRESS START piscando no hero (troca o hero oficial).
