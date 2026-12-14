@@ -2,7 +2,9 @@
  * Visão de exibição da Minha Conta — o formato que a página e os
  * cartões entendem, seja a conta de exemplo (manifesto versionado) ou
  * a conta real (serviços comerciais). Nada aqui inventa dado: campo
- * sem fonte real é `null` e a página mostra "a confirmar".
+ * sem fonte real é `null` e a página mostra "a confirmar". Validade
+ * dos bônus segue a mesma regra: sem fonte, 0/`null` e a tela não
+ * exibe vencimento nem vencidos.
  */
 
 import type { ExampleAccount } from "./tonart-account-example";
@@ -37,6 +39,8 @@ export type AccountView = {
   coinsBalance: number;
   coinsTotalEarned: number | null;
   coinsTotalSpent: number | null;
+  coinsTotalExpired: number;
+  coinsNextExpiryAt: string | null;
   coinEntries: AccountViewCoinEntry[];
   orders: AccountViewOrder[];
   /** Peças da Akatsuki; `null` = sem fonte verificada, a confirmar. */
@@ -55,6 +59,8 @@ export function exampleAccountToView(account: ExampleAccount): AccountView {
     coinsBalance: account.coins.balance,
     coinsTotalEarned: null,
     coinsTotalSpent: null,
+    coinsTotalExpired: 0,
+    coinsNextExpiryAt: null,
     coinEntries: [],
     orders: account.orders.map((order) => ({
       id: order.id,
@@ -89,6 +95,8 @@ export function realAccountToView(account: RealTonecosAccount): AccountView {
     coinsBalance: account.coinsBalance,
     coinsTotalEarned: account.coinsTotalEarned,
     coinsTotalSpent: account.coinsTotalSpent,
+    coinsTotalExpired: account.coinsTotalExpired ?? 0,
+    coinsNextExpiryAt: account.coinsNextExpiryAt ?? null,
     coinEntries: account.coinEntries.map((entry) => ({
       id: entry.id,
       delta: entry.delta,
@@ -117,7 +125,7 @@ export function realAccountToView(account: RealTonecosAccount): AccountView {
         detail: parts.join(" · "),
       };
     }),
-    akatsukiOwned: account.akatsukiOwned,
+    akatsukiOwned: account.akatsukiOwned ?? null,
     akatsukiTotal: account.akatsukiTotal ?? 12,
     akatsukiImage: null,
     akatsukiImageAlt: null,

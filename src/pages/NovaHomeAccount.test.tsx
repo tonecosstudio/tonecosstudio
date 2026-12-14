@@ -198,6 +198,8 @@ describe("NovaHomeAccount page", () => {
         coinsBalance: 150,
         coinsTotalEarned: 200,
         coinsTotalSpent: 50,
+        coinsTotalExpired: 25,
+        coinsNextExpiryAt: "2027-03-01T12:00:00.000Z",
         coinEntries: [
           {
             id: "c0000000-0000-4000-8000-000000000001",
@@ -236,6 +238,11 @@ describe("NovaHomeAccount page", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Coins" }));
     expect(screen.getByText("+100 Coins")).toBeInTheDocument();
     expect(screen.getByText("Bônus de boas-vindas")).toBeInTheDocument();
+    expect(screen.getAllByText(/Bônus vencem a partir de/)).toHaveLength(2);
+    expect(screen.getByText("01/03/2027")).toBeInTheDocument();
+    expect(
+      screen.getByText(/25 Coins de bônus já venceram/),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Meus dados" }));
     expect(screen.getByText("Cliente Real")).toBeInTheDocument();
     expect(screen.getByText("cliente@exemplo.br")).toBeInTheDocument();

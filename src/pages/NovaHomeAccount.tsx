@@ -197,6 +197,16 @@ export default function NovaHomeAccount({
               </p>
               <p className="mt-1 text-[14px] leading-[1.5] text-[#b3a888]">
                 1 Coin = R$ 1 de desconto.
+                {account.coinsNextExpiryAt && (
+                  <>
+                    {" "}
+                    Bônus vencem a partir de{" "}
+                    {new Date(
+                      account.coinsNextExpiryAt,
+                    ).toLocaleDateString("pt-BR")}
+                    .
+                  </>
+                )}
               </p>
             </div>
             <div>

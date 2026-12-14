@@ -6,6 +6,8 @@
  *   (`tonecos-account-service`, tabela `profiles`, só a própria conta);
  * - Coins: `getMyTonecosCoinBalance` / `listMyTonecosCoinEntries`
  *   (`tonecos-coins-service`, razão do Coins, só a própria conta);
+ * - validade dos bônus: `totalExpired` / `nextExpiryAt` do mesmo saldo
+ *   (COINS-3; sem a migration aplicada, 0/null — nada é exibido);
  * - pedidos: `loadMyCatalogQuotePage` (`catalog-quote-service`, os
  *   orçamentos/pedidos do cliente, com valores só quando aprovados);
  * - peças recebidas: `getCustomerDashboardStats` (`profiles.pieces_owned`,
@@ -72,6 +74,10 @@ export type RealTonecosAccount = {
   coinsBalance: number;
   coinsTotalEarned: number;
   coinsTotalSpent: number;
+  /** Bônus vencidos e não usados (0 enquanto a migration de validade não é aplicada). */
+  coinsTotalExpired: number;
+  /** Próximo vencimento entre os bônus com saldo; `null` = nenhum. */
+  coinsNextExpiryAt: string | null;
   coinEntries: TonecosCoinEntry[];
   /** Peças recebidas (`profiles.pieces_owned`); `null` = a confirmar. */
   piecesOwned: number | null;
@@ -214,6 +220,8 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
         coinsBalance: balance.balance,
         coinsTotalEarned: balance.totalEarned,
         coinsTotalSpent: balance.totalSpent,
+        coinsTotalExpired: balance.totalExpired,
+        coinsNextExpiryAt: balance.nextExpiryAt,
         coinEntries: entries,
         piecesOwned,
         akatsukiOwned: akatsuki === null ? null : akatsuki.owned,

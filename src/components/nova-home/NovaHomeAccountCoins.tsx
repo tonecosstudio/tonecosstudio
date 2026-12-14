@@ -73,6 +73,28 @@ export function NovaHomeAccountCoins({
               </>
             )}
         </p>
+        {(account.coinsNextExpiryAt || account.coinsTotalExpired > 0) && (
+          <p className="mt-2 text-[15px] leading-[1.55] text-[#b3a888]">
+            {account.coinsNextExpiryAt && (
+              <>
+                Bônus vencem a partir de{" "}
+                <b className="font-bold text-[#ffd94d]">
+                  {new Date(account.coinsNextExpiryAt).toLocaleDateString(
+                    "pt-BR",
+                  )}
+                </b>{" "}
+                — os mais antigos são usados primeiro.
+              </>
+            )}
+            {account.coinsTotalExpired > 0 && (
+              <>
+                {account.coinsNextExpiryAt ? " " : ""}
+                {account.coinsTotalExpired.toLocaleString("pt-BR")} Coins de
+                bônus já venceram e estão fora do saldo.
+              </>
+            )}
+          </p>
+        )}
         {source === "local-fallback" && <FallbackNotice />}
       </article>
 

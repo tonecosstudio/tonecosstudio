@@ -58,6 +58,8 @@ function mockLoggedIn() {
     balance: 150,
     totalEarned: 200,
     totalSpent: 50,
+    totalExpired: 25,
+    nextExpiryAt: "2027-03-01T12:00:00.000Z",
     entryCount: 2,
     updatedAt: "2026-11-12T16:00:00.000Z",
   });
@@ -114,6 +116,17 @@ describe("loadRealTonecosAccount", () => {
       status: "logged-out",
     });
     expect(getMyTonecosProfile).not.toHaveBeenCalled();
+  });
+
+  it("carries the bonus validity from the coin balance", async () => {
+    mockLoggedIn();
+    const result = await loadRealTonecosAccount();
+    expect(result.status).toBe("real");
+    if (result.status !== "real") return;
+    expect(result.account.coinsTotalExpired).toBe(25);
+    expect(result.account.coinsNextExpiryAt).toBe(
+      "2027-03-01T12:00:00.000Z",
+    );
   });
 
   it("returns unavailable when the commercial entry is disabled", async () => {
