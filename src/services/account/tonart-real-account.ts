@@ -12,8 +12,9 @@
  *   orçamentos/pedidos do cliente, com valores só quando aprovados);
  * - peças recebidas: `getCustomerDashboardStats` (`profiles.pieces_owned`,
  *   opcional — se falhar, o nível fica "a confirmar", nunca inventado);
- * - etapa de produção: `fetchCustomerOrderProgress` por pedido
- *   (fila de produção; sem linha na fila, a etapa fica desconhecida).
+ * - etapa de produção e rastreio: `fetchCustomerOrderProgress` por
+ *   pedido (fila de produção; sem linha na fila, a etapa fica
+ *   desconhecida e o rastreio, ausente).
  * - coleção Akatsuki: `listMyCollectionProgress` ("akatsuki")
  *   (`collection-progress-service`, entregas com `status = 'delivered'`
  *   no plano e no avulso; sem coleção configurada no admin, fica
@@ -66,6 +67,10 @@ export type RealTonecosAccountOrder = {
   paymentStatus: string | null;
   /** Etapa na fila de produção; `null` = sem linha na fila, a confirmar. */
   currentStage: ProductionStage | null;
+  /** Código de rastreio do envio; `null` = ainda não enviado/sem código. */
+  trackingCode: string | null;
+  /** Transportadora do envio; `null` = a confirmar. */
+  trackingCarrier: string | null;
 };
 
 export type RealTonecosAccount = {
@@ -121,18 +126,35 @@ async function loadPiecesOwned(userId: string): Promise<number | null> {
   }
 }
 
-/** Etapa de produção por pedido; sem linha na fila, fica desconhecida. */
-async function loadOrderStage(
+/** Etapa de produção e rastreio de um pedido, lidos da mesma linha da fila. */
+type OrderProgressSnapshot = {
+  currentStage: ProductionStage | null;
+  trackingCode: string | null;
+  trackingCarrier: string | null;
+};
+
+const UNKNOWN_PROGRESS: OrderProgressSnapshot = {
+  currentStage: null,
+  trackingCode: null,
+  trackingCarrier: null,
+};
+
+/** Sem linha na fila (ou sem leitura), etapa e rastreio ficam desconhecidos. */
+async function loadOrderProgress(
   quoteId: string,
-): Promise<ProductionStage | null> {
+): Promise<OrderProgressSnapshot> {
   try {
     const progress = await fetchCustomerOrderProgress(
       quoteId,
       "standalone_purchase",
     );
-    return progress.currentStage;
+    return {
+      currentStage: progress.currentStage,
+      trackingCode: progress.trackingCode,
+      trackingCarrier: progress.trackingCarrier,
+    };
   } catch {
-    return null;
+    return UNKNOWN_PROGRESS;
   }
 }
 
@@ -158,7 +180,7 @@ async function loadAkatsukiProgress(
 
 function toRealOrder(
   quote: CustomerCatalogQuote,
-  currentStage: ProductionStage | null,
+  progress: OrderProgressSnapshot,
 ): RealTonecosAccountOrder {
   const itemsCount = quote.items.reduce(
     (total, item) => total + item.quantity,
@@ -178,7 +200,9 @@ function toRealOrder(
     depositAmount: quote.depositAmount,
     remainingAmount: quote.remainingAmount,
     paymentStatus: quote.paymentStatus,
-    currentStage,
+    currentStage: progress.currentStage,
+    trackingCode: progress.trackingCode,
+    trackingCarrier: progress.trackingCarrier,
   };
 }
 
@@ -205,9 +229,9 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
       listMyTonecosCoinEntries(20),
       loadMyCatalogQuotePage(user.id, { limit: 10 }),
     ]);
-    const [piecesOwned, stages, akatsuki] = await Promise.all([
+    const [piecesOwned, progresses, akatsuki] = await Promise.all([
       loadPiecesOwned(user.id),
-      Promise.all(quotes.rows.map((quote) => loadOrderStage(quote.id))),
+      Promise.all(quotes.rows.map((quote) => loadOrderProgress(quote.id))),
       loadAkatsukiProgress(user.id),
     ]);
     return {
@@ -227,7 +251,7 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
         akatsukiOwned: akatsuki === null ? null : akatsuki.owned,
         akatsukiTotal: akatsuki === null ? null : akatsuki.total,
         orders: quotes.rows.map((quote, index) =>
-          toRealOrder(quote, stages[index] ?? null),
+          toRealOrder(quote, progresses[index] ?? UNKNOWN_PROGRESS),
         ),
       },
     };

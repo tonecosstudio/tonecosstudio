@@ -19,6 +19,9 @@ export type AccountViewOrder = {
   image: string | null;
   imageAlt: string | null;
   currentStage: ProductionStage | null;
+  /** Rastreio do envio; `null` = sem código (a tela não exibe a linha). */
+  trackingCode: string | null;
+  trackingCarrier: string | null;
   /** Modelos e valores, só quando existem no pedido real. */
   detail: string | null;
 };
@@ -70,6 +73,8 @@ export function exampleAccountToView(account: ExampleAccount): AccountView {
       image: order.image,
       imageAlt: order.imageAlt,
       currentStage: order.currentStage,
+      trackingCode: null,
+      trackingCarrier: null,
       detail: null,
     })),
     akatsukiOwned: account.akatsuki.ownedCount,
@@ -122,6 +127,8 @@ export function realAccountToView(account: RealTonecosAccount): AccountView {
         image: null,
         imageAlt: null,
         currentStage: order.currentStage,
+        trackingCode: order.trackingCode ?? null,
+        trackingCarrier: order.trackingCarrier ?? null,
         detail: parts.join(" · "),
       };
     }),

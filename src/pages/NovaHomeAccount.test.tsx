@@ -249,6 +249,44 @@ describe("NovaHomeAccount page", () => {
     expect(screen.getAllByText("Só no perfil completo")).toHaveLength(2);
   });
 
+  it("shows the shipment tracking in the orders tab for a real order", () => {
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 4,
+        orders: [
+          {
+            id: "a0000000-0000-4000-8000-000000000002",
+            createdAt: "2026-11-10T12:00:00.000Z",
+            status: "shipped",
+            modelSummary: "naruto",
+            itemsCount: 1,
+            quotedAmount: 300,
+            depositAmount: 50,
+            remainingAmount: 250,
+            paymentStatus: null,
+            currentStage: "shipped",
+            trackingCode: "AA123456789BR",
+            trackingCarrier: "Correios",
+          },
+        ],
+      },
+    } as unknown;
+    renderAccount();
+    fireEvent.click(screen.getByRole("tab", { name: "Pedidos e produção" }));
+    expect(
+      screen.getByText(/Rastreio: Correios · AA123456789BR/),
+    ).toBeInTheDocument();
+  });
+
   it("switches to the orders tab with the Zoro stepper", () => {
     renderAccount();
     fireEvent.click(screen.getByRole("tab", { name: "Pedidos e produção" }));

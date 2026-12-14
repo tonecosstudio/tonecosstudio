@@ -56,6 +56,14 @@ export function NovaHomeAccountOrders({ account }: { account: AccountView }) {
                 Pedido de {formatDate(order.createdAt)}
               </p>
             )}
+            {order.trackingCode && (
+              <p className="mt-2 text-[14px] leading-[1.5] text-[#7d735c]">
+                Rastreio:{" "}
+                {order.trackingCarrier
+                  ? `${order.trackingCarrier} · ${order.trackingCode}`
+                  : order.trackingCode}
+              </p>
+            )}
           </div>
           <div>
             <h3

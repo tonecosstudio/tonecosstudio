@@ -118,6 +118,21 @@ describe("loadRealTonecosAccount", () => {
     expect(getMyTonecosProfile).not.toHaveBeenCalled();
   });
 
+  it("carries the shipment tracking from the production queue", async () => {
+    mockLoggedIn();
+    fetchCustomerOrderProgress.mockResolvedValue({
+      currentStage: "shipped",
+      trackingCode: "AA123456789BR",
+      trackingCarrier: "Correios",
+    });
+    const result = await loadRealTonecosAccount();
+    expect(result.status).toBe("real");
+    if (result.status !== "real") return;
+    expect(result.account.orders[0].currentStage).toBe("shipped");
+    expect(result.account.orders[0].trackingCode).toBe("AA123456789BR");
+    expect(result.account.orders[0].trackingCarrier).toBe("Correios");
+  });
+
   it("carries the bonus validity from the coin balance", async () => {
     mockLoggedIn();
     const result = await loadRealTonecosAccount();
