@@ -97,6 +97,8 @@ describe("Tonecos Coins ledger authority", () => {
       balance: 0,
       totalEarned: 0,
       totalSpent: 0,
+      totalExpired: 0,
+      nextExpiryAt: null,
       entryCount: 0,
       updatedAt: null,
     });
@@ -118,6 +120,48 @@ describe("Tonecos Coins ledger authority", () => {
         balance: 999,
         total_earned: 100,
         total_spent: 1,
+        entry_count: 1,
+        updated_at: null,
+      },
+      error: null,
+    });
+    await expect(getMyTonecosCoinBalance()).rejects.toThrow(
+      "tonecos_coin_balance_invalid",
+    );
+  });
+
+  it("reports expired bonus and the next expiry from the server wallet totals", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: {
+        balance: "124.50",
+        total_earned: 200,
+        total_spent: 50,
+        total_expired: "25.50",
+        next_expiry_at: "2027-03-01T00:00:00Z",
+        entry_count: 4,
+        updated_at: "2026-12-01T10:00:00Z",
+      },
+      error: null,
+    });
+    await expect(getMyTonecosCoinBalance()).resolves.toEqual({
+      balance: 124.5,
+      totalEarned: 200,
+      totalSpent: 50,
+      totalExpired: 25.5,
+      nextExpiryAt: "2027-03-01T00:00:00Z",
+      entryCount: 4,
+      updatedAt: "2026-12-01T10:00:00Z",
+    });
+  });
+
+  it("rejects balances whose expired total breaks the wallet identity", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: {
+        balance: 100,
+        total_earned: 100,
+        total_spent: 0,
+        total_expired: 30,
+        next_expiry_at: null,
         entry_count: 1,
         updated_at: null,
       },

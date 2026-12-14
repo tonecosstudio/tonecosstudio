@@ -17,6 +17,10 @@ export type TonecosCoinBalance = {
   balance: number;
   totalEarned: number;
   totalSpent: number;
+  /** Unconsumed bonus Coins whose 12-month validity already lapsed. */
+  totalExpired: number;
+  /** Earliest future expiry among lots that still hold value. */
+  nextExpiryAt: string | null;
   entryCount: number;
   updatedAt: string | null;
 };
@@ -73,6 +77,8 @@ const LOCAL_PREVIEW_COIN_BALANCE: TonecosCoinBalance = {
   balance: 150,
   totalEarned: 150,
   totalSpent: 0,
+  totalExpired: 0,
+  nextExpiryAt: null,
   entryCount: 2,
   updatedAt: "2026-11-12T16:00:00.000Z",
 };
@@ -130,17 +136,30 @@ export async function getMyTonecosCoinBalance(): Promise<TonecosCoinBalance> {
   const balanceHundredths = coinHundredths(o.balance);
   const earnedHundredths = coinHundredths(o.total_earned);
   const spentHundredths = coinHundredths(o.total_spent);
+  // total_expired/next_expiry_at arrive with the validity migration
+  // (20261214120000). Before it is applied no lot can lapse, so an absent
+  // field means exactly zero expired and no upcoming expiry.
+  const expiredHundredths =
+    o.total_expired === undefined ? 0 : coinHundredths(o.total_expired);
+  const nextExpiryRaw =
+    o.next_expiry_at === undefined ? null : o.next_expiry_at;
   const { entry_count, updated_at } = o;
   if (
     balanceHundredths === null ||
     earnedHundredths === null ||
     spentHundredths === null ||
+    expiredHundredths === null ||
     !integer(entry_count) ||
     balanceHundredths < 0 ||
     earnedHundredths < 0 ||
     spentHundredths < 0 ||
+    expiredHundredths < 0 ||
     entry_count < 0 ||
-    balanceHundredths !== earnedHundredths - spentHundredths ||
+    balanceHundredths !== earnedHundredths - spentHundredths - expiredHundredths ||
+    !(
+      nextExpiryRaw === null ||
+      (typeof nextExpiryRaw === "string" && !Number.isNaN(Date.parse(nextExpiryRaw)))
+    ) ||
     !(
       updated_at === null ||
       (typeof updated_at === "string" && !Number.isNaN(Date.parse(updated_at)))
@@ -148,10 +167,14 @@ export async function getMyTonecosCoinBalance(): Promise<TonecosCoinBalance> {
   ) {
     throw new Error("tonecos_coin_balance_invalid");
   }
+  const nextExpiryAt: string | null =
+    typeof nextExpiryRaw === "string" ? nextExpiryRaw : null;
   return {
     balance: balanceHundredths / 100,
     totalEarned: earnedHundredths / 100,
     totalSpent: spentHundredths / 100,
+    totalExpired: expiredHundredths / 100,
+    nextExpiryAt,
     entryCount: entry_count,
     updatedAt: updated_at,
   };

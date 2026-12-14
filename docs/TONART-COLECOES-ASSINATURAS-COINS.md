@@ -119,6 +119,19 @@ Backend deve calcular preço, desconto, elegibilidade, quantidade, saldo e prazo
 
 Snapshot do contrato conserva valores e condições. Uma fonte calcula preços usados por ficha, carrinho, checkout e admin; saldo e extrato vêm do ledger, não de contador manual. Não duplicar o valor recebido pela assinatura como saldo disponível.
 
+### 7.1 Validade de bônus e gasto FIFO — implementação de backend (COINS-3, 2026-12-14)
+
+A regra vigente (space Sistema de Coins TONART, selo "Regra atual" conferido na auditoria COINS-2) é: Coins comprados não expiram; Coins de bônus expiram 12 meses após a concessão; o gasto consome primeiro os Coins mais antigos (FIFO). Até esta frente nada disso existia no backend — o ledger não tinha validade e o saldo era a soma simples dos lançamentos, então um bônus vencido continuaria gastável para sempre.
+
+Implementação na migration `supabase/migrations/20261214120000_tonecos_coins_bonus_validity_fifo.sql` (preparada no repo; a aplicação segue o fluxo normal de migrations, como as demais):
+
+- `tonecos_coin_entries.expires_at` é carimbado na origem de cada crédito (NULL = nunca expira). O bônus de envio nasce com vencimento = concessão + 12 meses (`private_api.tonecos_coin_bonus_expires_at`); créditos administrativos, refunds e importações legadas não expiram; o estorno de uma compra devolve os lotes que o gasto consumiu mantendo a menor validade entre eles — estornar nunca transforma bônus com validade em Coin eterno. Tipos de bônus futuros (cashback, bônus do plano) devem carimbar a validade ao creditar, pela mesma função.
+- O saldo passa a ser saldo disponível: o replay FIFO do ledger (`private_api.tonecos_coin_lot_balances`) deriva o restante de cada lote, e um débito só consome lote ainda válido no instante do próprio débito. `get_my_tonecos_coin_balance` e a visão administrativa do cliente devolvem `balance = total_earned − total_spent − total_expired`, mais `total_expired` e `next_expiry_at`.
+- `private_api.tonecos_coin_fifo_plan` é a alocação FIFO que a mutação de gasto deverá aplicar quando o resgate for ligado. Hoje nenhum caminho de gasto está aberto: orçamentos seguem inelegíveis para Coins e os gates de comércio seguem desligados (decisão P1 do dono).
+- Espelho puro da mesma matemática em `src/lib/coins-ledger.ts` (`summarizeCoinWallet`, `planFifoCoinSpend`), para exibição e testes; a autoridade é o SQL.
+
+Registro de superação: para Coins de bônus, isto substitui a frase da proposta inicial no §5 ("bônus acumulam sem expiração") — a proposta inicial foi substituída pela regra atual do space; Coins comprados continuam sem expiração.
+
 ## 8. Ordem de execução
 
 1. Reconciliar regras e configuração canônicas: matriz de planos, elegibilidade, centésimos, cálculo de preço e substituição da semântica antiga.
@@ -153,5 +166,6 @@ Custos e margem por variante; acabamento incluído; seleção real dos personage
 
 - Histórico econômico: supabase/migrations/20260309151804_create_coins_and_pricing_system.sql.
 - Abatimento recente em orçamento: supabase/migrations/20261114150141_tonecos_quote_full_payment_and_coin_redemption.sql.
+- Validade de bônus (12 meses) e gasto FIFO: supabase/migrations/20261214120000_tonecos_coins_bonus_validity_fifo.sql.
 - Curadoria existente: supabase/migrations/20261114160000_tonecos_curated_subscription_models.sql.
 - Status e limites atuais: URGENTE.md e AGENTS.md; conteúdo mutável deve ser conferido no momento da execução.
