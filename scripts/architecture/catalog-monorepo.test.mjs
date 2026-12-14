@@ -7,7 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const source = (path) => readFileSync(join(root, path), 'utf8');
+// A Windows checkout with core.autocrlf expands committed LF blobs to CRLF.
+// Normalize that transport-level difference (the same rule the blob hashing
+// below already applies) so content assertions match the committed content
+// on any checkout, not only on LF ones.
+const source = (path) => readFileSync(join(root, path), 'utf8').replace(/\r\n/g, '\n');
 const contract = JSON.parse(source('config/catalog-code-consolidation.json'));
 const sha = /^[a-f0-9]{40}$/;
 
