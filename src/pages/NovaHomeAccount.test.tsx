@@ -151,6 +151,9 @@ describe("NovaHomeAccount page", () => {
     expect(screen.getByText("Mestre da Akatsuki")).toBeInTheDocument();
     expect(screen.getByText("Akatsuki Completa")).toBeInTheDocument();
     expect(
+      screen.getByText(/Emblema bloqueado até completar as 12 peças/),
+    ).toBeInTheDocument();
+    expect(
       screen.getByAltText("Foto da bancada de produção — exemplo"),
     ).toHaveAttribute("src", "/nova-home/conta-producao.webp");
     expect(screen.getByAltText("Coleção Akatsuki — exemplo")).toHaveAttribute(
@@ -284,6 +287,33 @@ describe("NovaHomeAccount page", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Pedidos e produção" }));
     expect(
       screen.getByText(/Rastreio: Correios · AA123456789BR/),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the earned emblem for a complete real collection", () => {
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 12,
+        akatsukiOwned: 12,
+        akatsukiTotal: 12,
+        orders: [],
+      },
+    } as unknown;
+    renderAccount();
+    expect(
+      screen.getByText(/Emblema conquistado — coleção completa/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Ranking da coleção a confirmar/),
     ).toBeInTheDocument();
   });
 

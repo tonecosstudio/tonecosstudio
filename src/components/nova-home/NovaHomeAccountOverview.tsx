@@ -304,8 +304,15 @@ export function NovaHomeAccountOverview({
               Akatsuki Completa
             </p>
             <p className="mt-1 text-[14.5px] leading-[1.5] text-[#b3a888]">
-              Emblema bloqueado até completar as 12 peças. Ranking da coleção
-              sem posição neste exemplo.
+              {akatsukiOwned == null
+                ? "Quantidade a confirmar — o emblema aparece aqui quando a coleção estiver completa."
+                : akatsukiOwned >= akatsukiTotal
+                  ? "Emblema conquistado — coleção completa, exibido na sua conta e no perfil."
+                  : `Emblema bloqueado até completar as ${akatsukiTotal} peças — você tem ${akatsukiOwned}.`}{" "}
+              Ranking da coleção{" "}
+              {account.mode === "example"
+                ? "sem posição neste exemplo."
+                : "a confirmar."}
             </p>
           </div>
         </div>
