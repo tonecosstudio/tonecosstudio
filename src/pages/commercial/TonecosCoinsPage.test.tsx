@@ -106,6 +106,27 @@ describe("commercial coins account UI", () => {
     ).toHaveAttribute("href", "/modelos");
   });
 
+  it("shows bonus validity and expired Coins when the balance carries them", async () => {
+    mocks.balance.mockResolvedValue({
+      balance: 100,
+      totalEarned: 200,
+      totalSpent: 74.5,
+      totalExpired: 25.5,
+      nextExpiryAt: "2027-03-01T12:00:00Z",
+      entryCount: 0,
+      updatedAt: null,
+    });
+    renderPage();
+    expect(await screen.findByText("Validade dos bônus")).toBeInTheDocument();
+    expect(
+      screen.getByText((content) => content.includes("vencem em")),
+    ).toBeInTheDocument();
+    expect(screen.getByText("01/03/2027")).toBeInTheDocument();
+    expect(
+      screen.getByText((content) => content.includes("25,50")),
+    ).toBeInTheDocument();
+  });
+
   it("pages through the full append-only coin history", async () => {
     const entries = (start: number, count: number) => Array.from({ length: count }, (_, index) => ({
       id: `movement-${start + index}`,

@@ -87,6 +87,27 @@ export default function TonecosCoinsPage() {
             <p className="mt-3 text-2xl font-semibold tabular-nums">{format.format(balance.totalSpent)}</p>
           </div>
         </div>
+        {((balance.totalExpired ?? 0) > 0 || balance.nextExpiryAt) && (
+          <section className={panelClass + " mt-5"} aria-label="Validade dos bônus">
+            <h2 className="text-base font-semibold">Validade dos bônus</h2>
+            {balance.nextExpiryAt && (
+              <p className="mt-2 text-sm leading-6 text-white/60">
+                Os próximos bônus vencem em{" "}
+                <span className="font-semibold text-white">
+                  {new Date(balance.nextExpiryAt).toLocaleDateString("pt-BR")}
+                </span>{" "}
+                — bônus valem 12 meses e os mais antigos são usados primeiro.
+                Coins comprados não vencem.
+              </p>
+            )}
+            {(balance.totalExpired ?? 0) > 0 && (
+              <p className="mt-2 text-sm leading-6 text-white/60">
+                {format.format(balance.totalExpired ?? 0)} Coins de bônus já
+                venceram e não entram no saldo disponível.
+              </p>
+            )}
+          </section>
+        )}
         {balance.balance > 0 && (
           <section
             className={
