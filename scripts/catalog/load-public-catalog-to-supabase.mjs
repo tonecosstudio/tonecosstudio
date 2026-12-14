@@ -5,22 +5,32 @@
  * Source of truth for the export is the LIVE public catalog API (the
  * Cloudflare Worker behind https://tonartstudio.com.br/catalogo-api), so the
  * Supabase copy is built from exactly what visitors see today — the same
- * models, folders, covers and display WebP objects (masters untouched).
+ * models, folders, covers and media/* keys (display objects stay on
+ * Cloudflare; masters untouched).
  *
  * Modes:
  *   node scripts/catalog/load-public-catalog-to-supabase.mjs
  *       Export only (default). Writes tmp/public-catalog-export/*.jsonl and
  *       manifest.json with the expected counts. No credentials needed.
  *       The export is resumable: completed model slugs are checkpointed.
+ *   node scripts/catalog/load-public-catalog-to-supabase.mjs --load --rows-only
+ *       The standard load (split by function, owner decision 2026-12-13):
+ *       exports (if needed) and upserts ROWS ONLY. No object is uploaded:
+ *       rows keep the same media/* keys and the site resolves them against
+ *       the Cloudflare media base, so the `catalog-public` bucket stays
+ *       empty and Supabase carries no image storage or egress. Requires
+ *       the migration 20261213090000_public_catalog_supabase_cutover.sql
+ *       to be applied and SUPABASE_SERVICE_ROLE_KEY in the environment
+ *       (never committed).
  *   node scripts/catalog/load-public-catalog-to-supabase.mjs --load
- *       Exports (if needed) and then upserts rows + uploads the display
- *       objects into the `catalog-public` bucket. Requires the migration
- *       20261213090000_public_catalog_supabase_cutover.sql to be applied and
- *       SUPABASE_SERVICE_ROLE_KEY in the environment (never committed).
+ *       Legacy full load: upserts rows AND uploads the display objects
+ *       into the `catalog-public` bucket. Not used by the runbook since
+ *       the split-by-function decision; kept for a possible reversal.
  *   node scripts/catalog/load-public-catalog-to-supabase.mjs --verify
  *       Compares live Supabase counts (publishable key) with the manifest.
  *
- * Flags: --fresh (ignore export checkpoint), --skip-assets (rows only).
+ * Flags: --fresh (ignore export checkpoint), --rows-only (no asset
+ * upload; --skip-assets is its legacy alias).
  */
 import { createWriteStream, existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -44,6 +54,7 @@ const wantLoad = args.has("--load");
 const wantVerify = args.has("--verify");
 const fresh = args.has("--fresh");
 const skipAssets = args.has("--skip-assets");
+const rowsOnly = args.has("--rows-only") || skipAssets;
 
 function loadEnvFile(file) {
   return readFile(file, "utf8")
@@ -519,11 +530,25 @@ async function loadCatalog(manifest) {
     variant_keys: image.variantKeys ?? {},
   })), "model_id,position");
 
-  if (!skipAssets) await uploadAssets(supabase, models, images, categories, franchisesApi, folders);
+  if (rowsOnly) {
+    console.log(
+      "[load] rows-only: no objects uploaded (media stays on Cloudflare; the catalog-public bucket stays empty)",
+    );
+  } else {
+    await uploadAssets(supabase, models, images, categories, franchisesApi, folders);
+  }
 
   await writeFile(
     path.join(exportDir, "load-result.json"),
-    JSON.stringify({ loadedAt: new Date().toISOString(), divergences }, null, 2),
+    JSON.stringify(
+      {
+        loadedAt: new Date().toISOString(),
+        mode: rowsOnly ? "rows-only" : "full",
+        divergences,
+      },
+      null,
+      2,
+    ),
   );
   console.log("[load] done. divergences:", divergences);
 }
@@ -645,5 +670,5 @@ if (existsSync(path.join(exportDir, "manifest.json")) && !fresh && !wantLoad) {
 if (wantLoad) await loadCatalog(manifest);
 if (wantVerify || wantLoad) await verify(manifest);
 if (!wantLoad && !wantVerify) {
-  console.log("Export only. Run with --load (service key in env) to upsert + upload.");
+  console.log("Export only. Run with --load --rows-only (service key in env) to upsert rows only; media stays on Cloudflare.");
 }

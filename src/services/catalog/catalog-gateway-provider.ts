@@ -3,6 +3,10 @@ import {
   CATALOG_SOURCE,
 } from "@/config/canonical-catalog-endpoint";
 import {
+  SUPABASE_PUBLISHABLE_KEY,
+  SUPABASE_URL,
+} from "@/config/supabase-environment";
+import {
   createPublicCatalogGateway,
   createSupabasePublicCatalogGateway,
   type PublicCatalogGateway,
@@ -11,9 +15,10 @@ import {
 /**
  * Single entry point the public pages use to obtain the catalog gateway.
  *
- * CATALOG_SOURCE (VITE_CATALOG_SOURCE) selects the transport:
- * - "supabase": public_catalog_* RPCs + the public `catalog-public`
- *   Storage bucket (owner decision, 2026-12-13);
+ * CATALOG_SOURCE (VITE_CATALOG_SOURCE) selects the data transport:
+ * - "supabase": public_catalog_* RPCs for catalog data (owner decision,
+ *   2026-12-13); media still resolves against the canonical Cloudflare
+ *   base below — Supabase serves no catalog images;
  * - "worker" (default): the Cloudflare Worker through the canonical
  *   same-origin base — the rollback path, unchanged.
  *
@@ -27,7 +32,11 @@ export function createCanonicalPublicCatalogGateway(
   fetcher: typeof fetch,
 ): PublicCatalogGateway | null {
   if (CATALOG_SOURCE === "supabase") {
-    return createSupabasePublicCatalogGateway(fetcher);
+    return createSupabasePublicCatalogGateway(fetcher, {
+      url: SUPABASE_URL,
+      publishableKey: SUPABASE_PUBLISHABLE_KEY,
+      mediaBaseUrl: CANONICAL_CATALOG_API_BASE,
+    });
   }
   if (!CANONICAL_CATALOG_API_BASE) return null;
   return createPublicCatalogGateway(CANONICAL_CATALOG_API_BASE, fetcher);

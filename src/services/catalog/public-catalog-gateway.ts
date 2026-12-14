@@ -18,11 +18,15 @@ import {
  *
  * Two transports share every decoder and validation in this module:
  * the Cloudflare Worker (D1/R2) via createPublicCatalogGateway, and the
- * Supabase public catalog (PostgREST RPC + public Storage bucket) via
+ * Supabase public catalog (PostgREST RPCs) via
  * createSupabasePublicCatalogGateway. The owner decided on 2026-12-13 to
- * move the public catalog to Supabase; the Worker remains the rollback
- * path until the owner retires it. No write path, token or implicit
- * health preflight on either transport.
+ * split the public catalog by function: catalog DATA (rows + RPCs) lives
+ * in Supabase, while media objects stay on Cloudflare — both transports
+ * resolve media/* keys against the same canonical Cloudflare media base,
+ * so image URLs are identical either way and Supabase carries no image
+ * storage or egress. The Worker remains the rollback path until the
+ * owner retires it. No write path, token or implicit health preflight
+ * on either transport.
  */
 export type PublicCatalogModel = {
   id: string;
@@ -427,9 +431,9 @@ export async function probeCanonicalCatalogMediaByte(
 
 /**
  * Validates an untrusted catalog media key and returns its encoded route.
- * Shared by both transports: the Worker/Pages proxy and the Supabase
- * `catalog-public` Storage bucket expose only these media/* keys, never
- * arbitrary API routes.
+ * Shared by both transports: media/* keys are only ever resolved against
+ * the canonical Cloudflare media base (the Worker/Pages proxy), never
+ * arbitrary API routes and never a Supabase Storage bucket.
  */
 function encodeCatalogMediaRoute(key: string | null): string | null {
   if (!key?.startsWith("media/") || hasRestrictedExternalBrand(key))
@@ -1190,14 +1194,22 @@ function supabaseCatalogRoute(path: string): SupabaseCatalogRoute {
 }
 
 /**
- * Supabase transport for the public catalog (owner decision, 2026-12-13).
- * Reads go through the public_catalog_* RPC functions with the browser
- * publishable key; media URLs point at the public `catalog-public`
- * Storage bucket under the same media/* keys the Worker serves.
+ * Supabase transport for the public catalog (owner decision, 2026-12-13,
+ * split by function). Reads go through the public_catalog_* RPC functions
+ * with the browser publishable key. Media is NOT served from Supabase:
+ * media URLs resolve against the canonical Cloudflare media base (the
+ * same base the Worker transport uses), so the `catalog-public` Storage
+ * bucket stays empty and image traffic never touches Supabase. Without a
+ * valid media base, mediaUrl returns null instead of pointing at an
+ * empty bucket.
  */
 export function createSupabasePublicCatalogGateway(
   fetcher: typeof fetch,
-  config: { url: string; publishableKey: string } = {
+  config: {
+    url: string;
+    publishableKey: string;
+    mediaBaseUrl?: string;
+  } = {
     url: SUPABASE_URL,
     publishableKey: SUPABASE_PUBLISHABLE_KEY,
   },
@@ -1257,10 +1269,44 @@ export function createSupabasePublicCatalogGateway(
     return payload;
   }
 
+  // Media stays on Cloudflare (split by function, 2026-12-13): resolve
+  // media/* keys against the canonical catalog API base, exactly like
+  // the Worker transport, so both transports emit identical image URLs.
+  // An absent or invalid media base disables media URLs (null) rather
+  // than pointing at the never-populated Supabase Storage bucket.
+  let mediaBase: URL | null = null;
+  try {
+    const raw = config.mediaBaseUrl?.trim() ?? "";
+    if (raw) {
+      const candidate = new URL(raw.endsWith("/") ? raw : `${raw}/`);
+      const localDevelopmentProxy =
+        import.meta.env.DEV &&
+        typeof window !== "undefined" &&
+        candidate.protocol === "http:" &&
+        ["localhost", "127.0.0.1"].includes(candidate.hostname) &&
+        candidate.pathname === "/catalogo-api/" &&
+        candidate.origin === window.location.origin;
+      if (
+        !candidate.username &&
+        !candidate.password &&
+        !candidate.search &&
+        !candidate.hash &&
+        candidate.hostname !== "ordax.com.br" &&
+        candidate.hostname !== "www.ordax.com.br" &&
+        (candidate.protocol === "https:" || localDevelopmentProxy)
+      ) {
+        mediaBase = candidate;
+      }
+    }
+  } catch {
+    mediaBase = null;
+  }
+
   const mediaUrl = (key: string | null): string | null => {
     const route = encodeCatalogMediaRoute(key);
-    if (!route) return null;
-    return `${url}/storage/v1/object/public/catalog-public/${route}`;
+    if (!route || !mediaBase) return null;
+    if (mediaBase.pathname.length + route.length > 4096) return null;
+    return new URL(route, mediaBase).toString();
   };
   return buildPublicCatalogGateway(read, mediaUrl);
 }

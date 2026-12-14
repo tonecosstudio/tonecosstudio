@@ -4,6 +4,7 @@ import { createSupabasePublicCatalogGateway } from "./public-catalog-gateway";
 const CONFIG = {
   url: "https://icmtmaakjucmuzxnofkd.supabase.co",
   publishableKey: "sb_publishable_test_key",
+  mediaBaseUrl: "https://tonartstudio.com.br/catalogo-api/",
 };
 
 const row = {
@@ -177,17 +178,27 @@ describe("supabase public catalog transport", () => {
     expect(page.total).toBe(1);
   });
 
-  it("builds media URLs on the public catalog-public bucket", () => {
+  it("builds media URLs on the Cloudflare media base, not on Supabase Storage", () => {
     const io = vi.fn();
     const gateway = createSupabasePublicCatalogGateway(
       io as typeof fetch,
       CONFIG,
     );
     expect(gateway.mediaUrl("media/mdl_abc/img_def/card.webp")).toBe(
-      "https://icmtmaakjucmuzxnofkd.supabase.co/storage/v1/object/public/catalog-public/media/mdl_abc/img_def/card.webp",
+      "https://tonartstudio.com.br/catalogo-api/media/mdl_abc/img_def/card.webp",
     );
     expect(gateway.mediaUrl("api/models/animal-original")).toBeNull();
     expect(gateway.mediaUrl(null)).toBeNull();
+    expect(io).not.toHaveBeenCalled();
+  });
+
+  it("returns null media URLs without a configured Cloudflare media base", () => {
+    const io = vi.fn();
+    const gateway = createSupabasePublicCatalogGateway(io as typeof fetch, {
+      url: CONFIG.url,
+      publishableKey: CONFIG.publishableKey,
+    });
+    expect(gateway.mediaUrl("media/mdl_abc/img_def/card.webp")).toBeNull();
     expect(io).not.toHaveBeenCalled();
   });
 
