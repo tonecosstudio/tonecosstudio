@@ -7,6 +7,7 @@ import {
   type TonecosCoinBalance,
 } from "@/services/coins/tonecos-coins-service";
 import { getTonecosCurrentUser } from "@/services/customer/tonecos-account-service";
+import { useCoinsRules } from "@/hooks/useCoinsRules";
 import {
   decimalToHundredths,
   priceEligibleExtra,
@@ -52,11 +53,13 @@ export function TonartOfferCoinsPreview({
   const { identityQuery, balanceQuery } = useOfferCoinBalance(
     offer.coinsEligible,
   );
+  const coinsRules = useCoinsRules();
 
   if (!isTonartCoinsPubliclyVisible() || !offer.coinsEligible) return null;
 
   if (
     identityQuery.isPending ||
+    coinsRules.isPending ||
     (identityQuery.data && balanceQuery.isPending)
   ) {
     return (
@@ -108,6 +111,15 @@ export function TonartOfferCoinsPreview({
     );
   }
 
+  if (coinsRules.isError || !coinsRules.data) {
+    return (
+      <p role="alert" className="mt-4 text-xs leading-relaxed text-red-300">
+        Não foi possível confirmar as regras de Coins agora. Nenhuma
+        simulação foi feita sem o teto de uso confirmado.
+      </p>
+    );
+  }
+
   const balanceHundredths = decimalToHundredths(balanceQuery.data.balance);
   const shippingCents =
     offer.shippingMode === "fixed" && offer.shippingAmountBrl !== null
@@ -120,6 +132,7 @@ export function TonartOfferCoinsPreview({
     subscriberDiscountBasisPoints: offer.subscriberDiscountBasisPoints,
     coinsEligible: offer.coinsEligible,
     coinBalanceHundredths: applyCoins ? balanceHundredths : 0,
+    usageCapPercent: coinsRules.data.rules.usageCapPercent,
     shippingCents,
   };
   const regularPrice = priceEligibleExtra(priceInput);

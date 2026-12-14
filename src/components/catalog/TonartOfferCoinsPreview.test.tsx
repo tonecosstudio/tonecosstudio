@@ -18,6 +18,23 @@ vi.mock("@/services/coins/tonecos-coins-service", () => ({
   getMyTonecosCoinBalance: mocks.coinBalance,
 }));
 
+vi.mock("@/hooks/useCoinsRules", () => ({
+  useCoinsRules: () => ({
+    data: {
+      rules: {
+        cashbackBasePercent: 5,
+        cashbackCollectorPercent: 7,
+        cashbackLegendPercent: 8,
+        usageCapPercent: 40,
+        planBonusPerPiece: 10,
+      },
+      source: "supabase",
+    },
+    isPending: false,
+    isError: false,
+  }),
+}));
+
 const offer: TonartCommercialOffer = {
   id: "b0000000-0000-4000-8000-000000000001",
   catalogModelSlug: "sample-model",
@@ -97,6 +114,27 @@ describe("TonartOfferCoinsPreview", () => {
       expect(screen.getByText(/262,99/)).toBeTruthy();
       expect(screen.getByText(/250,49/)).toBeTruthy();
     });
+  });
+
+  it("limita os Coins aplicados ao teto de 40% do valor da peça", async () => {
+    mocks.currentUser.mockResolvedValue({
+      id: "a0000000-0000-4000-8000-000000000001",
+      email: "cliente@example.com",
+    });
+    mocks.coinBalance.mockResolvedValue({
+      balance: 300,
+      totalEarned: 300,
+      totalSpent: 0,
+      entryCount: 1,
+      updatedAt: "2026-11-15T12:00:00.000Z",
+    });
+
+    renderPreview();
+
+    expect(await screen.findByText("Saldo: 300,00 Coins")).toBeTruthy();
+    // Teto de 40% sobre R$ 250,00 = 100 Coins, mesmo com saldo de 300.
+    expect(screen.getByText(/100,00/)).toBeTruthy();
+    expect(screen.getByText(/150,00/)).toBeTruthy();
   });
 
   it("encaminha clientes sem sessão ao login para consultar Coins", async () => {

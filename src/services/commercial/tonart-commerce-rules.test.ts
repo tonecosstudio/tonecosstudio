@@ -30,6 +30,7 @@ describe("TONART collection and Coins commercial rules", () => {
       subscriberDiscountBasisPoints: 500,
       coinsEligible: true,
       coinBalanceHundredths: 3_000,
+      usageCapPercent: 40,
       shippingCents: 1_299,
     });
     expect(result).toMatchObject({
@@ -52,6 +53,7 @@ describe("TONART collection and Coins commercial rules", () => {
       subscriberDiscountBasisPoints: 500,
       coinsEligible: true,
       coinBalanceHundredths: 0,
+      usageCapPercent: 40,
     });
 
     expect(price).toMatchObject({
@@ -68,6 +70,7 @@ describe("TONART collection and Coins commercial rules", () => {
       shippingCents: 2_450,
       coinsEligible: true,
       coinBalanceHundredths: 3_000,
+      usageCapPercent: 40,
     });
 
     expect(result).toEqual({
@@ -87,6 +90,7 @@ describe("TONART collection and Coins commercial rules", () => {
       subscriberDiscountBasisPoints: 500,
       coinsEligible: false,
       coinBalanceHundredths: 50_000,
+      usageCapPercent: 40,
       shippingCents: 1_500,
     });
 
@@ -96,6 +100,47 @@ describe("TONART collection and Coins commercial rules", () => {
       coinsAppliedHundredths: 0,
       amountDueCents: 41_500,
     });
+  });
+
+  it("never applies more than the usage cap in Coins — at least 60% stays in money", () => {
+    const result = calculateCoinPayment({
+      itemPriceCents: 40_000,
+      shippingCents: 1_500,
+      coinsEligible: true,
+      coinBalanceHundredths: 50_000,
+      usageCapPercent: 40,
+    });
+
+    expect(result).toEqual({
+      itemPriceCents: 40_000,
+      shippingCents: 1_500,
+      coinsPriceHundredths: 40_000,
+      coinsAppliedHundredths: 16_000,
+      amountDueCents: 25_500,
+    });
+
+    const extra = priceEligibleExtra({
+      listPriceCents: 25_000,
+      subscriber: false,
+      subscriberDiscountEligible: false,
+      coinsEligible: true,
+      coinBalanceHundredths: 50_000,
+      usageCapPercent: 40,
+    });
+    expect(extra.coinsAppliedHundredths).toBe(10_000);
+    expect(extra.amountDueCents).toBe(15_000);
+  });
+
+  it("rejects an invalid usage cap instead of simulating without one", () => {
+    expect(() =>
+      calculateCoinPayment({
+        itemPriceCents: 40_000,
+        shippingCents: 0,
+        coinsEligible: true,
+        coinBalanceHundredths: 1_000,
+        usageCapPercent: 101,
+      }),
+    ).toThrow("tonart_coin_cap_invalid");
   });
 
   it("caps an idempotent bonus at each confirmed PIX shipment", () => {
