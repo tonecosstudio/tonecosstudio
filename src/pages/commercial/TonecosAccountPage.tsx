@@ -667,7 +667,7 @@ export default function TonecosAccountPage() {
               {!signupMode && (
                 <div className="text-right">
                   <Link
-                    className="text-xs text-[hsl(var(--gold-accent))] underline underline-offset-4"
+                    className="inline-flex min-h-6 items-center text-xs text-[hsl(var(--gold-accent))] underline underline-offset-4"
                     to={tonecosRecoveryPath(next)}
                   >
                     Esqueci minha senha
