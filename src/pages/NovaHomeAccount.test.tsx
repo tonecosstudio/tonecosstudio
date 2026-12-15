@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NovaHomeAccount from "./NovaHomeAccount";
@@ -111,6 +111,24 @@ vi.mock("@/hooks/useCoinsRules", () => ({
   },
 }));
 
+
+const fetchNotificationPreferences = vi.fn();
+const updateNotificationPreferences = vi.fn();
+
+vi.mock("@/services/customer/notification-preferences-service", () => ({
+  fetchNotificationPreferences: (...args: unknown[]) =>
+    fetchNotificationPreferences(...args),
+  updateNotificationPreferences: (...args: unknown[]) =>
+    updateNotificationPreferences(...args),
+}));
+
+const ALL_PREFS_ON = {
+  production_stage_updates: true,
+  item_shipped: true,
+  item_delivered: true,
+  marketing_emails: true,
+};
+
 /** Page usa SEOHead/Helmet: sem HelmetProvider o Helmet quebra (padrão do projeto). */
 function renderAccount() {
   return render(
@@ -124,6 +142,10 @@ describe("NovaHomeAccount page", () => {
   beforeEach(() => {
     realAccountState.data = { status: "unavailable" } as unknown;
     coinsRulesState.pending = false;
+    fetchNotificationPreferences.mockReset();
+    fetchNotificationPreferences.mockResolvedValue({ ...ALL_PREFS_ON });
+    updateNotificationPreferences.mockReset();
+    updateNotificationPreferences.mockResolvedValue({ ...ALL_PREFS_ON });
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({
@@ -666,6 +688,157 @@ describe("NovaHomeAccount page", () => {
         /Quantidade de peças da coleção a confirmar — sem fonte verificada no momento/,
       ),
     ).toBeInTheDocument();
+  });
+
+
+  it("loads the real notification preferences in the data tab (L10)", async () => {
+    fetchNotificationPreferences.mockResolvedValue({
+      production_stage_updates: true,
+      item_shipped: false,
+      item_delivered: true,
+      marketing_emails: true,
+    });
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 4,
+        orders: [],
+      },
+    } as unknown;
+    renderAccount();
+    fireEvent.click(screen.getByRole("tab", { name: "Meus dados" }));
+    expect(
+      await screen.findByRole("switch", { name: "Avisos de envio" }),
+    ).toHaveAttribute("aria-checked", "false");
+    expect(
+      screen.getByRole("switch", { name: "Atualizações de produção" }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(
+      screen.getByText(/não podem ser desligados/),
+    ).toBeInTheDocument();
+  });
+
+  it("saves a preference toggle through the service (L10)", async () => {
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 4,
+        orders: [],
+      },
+    } as unknown;
+    renderAccount();
+    fireEvent.click(screen.getByRole("tab", { name: "Meus dados" }));
+    const toggle = await screen.findByRole("switch", {
+      name: "Novidades e ofertas",
+    });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(updateNotificationPreferences).toHaveBeenCalledWith({
+        marketing_emails: false,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("switch", { name: "Novidades e ofertas" }),
+      ).toHaveAttribute("aria-checked", "false"),
+    );
+  });
+
+  it("reverts the switch and warns when saving a preference fails (L10)", async () => {
+    updateNotificationPreferences.mockRejectedValue(
+      new Error("rpc unavailable"),
+    );
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 4,
+        orders: [],
+      },
+    } as unknown;
+    renderAccount();
+    fireEvent.click(screen.getByRole("tab", { name: "Meus dados" }));
+    const toggle = await screen.findByRole("switch", {
+      name: "Novidades e ofertas",
+    });
+    fireEvent.click(toggle);
+    expect(
+      await screen.findByText(/Não foi possível salvar agora/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("switch", { name: "Novidades e ofertas" }),
+    ).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("warns honestly when the real preferences cannot load (L10)", async () => {
+    fetchNotificationPreferences.mockRejectedValue(
+      new Error("column missing"),
+    );
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 4,
+        orders: [],
+      },
+    } as unknown;
+    renderAccount();
+    fireEvent.click(screen.getByRole("tab", { name: "Meus dados" }));
+    expect(
+      await screen.findByText(
+        /Não foi possível carregar suas preferências agora/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("switch", { name: "Atualizações de produção" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("switch", { name: "Novidades e ofertas" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the example preferences local (L10)", () => {
+    renderAccount();
+    fireEvent.click(screen.getByRole("tab", { name: "Meus dados" }));
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Novidades e coleções" }),
+    );
+    expect(
+      screen.getByRole("switch", { name: "Novidades e coleções" }),
+    ).toHaveAttribute("aria-checked", "false");
+    expect(fetchNotificationPreferences).not.toHaveBeenCalled();
+    expect(updateNotificationPreferences).not.toHaveBeenCalled();
   });
 
 });
