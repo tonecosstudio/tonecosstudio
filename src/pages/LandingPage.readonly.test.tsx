@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/config/canonical-catalog-endpoint", () => ({
   CANONICAL_CATALOG_API_BASE: "https://catalog.example.test/catalogo-api/",
+  CATALOG_SOURCE: "worker",
 }));
 vi.mock("@/components/layouts/Page", () => ({
   Page: ({ children }: { children: ReactNode }) => <>{children}</>,

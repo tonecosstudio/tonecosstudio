@@ -31,6 +31,7 @@ vi.mock("@/services/subscriptions/subscription-catalog-service", () => ({
 }));
 vi.mock("@/config/canonical-catalog-endpoint", () => ({
   CANONICAL_CATALOG_API_BASE: null,
+  CATALOG_SOURCE: "worker",
 }));
 
 const COLLECTION_ID = "11111111-1111-4111-8111-111111111111";

@@ -11,6 +11,7 @@ const catalog = vi.hoisted(() => ({
 
 vi.mock("@/config/canonical-catalog-endpoint", () => ({
   CANONICAL_CATALOG_API_BASE: "https://catalog.example.test/catalogo-api/",
+  CATALOG_SOURCE: "worker",
 }));
 vi.mock("@/services/catalog/public-catalog-gateway", () => ({
   createPublicCatalogGateway: () => ({

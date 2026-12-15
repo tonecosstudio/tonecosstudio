@@ -15,6 +15,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 vi.mock("@/config/canonical-catalog-endpoint", () => ({
   CANONICAL_CATALOG_API_BASE: "https://catalog.example.test/catalogo-api",
+  CATALOG_SOURCE: "worker",
 }));
 
 const offerServiceMocks = vi.hoisted(() => ({ list: vi.fn() }));
