@@ -121,30 +121,69 @@ async function fetchCharacterImageUrl(characterId: string | null) {
   return data?.image_url ?? null;
 }
 
+/**
+ * Etapas registradas da fila. Tolerante por desenho (L9): uma falha
+ * só das etapas não derruba a leitura do progresso — `buildStages`
+ * monta o stepper só do `current_stage`, sem os `completedAt`.
+ */
 async function fetchProductionStages(productionQueueId: string) {
-  const { data, error } = (await supabase
-    .from("production_stages")
-    .select("stage_name, completed_at")
-    .eq("production_queue_id", productionQueueId)
-    .order("stage_order", { ascending: true })) as unknown as QueryListResult<ProductionStageRow>;
+  try {
+    const { data, error } = (await supabase
+      .from("production_stages")
+      .select("stage_name, completed_at")
+      .eq("production_queue_id", productionQueueId)
+      .order("stage_order", { ascending: true })) as unknown as QueryListResult<ProductionStageRow>;
 
-  if (error) throw error;
-  return data ?? [];
+    if (error) return [];
+    return data ?? [];
+  } catch {
+    return [];
+  }
 }
 
 async function fetchChoiceId(productionData: ProductionQueueProgressRow) {
   if (productionData.choice_status === "pending") return null;
 
-  const { data, error } = (await supabase
-    .from("character_choices")
-    .select("id")
-    .eq("order_id", productionData.order_id)
-    .eq("order_type", productionData.order_type)
-    .eq("user_id", productionData.user_id)
-    .maybeSingle()) as unknown as QuerySingleResult<{ id: string }>;
+  try {
+    const { data, error } = (await supabase
+      .from("character_choices")
+      .select("id")
+      .eq("order_id", productionData.order_id)
+      .eq("order_type", productionData.order_type)
+      .eq("user_id", productionData.user_id)
+      .maybeSingle()) as unknown as QuerySingleResult<{ id: string }>;
 
-  if (error) throw error;
-  return data?.id ?? null;
+    if (error) return null;
+    return data?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Transportadora do envio, em leitura separada e best-effort (L9): a
+ * coluna `tracking_carrier` é a mais nova da fila de produção, e a
+ * falha dela (ex.: coluna ausente num ambiente) não pode derrubar a
+ * etapa nem o código de rastreio — por isso ela não entra no select
+ * principal de `fetchCustomerOrderProgress`.
+ */
+async function fetchTrackingCarrier(
+  productionQueueId: string,
+): Promise<string | null> {
+  try {
+    const { data, error } = (await supabase
+      .from("production_queue")
+      .select("tracking_carrier")
+      .eq("id", productionQueueId)
+      .maybeSingle()) as unknown as QuerySingleResult<{
+      tracking_carrier: string | null;
+    }>;
+
+    if (error) return null;
+    return data?.tracking_carrier ?? null;
+  } catch {
+    return null;
+  }
 }
 
 function buildStages(
@@ -197,8 +236,7 @@ export async function fetchCustomerOrderProgress(
         production_completed_at,
         collection_id,
         collection_name,
-        tracking_code,
-        tracking_carrier
+        tracking_code
       `
     )
     .eq("order_id", orderId)
@@ -210,12 +248,14 @@ export async function fetchCustomerOrderProgress(
   if (!productionData) throw new Error("Pedido nao encontrado na fila de producao");
 
   const currentStage = toProductionStage(productionData.current_stage);
-  const [collectionImageUrl, characterImageUrl, stagesData, choiceId] = await Promise.all([
-    fetchCollectionImageUrl(productionData.collection_id),
-    fetchCharacterImageUrl(productionData.character_id),
-    fetchProductionStages(productionData.id),
-    fetchChoiceId(productionData),
-  ]);
+  const [collectionImageUrl, characterImageUrl, stagesData, choiceId, trackingCarrier] =
+    await Promise.all([
+      fetchCollectionImageUrl(productionData.collection_id),
+      fetchCharacterImageUrl(productionData.character_id),
+      fetchProductionStages(productionData.id),
+      fetchChoiceId(productionData),
+      fetchTrackingCarrier(productionData.id),
+    ]);
 
   const estimatedShippingDate = addDays(productionData.estimated_completion_date, 2);
   const estimatedDeliveryDate = addDays(estimatedShippingDate, 7);
@@ -240,7 +280,7 @@ export async function fetchCustomerOrderProgress(
     estimatedShippingDate,
     estimatedDeliveryDate,
     trackingCode: productionData.tracking_code,
-    trackingCarrier: productionData.tracking_carrier ?? null,
+    trackingCarrier,
     productionStartedAt: productionData.production_started_at,
     productionCompletedAt: productionData.production_completed_at,
     stages: buildStages(currentStage, stagesData),
