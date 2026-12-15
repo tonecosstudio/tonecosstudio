@@ -23,6 +23,36 @@
 //   client exists, the guard passes silently — the boundary stays armed
 //   for the day a bulk-assign screen is built, without forcing dead code
 //   to be kept today.
+//
+// Decision record (2026-12-15, SITE-PRICING-AUDIT-ARBITRAGEM-2026-12-15.md,
+// branch 2) — this supersedes the option-B retention of the two migration
+// checks: the migrations
+// 20260916121355_expand_admin_pricing_snapshot_configuration.sql and
+// 20260916122121_admin_bulk_assign_collections_snapshot.sql belong to the
+// retired generation-1 lineage and were never applied to this database.
+// Proof pointers:
+// - ALINHA-2 archive manifesto verdict: NUNCA_APLICADO for both files (one
+//   net object each, zero present in the live database); the files live in
+//   supabase/migrations-archive/geracao-anterior-2026/ since commit 081ea73d.
+// - Live probes (2026-12-15): the PostgREST OpenAPI exposes no
+//   /rpc/admin_get_pricing_tiers_snapshot or
+//   /rpc/admin_get_collections_for_bulk_assign path, and direct probes of
+//   both RPCs returned 404 PGRST202 while a known-live RPC control returned
+//   403 — absence, not a permission artifact.
+// - The tables those migrations read (public.pricing_tiers,
+//   public.purchase_modes, public.collection_tier_assignments) do not exist
+//   in the live database.
+// Restoring the files would falsify the lineage (they would re-enter as
+// pending migrations creating RPCs over tables this database never had), so
+// the stale expectation was removed from this audit instead. Every live-code
+// guard stays: canonical snapshot-service ownership, the conditional
+// bulk-assign client guard, the edge allowlist for both RPC names, the
+// contract tests, and the legacy purchase-modes prohibition.
+// Retention signal (mirrors the rule at the top of this file): if a
+// migration creating admin_get_pricing_tiers_snapshot or
+// admin_get_collections_for_bulk_assign ever enters supabase/migrations/ in
+// THIS lineage, the migration checks removed here must be restored in the
+// same commit.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -63,18 +93,6 @@ const ADMIN_RPC_EDGE = path.join(
   "functions",
   "admin-rpc",
   "index.ts",
-);
-const COMPLETE_SNAPSHOT_MIGRATION = path.join(
-  ROOT,
-  "supabase",
-  "migrations",
-  "20260916121355_expand_admin_pricing_snapshot_configuration.sql",
-);
-const BULK_ASSIGN_MIGRATION = path.join(
-  ROOT,
-  "supabase",
-  "migrations",
-  "20260916122121_admin_bulk_assign_collections_snapshot.sql",
 );
 const SNAPSHOT_SERVICE_TEST = path.join(
   ROOT,
@@ -122,14 +140,6 @@ function forbidMatch(source, pattern, message) {
 const snapshotSource = requireFile(SNAPSHOT_SERVICE, "Admin pricing snapshot service");
 const pricingSource = requireFile(PRICING_SERVICE, "Pricing tier read service");
 const edgeSource = requireFile(ADMIN_RPC_EDGE, "Admin RPC edge gateway");
-const migrationSource = requireFile(
-  COMPLETE_SNAPSHOT_MIGRATION,
-  "Complete pricing snapshot migration",
-);
-const bulkAssignMigrationSource = requireFile(
-  BULK_ASSIGN_MIGRATION,
-  "Bulk collection assignment snapshot migration",
-);
 const snapshotTestSource = requireFile(
   SNAPSHOT_SERVICE_TEST,
   "Admin pricing snapshot contract test",
@@ -221,94 +231,6 @@ for (const rpcName of [
     new RegExp(`["']${rpcName}["']`),
     `admin-rpc allowlist must include ${rpcName}`,
   );
-}
-
-requireMatch(
-  migrationSource,
-  /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.admin_get_pricing_tiers_snapshot\s*\(/i,
-  "Canonical admin pricing snapshot RPC migration is missing",
-);
-requireMatch(
-  migrationSource,
-  /SECURITY\s+DEFINER/i,
-  "Canonical admin pricing snapshot RPC must retain its server-authoritative definer boundary",
-);
-requireMatch(
-  migrationSource,
-  /SET\s+search_path\s*=\s*public\s*,\s*pg_temp/i,
-  "Canonical admin pricing snapshot RPC must pin search_path",
-);
-requireMatch(
-  migrationSource,
-  /PERFORM\s+public\.assert_admin_access\s*\(\s*\)\s*;/i,
-  "Canonical admin pricing snapshot RPC must assert admin access",
-);
-requireMatch(
-  migrationSource,
-  /REVOKE\s+ALL\s+ON\s+FUNCTION\s+public\.admin_get_pricing_tiers_snapshot\s*\([^)]*\)\s+FROM\s+authenticated/i,
-  "Canonical admin pricing snapshot RPC must not be executable directly by authenticated browser role",
-);
-requireMatch(
-  migrationSource,
-  /GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+public\.admin_get_pricing_tiers_snapshot\s*\([^)]*\)\s+TO\s+service_role/i,
-  "Canonical admin pricing snapshot RPC must be executable only through the service-role edge boundary",
-);
-
-for (const requiredFragment of [
-  "'tiers'",
-  "'plans'",
-  "'purchase_modes'",
-  "'collections'",
-  "'collection_assignments'",
-  "'assignment_counts'",
-  "'active_subscription_counts'",
-  "sp.pricing_tier_id",
-  "sp.coins_included",
-  "sp.total_credits",
-  "FROM public.purchase_modes",
-  "FROM public.collection_tier_assignments",
-]) {
-  if (!migrationSource.includes(requiredFragment)) {
-    failures.push(`Complete pricing snapshot migration is missing ${requiredFragment}`);
-  }
-}
-
-for (const [pattern, message] of [
-  [
-    /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.admin_get_collections_for_bulk_assign\s*\(\s*\)/i,
-    "Bulk collection assignment snapshot RPC migration is missing",
-  ],
-  [/SECURITY\s+DEFINER/i, "Bulk collection assignment snapshot RPC must be SECURITY DEFINER"],
-  [
-    /SET\s+search_path\s*=\s*public\s*,\s*pg_temp/i,
-    "Bulk collection assignment snapshot RPC must pin search_path",
-  ],
-  [
-    /PERFORM\s+public\.assert_admin_access\s*\(\s*\)\s*;/i,
-    "Bulk collection assignment snapshot RPC must assert admin access",
-  ],
-  [
-    /REVOKE\s+ALL\s+ON\s+FUNCTION\s+public\.admin_get_collections_for_bulk_assign\s*\(\s*\)\s+FROM\s+authenticated/i,
-    "Bulk collection assignment snapshot RPC must not be executable directly by authenticated browser role",
-  ],
-  [
-    /GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+public\.admin_get_collections_for_bulk_assign\s*\(\s*\)\s+TO\s+service_role/i,
-    "Bulk collection assignment snapshot RPC must be executable through service_role only",
-  ],
-]) {
-  requireMatch(bulkAssignMigrationSource, pattern, message);
-}
-
-for (const requiredFragment of [
-  "default_price_full",
-  "FROM public.collections",
-  "public.collection_tier_assignments",
-  "public.pricing_tiers",
-  "c.is_active = true",
-]) {
-  if (!bulkAssignMigrationSource.includes(requiredFragment)) {
-    failures.push(`Bulk collection assignment snapshot migration is missing ${requiredFragment}`);
-  }
 }
 
 requireMatch(
