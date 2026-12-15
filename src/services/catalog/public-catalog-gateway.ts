@@ -219,6 +219,20 @@ function validateCatalogCursor(value: string | undefined, field: string): void {
   }
 }
 
+/**
+ * The public_catalog_* RPCs build cursors with PostgreSQL base64, which
+ * wraps its output at 76 characters: a cursor anchored on a long model
+ * name comes back with embedded newlines, and the RPCs then reject that
+ * same cursor verbatim on the next call (SITE-CARGA-PROVA D1).
+ * Whitespace is never significant in a base64 payload, so strip it at
+ * this boundary — from cursors the transport returns and from cursors
+ * callers hand back — instead of propagating a value the server will
+ * refuse.
+ */
+function normalizeCatalogCursor(value: string): string {
+  return value.replace(/\s+/g, "");
+}
+
 export function validCatalogSlug(value: string): boolean {
   return /^[a-z0-9][a-z0-9-]{0,239}$/.test(value);
 }
@@ -843,11 +857,15 @@ function buildPublicCatalogGateway(
       const limit = filters.limit ?? 24;
       if (!Number.isInteger(limit) || limit < 1 || limit > 60)
         throw new Error("catalog_gallery_limit_invalid");
-      validateCatalogCursor(filters.cursor, "catalog_gallery_cursor_invalid");
+      const cursor =
+        filters.cursor === undefined
+          ? undefined
+          : normalizeCatalogCursor(filters.cursor);
+      validateCatalogCursor(cursor, "catalog_gallery_cursor_invalid");
       const params = new URLSearchParams();
       params.set("limit", String(limit));
       params.set("v", String(filters.version));
-      if (filters.cursor) params.set("cursor", filters.cursor);
+      if (cursor) params.set("cursor", cursor);
       const payload = await read(
         "api/models/" +
           encodeURIComponent(slug) +
@@ -880,7 +898,10 @@ function buildPublicCatalogGateway(
       if (row.items.length > total) {
         throw new Error("catalog_gallery_count_mismatch");
       }
-      const nextCursor = row.nextCursor;
+      const nextCursor =
+        typeof row.nextCursor === "string"
+          ? normalizeCatalogCursor(row.nextCursor)
+          : row.nextCursor;
       if (
         nextCursor !== null &&
         nextCursor !== undefined &&
@@ -891,7 +912,7 @@ function buildPublicCatalogGateway(
         throw new Error("invalid_catalog_gallery_cursor");
       if (
         nextCursor &&
-        (nextCursor === filters.cursor || row.items.length === 0)
+        (nextCursor === cursor || row.items.length === 0)
       ) {
         throw new Error("invalid_catalog_gallery_cursor");
       }
@@ -956,7 +977,7 @@ function buildPublicCatalogGateway(
         seenImages.add(image.id);
       }
       if (
-        !filters.cursor &&
+        !cursor &&
         filters.expectedCoverStorageKey !== undefined &&
         (!filters.expectedCoverStorageKey ||
           items.length === 0 ||
@@ -1043,7 +1064,11 @@ function buildPublicCatalogGateway(
       if (!Number.isInteger(limit) || limit < 1 || limit > 60) {
         throw new Error("catalog_limit_invalid");
       }
-      validateCatalogCursor(filters.cursor, "catalog_cursor_invalid");
+      const cursor =
+        filters.cursor === undefined
+          ? undefined
+          : normalizeCatalogCursor(filters.cursor);
+      validateCatalogCursor(cursor, "catalog_cursor_invalid");
       params.set("limit", String(limit));
       if (filters.category && filters.category !== "all")
         params.set("category", filters.category);
@@ -1055,19 +1080,23 @@ function buildPublicCatalogGateway(
       if (filters.globalSearch) {
         params.set("scope", "all");
       }
-      if (filters.cursor) params.set("cursor", filters.cursor);
+      if (cursor) params.set("cursor", cursor);
 
       const payload = await read("api/catalog?" + params.toString(), signal);
       if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
         throw new Error("invalid_catalog_page");
       }
-      const { items, nextCursor } = payload as {
+      const { items, nextCursor: rawNextCursor } = payload as {
         items?: unknown;
         nextCursor?: unknown;
       };
       if (!Array.isArray(items) || items.length > limit) {
         throw new Error("invalid_catalog_page_items");
       }
+      const nextCursor =
+        typeof rawNextCursor === "string"
+          ? normalizeCatalogCursor(rawNextCursor)
+          : rawNextCursor;
       if (
         nextCursor !== null &&
         nextCursor !== undefined &&
@@ -1077,7 +1106,7 @@ function buildPublicCatalogGateway(
       ) {
         throw new Error("invalid_catalog_page_cursor");
       }
-      if (nextCursor && (nextCursor === filters.cursor || items.length === 0)) {
+      if (nextCursor && (nextCursor === cursor || items.length === 0)) {
         throw new Error("invalid_catalog_page_cursor");
       }
       const seen = new Set<string>();

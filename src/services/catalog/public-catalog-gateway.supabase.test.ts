@@ -218,4 +218,125 @@ describe("supabase public catalog transport", () => {
     ).toThrow("catalog_endpoint_not_configured");
     expect(io).not.toHaveBeenCalled();
   });
+
+  it("strips PostgreSQL base64 line wraps from the page cursor so the next RPC call accepts it (D1)", async () => {
+    // public_catalog_page encodes its keyset cursor with PostgreSQL
+    // base64, which wraps at 76 characters; the anchor is the one
+    // measured live in SITE-CARGA-PROVA D1 (page 13 of the full view,
+    // after 720 items).
+    const cleanCursor =
+      "eyJuYW1lIjoiQW15IFJvc2UsIEJpZyB0aGUgQ2F0IGUgQ3JlYW0gdGhlIFJhYmJpdCIsImlkIjoib3JnLTIxMTg0In0=";
+    const wrappedCursor =
+      "eyJuYW1lIjoiQW15IFJvc2UsIEJpZyB0aGUgQ2F0IGUgQ3JlYW0gdGhlIFJhYmJpdCIsImlkIjoi\nb3JnLTIxMTg0In0=";
+    const io = vi.fn(async (_input: unknown, options?: RequestInit) => {
+      const body = JSON.parse(String(options?.body)) as {
+        p_cursor: string | null;
+      };
+      if (body.p_cursor !== null && /\s/.test(body.p_cursor)) {
+        // The real RPC rejects a whitespace-bearing cursor verbatim.
+        return jsonResponse({ message: "invalid cursor" }, 400);
+      }
+      return body.p_cursor === null
+        ? jsonResponse({ items: [row], nextCursor: wrappedCursor })
+        : jsonResponse({ items: [row], nextCursor: null });
+    });
+    const gateway = createSupabasePublicCatalogGateway(
+      io as typeof fetch,
+      CONFIG,
+    );
+    const first = await gateway.listPage({ limit: 60 });
+    expect(first.nextCursor).toBe(cleanCursor);
+    const second = await gateway.listPage({
+      limit: 60,
+      cursor: first.nextCursor ?? undefined,
+    });
+    expect(second.items).toHaveLength(1);
+    expect(second.nextCursor).toBeNull();
+    const [, secondOptions] = io.mock.calls[1] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(JSON.parse(String(secondOptions.body)).p_cursor).toBe(
+      cleanCursor,
+    );
+  });
+
+  it("sanitizes a whitespace-bearing caller cursor before it reaches the RPC", async () => {
+    const io = vi.fn(async () =>
+      jsonResponse({ items: [row], nextCursor: null }),
+    );
+    const gateway = createSupabasePublicCatalogGateway(
+      io as typeof fetch,
+      CONFIG,
+    );
+    await gateway.listPage({ limit: 24, cursor: "eyJuYW1lIjoi\nQW5hIn0=" });
+    const [, options] = io.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(JSON.parse(String(options.body)).p_cursor).toBe(
+      "eyJuYW1lIjoiQW5hIn0=",
+    );
+  });
+
+  it("strips line wraps from gallery cursors before returning and reusing them", async () => {
+    const image = {
+      id: "img-1",
+      role: "cover",
+      width: 800,
+      height: 1000,
+      bytes: 12345,
+      mime: "image/webp",
+      qualityScore: 0.9,
+      sourceSha256: "a".repeat(64),
+      variantKeys: {
+        thumb: "media/mdl_abc/img_def/thumb.webp",
+        card: "media/mdl_abc/img_def/card.webp",
+        detail: "media/mdl_abc/img_def/detail.webp",
+      },
+    };
+    const cleanCursor = "eyJvZmZzZXQiOjI0LCJ2IjoxfQ==";
+    const wrappedCursor = "eyJvZmZzZXQiOjI0\nLCJ2IjoxfQ==";
+    const io = vi.fn(async (_input: unknown, options?: RequestInit) => {
+      const body = JSON.parse(String(options?.body)) as {
+        p_cursor: string | null;
+      };
+      if (body.p_cursor !== null && /\s/.test(body.p_cursor)) {
+        return jsonResponse({ message: "invalid cursor" }, 400);
+      }
+      return body.p_cursor === null
+        ? jsonResponse({
+            items: [image],
+            nextCursor: wrappedCursor,
+            total: 2,
+            version: 1,
+          })
+        : jsonResponse({
+            items: [image],
+            nextCursor: null,
+            total: 2,
+            version: 1,
+          });
+    });
+    const gateway = createSupabasePublicCatalogGateway(
+      io as typeof fetch,
+      CONFIG,
+    );
+    const first = await gateway.listGallery("animal-original", {
+      version: 1,
+    });
+    expect(first.nextCursor).toBe(cleanCursor);
+    const second = await gateway.listGallery("animal-original", {
+      version: 1,
+      cursor: first.nextCursor ?? undefined,
+    });
+    expect(second.items).toHaveLength(1);
+    const [, secondOptions] = io.mock.calls[1] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(JSON.parse(String(secondOptions.body)).p_cursor).toBe(
+      cleanCursor,
+    );
+  });
 });

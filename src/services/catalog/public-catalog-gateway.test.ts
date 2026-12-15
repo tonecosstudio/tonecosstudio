@@ -287,7 +287,42 @@ describe("canonical catalog read boundary", () => {
     );
     expect(io).toHaveBeenCalledTimes(2);
   });
-
+  it("strips base64 line wraps from page cursors before returning and reusing them", async () => {
+    // PostgreSQL base64 wraps at 76 characters, so a cursor anchored on
+    // a long name returns with an embedded newline (SITE-CARGA-PROVA
+    // D1); the wrapped value must never reach the caller or go back out
+    // on the next request.
+    const cleanCursor =
+      "eyJuYW1lIjoiQW15IFJvc2UsIEJpZyB0aGUgQ2F0IGUgQ3JlYW0gdGhlIFJhYmJpdCIsImlkIjoib3JnLTIxMTg0In0=";
+    const wrappedCursor =
+      "eyJuYW1lIjoiQW15IFJvc2UsIEJpZyB0aGUgQ2F0IGUgQ3JlYW0gdGhlIFJhYmJpdCIsImlkIjoi\nb3JnLTIxMTg0In0=";
+    const io = vi.fn(async (url: string) => {
+      const sent = new URL(url).searchParams.get("cursor");
+      if (sent !== null && /\s/.test(sent)) {
+        return new Response("invalid cursor", { status: 400 });
+      }
+      return Response.json({
+        items: [row],
+        nextCursor: sent === null ? wrappedCursor : null,
+      });
+    });
+    const gateway = createPublicCatalogGateway(
+      "https://example.test/catalogo-api",
+      io as typeof fetch,
+    );
+    const first = await gateway.listPage({ limit: 60 });
+    expect(first.nextCursor).toBe(cleanCursor);
+    const second = await gateway.listPage({
+      limit: 60,
+      cursor: first.nextCursor ?? undefined,
+    });
+    expect(second.items).toHaveLength(1);
+    expect(second.nextCursor).toBeNull();
+    const secondUrl = new URL(
+      String((io.mock.calls[1] as unknown as [string])[0]),
+    );
+    expect(secondUrl.searchParams.get("cursor")).toBe(cleanCursor);
+  });
   it("fails closed on absent endpoint, HTTP failure and malformed data", async () => {
     expect(() => createPublicCatalogGateway("", fetch)).toThrow(
       "catalog_endpoint_not_configured",
