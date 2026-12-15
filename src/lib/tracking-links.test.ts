@@ -3,7 +3,6 @@ import {
   buildTrackingUrl,
   CORREIOS_TRACKING_BASE_URL,
   JADLOG_TRACKING_BASE_URL,
-  normalizeTrackingCode,
 } from "./tracking-links";
 
 describe("tracking-links", () => {

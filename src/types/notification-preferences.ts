@@ -36,28 +36,24 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
 /**
  * Notification types that are CRITICAL and cannot be opted out
  */
-const CRITICAL_NOTIFICATION_TYPES = [
-  'choice_reminder',           // Character choice deadline reminders
-  'choice_approval',           // Character choice approved
-  'choice_rejection',          // Character choice rejected
-  'payment_notification',      // Payment-related notifications
-  'order_confirmed',           // Order status: confirmed
-  'order_cancelled',           // Order status: cancelled
-  'delay_notification',        // Production delays
-] as const;
+type CriticalNotificationType =
+  | 'choice_reminder' // Character choice deadline reminders
+  | 'choice_approval' // Character choice approved
+  | 'choice_rejection' // Character choice rejected
+  | 'payment_notification' // Payment-related notifications
+  | 'order_confirmed' // Order status: confirmed
+  | 'order_cancelled' // Order status: cancelled
+  | 'delay_notification'; // Production delays
 
 /**
  * Notification types that are NON-CRITICAL and can be opted out
  */
-const NON_CRITICAL_NOTIFICATION_TYPES = [
-  'stage_update',              // Production stage updates
-  'item_shipped',              // Item shipped
-  'item_delivered',            // Item delivered
-  'marketing',                 // Marketing emails
-] as const;
+type NonCriticalNotificationType =
+  | 'stage_update' // Production stage updates
+  | 'item_shipped' // Item shipped
+  | 'item_delivered' // Item delivered
+  | 'marketing'; // Marketing emails
 
-type CriticalNotificationType = typeof CRITICAL_NOTIFICATION_TYPES[number];
-type NonCriticalNotificationType = typeof NON_CRITICAL_NOTIFICATION_TYPES[number];
 export type NotificationType = CriticalNotificationType | NonCriticalNotificationType;
 
 

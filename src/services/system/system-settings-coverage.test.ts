@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  normalizeSystemSettings,
   readSystemSettings,
-  updateSystemSettingValue,
-  updateSystemSettingsValues,
 } from "./system-settings-service";
 
 const mocks = vi.hoisted(() => ({

@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyBasisPointDiscountCents,
-  bonusForConfirmedShipment,
-  calculateCoinPayment,
   canChangeScheduledModel,
   decimalToHundredths,
-  getDeliveryMonthOffsets,
-  priceEligibleExtra,
 } from "./tonart-commerce-rules";
 
 describe("TONART collection and Coins commercial rules", () => {

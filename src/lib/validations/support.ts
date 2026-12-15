@@ -58,21 +58,6 @@ export const contactFormSchema = z.object({
     }),
 });
 
-// Quick reply validation
-const quickReplySchema = z.object({
-  category: z.string().min(1, "Categoria é obrigatória"),
-  title: z
-    .string()
-    .min(1, "Título é obrigatório")
-    .max(100, "Título não pode ter mais de 100 caracteres"),
-  message: z
-    .string()
-    .min(1, "Mensagem é obrigatória")
-    .max(2000, "Mensagem não pode ter mais de 2000 caracteres"),
-  display_order: z.number().int().min(0).optional().default(0),
-  is_active: z.boolean().optional().default(true),
-});
-
 // Reminder validation
 
 // Production stage validation
@@ -111,6 +96,3 @@ export function validateMessage(message: string): {
     return { valid: false, error: "Erro ao validar mensagem" };
   }
 }
-
-// Type exports
-export type QuickReplyInput = z.infer<typeof quickReplySchema>;
