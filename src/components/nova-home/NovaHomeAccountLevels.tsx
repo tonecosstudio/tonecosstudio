@@ -2,6 +2,7 @@ import type {
   CoinsRules,
   CommercialRulesSource,
 } from "@/services/coins/coins-rules-service";
+import { AKATSUKI_GUARDIAN_MIN_OWNED } from "@/services/collections/collection-progress-service";
 import { NovaHomeLevels } from "./NovaHomeLevels";
 
 /**
@@ -16,11 +17,13 @@ export function NovaHomeAccountLevels({
   source,
   piecesReceived,
   akatsukiOwned,
+  akatsukiTotal,
 }: {
   rules?: CoinsRules;
   source?: CommercialRulesSource;
   piecesReceived: number | null;
   akatsukiOwned: number | null;
+  akatsukiTotal: number;
 }) {
   return (
     <div>
@@ -50,7 +53,7 @@ export function NovaHomeAccountLevels({
         <div className="grid gap-4 sm:grid-cols-2">
           <article
             className={`border-2 px-5 py-5 ${
-              (akatsukiOwned ?? 0) >= 6
+              (akatsukiOwned ?? 0) >= AKATSUKI_GUARDIAN_MIN_OWNED
                 ? "border-[#f5b90d] bg-[#1a160d] shadow-[0_0_0_2px_#000,0_0_18px_rgba(245,185,13,0.35)]"
                 : "border-[#3a2f14] bg-[#14110a]"
             }`}
@@ -62,19 +65,19 @@ export function NovaHomeAccountLevels({
               Guardião da Akatsuki
             </h4>
             <span className="mt-1 block text-[12px] font-bold uppercase tracking-[0.08em] text-[#ffd94d]">
-              6 peças da coleção
+              {AKATSUKI_GUARDIAN_MIN_OWNED} peças da coleção
             </span>
             <p className="mt-2 text-[14.5px] leading-[1.45] text-[#b3a888]">
               {akatsukiOwned === null
                 ? "Quantidade a confirmar."
-                : akatsukiOwned >= 6
-                  ? "Alcançado — você tem 6 peças da Akatsuki ou mais."
-                  : `Você tem ${akatsukiOwned} de 6 peças — faltam ${6 - akatsukiOwned}.`}
+                : akatsukiOwned >= AKATSUKI_GUARDIAN_MIN_OWNED
+                  ? `Alcançado — você tem ${AKATSUKI_GUARDIAN_MIN_OWNED} peças da Akatsuki ou mais.`
+                  : `Você tem ${akatsukiOwned} de ${AKATSUKI_GUARDIAN_MIN_OWNED} peças — faltam ${AKATSUKI_GUARDIAN_MIN_OWNED - akatsukiOwned}.`}
             </p>
           </article>
           <article
             className={`border-2 px-5 py-5 ${
-              (akatsukiOwned ?? 0) >= 12
+              (akatsukiOwned ?? 0) >= akatsukiTotal
                 ? "border-[#f5b90d] bg-[#1a160d] shadow-[0_0_0_2px_#000,0_0_18px_rgba(245,185,13,0.35)]"
                 : "border-[#3a2f14] bg-[#14110a]"
             }`}
@@ -86,14 +89,14 @@ export function NovaHomeAccountLevels({
               Mestre da Akatsuki
             </h4>
             <span className="mt-1 block text-[12px] font-bold uppercase tracking-[0.08em] text-[#ffd94d]">
-              12 peças da coleção
+              {akatsukiTotal} peças da coleção
             </span>
             <p className="mt-2 text-[14.5px] leading-[1.45] text-[#b3a888]">
               {akatsukiOwned === null
                 ? "Quantidade a confirmar."
-                : akatsukiOwned >= 12
+                : akatsukiOwned >= akatsukiTotal
                   ? "Alcançado — coleção completa."
-                  : `Você tem ${akatsukiOwned} de 12 peças — faltam ${12 - akatsukiOwned}.`}
+                  : `Você tem ${akatsukiOwned} de ${akatsukiTotal} peças — faltam ${akatsukiTotal - akatsukiOwned}.`}
             </p>
           </article>
         </div>

@@ -54,6 +54,15 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
  */
 export const AKATSUKI_COLLECTION_SLUG = "akatsuki";
 
+/**
+ * Peças da Akatsuki que rendem o emblema Guardião da coleção. Não há
+ * fonte no banco para limiares por coleção (a tabela de níveis gerais
+ * vive em `system_settings` via `coins-rules-service`); o limiar fica
+ * nomeado aqui, ao lado do slug da coleção, em vez de literal nas
+ * telas. O Mestre da coleção é a coleção completa: `akatsukiTotal`.
+ */
+export const AKATSUKI_GUARDIAN_MIN_OWNED = 6;
+
 export type TonartCollectionProgress = {
   collectionId: string;
   collectionSlug: string;

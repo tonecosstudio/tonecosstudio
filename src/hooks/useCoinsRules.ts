@@ -17,6 +17,7 @@ import {
 export {
   calculateCoinsForOrder,
   levelForPiecesReceived,
+  nextLevelForPiecesReceived,
 } from "@/services/coins/coins-rules-service";
 
 export type { CoinsRules, CommercialRulesSource };

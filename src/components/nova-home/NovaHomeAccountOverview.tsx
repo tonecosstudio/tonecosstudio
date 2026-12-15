@@ -1,4 +1,8 @@
-import { levelForPiecesReceived } from "@/hooks/useCoinsRules";
+import {
+  levelForPiecesReceived,
+  nextLevelForPiecesReceived,
+} from "@/hooks/useCoinsRules";
+import { AKATSUKI_GUARDIAN_MIN_OWNED } from "@/services/collections/collection-progress-service";
 import type {
   CoinsRules,
   CommercialRulesSource,
@@ -46,6 +50,10 @@ export function NovaHomeAccountOverview({
   const level =
     rules && piecesReceived !== null
       ? levelForPiecesReceived(piecesReceived, rules)
+      : undefined;
+  const nextLevel =
+    rules && piecesReceived !== null
+      ? nextLevelForPiecesReceived(piecesReceived, rules)
       : undefined;
   const akatsukiOwned = account.akatsukiOwned;
   const akatsukiTotal = account.akatsukiTotal;
@@ -141,15 +149,17 @@ export function NovaHomeAccountOverview({
             <p className="mt-1 text-[15px] leading-[1.55] text-[#b3a888]">
               {piecesReceived === null ? (
                 "Peças recebidas a confirmar — o nível aparece aqui quando o estúdio confirmar."
-              ) : piecesReceived >= 12 ? (
-                "Lenda alcançado — 12 peças ou mais."
-              ) : (
+              ) : nextLevel ? (
                 <>
-                  {piecesReceived} de 12 peças rumo ao{" "}
-                  <b className="font-bold text-[#ffd94d]">Lenda</b> — falta{" "}
-                  {12 - piecesReceived} peça
-                  {12 - piecesReceived === 1 ? "" : "s"}.
+                  {piecesReceived} de {nextLevel.minPieces} peças rumo ao{" "}
+                  <b className="font-bold text-[#ffd94d]">{nextLevel.name}</b>{" "}
+                  — falta {nextLevel.minPieces - piecesReceived} peça
+                  {nextLevel.minPieces - piecesReceived === 1 ? "" : "s"}.
                 </>
+              ) : level ? (
+                `${level.name} alcançado — nível máximo.`
+              ) : (
+                "Nível a confirmar — o nível aparece aqui quando as regras forem carregadas."
               )}
             </p>
             <div
@@ -157,13 +167,25 @@ export function NovaHomeAccountOverview({
               role="progressbar"
               aria-valuenow={piecesReceived ?? 0}
               aria-valuemin={0}
-              aria-valuemax={12}
-              aria-label="Progresso rumo ao nível Lenda"
+              aria-valuemax={
+                nextLevel ? nextLevel.minPieces : (piecesReceived ?? 0)
+              }
+              aria-label={
+                nextLevel
+                  ? `Progresso rumo ao nível ${nextLevel.name}`
+                  : "Progresso de nível"
+              }
             >
               <div
                 className="h-full bg-[#f5b90d]"
                 style={{
-                  width: `${((piecesReceived ?? 0) / 12) * 100}%`,
+                  width: `${
+                    nextLevel
+                      ? ((piecesReceived ?? 0) / nextLevel.minPieces) * 100
+                      : level
+                        ? 100
+                        : 0
+                  }%`,
                 }}
               />
             </div>
@@ -268,7 +290,7 @@ export function NovaHomeAccountOverview({
             <p className="mt-1 text-[14.5px] leading-[1.5] text-[#b3a888]">
               {akatsukiOwned === null
                 ? "Quantidade a confirmar."
-                : `6 peças da coleção — faltam ${Math.max(0, 6 - akatsukiOwned)}.`}
+                : `${AKATSUKI_GUARDIAN_MIN_OWNED} peças da coleção — faltam ${Math.max(0, AKATSUKI_GUARDIAN_MIN_OWNED - akatsukiOwned)}.`}
             </p>
           </div>
           <div>
@@ -281,7 +303,7 @@ export function NovaHomeAccountOverview({
             <p className="mt-1 text-[14.5px] leading-[1.5] text-[#b3a888]">
               {akatsukiOwned === null
                 ? "Quantidade a confirmar."
-                : `12 peças da coleção — faltam ${Math.max(0, 12 - akatsukiOwned)}.`}
+                : `${akatsukiTotal} peças da coleção — faltam ${Math.max(0, akatsukiTotal - akatsukiOwned)}.`}
             </p>
           </div>
           <div>

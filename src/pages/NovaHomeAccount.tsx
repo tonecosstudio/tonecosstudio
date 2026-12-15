@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { Page } from "@/components/layouts/Page";
-import { useCoinsRules, levelForPiecesReceived } from "@/hooks/useCoinsRules";
+import {
+  useCoinsRules,
+  levelForPiecesReceived,
+  nextLevelForPiecesReceived,
+} from "@/hooks/useCoinsRules";
 import { PUBLIC_ROUTES, TONECOS_COMMERCIAL_ROUTES } from "@/config/routes";
 import { getExampleAccount } from "@/services/account/tonart-account-example";
 import {
@@ -76,6 +80,10 @@ export default function NovaHomeAccount({
   const level =
     rules && piecesReceived !== null
       ? levelForPiecesReceived(piecesReceived, rules)
+      : undefined;
+  const nextLevel =
+    rules && piecesReceived !== null
+      ? nextLevelForPiecesReceived(piecesReceived, rules)
       : undefined;
 
   const selectTab = (next: AccountTabId) => {
@@ -179,9 +187,11 @@ export default function NovaHomeAccount({
               <p className="mt-1 text-[14px] leading-[1.5] text-[#b3a888]">
                 {piecesReceived === null
                   ? "Peças recebidas a confirmar — o nível aparece aqui quando o estúdio confirmar."
-                  : piecesReceived >= 12
-                    ? "Lenda alcançado — 12 peças ou mais."
-                    : `${piecesReceived} de 12 peças rumo ao Lenda — falta ${12 - piecesReceived} peça${12 - piecesReceived === 1 ? "" : "s"}.`}
+                  : nextLevel
+                    ? `${piecesReceived} de ${nextLevel.minPieces} peças rumo ao ${nextLevel.name} — falta ${nextLevel.minPieces - piecesReceived} peça${nextLevel.minPieces - piecesReceived === 1 ? "" : "s"}.`
+                    : level
+                      ? `${level.name} alcançado — nível máximo.`
+                      : "Nível a confirmar — o nível aparece aqui quando as regras forem carregadas."}
               </p>
             </div>
             <div>
@@ -275,6 +285,7 @@ export default function NovaHomeAccount({
                 source={source}
                 piecesReceived={piecesReceived}
                 akatsukiOwned={account.akatsukiOwned}
+                akatsukiTotal={account.akatsukiTotal}
               />
             )}
             {tab === "dados" && (

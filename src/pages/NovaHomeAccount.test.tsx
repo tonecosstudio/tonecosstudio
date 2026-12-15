@@ -68,6 +68,47 @@ vi.mock("@/hooks/useCoinsRules", () => ({
       cashbackPercent: rules.cashbackBasePercent,
     };
   },
+  nextLevelForPiecesReceived: (
+    piecesReceived: number,
+    rules: typeof coinsRules,
+  ) => {
+    if (piecesReceived >= 36) return null;
+    if (piecesReceived >= 24)
+      return {
+        minPieces: 36,
+        name: "IMORTAL",
+        cashbackPercent: rules.cashbackLegendPercent,
+      };
+    if (piecesReceived >= 12)
+      return {
+        minPieces: 24,
+        name: "MESTRE",
+        cashbackPercent: rules.cashbackLegendPercent,
+      };
+    if (piecesReceived >= 6)
+      return {
+        minPieces: 12,
+        name: "LENDA",
+        cashbackPercent: rules.cashbackLegendPercent,
+      };
+    if (piecesReceived >= 3)
+      return {
+        minPieces: 6,
+        name: "GUARDIÃO",
+        cashbackPercent: rules.cashbackCollectorPercent,
+      };
+    if (piecesReceived >= 1)
+      return {
+        minPieces: 3,
+        name: "COLECIONADOR",
+        cashbackPercent: rules.cashbackCollectorPercent,
+      };
+    return {
+      minPieces: 1,
+      name: "ENTUSIASTA",
+      cashbackPercent: rules.cashbackBasePercent,
+    };
+  },
 }));
 
 /** Page usa SEOHead/Helmet: sem HelmetProvider o Helmet quebra (padrão do projeto). */
@@ -107,7 +148,7 @@ describe("NovaHomeAccount page", () => {
     // Perfil no topo + cartão "Seu nível" na visão geral.
     expect(screen.getAllByText("GUARDIÃO")).toHaveLength(2);
     // Só o cartão de perfil casa o regex inteiro: na visão geral, "Lenda" está num <b>.
-    expect(screen.getAllByText(/11 de 12 peças rumo ao Lenda/)).toHaveLength(1);
+    expect(screen.getAllByText(/11 de 12 peças rumo ao LENDA/)).toHaveLength(1);
     expect(screen.getAllByText("7% por pedido")).toHaveLength(2);
     for (const label of [
       "Visão geral",
@@ -494,6 +535,84 @@ describe("NovaHomeAccount page", () => {
     expect(
       screen.getAllByText("a confirmar por pedido").length,
     ).toBeGreaterThanOrEqual(2);
+  });
+
+  it("derives the level progress from the next level, not literals (L7)", () => {
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 13,
+        akatsukiOwned: 6,
+        akatsukiTotal: 12,
+        orders: [],
+      },
+    } as unknown;
+    renderAccount();
+    // 13 peças: o próximo nível é o Mestre (24) — a faixa não pode
+    // mais dizer "Lenda alcançado" com Mestre/Imortal acima.
+    expect(
+      screen.getByText(/13 de 24 peças rumo ao MESTRE/),
+    ).toBeInTheDocument();
+    const bar = screen.getByRole("progressbar", {
+      name: "Progresso rumo ao nível MESTRE",
+    });
+    expect(bar).toHaveAttribute("aria-valuemax", "24");
+    expect(bar).toHaveAttribute("aria-valuenow", "13");
+    fireEvent.click(screen.getByRole("tab", { name: "Níveis" }));
+    // Guardião da coleção pela constante nomeada (6) e Mestre pelo
+    // total real da coleção (12), sem literais nas telas.
+    expect(
+      screen.getByText("Alcançado — você tem 6 peças da Akatsuki ou mais."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Você tem 6 de 12 peças — faltam 6."),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the resolved model name as the order title (L2)", () => {
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 0,
+        coinsTotalEarned: 0,
+        coinsTotalSpent: 0,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 4,
+        akatsukiOwned: null,
+        akatsukiTotal: 12,
+        orders: [
+          {
+            id: "a0000000-0000-4000-8000-000000000004",
+            createdAt: "2026-11-10T12:00:00.000Z",
+            status: "answered",
+            modelSummary: "Naruto Uzumaki",
+            itemsCount: 1,
+            quotedAmount: 300,
+            depositAmount: 50,
+            remainingAmount: 250,
+            paymentStatus: null,
+            currentStage: null,
+          },
+        ],
+      },
+    } as unknown;
+    renderAccount();
+    expect(screen.getByText("Naruto Uzumaki")).toBeInTheDocument();
+    expect(screen.queryByText("naruto")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Pedidos e produção" }));
+    expect(screen.getByText("Naruto Uzumaki")).toBeInTheDocument();
   });
 
   it("confirms the collection footer when the owned count is known (L8)", () => {

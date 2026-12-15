@@ -92,15 +92,13 @@ function readRequiredSetting(
   return parseSystemSettingNumber(key, settings.get(key));
 }
 
-export function levelForPiecesReceived(
-  piecesReceived: number,
-  rules: CoinsRules,
-): CoinsLevel {
-  if (!Number.isInteger(piecesReceived) || piecesReceived < 0) {
-    throw new Error("Regra de Coins inválida: piecesReceived");
-  }
-
-  const levels: CoinsLevel[] = [
+/**
+ * A tabela de níveis montada das regras — fonte única de
+ * `levelForPiecesReceived` e de `nextLevelForPiecesReceived`, para o
+ * nível exibido e a progressão rumo ao próximo nunca divergirem.
+ */
+function coinsLevels(rules: CoinsRules): CoinsLevel[] {
+  return [
     {
       minPieces: 0,
       name: "SEM NÍVEL",
@@ -137,10 +135,40 @@ export function levelForPiecesReceived(
       cashbackPercent: rules.cashbackLegendPercent,
     },
   ];
+}
+
+export function levelForPiecesReceived(
+  piecesReceived: number,
+  rules: CoinsRules,
+): CoinsLevel {
+  if (!Number.isInteger(piecesReceived) || piecesReceived < 0) {
+    throw new Error("Regra de Coins inválida: piecesReceived");
+  }
+
+  const levels = coinsLevels(rules);
 
   return levels.reduce(
     (current, level) => (piecesReceived >= level.minPieces ? level : current),
     levels[0],
+  );
+}
+
+/**
+ * O próximo nível acima das peças recebidas — o primeiro da tabela
+ * com `minPieces` maior; `null` no topo (IMORTAL). É dele que as telas
+ * derivam "X de N peças rumo ao …", nunca de limiares literais.
+ */
+export function nextLevelForPiecesReceived(
+  piecesReceived: number,
+  rules: CoinsRules,
+): CoinsLevel | null {
+  if (!Number.isInteger(piecesReceived) || piecesReceived < 0) {
+    throw new Error("Regra de Coins inválida: piecesReceived");
+  }
+
+  return (
+    coinsLevels(rules).find((level) => level.minPieces > piecesReceived) ??
+    null
   );
 }
 

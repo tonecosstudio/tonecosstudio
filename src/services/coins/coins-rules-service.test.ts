@@ -5,6 +5,7 @@ import {
   fetchCoinsRules,
   fetchCoinsRulesWithSource,
   levelForPiecesReceived,
+  nextLevelForPiecesReceived,
   type CoinsRules,
 } from "./coins-rules-service";
 
@@ -164,6 +165,30 @@ describe("TONART Coins rules — single authority", () => {
       "Regra de Coins inválida: piecesReceived",
     );
     expect(() => levelForPiecesReceived(1.5, rules)).toThrow(
+      "Regra de Coins inválida: piecesReceived",
+    );
+  });
+
+  it("maps pieces received to the next level above them (L7)", () => {
+    expect(nextLevelForPiecesReceived(0, rules)).toMatchObject({
+      name: "ENTUSIASTA",
+      minPieces: 1,
+    });
+    expect(nextLevelForPiecesReceived(11, rules)).toMatchObject({
+      name: "LENDA",
+      minPieces: 12,
+    });
+    expect(nextLevelForPiecesReceived(12, rules)).toMatchObject({
+      name: "MESTRE",
+      minPieces: 24,
+    });
+    expect(nextLevelForPiecesReceived(35, rules)).toMatchObject({
+      name: "IMORTAL",
+      minPieces: 36,
+    });
+    expect(nextLevelForPiecesReceived(36, rules)).toBeNull();
+    expect(nextLevelForPiecesReceived(100, rules)).toBeNull();
+    expect(() => nextLevelForPiecesReceived(-1, rules)).toThrow(
       "Regra de Coins inválida: piecesReceived",
     );
   });
