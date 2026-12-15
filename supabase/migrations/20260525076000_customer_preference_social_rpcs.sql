@@ -1,5 +1,11 @@
--- Customer preference/social mutation RPCs.
--- Centralizes browser-side writes for preferences, notifications, likes, and wishlist.
+-- Customer notification preference RPCs.
+-- Centralizes browser-side writes for notification preferences.
+-- (Trimmed 2026-12-15, SITE-FILA-PUSH-FIX-2: the social block — the
+-- notification-creation, catalog-like and wish-list RPCs — was removed
+-- because its tables/functions never existed in this database's live
+-- lineage; the original file is preserved in git history. The legacy
+-- role checks were adapted to the canonical
+-- (SELECT private_api.is_current_admin()).)
 
 ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS notification_preferences jsonb NOT NULL DEFAULT jsonb_build_object(
@@ -32,7 +38,7 @@ CREATE POLICY "notification_preferences_select_own_or_admin"
   FOR SELECT
   USING (
     user_id = auth.uid()
-    OR public.has_role(auth.uid(), 'admin')
+    OR (SELECT private_api.is_current_admin())
     OR COALESCE(auth.role(), '') = 'service_role'
   );
 
@@ -42,12 +48,12 @@ CREATE POLICY "notification_preferences_modify_own_or_admin"
   FOR ALL
   USING (
     user_id = auth.uid()
-    OR public.has_role(auth.uid(), 'admin')
+    OR (SELECT private_api.is_current_admin())
     OR COALESCE(auth.role(), '') = 'service_role'
   )
   WITH CHECK (
     user_id = auth.uid()
-    OR public.has_role(auth.uid(), 'admin')
+    OR (SELECT private_api.is_current_admin())
     OR COALESCE(auth.role(), '') = 'service_role'
   );
 
@@ -161,7 +167,7 @@ BEGIN
   END IF;
 
   IF COALESCE(auth.role(), '') <> 'service_role'
-    AND NOT public.has_role(auth.uid(), 'admin')
+    AND NOT (SELECT private_api.is_current_admin())
     AND auth.uid() <> v_user_id THEN
     RAISE EXCEPTION 'Insufficient privileges' USING ERRCODE = '42501';
   END IF;
@@ -232,250 +238,20 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.create_user_notification(
-  p_user_id uuid,
-  p_type text,
-  p_title text,
-  p_message text,
-  p_priority text DEFAULT 'medium',
-  p_action_url text DEFAULT NULL,
-  p_related_id uuid DEFAULT NULL,
-  p_related_type text DEFAULT NULL,
-  p_metadata jsonb DEFAULT '{}'::jsonb
-)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-  v_id uuid;
-  v_type text := public.admin_validate_collection_text(p_type, 'Type', 80, true);
-  v_title text := public.admin_validate_collection_text(p_title, 'Title', 160, true);
-  v_message text := public.admin_validate_collection_text(p_message, 'Message', 1000, false);
-  v_priority text := COALESCE(NULLIF(btrim(p_priority), ''), 'medium');
-  v_related_type text := public.admin_validate_collection_text(p_related_type, 'Related type', 80, false);
-  v_action_url text := NULLIF(btrim(COALESCE(p_action_url, '')), '');
-  v_metadata jsonb := COALESCE(p_metadata, '{}'::jsonb);
-BEGIN
-  PERFORM public.assert_admin_access();
-
-  IF p_user_id IS NULL OR NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = p_user_id) THEN
-    RAISE EXCEPTION 'User not found' USING ERRCODE = 'P0002';
-  END IF;
-
-  IF v_priority NOT IN ('low', 'medium', 'high', 'urgent') THEN
-    RAISE EXCEPTION 'Invalid notification priority' USING ERRCODE = '22023';
-  END IF;
-
-  IF v_action_url IS NOT NULL AND v_action_url !~ '^/[A-Za-z0-9/_?=&.#%-]*$' THEN
-    RAISE EXCEPTION 'Invalid notification action URL' USING ERRCODE = '22023';
-  END IF;
-
-  IF jsonb_typeof(v_metadata) <> 'object' THEN
-    RAISE EXCEPTION 'Notification metadata must be an object' USING ERRCODE = '22023';
-  END IF;
-
-  INSERT INTO public.user_notifications (
-    user_id,
-    type,
-    title,
-    message,
-    priority,
-    action_url,
-    related_id,
-    related_type,
-    metadata
-  )
-  VALUES (
-    p_user_id,
-    v_type,
-    v_title,
-    v_message,
-    v_priority,
-    v_action_url,
-    p_related_id,
-    v_related_type,
-    v_metadata
-  )
-  RETURNING id INTO v_id;
-
-  RETURN v_id;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION public.like_catalog_model(p_model_id uuid)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-  v_user_id uuid := auth.uid();
-  v_id uuid;
-BEGIN
-  IF v_user_id IS NULL THEN
-    RAISE EXCEPTION 'Authenticated user is required' USING ERRCODE = '28000';
-  END IF;
-
-  IF NOT EXISTS (SELECT 1 FROM public.models WHERE id = p_model_id) THEN
-    RAISE EXCEPTION 'Model not found' USING ERRCODE = 'P0002';
-  END IF;
-
-  INSERT INTO public.model_likes (user_id, model_id)
-  VALUES (v_user_id, p_model_id)
-  RETURNING id INTO v_id;
-
-  IF v_id IS NULL THEN
-    SELECT id INTO v_id
-    FROM public.model_likes
-    WHERE user_id = v_user_id
-      AND model_id = p_model_id;
-  END IF;
-
-  RETURN v_id;
-EXCEPTION
-  WHEN unique_violation THEN
-    SELECT id INTO v_id
-    FROM public.model_likes
-    WHERE user_id = v_user_id
-      AND model_id = p_model_id;
-
-    RETURN v_id;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION public.unlike_catalog_model(p_model_id uuid)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-  v_user_id uuid := auth.uid();
-  v_id uuid;
-BEGIN
-  IF v_user_id IS NULL THEN
-    RAISE EXCEPTION 'Authenticated user is required' USING ERRCODE = '28000';
-  END IF;
-
-  DELETE FROM public.model_likes
-  WHERE user_id = v_user_id
-    AND model_id = p_model_id
-  RETURNING id INTO v_id;
-
-  IF v_id IS NULL THEN
-    RAISE EXCEPTION 'Model like not found' USING ERRCODE = 'P0002';
-  END IF;
-
-  RETURN v_id;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION public.update_wishlist_item(
-  p_item_id uuid,
-  p_notes text,
-  p_priority integer,
-  p_notify_when_available boolean
-)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-  v_user_id uuid := auth.uid();
-  v_notes text := public.admin_validate_collection_text(p_notes, 'Notes', 1000, false);
-  v_id uuid;
-BEGIN
-  IF v_user_id IS NULL THEN
-    RAISE EXCEPTION 'Authenticated user is required' USING ERRCODE = '28000';
-  END IF;
-
-  IF p_priority < 0 OR p_priority > 5 THEN
-    RAISE EXCEPTION 'Invalid wishlist priority' USING ERRCODE = '22023';
-  END IF;
-
-  UPDATE public.wishlist
-  SET notes = v_notes,
-      priority = p_priority,
-      notify_when_available = COALESCE(p_notify_when_available, false)
-  WHERE id = p_item_id
-    AND user_id = v_user_id
-  RETURNING id INTO v_id;
-
-  IF v_id IS NULL THEN
-    RAISE EXCEPTION 'Wishlist item not found' USING ERRCODE = 'P0002';
-  END IF;
-
-  RETURN v_id;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION public.delete_wishlist_item(p_item_id uuid)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-  v_user_id uuid := auth.uid();
-  v_id uuid;
-BEGIN
-  IF v_user_id IS NULL THEN
-    RAISE EXCEPTION 'Authenticated user is required' USING ERRCODE = '28000';
-  END IF;
-
-  DELETE FROM public.wishlist
-  WHERE id = p_item_id
-    AND user_id = v_user_id
-  RETURNING id INTO v_id;
-
-  IF v_id IS NULL THEN
-    RAISE EXCEPTION 'Wishlist item not found' USING ERRCODE = 'P0002';
-  END IF;
-
-  RETURN v_id;
-END;
-$$;
-
 REVOKE ALL ON FUNCTION public.validate_email_notification_preferences(jsonb) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.validate_customer_notification_preferences(jsonb) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.upsert_email_notification_preferences(uuid, jsonb) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.update_customer_notification_preferences(jsonb) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.create_user_notification(uuid, text, text, text, text, text, uuid, text, jsonb) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.like_catalog_model(uuid) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.unlike_catalog_model(uuid) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.update_wishlist_item(uuid, text, integer, boolean) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.delete_wishlist_item(uuid) FROM PUBLIC, anon;
 
 GRANT EXECUTE ON FUNCTION public.upsert_email_notification_preferences(uuid, jsonb) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.update_customer_notification_preferences(jsonb) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.create_user_notification(uuid, text, text, text, text, text, uuid, text, jsonb) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.like_catalog_model(uuid) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.unlike_catalog_model(uuid) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.update_wishlist_item(uuid, text, integer, boolean) TO authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.delete_wishlist_item(uuid) TO authenticated, service_role;
 
 GRANT SELECT ON TABLE public.notification_preferences TO authenticated;
 REVOKE INSERT, UPDATE, DELETE ON TABLE public.notification_preferences FROM anon, authenticated;
-REVOKE INSERT, UPDATE, DELETE ON TABLE public.user_notifications FROM anon, authenticated;
-REVOKE INSERT, UPDATE, DELETE ON TABLE public.model_likes FROM anon, authenticated;
-REVOKE INSERT, UPDATE, DELETE ON TABLE public.wishlist FROM anon, authenticated;
 
 COMMENT ON FUNCTION public.upsert_email_notification_preferences(uuid, jsonb) IS
   'Validated upsert for email notification preferences, scoped to current user/admin/service role.';
 COMMENT ON FUNCTION public.update_customer_notification_preferences(jsonb) IS
   'Validated current-user profile notification preferences update.';
-COMMENT ON FUNCTION public.create_user_notification(uuid, text, text, text, text, text, uuid, text, jsonb) IS
-  'Admin-only validated user notification creation.';
-COMMENT ON FUNCTION public.like_catalog_model(uuid) IS
-  'Current-user catalog model like mutation.';
-COMMENT ON FUNCTION public.unlike_catalog_model(uuid) IS
-  'Current-user catalog model unlike mutation.';
-COMMENT ON FUNCTION public.update_wishlist_item(uuid, text, integer, boolean) IS
-  'Current-user wishlist item update.';
-COMMENT ON FUNCTION public.delete_wishlist_item(uuid) IS
-  'Current-user wishlist item deletion.';
 
 NOTIFY pgrst, 'reload schema';
