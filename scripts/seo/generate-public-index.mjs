@@ -1,9 +1,17 @@
 /**
  * Vercel production release-gated robots/sitemap for the existing TONART SPA.
- * Does not query the catalog, D1, R2 or any remote network.
+ *
+ * The static leg (robots + the 7 static routes) never queries the catalog,
+ * D1, R2 or any remote network. Only in release mode does this script also
+ * run the catalog leg (generate-catalog-sitemap.mjs), which reads the
+ * public catalog over Supabase PostgREST with the publishable key and
+ * writes the sitemap index and its children into dist/. With the release
+ * gate off, the output is byte-for-byte what it has always been: robots
+ * disallow, HTML noindex, no sitemap.
  */
-import { readFile, writeFile, rm } from "node:fs/promises";
+import { readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { generateCatalogSitemap } from "./generate-catalog-sitemap.mjs";
 
 export const PUBLIC_STATIC_PATHS = Object.freeze([
   "/",
@@ -25,8 +33,9 @@ export function resolveIndexingRelease(env = process.env) {
     env.VERCEL !== "1" ||
     env.VERCEL_ENV !== "production" ||
     env.VERCEL_GIT_COMMIT_REF !== "main" ||
-    env.VITE_PUBLIC_CATALOG_MVP !== "true" ||
-    env.VITE_PREVIEW_READ_ONLY !== "true"
+    env.VITE_TONECOS_COMMERCIAL_MVP !== "true" ||
+    env.VITE_PUBLIC_CATALOG_MVP === "true" ||
+    env.VITE_PREVIEW_READ_ONLY === "true"
   ) {
     throw new Error(
       "Indexing may only be released by approved Vercel production main",
@@ -70,9 +79,43 @@ export function renderSitemap(origin) {
 }
 
 export function renderRobots(release) {
-  return release.enabled
-    ? "User-agent: *\nAllow: /\nSitemap: " + release.origin + "/sitemap.xml\n"
-    : "# TONART Studio: staging/pre-release is not indexable.\nUser-agent: *\nDisallow: /\n";
+  if (!release.enabled) {
+    return "# TONART Studio: staging/pre-release is not indexable.\nUser-agent: *\nDisallow: /\n";
+  }
+  return [
+    "# TONART Studio — catálogo público",
+    "User-agent: *",
+    "Allow: /",
+    "Disallow: /login",
+    "Disallow: /cadastro",
+    "Disallow: /registrar",
+    "Disallow: /recuperar-senha",
+    "Disallow: /minha-conta",
+    "Disallow: /perfil/",
+    "Disallow: /meus-orcamentos",
+    "Disallow: /moedas",
+    "Disallow: /wishlist",
+    "Disallow: /dashboard",
+    "Disallow: /notificacoes",
+    "Disallow: /painel-assinante",
+    "Disallow: /pedido/",
+    "Disallow: /grupos",
+    "Disallow: /solicitar-orcamento",
+    "Disallow: /migrar-pedido",
+    "Disallow: /gestao",
+    "Disallow: /admin/",
+    "Disallow: /colecoes",
+    "Disallow: /planos",
+    "Disallow: /catalogo/em-revisao",
+    "Disallow: /catalogo/a-identificar",
+    "Disallow: /arcade-lab",
+    "Disallow: /pre-lancamento",
+    "Disallow: /api/",
+    "Disallow: /catalogo-api/",
+    "",
+    "Sitemap: " + release.origin + "/sitemap.xml",
+    "",
+  ].join("\n");
 }
 
 export function applyIndexHold(html) {
@@ -89,18 +132,62 @@ export function applyIndexHold(html) {
   );
 }
 
+export function applyIndexRelease(html) {
+  if (!html.includes("</head>")) throw new Error("Missing HTML head");
+  const robots = /<meta\s+name=["']robots["'][^>]*>/i;
+  const match = html.match(robots);
+  if (!match) return html;
+  if (!/content=["']noindex,nofollow["']/i.test(match[0])) {
+    throw new Error("Unexpected existing robots meta");
+  }
+  // Remove the tag. When it sits alone on its line (the shell's form, and
+  // the form applyIndexHold injects), remove the whole line — indentation
+  // and trailing newline included — so hold -> release round-trips the
+  // shell back to the exact bytes it had without the tag. A foreign
+  // robots meta value stays a hard error, exactly like in applyIndexHold.
+  const before = html.slice(0, match.index);
+  const after = html.slice(match.index + match[0].length);
+  const lineStart = before.lastIndexOf("\n") + 1;
+  const indent = before.slice(lineStart);
+  const newlineEnd = after.indexOf("\n");
+  const lineTail = newlineEnd === -1 ? after : after.slice(0, newlineEnd);
+  if (/^[ \t]*$/.test(indent) && /^[ \t]*\r?$/.test(lineTail)) {
+    return (
+      before.slice(0, lineStart) +
+      (newlineEnd === -1 ? "" : after.slice(newlineEnd + 1))
+    );
+  }
+  return before + after;
+}
+
 export async function generatePublicIndex(env = process.env) {
   const release = resolveIndexingRelease(env);
   const dist = new URL("../../dist/", import.meta.url);
   const htmlFile = new URL("index.html", dist);
   const html = await readFile(htmlFile, "utf8");
-  if (!release.enabled) await writeFile(htmlFile, applyIndexHold(html), "utf8");
+  if (!release.enabled) {
+    await writeFile(htmlFile, applyIndexHold(html), "utf8");
+    await writeFile(new URL("robots.txt", dist), renderRobots(release), "utf8");
+    // Remove the sitemap index and any catalog children left in a reused
+    // dist folder by an earlier release build. A real build starts from
+    // an empty dist (Vite empties it), so this changes nothing there:
+    // the hold output stays byte-for-byte what it has always been.
+    for (const name of await readdir(dist)) {
+      if (/^sitemap.*\.xml$/.test(name)) {
+        await rm(new URL(name, dist), { force: true });
+      }
+    }
+    return release;
+  }
+  await writeFile(htmlFile, applyIndexRelease(html), "utf8");
   await writeFile(new URL("robots.txt", dist), renderRobots(release), "utf8");
-  const sitemap = new URL("sitemap.xml", dist);
-  if (release.enabled)
-    await writeFile(sitemap, renderSitemap(release.origin), "utf8");
-  else await rm(sitemap, { force: true });
-  return release;
+  const catalog = await generateCatalogSitemap({
+    origin: release.origin,
+    env,
+    dist,
+    staticSitemap: renderSitemap(release.origin),
+  });
+  return { ...release, catalog };
 }
 
 if (
@@ -110,7 +197,11 @@ if (
   const release = await generatePublicIndex();
   console.log(
     release.enabled
-      ? "TONART public SEO release: static routes indexed from explicit approved origin"
+      ? "TONART public SEO release: catalog indexed from explicit approved origin (" +
+          release.catalog.modelCount +
+          " models, " +
+          release.catalog.categoryCount +
+          " categories)"
       : "TONART preview/pre-release: robots disallow, HTML noindex, no sitemap",
   );
 }

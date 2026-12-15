@@ -1,0 +1,270 @@
+/**
+ * Catalog sitemap generation for the TONART public SEO release.
+ *
+ * Called ONLY by generate-public-index.mjs, and only in release mode:
+ * the release gate (approved Vercel production + commercial face flags +
+ * exact canonical origin) lives there and nowhere else. This module has
+ * no standalone entry point on purpose.
+ *
+ * Source of the URLs is the same public catalog the site serves, read
+ * over Supabase PostgREST with the publishable (anon) key — never a
+ * service key — from the public tables created by the 2026-12-13 cutover
+ * migration (supabase/migrations/20261213090000_public_catalog_supabase_cutover.sql):
+ *
+ *   public.public_catalog_models      slug (unique), telegram_preview
+ *   public.public_catalog_categories  slug, position
+ *
+ * Visibility predicate = the site's own. The catalog load only writes
+ * publishable rows to these tables (the 1,019 invisible models — sealed
+ * media or no media — are never written), and rows still marked as
+ * Telegram previews are excluded here exactly like the
+ * public_catalog_page / public_catalog_model RPCs exclude them
+ * (`telegram_preview is null`). No URL is emitted from any other source:
+ * no internal tables, no sealed/quarantine list, no export manifest.
+ * What is quarantined cannot leak, not even as a URL.
+ *
+ * Outputs, written into dist/ next to robots.txt:
+ *
+ *   sitemap.xml                index of the children below, with
+ *                              <lastmod> = the generation date
+ *   sitemap-static.xml         the 7 static routes (rendered by
+ *                              generate-public-index.mjs, passed in
+ *                              verbatim — its tested contract is static
+ *                              and stays untouched)
+ *   sitemap-categorias.xml     /universo/<category slug>, read from the
+ *                              categories table in `position` order
+ *                              (15 after the 2026-12 catalog load; the
+ *                              count is data-driven, never hardcoded)
+ *   sitemap-modelos-0001.xml   /modelos/<slug> in chunks of 20,000
+ *   sitemap-modelos-0002.xml   (23,318 models => 2 files today)
+ *
+ * The models table has NO updated_at column (verified against the
+ * cutover migration), so model entries carry no <lastmod>: freshness is
+ * never fabricated. Only the index carries <lastmod> (generation date).
+ * changefreq/priority are omitted (Google ignores them).
+ *
+ * Fail closed: any read failure, an empty catalog, a missing/short page
+ * or a collected-vs-reported count mismatch throws and fails the whole
+ * release build — an indexing release with an empty or stale sitemap is
+ * worse than a postponed release. The previous deployment stays live.
+ */
+import { writeFile } from "node:fs/promises";
+
+const PAGE_SIZE = 1000;
+const CHUNK_SIZE = 20000;
+
+export function escapeXml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
+}
+
+export function renderUrlset(urls) {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls.map((url) => "  <url><loc>" + escapeXml(url) + "</loc></url>"),
+    "</urlset>",
+    "",
+  ].join("\n");
+}
+
+export function renderSitemapIndex(origin, fileNames, generatedOn) {
+  const lastmod = generatedOn.toISOString().slice(0, 10);
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...fileNames.map(
+      (name) =>
+        "  <sitemap><loc>" +
+        escapeXml(origin + "/" + name) +
+        "</loc><lastmod>" +
+        lastmod +
+        "</lastmod></sitemap>",
+    ),
+    "</sitemapindex>",
+    "",
+  ].join("\n");
+}
+
+function resolvePublicCatalogRead(env) {
+  const url = (env.TONECOS_SUPABASE_URL || env.VITE_SUPABASE_URL || "").trim();
+  const publishableKey = (
+    env.TONECOS_SUPABASE_PUBLISHABLE_KEY ||
+    env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    ""
+  ).trim();
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(
+      "Catalog sitemap: missing or invalid Supabase URL (VITE_SUPABASE_URL)",
+    );
+  }
+  if (parsed.protocol !== "https:" || !publishableKey) {
+    throw new Error(
+      "Catalog sitemap: public read requires the Supabase URL and the publishable key (VITE_SUPABASE_PUBLISHABLE_KEY)",
+    );
+  }
+  return { base: url.replace(/\/+$/, ""), publishableKey };
+}
+
+async function readPublicPage(read, fetcher, table, params) {
+  const response = await fetcher(read.base + "/rest/v1/" + table + "?" + params, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      apikey: read.publishableKey,
+      Authorization: `Bearer ${read.publishableKey}`,
+      Prefer: "count=exact",
+    },
+  });
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    throw new Error(
+      "Catalog sitemap: public read of " +
+        table +
+        " failed with HTTP " +
+        response.status +
+        (body ? " — " + body.slice(0, 200) : ""),
+    );
+  }
+  const rows = await response.json();
+  if (!Array.isArray(rows)) {
+    throw new Error("Catalog sitemap: public read of " + table + " did not return a row array");
+  }
+  const contentRange = response.headers.get("content-range") || "";
+  const total = Number(contentRange.split("/").pop());
+  if (!Number.isInteger(total) || total < 0) {
+    throw new Error(
+      "Catalog sitemap: public read of " + table + " returned no exact count (content-range: " + contentRange + ")",
+    );
+  }
+  return { rows, total };
+}
+
+/**
+ * Reads one text column of a public table in slug-stable pages of
+ * PAGE_SIZE until the exact PostgREST count is collected. Any gap
+ * between the reported total and the collected rows is a hard error.
+ */
+async function readAllValues(read, fetcher, table, extraParams, order) {
+  const values = [];
+  const seen = new Set();
+  let total = null;
+  for (let offset = 0; total === null || values.length < total; offset += PAGE_SIZE) {
+    const params = new URLSearchParams({
+      select: "slug",
+      order,
+      limit: String(PAGE_SIZE),
+      offset: String(offset),
+      ...extraParams,
+    });
+    const page = await readPublicPage(read, fetcher, table, params.toString());
+    if (total === null) {
+      total = page.total;
+    } else if (page.total !== total) {
+      throw new Error(
+        "Catalog sitemap: count of " + table + " changed during the read (" + total + " -> " + page.total + ")",
+      );
+    }
+    if (page.rows.length === 0 && values.length < total) {
+      throw new Error(
+        "Catalog sitemap: public read of " + table + " stopped at " + values.length + " of " + total + " rows",
+      );
+    }
+    for (const row of page.rows) {
+      const value = row?.slug;
+      if (typeof value !== "string" || value === "") {
+        throw new Error("Catalog sitemap: row of " + table + " without a slug");
+      }
+      if (seen.has(value)) {
+        throw new Error("Catalog sitemap: duplicate slug " + value + " in " + table);
+      }
+      seen.add(value);
+      values.push(value);
+    }
+  }
+  if (values.length !== total) {
+    throw new Error(
+      "Catalog sitemap: collected " + values.length + " slugs from " + table + " but the public count is " + total,
+    );
+  }
+  return values;
+}
+
+export async function generateCatalogSitemap({
+  origin,
+  env = process.env,
+  dist,
+  staticSitemap,
+  fetcher = fetch,
+  now = new Date(),
+}) {
+  const read = resolvePublicCatalogRead(env);
+
+  const modelSlugs = await readAllValues(
+    read,
+    fetcher,
+    "public_catalog_models",
+    { telegram_preview: "is.null" },
+    "slug.asc",
+  );
+  if (modelSlugs.length === 0) {
+    throw new Error("Catalog sitemap: the public catalog read returned no models");
+  }
+  const categorySlugs = await readAllValues(
+    read,
+    fetcher,
+    "public_catalog_categories",
+    {},
+    "position.asc,slug.asc",
+  );
+  if (categorySlugs.length === 0) {
+    throw new Error("Catalog sitemap: the public catalog read returned no categories");
+  }
+
+  const children = [];
+
+  await writeFile(new URL("sitemap-static.xml", dist), staticSitemap, "utf8");
+  children.push("sitemap-static.xml");
+
+  await writeFile(
+    new URL("sitemap-categorias.xml", dist),
+    renderUrlset(
+      categorySlugs.map((slug) => origin + "/universo/" + encodeURIComponent(slug)),
+    ),
+    "utf8",
+  );
+  children.push("sitemap-categorias.xml");
+
+  for (let start = 0, index = 1; start < modelSlugs.length; start += CHUNK_SIZE, index += 1) {
+    const name = "sitemap-modelos-" + String(index).padStart(4, "0") + ".xml";
+    await writeFile(
+      new URL(name, dist),
+      renderUrlset(
+        modelSlugs
+          .slice(start, start + CHUNK_SIZE)
+          .map((slug) => origin + "/modelos/" + encodeURIComponent(slug)),
+      ),
+      "utf8",
+    );
+    children.push(name);
+  }
+
+  await writeFile(
+    new URL("sitemap.xml", dist),
+    renderSitemapIndex(origin, children, now),
+    "utf8",
+  );
+
+  return {
+    modelCount: modelSlugs.length,
+    categoryCount: categorySlugs.length,
+    files: ["sitemap.xml", ...children],
+  };
+}
