@@ -1,3 +1,28 @@
+// Pricing read authority audit.
+//
+// Decision record (2026-12-15) — read this before removing any file named
+// by this audit: a file named here is a retention signal, and removing it
+// requires reconciling this audit in the same commit.
+//
+// Why this audit was narrowed (SITE-PRICING-AUDIT-DESENHO-2026-12-15.md,
+// option B): the B3 cleanup wave (commit eef57a5b) removed two client
+// wrappers that this audit used to require as mandatory owners —
+// purchase-modes-read-service.ts and collections-for-bulk-assign-service.ts
+// — without reconciling this audit in the same commit. Both wrappers were
+// proven dead code (zero production consumers; only their own contract
+// tests imported them), so the fix narrows the audit instead of restoring
+// dead code:
+// - Purchase modes: the canonical owner is the admin pricing snapshot
+//   service, already guarded below; the wrapper requirement was removed.
+// - Bulk assign: every server-side check (migration + edge allowlist)
+//   stays, because the RPC is live and callable through service_role. The
+//   client requirement became a conditional guard: if a client service
+//   for admin_get_collections_for_bulk_assign exists, it must call the RPC
+//   through callAdminRpc, must not read tables directly, and must carry a
+//   contract test with the RPC name and a fail-closed regression. If no
+//   client exists, the guard passes silently — the boundary stays armed
+//   for the day a bulk-assign screen is built, without forcing dead code
+//   to be kept today.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -16,14 +41,6 @@ const PRICING_SERVICE = path.join(
   "services",
   "pricing",
   "pricing-tier-read-service.ts",
-);
-const ADMIN_PURCHASE_MODES_SERVICE = path.join(
-  ROOT,
-  "src",
-  "services",
-  "admin",
-  "pricing",
-  "purchase-modes-read-service.ts",
 );
 const BULK_ASSIGN_SERVICE = path.join(
   ROOT,
@@ -74,14 +91,6 @@ const PRICING_SERVICE_TEST = path.join(
   "pricing",
   "pricing-tier-read-service.test.ts",
 );
-const PURCHASE_MODES_TEST = path.join(
-  ROOT,
-  "src",
-  "services",
-  "admin",
-  "pricing",
-  "purchase-modes-read-service.test.ts",
-);
 const BULK_ASSIGN_TEST = path.join(
   ROOT,
   "src",
@@ -112,14 +121,6 @@ function forbidMatch(source, pattern, message) {
 
 const snapshotSource = requireFile(SNAPSHOT_SERVICE, "Admin pricing snapshot service");
 const pricingSource = requireFile(PRICING_SERVICE, "Pricing tier read service");
-const purchaseModesSource = requireFile(
-  ADMIN_PURCHASE_MODES_SERVICE,
-  "Admin purchase modes read service",
-);
-const bulkAssignSource = requireFile(
-  BULK_ASSIGN_SERVICE,
-  "Bulk collection assignment read service",
-);
 const edgeSource = requireFile(ADMIN_RPC_EDGE, "Admin RPC edge gateway");
 const migrationSource = requireFile(
   COMPLETE_SNAPSHOT_MIGRATION,
@@ -134,14 +135,18 @@ const snapshotTestSource = requireFile(
   "Admin pricing snapshot contract test",
 );
 const pricingTestSource = requireFile(PRICING_SERVICE_TEST, "Pricing tier read contract test");
-const purchaseModesTestSource = requireFile(
-  PURCHASE_MODES_TEST,
-  "Purchase modes snapshot contract test",
-);
-const bulkAssignTestSource = requireFile(
-  BULK_ASSIGN_TEST,
-  "Bulk collection assignment snapshot contract test",
-);
+
+// Conditional bulk-assign client (see the decision record in the header):
+// the client is optional today, so its sources load only when present and
+// the client checks below run only when the service file exists.
+const bulkAssignServiceExists = existsSync(BULK_ASSIGN_SERVICE);
+const bulkAssignSource = bulkAssignServiceExists
+  ? readFileSync(BULK_ASSIGN_SERVICE, "utf8")
+  : "";
+const bulkAssignTestExists = existsSync(BULK_ASSIGN_TEST);
+const bulkAssignTestSource = bulkAssignTestExists
+  ? readFileSync(BULK_ASSIGN_TEST, "utf8")
+  : "";
 
 if (existsSync(LEGACY_PURCHASE_MODES_SERVICE)) {
   failures.push(
@@ -160,37 +165,52 @@ forbidMatch(
   "The canonical snapshot service must use the admin RPC boundary instead of browser table access",
 );
 
-for (const [label, source] of [
-  ["Pricing tier read service", pricingSource],
-  ["Admin purchase modes read service", purchaseModesSource],
-]) {
-  requireMatch(
-    source,
-    /fetchAdminPricingSnapshot/,
-    `${label} must consume the canonical fetchAdminPricingSnapshot owner`,
-  );
-  forbidMatch(
-    source,
-    /callAdminRpc<[^>]+>\(\s*["']admin_get_pricing_tiers_snapshot["']/,
-    `${label} must not create a parallel admin pricing RPC owner`,
-  );
-  forbidMatch(
-    source,
-    /@\/integrations\/supabase\/client|\.from\(\s*["'](?:pricing_tiers|subscription_plans|purchase_modes|collection_tier_assignments|collections)["']\s*\)/,
-    `${label} must not read canonical admin pricing tables directly from the browser client`,
-  );
-}
-
 requireMatch(
-  bulkAssignSource,
-  /callAdminRpc<[^>]+>\(\s*["']admin_get_collections_for_bulk_assign["']/,
-  "Bulk collection assignment reads must use admin_get_collections_for_bulk_assign through callAdminRpc",
+  pricingSource,
+  /fetchAdminPricingSnapshot/,
+  "Pricing tier read service must consume the canonical fetchAdminPricingSnapshot owner",
 );
 forbidMatch(
-  bulkAssignSource,
-  /@\/integrations\/supabase\/client|\.from\s*\(/,
-  "Bulk collection assignment reads must not access Supabase tables directly from the browser client",
+  pricingSource,
+  /callAdminRpc<[^>]+>\(\s*["']admin_get_pricing_tiers_snapshot["']/,
+  "Pricing tier read service must not create a parallel admin pricing RPC owner",
 );
+forbidMatch(
+  pricingSource,
+  /@\/integrations\/supabase\/client|\.from\(\s*["'](?:pricing_tiers|subscription_plans|purchase_modes|collection_tier_assignments|collections)["']\s*\)/,
+  "Pricing tier read service must not read canonical admin pricing tables directly from the browser client",
+);
+
+// Conditional guard: a bulk-assign client, when one exists, must stay
+// behind the canonical admin RPC boundary and carry its contract test.
+if (bulkAssignServiceExists) {
+  requireMatch(
+    bulkAssignSource,
+    /callAdminRpc<[^>]+>\(\s*["']admin_get_collections_for_bulk_assign["']/,
+    "Bulk collection assignment reads must use admin_get_collections_for_bulk_assign through callAdminRpc",
+  );
+  forbidMatch(
+    bulkAssignSource,
+    /@\/integrations\/supabase\/client|\.from\s*\(/,
+    "Bulk collection assignment reads must not access Supabase tables directly from the browser client",
+  );
+  if (!bulkAssignTestExists) {
+    failures.push(
+      `Bulk collection assignment client exists but its contract test is missing: ${path.relative(ROOT, BULK_ASSIGN_TEST)}`,
+    );
+  } else {
+    requireMatch(
+      bulkAssignTestSource,
+      /admin_get_collections_for_bulk_assign/,
+      "Bulk collection assignment snapshot test must verify the canonical RPC name",
+    );
+    requireMatch(
+      bulkAssignTestSource,
+      /falha fechado|fail[- ]closed/i,
+      "Bulk collection assignment snapshot test must retain an invalid-payload fail-closed regression",
+    );
+  }
+}
 
 for (const rpcName of [
   "admin_get_pricing_tiers_snapshot",
@@ -310,21 +330,6 @@ requireMatch(
   pricingTestSource,
   /falha fechado|fail[- ]closed/i,
   "Pricing tier read test must retain an invalid-payload fail-closed regression",
-);
-requireMatch(
-  purchaseModesTestSource,
-  /falha fechado|fail[- ]closed/i,
-  "Purchase modes contract test must retain an invalid-payload fail-closed regression",
-);
-requireMatch(
-  bulkAssignTestSource,
-  /admin_get_collections_for_bulk_assign/,
-  "Bulk collection assignment snapshot test must verify the canonical RPC name",
-);
-requireMatch(
-  bulkAssignTestSource,
-  /falha fechado|fail[- ]closed/i,
-  "Bulk collection assignment snapshot test must retain an invalid-payload fail-closed regression",
 );
 
 if (failures.length > 0) {
