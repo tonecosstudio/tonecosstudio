@@ -1,0 +1,85 @@
+# Catálogo público — arquitetura e carga
+
+**Documento governante do catálogo público** (mapa de fontes únicas em [README.md](README.md)).
+Decisão estrutural do dono: 13/12/2026. Estado verificado em 15/12/2026.
+Identidade e proveniência dos modelos: [IDENTIDADE-E-PROVENIENCIA-CATALOGO.md](IDENTIDADE-E-PROVENIENCIA-CATALOGO.md).
+
+## 1. Arquitetura — divisão por função
+
+| Função | Onde vive |
+| --- | --- |
+| **Dados** do catálogo (categorias, franquias, pastas, modelos, imagens como linhas) | **Supabase** (projeto `icmtmaakjucmuzxnofkd`), tabelas `public_catalog_*` + RPCs `public_catalog_*` |
+| **Mídia** (capas, galerias, WebPs de exibição) | **Cloudflare**: R2 `tonecos-catalogo-media` servido pelo Worker `tonecos-catalogo-api` |
+| **Masters** do acervo (originais do coletor) | **Somente no PC do dono** — nunca sobem para storage público |
+
+- O site lê os **dados** do Supabase (`VITE_CATALOG_SOURCE=supabase`) e monta as URLs de **imagem** na base do Cloudflare, como sempre: `https://tonartstudio.com.br/catalogo-api/media/...`. Zero storage e zero egress de imagem no Supabase.
+- O Worker **continua no ar**: é a autoridade de mídia e o caminho de volta dos dados (o D1 não foi apagado). O publicador do Worker vive no repo `washingtonmsdj/catalogo`.
+- O bucket `catalog-public` do Supabase (criado pela migration do corte) fica **vazio e sem uso por desenho** — não apagar o bucket nem as tabelas.
+
+## 2. Transporte de mídia (first-party)
+
+- O navegador fala com o endpoint first-party `/catalogo-api/...` do próprio domínio; na Vercel, um adaptador restrito (`api/catalogo-proxy.js`, via rewrite) encaminha para o Worker original. Resolver único do frontend: `src/config/canonical-catalog-endpoint.ts` + `src/services/catalog/public-catalog-gateway.ts`.
+- **Rota de mídia:** somente chaves `media/...` verificadas; Range, ETag, HEAD e GET preservados. Chaves inválidas, traversal, Unicode malformado e segmentos indevidos são rejeitados. Os proxies são transporte **GET/HEAD público** — nenhum deles é endpoint de escrita do catálogo, e nenhum encaminha credenciais/cookies.
+- **Quarentena SpecialSTL:** as mídias SpecialSTL identificadas (264 modelos) permanecem em quarentena no Worker até aprovação de direitos. Liberação é **por modelo**: entrada em `public-render-approvals.json` (`ownerApproved: true` + evidência + crédito) e novo deploy do Worker. Remover marca d'água é proibido.
+- Cache: o Worker usa os próprios `Cache-Control` públicos; a CDN da Vercel cacheia só JSON público 200 de catálogo (nunca erros, cookies, dados de conta ou mídia R2). Erros não são cacheados.
+- A correção de HTTP Range e a defesa de parâmetros abusivos vivem **na origem** (Worker); não reimplementar por workaround na Vercel/Pages.
+
+## 3. Registro do corte de 13/12/2026 (dados Worker/D1 → Supabase)
+
+Executado e no ar. Fica como registro de como o estado atual nasceu:
+
+1. **Schema:** migration `supabase/migrations/20261213090000_public_catalog_supabase_cutover.sql` criou as tabelas `public_catalog_*`, o bucket `catalog-public` (vazio por desenho) e as RPCs. Idempotente.
+2. **Carga rows-only:** `node scripts/catalog/load-public-catalog-to-supabase.mjs --load --rows-only` exportou o catálogo ao vivo do Worker (2.575 modelos publicados + previews do Telegram) e subiu **só as linhas** — nenhum objeto foi copiado para o Supabase. (O modo sem `--rows-only`, que copiava os WebPs para o bucket, está aposentado.) A `service_role` key só existe no terminal, no ato — nunca em arquivo, chat ou commit.
+3. **Virada da leitura:** `VITE_CATALOG_SOURCE=supabase` nas variáveis do **projeto Vercel** `tonart-studio-public` + deploy manual via CLI. (Versões antigas deste roteiro citavam o Cloudflare Pages neste passo — a virada real foi na Vercel.)
+- **Baseline pós-corte (travada):** categorias 7 · franquias 256 · pastas 1.013 · modelos 6.837 (2.575 publicados + 4.262 previews) · imagens 2.679 · RPC `public_catalog_categories` total = **2.575** · registros `org-*` = 0.
+- **Rollback do corte:** voltar `VITE_CATALOG_SOURCE` para `worker` (ou remover) e redeployar — o Worker/D1/R2 não foram tocados.
+
+## 4. Carga do catálogo organizado (org-*) — roteiro governante
+
+Carga dos **20.743 modelos organizados** no app do coletor (prefixo `org-*`), sobre a baseline da §3. Preparada em 14/12/2026; a execução é despacho próprio e só dispara com o portão da §4.1 verde. Total esperado ao fim: RPC = **23.318** (2.575 + 20.743).
+
+**Pacote de execução (scripts):** cópia canônica na VM em `~/workspace/telegram-collector-analysis/site-export-coletor/pacote-execucao/` (`01_extract` → `02_generate` → `03_upload_r2` → `04_load_supabase` → `05_verify`); a cópia do PC em `C:\Users\ordax\site-export-exec\` é byte-idêntica (sha256 do `04_load_supabase.py` conferido nas duas pontas: `5f445d3054391aca544686699c1d5b0d5502b4a2519d1b2bf17a4d97dfa11acd`).
+⚠️ **Nunca usar o diretório `site-export-exec/dryrun04/` da VM como fonte da carga** — o manifesto de lá é antigo. A carga usa os arquivos frescos do PC, conferidos por sha256 no Passo 1.
+
+### 4.1 Portão (tudo verdade, senão NÃO dispara)
+
+1. **Upload das imagens completo e verificado no PC:** `python C:\Users\ordax\site-export-exec\03_upload_r2.py --verify` com **faltando = 0 · divergente = 0** sobre o conjunto publicável inteiro (112.292 objetos sob `media/h/`).
+2. **Nenhuma outra frente escrevendo no Supabase.**
+3. **Baseline ainda travada:** o `--reconcile` pré-carga (Passo 3) tem que ler `org-*` = 0 e RPC = 2.575. Se `org-*` > 0 antes de começar, PARAR e investigar — algo já carregou parcialmente.
+
+### 4.2 Manifesto corrente (fingerprints no PC, diretório de exportação do coletor)
+
+| Arquivo | Bytes | sha256 |
+| --- | --- | --- |
+| `models.jsonl` | 29.044.328 | `d12b51b148bd22a02c62065cf229673f4be50765fd03ebefddce279b2aab6a7b` |
+| `variants.jsonl` | 23.182.659 | `7aa7b25c0be62dd0cac589bf0113fb4efc9fda7edeb28956cece91269b67c2b1` |
+| `sealed-only-hashes.json` | 1.020 | `1047f2f5a844559c8fdd8b17336b62cc38cb44751bc2ca22873608ecc7434f17` |
+
+Corte do manifesto: 15 categorias · 1.804 franquias · 14.145 pastas · 20.743 modelos · 46.426 imagens limpas · 1.385 modelos com franquia de fallback · 15 hashes só-selados (as variantes seladas são podadas antes de montar capas/imagens — vazamento de selado é impossível por desenho: a guarda fail-closed do loader aborta antes de construir as linhas).
+
+### 4.3 Sequência exata
+
+Diretório de trabalho da carga na VM (novo, dedicado): `~/workspace/telegram-collector-analysis/site-carga-exec/`. Scripts sempre da cópia canônica.
+
+- **Passo 1 — Montar o diretório:** trazer os 3 arquivos do PC (via Meu PC MCP, `read_file_base64 --save-to` paginado) e conferir os sha256 contra a tabela da §4.2. Divergência = o manifesto mudou → PARAR, re-rodar o dry-run (Passo 2) e só prosseguir se os 6 alvos continuarem PASS; se os alvos mudarem, a carga volta para a coordenação. O diretório contém **só** os 3 arquivos: `registry.json` e `load-checkpoint.json` **não podem** existir antes da primeira carga (são o estado de retomada/rollback que a própria carga cria).
+- **Passo 2 — Dry-run (portão local):** `python3 <pacote>/04_load_supabase.py --dir . --dry-run` → exigido `DRY-RUN PASS` (exit 0), 6 alvos OK e `imagens=46426 imagens_puladas_sem_variante=0`. Qualquer `DIVERGE` ou puladas > 0 → PARAR. Nunca editar os `TARGETS` do script para forçar PASS.
+- **Passo 3 — Foto pré-carga:** `python3 <pacote>/04_load_supabase.py --dir . --reconcile` → registrar a saída inteira no relatório de execução. Esperado: baseline da §3 com `org-*` = 0 e RPC = 2.575 (os `DIVERGE` impressos são contra o pós-carga, esperados aqui).
+- **Passo 4 — A carga:** `python3 <pacote>/04_load_supabase.py --dir .` — antes do primeiro upsert, o script grava `registry.json` (âncora do rollback; **não apagar nem editar**). Upserts em lotes de 200: categories → franchises → folders → models → images (≈ 419 POSTs), com `load-checkpoint.json` atualizado a cada lote. Linhas finais obrigatórias: `VERIFICACAO: modelos org-* no Supabase = 20743` e `imagens de org-* = 46426`, **exit 0**. Se cair no meio: rodar o **mesmo** comando de novo, no mesmo diretório — o checkpoint retoma sem somar em dobro. Nunca duas cargas em paralelo.
+- **Passo 5 — Reconcile (assert principal):** `--reconcile` com **exit 0**: `modelos org-*: 20743 OK` · `imagens org-*: 46426` · `RPC total 'all': 23318 OK`. Totais secundários esperados: models **27.580** · images **49.105**.
+- **Passo 6 — Verificação por amostras:** `python3 <pacote>/05_verify.py --dir .` → modelo org-* resolve na RPC, galeria ≥ 1, página da categoria ≥ 1 item com `nextCursor: True`.
+- **Passo 7 — Fechamento:** relatório de execução com as saídas dos Passos 3–6 e os fingerprints usados. **Manter** `registry.json` e `load-checkpoint.json` no diretório até o fechamento formal (são o rollback). Fora deste roteiro: a virada de produção do site e qualquer mexida no R2 são despachos próprios.
+
+### 4.4 Rollback da carga
+
+Quando: reconcile com `DIVERGE` persistente após retomada limpa, `05_verify` reprovando, ou decisão da coordenação.
+Comando (mesmo diretório, `registry.json` intacto): `python3 <pacote>/04_load_supabase.py --dir . --rollback` — apaga os modelos `org-*` do registry (imagens em cascata), apaga pastas/franquias/categorias registradas como novas e restaura o `model_count` das que colidiam.
+**Asserts pós-rollback:** `--reconcile` lendo `org-*` = 0, imagens org-* = 0, RPC = **2.575** e tabelas na baseline da §3. Se o rollback cair no meio, rodar de novo (idempotente).
+**O rollback da carga NÃO toca o R2** — os objetos `media/h/...` são endereçados por conteúdo e seguem válidos para uma nova tentativa. Remover objetos do bucket é decisão separada, nunca automática.
+
+### 4.5 Regras que não se quebram
+
+- Uma carga por vez; sempre no mesmo diretório, do início ao fim.
+- `registry.json`/`load-checkpoint.json`: não apagar, não editar, não mover.
+- Dry-run `DIVERGE` ou `imagens_puladas_sem_variante > 0` = manifesto errado/incompleto: parar e voltar para a coordenação. Não ajustar alvos.
+- A chave do Supabase nunca aparece em comando, log ou relatório.
+- As contagens deste roteiro valem para o manifesto da §4.2. Manifesto novo = preparação nova (dry-run + fingerprints novos, registrados em adendo datado a este documento).

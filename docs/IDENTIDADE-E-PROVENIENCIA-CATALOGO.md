@@ -1,6 +1,6 @@
 # TONART — Identidade, proveniência e cópias do catálogo
 
-**Decisão do proprietário: 01/12/2026.** Documento de decisão subordinado ao SSOT principal em CATALOGO-PUBLICO-TELEGRAM-SSOT.md. Não cria outra fonte de verdade.
+**Decisão do proprietário: 01/12/2026.** Este é o documento governante de identidade e proveniência do catálogo (mapa de fontes únicas em `docs/README.md`). Cláusulas de autoridade alinhadas em 15/12/2026 ao corte de 13/12/2026 (dados no Supabase, mídia no Cloudflare) — a decisão em si não mudou.
 
 ## Decisão central
 
@@ -12,9 +12,9 @@ O WebP renomeado permanece no acervo do estúdio. A cópia pública fica organiz
 
 **Drive (`G:\Meu Drive\Catalogo\Novos`):** manter uma única imagem representativa/capa por modelo ou galeria. Não colocar as imagens secundárias da galeria em `Novos`, não criar pastas/cadastros de produto a partir delas e não contar cada render como um modelo. As demais vistas permanecem associadas à mesma identidade na Curadoria e nos assets de origem. Na Wicked, os 527 WebPs secundários mapeados são complementos de 321 galerias, não 527 produtos faltantes; os 803 registros continuam com uma imagem principal cada.
 
-**Site TONART:** manter uma única ficha/model_id no D1 para a escultura. No R2 e na relação de imagens já existente, manter a capa (`cover`) e todas as imagens de galeria (`gallery`) autorizadas, cada uma ligada ao mesmo model_id. Cards/listagens mostram somente a capa; a página de detalhe carrega a galeria completa pela rota de leitura do Worker (`api/models/:slug/images`), respeitando `gallery_version`, `image_count` e paginação. A área Telegram usa o endpoint de estúdios do mesmo Worker/D1/R2, não um segundo catálogo.
+**Site TONART:** manter uma única ficha/model_id nas fichas online (Supabase, desde o corte de 13/12/2026) para a escultura. No R2 e na relação de imagens já existente, manter a capa (`cover`) e todas as imagens de galeria (`gallery`) autorizadas, cada uma ligada ao mesmo model_id. Cards/listagens mostram somente a capa; a página de detalhe carrega a galeria completa pela rota de leitura do Worker (`api/models/:slug/images`), respeitando `gallery_version`, `image_count` e paginação. A área Telegram usa o endpoint de estúdios do mesmo Worker/R2, não um segundo catálogo.
 
-**Anti-divergência:** validar identidade do modelo, versão da galeria, total esperado, IDs únicos, vínculo da capa e continuidade da paginação. Se a resposta divergir, falhar fechado e sinalizar a inconsistência; nunca inventar imagem, aceitar total parcial como completo ou transformar uma foto secundária em produto. Corrigir pelo fluxo e pelos owners canônicos existentes (Curadoria SQLite → importador/Worker → D1/R2), sem sincronizador, banco, Worker ou escrita SQL paralelos. Drive é projeção/acervo de consulta, não escritor da identidade online.
+**Anti-divergência:** validar identidade do modelo, versão da galeria, total esperado, IDs únicos, vínculo da capa e continuidade da paginação. Se a resposta divergir, falhar fechado e sinalizar a inconsistência; nunca inventar imagem, aceitar total parcial como completo ou transformar uma foto secundária em produto. Corrigir pelo fluxo e pelos owners canônicos existentes (app do coletor → exportação e carga governadas → Supabase/R2), sem sincronizador, banco, Worker ou escrita SQL paralelos. Drive é projeção/acervo de consulta, não escritor da identidade online.
 
 ## Organização por finalidade
 
@@ -48,7 +48,7 @@ Mapear e reutilizar os campos/relacionamentos existentes nas autoridades canôni
 | derived_from | Relação da cópia/derivado com o asset de origem |
 | processing_version | Identificar otimização ou transformação, se houver |
 
-Os nomes acima são **campos conceituais a mapear**, não uma ordem para criar colunas ou tabelas com esses nomes. SQLite vivo continua autoridade editorial local; D1 continua autoridade das fichas online; R2 continua autoridade das mídias online. Não criar outro banco, catálogo, Worker, publicador ou SSOT.
+Os nomes acima são **campos conceituais a mapear**, não uma ordem para criar colunas ou tabelas com esses nomes. O app do coletor (SQLite) continua autoridade editorial local; o Supabase é a autoridade das fichas online desde o corte de 13/12/2026; R2/Worker continuam autoridade das mídias online. Não criar outro banco, catálogo, Worker, publicador ou SSOT.
 
 ## Prevenção de duplicidade para IA e sistema
 
