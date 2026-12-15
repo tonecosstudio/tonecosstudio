@@ -1,3 +1,72 @@
+// Notification authority audit.
+//
+// Decision record (2026-12-15) — read this before removing any file named
+// by this audit: a file named here is a retention signal, and removing it
+// requires reconciling this audit in the same commit.
+//
+// Why the three lineage requirements are gated on subsystem presence
+// (SITE-NOTIFICATION-AUDIT-ARBITRAGEM-2026-12-15.md): this audit was
+// written against the pre-ALINHA-2 folder (324 files, two generations)
+// and encoded the retired generation's final model — column-level grants
+// of September 2026 plus the INVOKER RPC conversions of June 2026. That
+// generation was never applied to this database, and ALINHA-2 archived
+// it out of the lineage; this audit was never reconciled afterwards.
+// The notification subsystem does not exist in the live database: the
+// tables public.user_notifications / public.admin_notifications and the
+// 14 notification functions are local-only.
+// Proof pointers:
+// - Live migration history holds only November/December 2026 versions
+//   (57 versions, 63 after the login queue; migalinha-work/
+//   remote-57.txt) — no retired-generation version was ever applied to
+//   this project.
+// - ALINHA object inventory (migalinha-work/cmp-inventory-lists.txt):
+//   every notification piece is LCL (local-only) — the tables
+//   user_notifications, admin_notifications,
+//   admin_notification_settings and email_notifications, and the
+//   functions create_admin_notification, create_user_notification,
+//   delete_user_notification, mark_notification_read,
+//   mark_all_notifications_read, mark_user_notification_read,
+//   mark_all_user_notifications_read, admin_delete_notification,
+//   admin_get_or_create_notification_settings,
+//   admin_update_notification_settings, admin_insert_user_notification,
+//   should_send_notification and record_email_notification_event.
+// - ALINHA-2 manifesto verdict: NUNCA_APLICADO for every source file of
+//   the pieces this audit used to require (20260309163045,
+//   20260525000000, 20260525020000, 20260525049000, 20260615134127,
+//   20260622064140, 20260916001024), archived by commit 081ea73d.
+// - Live code paths (arbitration §2): the client marks read and deletes
+//   its own notifications 100% via RPC (notification-center-service.ts
+//   calls mark_user_notification_read,
+//   mark_all_user_notifications_read and delete_user_notification) — no
+//   direct UPDATE on user_notifications exists in the repo; the admin
+//   reads via SELECT and never marks read; admin deletion is allowlisted
+//   in the admin-rpc Edge gateway (service-role dispatch after
+//   assertAdmin) with no active caller.
+// The three authority requirements below (user read-state column grant,
+// admin read RPC security modes, admin delete security mode) therefore
+// run only when the subsystem is present in this lineage — detected by
+// the anchors in the presence gate (a migration that creates or alters
+// either notification table, defines any of the six mutation RPCs, or
+// grants/revokes a privilege on either table). With no anchor, they
+// report an annotated PASS ("notification subsystem not present in this
+// lineage; authority checks armed on first introducing migration").
+// The negative guards stay armed in both states and are unchanged:
+// table-level UPDATE/DELETE grants to authenticated on either table
+// still fail, and so do the create_admin_notification policy check, the
+// payment-proof Edge ownership check and the browser-client authority
+// check.
+// Retention signal: the first migration that introduces the notification
+// subsystem into supabase/migrations/ in THIS lineage re-arms the three
+// requirements automatically (anchor detection), and whoever ports the
+// subsystem must reconcile this audit in that same commit, choosing the
+// model the audit then enforces — column grants subset of
+// {is_read, read_at, updated_at} for read state, or a narrowly
+// authorized DEFINER RPC scoped by auth.uid() (the credit the
+// remediation text has always promised); deterministic security modes
+// in the lineage; admin deletion coherent with its mode (DEFINER behind
+// the gateway needs no table DELETE; INVOKER requires it).
+// Porting the subsystem itself is a separate product decision and is
+// NOT part of this correction: no migration is added here.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -196,13 +265,48 @@ function validateColumnGrant(table, state, failures) {
 
 const failures = [];
 
+// Subsystem presence gate (decision record above): the three authority
+// requirements (user read-state column grant, admin read RPC security
+// modes, admin delete security mode) are armed only when a migration in
+// this lineage anchors the notification subsystem — creating or
+// altering either notification table, defining any of the six mutation
+// RPCs, or granting/revoking a privilege on either table. The negative
+// guards (table-level grants to authenticated on either table) run in
+// both states, unchanged.
+const anchorPatterns = [
+  /\b(?:CREATE|ALTER)\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?(?:user_notifications|admin_notifications)\b/i,
+  /\bCREATE\s+OR\s+REPLACE\s+FUNCTION\s+(?:public\.)?(?:mark_user_notification_read|mark_all_user_notifications_read|delete_user_notification|mark_notification_read|mark_all_notifications_read|admin_delete_notification)\s*\(/i,
+  /\b(?:GRANT|REVOKE)\b[^;]*\bON\s+(?:TABLE\s+)?(?:public\.)?(?:user_notifications|admin_notifications)\b/i,
+];
+
+function fileAnchorsSubsystem(source) {
+  if (anchorPatterns.some((pattern) => pattern.test(source))) return true;
+  // Blanket form: the table name sits in the authenticated_dml_tables
+  // array while the GRANT itself targets public.%I (mirrors the blanket
+  // detection in parseMutationState).
+  return (
+    /authenticated_dml_tables\s+text\[\]/i.test(source) &&
+    /GRANT\s+SELECT,\s*INSERT,\s*UPDATE,\s*DELETE\s+ON\s+TABLE\s+public\.%I\s+TO\s+authenticated/i.test(source) &&
+    /["'](?:user_notifications|admin_notifications)["']/i.test(source)
+  );
+}
+
+const subsystemAnchors = [];
+for (const file of migrations) {
+  const source = readFileSync(path.join(MIGRATIONS_DIR, file), "utf8");
+  if (fileAnchorsSubsystem(source)) subsystemAnchors.push(file);
+}
+const subsystemPresent = subsystemAnchors.length > 0;
+
 const userNotifications = parseMutationState("user_notifications");
 if (userNotifications.tableUpdateGranted) {
   failures.push(
     `user_notifications: authenticated still has table-level UPDATE (last evidence: ${userNotifications.updateEvidence})`,
   );
 }
-validateColumnGrant("user_notifications", userNotifications, failures);
+if (subsystemPresent) {
+  validateColumnGrant("user_notifications", userNotifications, failures);
+}
 
 const adminNotifications = parseMutationState("admin_notifications");
 if (adminNotifications.tableUpdateGranted) {
@@ -216,22 +320,24 @@ const markAllMode = latestFunctionSecurityMode("mark_all_notifications_read");
 const deleteMode = latestFunctionSecurityMode("admin_delete_notification");
 const adminCreationPolicy = latestCreateAdminNotificationPolicy();
 
-if (markOneMode.mode === "SECURITY INVOKER" || markAllMode.mode === "SECURITY INVOKER") {
-  validateColumnGrant("admin_notifications", adminNotifications, failures);
-}
+if (subsystemPresent) {
+  if (markOneMode.mode === "SECURITY INVOKER" || markAllMode.mode === "SECURITY INVOKER") {
+    validateColumnGrant("admin_notifications", adminNotifications, failures);
+  }
 
-if (!markOneMode.mode || !markAllMode.mode) {
-  failures.push("admin notification read RPC security mode could not be determined from migrations");
-}
+  if (!markOneMode.mode || !markAllMode.mode) {
+    failures.push("admin notification read RPC security mode could not be determined from migrations");
+  }
 
-if (deleteMode.mode === "SECURITY INVOKER" && !adminNotifications.tableDeleteGranted) {
-  failures.push(
-    `admin_delete_notification: latest function is SECURITY INVOKER (${deleteMode.evidence}) but authenticated has no DELETE privilege on admin_notifications (${adminNotifications.deleteEvidence ?? "no grant evidence"})`,
-  );
-}
+  if (deleteMode.mode === "SECURITY INVOKER" && !adminNotifications.tableDeleteGranted) {
+    failures.push(
+      `admin_delete_notification: latest function is SECURITY INVOKER (${deleteMode.evidence}) but authenticated has no DELETE privilege on admin_notifications (${adminNotifications.deleteEvidence ?? "no grant evidence"})`,
+    );
+  }
 
-if (!deleteMode.mode) {
-  failures.push("admin_delete_notification security mode could not be determined from migrations");
+  if (!deleteMode.mode) {
+    failures.push("admin_delete_notification security mode could not be determined from migrations");
+  }
 }
 
 if (adminCreationPolicy.allowsCustomerPaymentNotification) {
@@ -271,4 +377,10 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log("Notification authority audit: PASS");
+if (subsystemPresent) {
+  console.log("Notification authority audit: PASS");
+} else {
+  console.log(
+    "Notification authority audit: PASS (annotated) — notification subsystem not present in this lineage; authority checks armed on first introducing migration",
+  );
+}
