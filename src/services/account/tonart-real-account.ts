@@ -10,6 +10,12 @@
  *   (COINS-3; sem a migration aplicada, 0/null — nada é exibido);
  * - pedidos: `loadMyCatalogQuotePage` (`catalog-quote-service`, os
  *   orçamentos/pedidos do cliente, com valores só quando aprovados);
+ * - entregas de coleção: `listMyTonartPlanHistory` /
+ *   `listSubscriberDeliveries` (`subscriber-dashboard-service`,
+ *   assinaturas e entregas do próprio cliente) — cada entrega vira um
+ *   pedido da conta, sem valores (o plano não é por entrega) e com o
+ *   rastreio da própria linha da entrega; leitura opcional como as
+ *   peças: se falhar, a conta segue sem os cartões de entrega;
  * - peças recebidas: `getCustomerDashboardStats` (`profiles.pieces_owned`,
  *   opcional — se falhar, o nível fica "a confirmar", nunca inventado);
  * - etapa de produção e rastreio: `fetchCustomerOrderProgress` por
@@ -53,6 +59,12 @@ import {
 import { getCustomerDashboardStats } from "@/services/customer/customer-dashboard-service";
 import { fetchCustomerOrderProgress } from "@/services/customer/order-progress-service";
 import {
+  listMyTonartPlanHistory,
+  listSubscriberDeliveries,
+  type TonartPlanDelivery,
+  type TonartPlanHistoryEntry,
+} from "@/services/customer/subscriber-dashboard-service";
+import {
   AKATSUKI_COLLECTION_SLUG,
   listMyCollectionProgress,
 } from "@/services/collections/collection-progress-service";
@@ -61,6 +73,8 @@ import type { ProductionStage } from "@/types/production";
 
 export type RealTonecosAccountOrder = {
   id: string;
+  /** Origem do pedido: orçamento avulso (`quote`) ou entrega de plano de coleção (`collection_delivery`). */
+  kind: "quote" | "collection_delivery";
   createdAt: string;
   status: string;
   /** Modelos do pedido (`nome ×quantidade`, com o nome do catálogo público quando resolvido; senão, o slug do orçamento). */
@@ -146,13 +160,11 @@ const UNKNOWN_PROGRESS: OrderProgressSnapshot = {
 
 /** Sem linha na fila (ou sem leitura), etapa e rastreio ficam desconhecidos. */
 async function loadOrderProgress(
-  quoteId: string,
+  orderId: string,
+  orderType: "standalone_purchase" | "subscription_delivery",
 ): Promise<OrderProgressSnapshot> {
   try {
-    const progress = await fetchCustomerOrderProgress(
-      quoteId,
-      "standalone_purchase",
-    );
+    const progress = await fetchCustomerOrderProgress(orderId, orderType);
     return {
       currentStage: progress.currentStage,
       trackingCode: progress.trackingCode,
@@ -161,6 +173,43 @@ async function loadOrderProgress(
   } catch {
     return UNKNOWN_PROGRESS;
   }
+}
+
+/**
+ * Histórico de planos é opcional como as peças: sem leitura, a conta
+ * segue só com os orçamentos — nenhum cartão de entrega é inventado.
+ */
+async function loadPlanHistory(
+  userId: string,
+): Promise<TonartPlanHistoryEntry[]> {
+  try {
+    return await listMyTonartPlanHistory(userId);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Nome do personagem de cada entrega, casado pelo id da entrega.
+ * Best-effort: sem leitura (ou sem personagem), o título da entrega
+ * cai no slug do modelo ou no número da entrega.
+ */
+async function loadDeliveryCharacterNames(
+  history: TonartPlanHistoryEntry[],
+): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  const subscriptionIds = history.map((entry) => entry.id);
+  if (subscriptionIds.length === 0) return names;
+  try {
+    const deliveries = await listSubscriberDeliveries(subscriptionIds);
+    for (const delivery of deliveries) {
+      const name = delivery.collection_characters?.name?.trim();
+      if (name) names.set(delivery.id, name);
+    }
+  } catch {
+    // Sem os nomes: os títulos caem nos fallbacks de `toRealDeliveryOrder`.
+  }
+  return names;
 }
 
 /**
@@ -231,6 +280,7 @@ function toRealOrder(
   );
   return {
     id: quote.id,
+    kind: "quote",
     createdAt: quote.createdAt,
     status: quote.status,
     modelSummary: quote.items
@@ -251,6 +301,41 @@ function toRealOrder(
 }
 
 /**
+ * Uma entrega de plano como pedido da conta. Sem valores: o plano é
+ * contratado pelo pacote, não por entrega — total/entrada/restante
+ * ficam `null` e a tela não mostra valores. O rastreio é o da própria
+ * linha da entrega; a tabela de entregas não guarda transportadora
+ * (precedente do delivery-detail-service), então a transportadora
+ * fica `null`. A etapa é best-effort pela fila (`subscription_delivery`):
+ * sem linha na fila, fica `null` e o cartão sai sem etapa.
+ */
+function toRealDeliveryOrder(
+  entry: TonartPlanHistoryEntry,
+  delivery: TonartPlanDelivery,
+  characterName: string | undefined,
+  progress: OrderProgressSnapshot,
+): RealTonecosAccountOrder {
+  return {
+    id: delivery.id,
+    kind: "collection_delivery",
+    createdAt: delivery.productionStartedAt ?? entry.createdAt,
+    status: delivery.status,
+    modelSummary:
+      characterName ??
+      delivery.modelSlug ??
+      `Entrega ${delivery.deliveryNumber} — ${entry.collectionName ?? entry.planName}`,
+    itemsCount: 1,
+    quotedAmount: null,
+    depositAmount: null,
+    remainingAmount: null,
+    paymentStatus: null,
+    currentStage: progress.currentStage,
+    trackingCode: delivery.trackingCode,
+    trackingCarrier: null,
+  };
+}
+
+/**
  * Carrega a conta real do cliente logado. Nunca rejeita por estado
  * esperado (`logged-out`, `unavailable` e `error` são resultados, não
  * exceções) — o chamador decide o que mostrar em cada estado.
@@ -267,19 +352,43 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
   if (!user) return { status: "logged-out" };
 
   try {
-    const [profile, balance, entries, quotes] = await Promise.all([
-      getMyTonecosProfile(),
-      getMyTonecosCoinBalance(),
-      listMyTonecosCoinEntries(20),
-      loadMyCatalogQuotePage(user.id, { limit: 10 }),
-    ]);
-    const [piecesOwned, progresses, akatsuki, modelNames] =
+    const [profile, balance, entries, quotes, planHistory] =
       await Promise.all([
-        loadPiecesOwned(user.id),
-        Promise.all(quotes.rows.map((quote) => loadOrderProgress(quote.id))),
-        loadAkatsukiProgress(user.id),
-        loadModelNames(quotes.rows),
+        getMyTonecosProfile(),
+        getMyTonecosCoinBalance(),
+        listMyTonecosCoinEntries(20),
+        loadMyCatalogQuotePage(user.id, { limit: 10 }),
+        loadPlanHistory(user.id),
       ]);
+    // Entregas ao fim do seu plano, ordenadas pelo número da entrega.
+    const deliveryList = planHistory.flatMap((entry) =>
+      [...entry.deliveries]
+        .sort((a, b) => a.deliveryNumber - b.deliveryNumber)
+        .map((delivery) => ({ entry, delivery })),
+    );
+    const [
+      piecesOwned,
+      progresses,
+      akatsuki,
+      modelNames,
+      deliveryNames,
+      deliveryProgresses,
+    ] = await Promise.all([
+      loadPiecesOwned(user.id),
+      Promise.all(
+        quotes.rows.map((quote) =>
+          loadOrderProgress(quote.id, "standalone_purchase"),
+        ),
+      ),
+      loadAkatsukiProgress(user.id),
+      loadModelNames(quotes.rows),
+      loadDeliveryCharacterNames(planHistory),
+      Promise.all(
+        deliveryList.map(({ delivery }) =>
+          loadOrderProgress(delivery.id, "subscription_delivery"),
+        ),
+      ),
+    ]);
     return {
       status: "real",
       account: {
@@ -296,13 +405,23 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
         piecesOwned,
         akatsukiOwned: akatsuki === null ? null : akatsuki.owned,
         akatsukiTotal: akatsuki === null ? null : akatsuki.total,
-        orders: quotes.rows.map((quote, index) =>
-          toRealOrder(
-            quote,
-            progresses[index] ?? UNKNOWN_PROGRESS,
-            modelNames,
+        orders: [
+          ...quotes.rows.map((quote, index) =>
+            toRealOrder(
+              quote,
+              progresses[index] ?? UNKNOWN_PROGRESS,
+              modelNames,
+            ),
           ),
-        ),
+          ...deliveryList.map(({ entry, delivery }, index) =>
+            toRealDeliveryOrder(
+              entry,
+              delivery,
+              deliveryNames.get(delivery.id),
+              deliveryProgresses[index] ?? UNKNOWN_PROGRESS,
+            ),
+          ),
+        ],
       },
     };
   } catch {

@@ -7,6 +7,8 @@ const getMyTonecosCoinBalance = vi.fn();
 const listMyTonecosCoinEntries = vi.fn();
 const loadMyCatalogQuotePage = vi.fn();
 const getCustomerDashboardStats = vi.fn();
+const listMyTonartPlanHistory = vi.fn();
+const listSubscriberDeliveries = vi.fn();
 const fetchCustomerOrderProgress = vi.fn();
 const listMyCollectionProgress = vi.fn();
 const createCanonicalPublicCatalogGateway = vi.fn();
@@ -31,6 +33,13 @@ vi.mock("@/services/customer/catalog-quote-service", () => ({
 vi.mock("@/services/customer/customer-dashboard-service", () => ({
   getCustomerDashboardStats: (...args: unknown[]) =>
     getCustomerDashboardStats(...args),
+}));
+
+vi.mock("@/services/customer/subscriber-dashboard-service", () => ({
+  listMyTonartPlanHistory: (...args: unknown[]) =>
+    listMyTonartPlanHistory(...args),
+  listSubscriberDeliveries: (...args: unknown[]) =>
+    listSubscriberDeliveries(...args),
 }));
 
 vi.mock("@/services/customer/order-progress-service", () => ({
@@ -98,6 +107,8 @@ function mockLoggedIn() {
   getCustomerDashboardStats.mockResolvedValue({
     collector: { pieces_owned: 4 },
   });
+  listMyTonartPlanHistory.mockResolvedValue([]);
+  listSubscriberDeliveries.mockResolvedValue([]);
   fetchCustomerOrderProgress.mockResolvedValue({
     currentStage: "painting",
   });
@@ -271,4 +282,139 @@ describe("loadRealTonecosAccount", () => {
       status: "error",
     });
   });
+
+  it("shows collection deliveries as account orders (L4)", async () => {
+    mockLoggedIn();
+    listMyTonartPlanHistory.mockResolvedValue([
+      {
+        id: "sub-1",
+        planName: "Trimestral",
+        collectionName: "Akatsuki",
+        createdAt: "2026-10-01T12:00:00.000Z",
+        deliveries: [
+          {
+            id: "del-2",
+            subscriptionId: "sub-1",
+            status: "scheduled",
+            deliveryNumber: 2,
+            trackingCode: null,
+            modelSlug: "pain",
+            productionStartedAt: null,
+            deliveryDate: null,
+            shippingDate: null,
+            expectedDeliveryDate: null,
+          },
+          {
+            id: "del-1",
+            subscriptionId: "sub-1",
+            status: "shipped",
+            deliveryNumber: 1,
+            trackingCode: "AA123456789BR",
+            modelSlug: "itachi",
+            productionStartedAt: "2026-11-01T12:00:00.000Z",
+            deliveryDate: null,
+            shippingDate: "2026-11-20T12:00:00.000Z",
+            expectedDeliveryDate: null,
+          },
+        ],
+      },
+    ]);
+    listSubscriberDeliveries.mockResolvedValue([
+      {
+        id: "del-1",
+        status: "shipped",
+        delivery_number: 1,
+        delivery_order: 1,
+        tracking_code: "AA123456789BR",
+        collections: { id: "col-1", name: "Akatsuki" },
+        collection_characters: { name: "Itachi Uchiha", description: null },
+      },
+    ]);
+    fetchCustomerOrderProgress.mockImplementation(
+      async (orderId: string, orderType: string) => {
+        if (orderType === "subscription_delivery" && orderId === "del-1") {
+          throw new Error("Pedido nao encontrado na fila de producao");
+        }
+        return { currentStage: "painting" };
+      },
+    );
+    const result = await loadRealTonecosAccount();
+    expect(result.status).toBe("real");
+    if (result.status !== "real") return;
+    expect(result.account.orders).toHaveLength(3);
+    expect(result.account.orders[0].kind).toBe("quote");
+    const first = result.account.orders[1];
+    expect(first).toMatchObject({
+      id: "del-1",
+      kind: "collection_delivery",
+      modelSummary: "Itachi Uchiha",
+      status: "shipped",
+      trackingCode: "AA123456789BR",
+      trackingCarrier: null,
+      quotedAmount: null,
+      depositAmount: null,
+      remainingAmount: null,
+      currentStage: null,
+      createdAt: "2026-11-01T12:00:00.000Z",
+    });
+    const second = result.account.orders[2];
+    expect(second).toMatchObject({
+      id: "del-2",
+      kind: "collection_delivery",
+      modelSummary: "pain",
+      status: "scheduled",
+      trackingCode: null,
+      currentStage: "painting",
+      createdAt: "2026-10-01T12:00:00.000Z",
+    });
+    expect(fetchCustomerOrderProgress).toHaveBeenCalledWith(
+      "del-1",
+      "subscription_delivery",
+    );
+    expect(listSubscriberDeliveries).toHaveBeenCalledWith(["sub-1"]);
+  });
+
+  it("falls back to the delivery number title without character or slug (L4)", async () => {
+    mockLoggedIn();
+    listMyTonartPlanHistory.mockResolvedValue([
+      {
+        id: "sub-1",
+        planName: "Trimestral",
+        collectionName: "Akatsuki",
+        createdAt: "2026-10-01T12:00:00.000Z",
+        deliveries: [
+          {
+            id: "del-3",
+            subscriptionId: "sub-1",
+            status: "scheduled",
+            deliveryNumber: 3,
+            trackingCode: null,
+            modelSlug: null,
+            productionStartedAt: null,
+            deliveryDate: null,
+            shippingDate: null,
+            expectedDeliveryDate: null,
+          },
+        ],
+      },
+    ]);
+    const result = await loadRealTonecosAccount();
+    expect(result.status).toBe("real");
+    if (result.status !== "real") return;
+    expect(result.account.orders).toHaveLength(2);
+    expect(result.account.orders[1].modelSummary).toBe(
+      "Entrega 3 — Akatsuki",
+    );
+  });
+
+  it("keeps the account real when the plan history fails (L4)", async () => {
+    mockLoggedIn();
+    listMyTonartPlanHistory.mockRejectedValue(new Error("offline"));
+    const result = await loadRealTonecosAccount();
+    expect(result.status).toBe("real");
+    if (result.status !== "real") return;
+    expect(result.account.orders).toHaveLength(1);
+    expect(result.account.orders[0].kind).toBe("quote");
+  });
+
 });

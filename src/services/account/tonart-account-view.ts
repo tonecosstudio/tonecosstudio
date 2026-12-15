@@ -14,6 +14,8 @@ import { getOrderStatusLabel } from "@/config/admin-order-status";
 
 export type AccountViewOrder = {
   id: string;
+  /** Origem do pedido: orçamento avulso ou entrega de plano de coleção. */
+  kind: "quote" | "collection_delivery";
   title: string;
   statusLabel: string;
   createdAt: string | null;
@@ -68,6 +70,7 @@ export function exampleAccountToView(account: ExampleAccount): AccountView {
     coinEntries: [],
     orders: account.orders.map((order) => ({
       id: order.id,
+      kind: "quote",
       title: order.character,
       statusLabel: "Em produção",
       createdAt: null,
@@ -122,6 +125,7 @@ export function realAccountToView(account: RealTonecosAccount): AccountView {
       }
       return {
         id: order.id,
+        kind: order.kind ?? "quote",
         title: order.modelSummary,
         statusLabel: getOrderStatusLabel(order.status),
         createdAt: order.createdAt,

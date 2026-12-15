@@ -841,4 +841,49 @@ describe("NovaHomeAccount page", () => {
     expect(updateNotificationPreferences).not.toHaveBeenCalled();
   });
 
+
+  it("shows a collection delivery as an order card (L4)", () => {
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 4,
+        orders: [
+          {
+            id: "d0000000-0000-4000-8000-000000000001",
+            kind: "collection_delivery",
+            createdAt: "2026-11-01T12:00:00.000Z",
+            status: "shipped",
+            modelSummary: "Itachi Uchiha",
+            itemsCount: 1,
+            quotedAmount: null,
+            depositAmount: null,
+            remainingAmount: null,
+            paymentStatus: null,
+            currentStage: null,
+            trackingCode: "AA123456789BR",
+            trackingCarrier: null,
+          },
+        ],
+      },
+    } as unknown;
+    renderAccount();
+    fireEvent.click(screen.getByRole("tab", { name: "Pedidos e produção" }));
+    // Título do cartão + linha de detalhe (a entrega não tem valores,
+    // então o detalhe é o próprio título, pela conversão da view).
+    expect(screen.getAllByText("Itachi Uchiha")).toHaveLength(2);
+    expect(screen.getByText("Enviada")).toBeInTheDocument();
+    expect(screen.getByText(/AA123456789BR/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Etapa a confirmar com o estúdio/),
+    ).toBeInTheDocument();
+  });
+
 });

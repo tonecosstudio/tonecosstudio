@@ -10,6 +10,7 @@ function makeOrder(
 ): RealTonecosAccountOrder {
   return {
     id: "a0000000-0000-4000-8000-000000000001",
+    kind: "quote",
     createdAt: "2026-11-10T12:00:00.000Z",
     status: "pending",
     modelSummary: "naruto",
