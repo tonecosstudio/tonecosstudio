@@ -26,4 +26,3 @@ A cópia pública de um modelo é um **asset ligado ao mesmo `model_id`**, nunca
 - Mudança de código: testes alvo + `npm run build`. Release: `npm run release:verify`.
 - Build vermelho não se empilha: reverta o grupo que quebrou e reporte, em vez de seguir por cima.
 
-Nota histórica: o plano de migração monorepo (`docs/MIGRACAO_CATALOGO_MONOREPO.md`, etapas M0–M6) **não foi autorizado e está encerrado**; não é ordem de trabalho.

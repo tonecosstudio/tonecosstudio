@@ -21,4 +21,3 @@
 - Documento novo só nasce governante se assumir um tema inteiro desta tabela — e o antigo sai no mesmo commit.
 - Histórico, evidências e checkpoints encerrados **não** ficam em pastas dentro do repo: ficam no git e no arquivo do dono, fora do repo.
 
-Nota: `MIGRACAO_CATALOGO_MONOREPO.md` permanece no repo por ora apenas porque o aparato de build ainda o referencia; é um plano **não autorizado e encerrado** — histórico, não governante.

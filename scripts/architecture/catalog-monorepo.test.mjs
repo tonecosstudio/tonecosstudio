@@ -276,14 +276,6 @@ test('M5 snapshot is a pinned observation, not production approval', () => {
   assert.equal(contract.migration.targetD1MigrationEnabled, false)
 });
 
-test('the canonical plan is discoverable and supersedes the old transfer proposal', () => {
-  for (const path of ['README.md', 'AGENTS.md', 'docs/README.md', 'URGENTE.md']) {
-    assert.match(source(path), /MIGRACAO_CATALOGO_MONOREPO\.md/, `${path} must link the plan`);
-  }
-  assert.match(source('docs/MIGRACAO_CATALOGO_MONOREPO.md'), /M0.*M1.*M2.*M3.*M4.*M5.*M6/s);
-  assert.doesNotMatch(source('docs/OPERACAO_CLOUDFLARE_PAGES.md'), /Destino desejado:\s*\*\*tonecosstudio\/catalogo/);
-});
-
 test('M5 ownership is manual-only, isolated from builds and Cloudflare', () => {
   const workflow = source('.github/workflows/quality.yml');
   assert.ok(workflow.includes('- m5-ownership'));

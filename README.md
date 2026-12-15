@@ -43,4 +43,4 @@ Site oficial da Tonecos Studios (estatuetas artesanais sob encomenda): vitrine, 
 - Integração do coletor: [docs/TONART-TELEGRAM-COLLECTOR-INTEGRATION.md](docs/TONART-TELEGRAM-COLLECTOR-INTEGRATION.md)
 - Settings comerciais (aplicação): [docs/TONART-COMMERCIAL-SETTINGS-APLICAR.md](docs/TONART-COMMERCIAL-SETTINGS-APLICAR.md)
 
-Nota histórica: planos e checkpoints antigos — incl. o plano de migração monorepo (`docs/MIGRACAO_CATALOGO_MONOREPO.md`), que **não foi autorizado e está encerrado** — são histórico e não governam.
+Nota histÃ³rica: planos e checkpoints antigos sÃ£o histÃ³rico e nÃ£o governam.
