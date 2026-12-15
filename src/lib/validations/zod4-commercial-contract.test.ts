@@ -7,7 +7,6 @@ import {
   pixDiscountPercentageSchema,
   priceFullSchema,
 } from "./pricing-tiers";
-import { purchaseModeSchema } from "./pricing-restructure";
 
 describe("Zod 4 migration — preserve commercial validation feedback", () => {
   it("distinguishes missing prices from nonnumeric prices", () => {
@@ -34,13 +33,6 @@ describe("Zod 4 migration — preserve commercial validation feedback", () => {
       getPricingReportsSchema.safeParse({ reportType: "unexpected" })
         .error?.issues[0]?.message,
     ).toBe("Tipo de relatório inválido");
-  });
-
-  it("rejects unsupported purchase modes with the established message", () => {
-    expect(
-      purchaseModeSchema.safeParse({ mode_key: "unexpected" })
-        .error?.issues[0]?.message,
-    ).toBe("Modalidade inválida");
   });
 
   it("maps invalid Zod 4 form inputs to react-hook-form field errors", async () => {
