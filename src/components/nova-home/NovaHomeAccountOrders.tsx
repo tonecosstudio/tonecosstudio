@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { AccountView } from "@/services/account/tonart-account-view";
+import { buildTrackingUrl } from "@/lib/tracking-links";
 import { NovaHomeAccountStepper } from "./NovaHomeAccountStepper";
 
 function formatDate(value: string | null): string | null {
@@ -16,6 +18,63 @@ function formatDate(value: string | null): string | null {
  * etapa de produção quando há linha na fila — sem etapa, sem valor e
  * sem prazo inventados.
  */
+/**
+ * Linha de rastreio de um pedido: com URL válida da transportadora
+ * (`buildTrackingUrl`), o código vira link externo e ganha o botão de
+ * copiar; sem URL (código fora do padrão aceito), fica o texto puro.
+ */
+function OrderTrackingLine({
+  trackingCode,
+  trackingCarrier,
+}: {
+  trackingCode: string;
+  trackingCarrier: string | null;
+}) {
+  const [copied, setCopied] = useState(false);
+  const trackingUrl = buildTrackingUrl(trackingCode, trackingCarrier);
+
+  if (!trackingUrl) {
+    return (
+      <p className="mt-2 text-[14px] leading-[1.5] text-[#7d735c]">
+        Rastreio:{" "}
+        {trackingCarrier
+          ? `${trackingCarrier} · ${trackingCode}`
+          : trackingCode}
+      </p>
+    );
+  }
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(trackingCode);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] leading-[1.5] text-[#7d735c]">
+      Rastreio: {trackingCarrier ? <span>{trackingCarrier} ·</span> : null}{" "}
+      <a
+        href={trackingUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="font-bold text-[#ffd94d] underline hover:text-[#f5b90d]"
+      >
+        {trackingCode}
+      </a>
+      <button
+        type="button"
+        onClick={copyCode}
+        className="border border-[#3a2f14] px-2 py-0.5 text-[12px] font-bold uppercase tracking-[0.08em] text-[#f7f1de] hover:border-[#f5b90d] hover:text-[#ffd94d]"
+      >
+        {copied ? "Copiado" : "Copiar"}
+      </button>
+    </p>
+  );
+}
+
 export function NovaHomeAccountOrders({ account }: { account: AccountView }) {
   if (account.orders.length === 0) {
     return (
@@ -57,12 +116,10 @@ export function NovaHomeAccountOrders({ account }: { account: AccountView }) {
               </p>
             )}
             {order.trackingCode && (
-              <p className="mt-2 text-[14px] leading-[1.5] text-[#7d735c]">
-                Rastreio:{" "}
-                {order.trackingCarrier
-                  ? `${order.trackingCarrier} · ${order.trackingCode}`
-                  : order.trackingCode}
-              </p>
+              <OrderTrackingLine
+                trackingCode={order.trackingCode}
+                trackingCarrier={order.trackingCarrier}
+              />
             )}
           </div>
           <div>

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NovaHomeAccount from "./NovaHomeAccount";
+import { CORREIOS_TRACKING_BASE_URL } from "@/lib/tracking-links";
 
 const coinsRules = {
   cashbackBasePercent: 5,
@@ -257,7 +258,7 @@ describe("NovaHomeAccount page", () => {
     expect(screen.getAllByText("Só no perfil completo")).toHaveLength(2);
   });
 
-  it("shows the shipment tracking in the orders tab for a real order", () => {
+  it("shows the shipment tracking in the orders tab for a real order (L3)", () => {
     realAccountState.data = {
       status: "real",
       account: {
@@ -290,9 +291,101 @@ describe("NovaHomeAccount page", () => {
     } as unknown;
     renderAccount();
     fireEvent.click(screen.getByRole("tab", { name: "Pedidos e produção" }));
+    const link = screen.getByRole("link", { name: "AA123456789BR" });
+    expect(link).toHaveAttribute(
+      "href",
+      `${CORREIOS_TRACKING_BASE_URL}?objeto=AA123456789BR`,
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noreferrer");
+  });
+
+  it("copies the tracking code from the orders tab (L3)", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 4,
+        orders: [
+          {
+            id: "a0000000-0000-4000-8000-000000000002",
+            createdAt: "2026-11-10T12:00:00.000Z",
+            status: "shipped",
+            modelSummary: "naruto",
+            itemsCount: 1,
+            quotedAmount: 300,
+            depositAmount: 50,
+            remainingAmount: 250,
+            paymentStatus: null,
+            currentStage: "shipped",
+            trackingCode: "AA123456789BR",
+            trackingCarrier: "Correios",
+          },
+        ],
+      },
+    } as unknown;
+    renderAccount();
+    fireEvent.click(screen.getByRole("tab", { name: "Pedidos e produção" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copiar" }));
+    expect(writeText).toHaveBeenCalledWith("AA123456789BR");
     expect(
-      screen.getByText(/Rastreio: Correios · AA123456789BR/),
+      await screen.findByRole("button", { name: "Copiado" }),
     ).toBeInTheDocument();
+    Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  it("keeps the tracking as plain text when the code is not linkable (L3)", () => {
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 4,
+        orders: [
+          {
+            id: "a0000000-0000-4000-8000-000000000002",
+            createdAt: "2026-11-10T12:00:00.000Z",
+            status: "shipped",
+            modelSummary: "naruto",
+            itemsCount: 1,
+            quotedAmount: 300,
+            depositAmount: 50,
+            remainingAmount: 250,
+            paymentStatus: null,
+            currentStage: "shipped",
+            trackingCode: "AB",
+            trackingCarrier: "Correios",
+          },
+        ],
+      },
+    } as unknown;
+    renderAccount();
+    fireEvent.click(screen.getByRole("tab", { name: "Pedidos e produção" }));
+    expect(
+      screen.getByText(/Rastreio: Correios · AB/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "AB" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Copiar" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows the earned emblem for a complete real collection", () => {
