@@ -109,12 +109,6 @@ export const ANALYTICS = {
     import.meta.env.VITE_ENABLE_DEBUG_LOGS === "true" || ENV.IS_DEVELOPMENT,
 } as const;
 
-export const PLANS = {
-  TYPES: ["avulso", "mensal", "trimestral", "semestral", "anual"] as const,
-  DAYS_TO_NEXT_DELIVERY:
-    Number(import.meta.env.VITE_DAYS_TO_NEXT_DELIVERY) || 30,
-} as const;
-
 export const LOCALE = {
   DEFAULT_LANGUAGE: import.meta.env.VITE_DEFAULT_LANGUAGE || "pt-BR",
   CURRENCY: import.meta.env.VITE_CURRENCY || "BRL",
@@ -166,7 +160,6 @@ export default {
   UI,
   SECURITY,
   ANALYTICS,
-  PLANS,
   LOCALE,
   ROUTES,
   THEME,

@@ -2,7 +2,7 @@ import { adminPlansGateway } from "@/services/admin/config/admin-plans-gateway";
 import { saveSubscriptionPlanConfigurationRpc } from "@/services/admin/config/admin-config-mutations-service";
 import { TONART_PLAN_PIECE_COUNTS, decimalToHundredths, type TonartPlanPieceCount } from "@/services/commercial/tonart-commerce-rules";
 
-export type AdminPlanType = "avulso" | "bimestral" | "trimestral" | "semestral" | "anual";
+export type AdminPlanType = "avulso" | "trimestral" | "semestral" | "anual";
 
 export interface PricingTierPlan {
   id: string;
@@ -73,7 +73,6 @@ const subscriptionPlansGateway = adminPlansGateway as unknown as SubscriptionPla
 
 const PLAN_TYPE_SET = new Set<AdminPlanType>([
   "avulso",
-  "bimestral",
   "trimestral",
   "semestral",
   "anual",

@@ -14,7 +14,7 @@ import { decimalToHundredths, type TonartPlanPieceCount } from "@/services/comme
 import type { AdminPlanType } from "@/services/admin/config/admin-plans-configuration-service";
 
 interface PlanTypeMeta {
-  key: Exclude<AdminPlanType, "bimestral">;
+  key: AdminPlanType;
   label: string;
   pieceCount: TonartPlanPieceCount;
   icon: ComponentType<{ className?: string }>;
