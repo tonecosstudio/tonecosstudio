@@ -78,6 +78,13 @@ function CatalogGridSkeleton() {
   );
 }
 
+/** A grade endereça a variante leve; a chave canônica (card) segue pros destaques. */
+function thumbCoverKey(key: string | null): string | null {
+  return key && key.endsWith("/card.webp")
+    ? key.slice(0, -"card.webp".length) + "thumb.webp"
+    : key;
+}
+
 function ModelCover({
   model,
   mediaUrl,
@@ -89,7 +96,7 @@ function ModelCover({
     ? model.telegramPreview.cover
       ? "/catalogo-api" + model.telegramPreview.cover
       : null
-    : mediaUrl(model.coverStorageKey);
+    : mediaUrl(thumbCoverKey(model.coverStorageKey));
   return (
     <CatalogCardMediaFrame imageCount={model.imageCount}>
       <CanonicalCatalogImage
