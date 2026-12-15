@@ -23,10 +23,14 @@ vi.mock("@/hooks/useRealTonecosAccount", () => ({
   }),
 }));
 
+const coinsRulesState = vi.hoisted(() => ({ pending: false }));
+
 vi.mock("@/hooks/useCoinsRules", () => ({
   useCoinsRules: () => ({
-    data: { rules: coinsRules, source: "supabase" },
-    isPending: false,
+    data: coinsRulesState.pending
+      ? undefined
+      : { rules: coinsRules, source: "supabase" },
+    isPending: coinsRulesState.pending,
     isError: false,
   }),
   levelForPiecesReceived: (
@@ -77,6 +81,7 @@ function renderAccount() {
 describe("NovaHomeAccount page", () => {
   beforeEach(() => {
     realAccountState.data = { status: "unavailable" } as unknown;
+    coinsRulesState.pending = false;
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({
@@ -359,6 +364,43 @@ describe("NovaHomeAccount page", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Pedidos e produção" }));
     expect(screen.getByText("Respondido")).toBeInTheDocument();
     expect(screen.queryByText("answered")).not.toBeInTheDocument();
+  });
+
+  it("does not invent a level while the coins rules are pending (L6)", () => {
+    coinsRulesState.pending = true;
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 2,
+        orders: [],
+      },
+    } as unknown;
+    renderAccount();
+    // Sem as regras resolvidas, nenhum bloco afirma Guardião/7%: tudo
+    // fica "a confirmar" até o nível existir de verdade.
+    expect(screen.queryByText("Guardião")).not.toBeInTheDocument();
+    expect(screen.queryByText("7% por pedido")).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText("A confirmar").length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getAllByText("a confirmar por pedido").length,
+    ).toBeGreaterThanOrEqual(2);
+    fireEvent.click(screen.getByRole("tab", { name: "Coins" }));
+    expect(screen.queryByText("Guardião")).not.toBeInTheDocument();
+    expect(screen.queryByText("7% por pedido")).not.toBeInTheDocument();
+    // Faixa do topo + bloco "Saldo de Coins": os dois em "a confirmar".
+    expect(
+      screen.getAllByText("a confirmar por pedido").length,
+    ).toBeGreaterThanOrEqual(2);
   });
 
 });

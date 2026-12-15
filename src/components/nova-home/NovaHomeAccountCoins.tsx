@@ -47,20 +47,10 @@ export function NovaHomeAccountCoins({
         <p className="mt-2 text-[15px] leading-[1.55] text-[#b3a888]">
           1 Coin = R$ 1 de desconto na próxima peça. Cashback atual de{" "}
           <b className="font-bold text-[#ffd94d]">
-            {level
-              ? `${level.cashbackPercent}%`
-              : piecesReceived === null
-                ? "a confirmar"
-                : "7%"}{" "}
+            {level ? `${level.cashbackPercent}%` : "a confirmar"}{" "}
             por pedido
           </b>{" "}
-          — nível{" "}
-          {level
-            ? level.name
-            : piecesReceived === null
-              ? "a confirmar"
-              : "Guardião"}
-          .
+          — nível {level ? level.name : "a confirmar"}.
           {account.coinsTotalEarned !== null &&
             account.coinsTotalSpent !== null && (
               <>

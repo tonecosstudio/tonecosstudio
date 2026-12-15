@@ -174,11 +174,7 @@ export default function NovaHomeAccount({
                 Nível
               </p>
               <p className="mt-2 text-[22px] font-bold uppercase leading-[1.3] text-[#f7f1de]">
-                {level
-                  ? level.name
-                  : piecesReceived === null
-                    ? "A confirmar"
-                    : "Guardião"}
+                {level ? level.name : "A confirmar"}
               </p>
               <p className="mt-1 text-[14px] leading-[1.5] text-[#b3a888]">
                 {piecesReceived === null
@@ -214,11 +210,7 @@ export default function NovaHomeAccount({
                 Cashback
               </p>
               <p className="mt-2 text-[22px] font-bold uppercase leading-[1.3] text-[#f7f1de]">
-                {level
-                  ? `${level.cashbackPercent}%`
-                  : piecesReceived === null
-                    ? "a confirmar"
-                    : "7%"}{" "}
+                {level ? `${level.cashbackPercent}%` : "a confirmar"}{" "}
                 por pedido
               </p>
               <p className="mt-1 text-[14px] leading-[1.5] text-[#b3a888]">

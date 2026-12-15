@@ -114,20 +114,10 @@ export function NovaHomeAccountOverview({
                 : "Saldo da sua conta."}{" "}
               Cashback atual de{" "}
               <b className="font-bold text-[#ffd94d]">
-                {level
-                  ? `${level.cashbackPercent}%`
-                  : piecesReceived === null
-                    ? "a confirmar"
-                    : "7%"}{" "}
+                {level ? `${level.cashbackPercent}%` : "a confirmar"}{" "}
                 por pedido
               </b>{" "}
-              — nível{" "}
-              {level
-                ? level.name
-                : piecesReceived === null
-                  ? "a confirmar"
-                  : "Guardião"}
-              .
+              — nível {level ? level.name : "a confirmar"}.
             </p>
             <button
               type="button"
@@ -146,11 +136,7 @@ export function NovaHomeAccountOverview({
               ▸ Seu nível
             </h3>
             <p className="mt-4 text-[19px] font-bold uppercase tracking-[0.05em] text-[#f7f1de]">
-              {level
-                ? level.name
-                : piecesReceived === null
-                  ? "A confirmar"
-                  : "Guardião"}
+              {level ? level.name : "A confirmar"}
             </p>
             <p className="mt-1 text-[15px] leading-[1.55] text-[#b3a888]">
               {piecesReceived === null ? (
