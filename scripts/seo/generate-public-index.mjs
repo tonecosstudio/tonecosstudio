@@ -29,10 +29,23 @@ export function resolveIndexingRelease(env = process.env) {
     throw new Error("Invalid public indexing release flag");
   }
   if (flag !== "true") return { enabled: false, origin: null };
+  // Git metadata gate. This project deploys manually through the Vercel
+  // CLI with no git repository connected, so the build environment
+  // carries no VERCEL_GIT_* variables at all (proved live in
+  // SITE-R5-VERIFICACAO-2026-12-15): ref and SHA both absent is the
+  // legitimate manual-production mode and must not block the release.
+  // When git metadata IS present it must still prove a production
+  // deploy of main: a ref other than "main" blocks, and a commit SHA
+  // without its ref is metadata from neither proven mode, so it blocks
+  // too. Every other lock below is unchanged.
+  const gitRef = (env.VERCEL_GIT_COMMIT_REF || "").trim();
+  const gitSha = (env.VERCEL_GIT_COMMIT_SHA || "").trim();
+  const gitMetadataBlocksRelease =
+    gitRef !== "" ? gitRef !== "main" : gitSha !== "";
   if (
     env.VERCEL !== "1" ||
     env.VERCEL_ENV !== "production" ||
-    env.VERCEL_GIT_COMMIT_REF !== "main" ||
+    gitMetadataBlocksRelease ||
     env.VITE_TONECOS_COMMERCIAL_MVP !== "true" ||
     env.VITE_PUBLIC_CATALOG_MVP === "true" ||
     env.VITE_PREVIEW_READ_ONLY === "true"

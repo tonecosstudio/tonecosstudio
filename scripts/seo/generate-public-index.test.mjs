@@ -118,6 +118,46 @@ test("only approved Vercel production main with exact TONART origin can release 
   );
 });
 
+test("manual CLI deploy without git metadata can release indexing", () => {
+  // This project deploys manually through the Vercel CLI with no git
+  // repository connected: the build environment carries no VERCEL_GIT_*
+  // variables at all (SITE-R5-VERIFICACAO-2026-12-15). Ref and SHA both
+  // absent is the legitimate manual-production mode.
+  const manual = { ...production };
+  delete manual.VERCEL_GIT_COMMIT_REF;
+  assert.deepEqual(resolveIndexingRelease(manual), {
+    enabled: true,
+    origin: "https://tonartstudio.com.br",
+  });
+  // A git-connected production deploy of main (ref and SHA present)
+  // keeps releasing, exactly as before.
+  assert.deepEqual(
+    resolveIndexingRelease({
+      ...production,
+      VERCEL_GIT_COMMIT_SHA: "16661fb068a926152973f806af3e9965e37ae17e",
+    }),
+    { enabled: true, origin: "https://tonartstudio.com.br" },
+  );
+  // A lone SHA without its ref is metadata from neither proven mode.
+  assert.throws(() =>
+    resolveIndexingRelease({
+      ...manual,
+      VERCEL_GIT_COMMIT_SHA: "16661fb068a926152973f806af3e9965e37ae17e",
+    }),
+  );
+  // Manual mode keeps every other lock: preview and a foreign origin
+  // still block even with no git metadata at all.
+  assert.throws(() =>
+    resolveIndexingRelease({ ...manual, VERCEL_ENV: "preview" }),
+  );
+  assert.throws(() =>
+    resolveIndexingRelease({
+      ...manual,
+      TONECOS_PUBLIC_ORIGIN: "https://ordax.com.br",
+    }),
+  );
+});
+
 test("sitemap covers only static catalog and informational routes without querying D1", () => {
   const mode = resolveIndexingRelease(production);
   const sitemap = renderSitemap(mode.origin);
