@@ -5,10 +5,21 @@
  * sem fonte real é `null` e a página mostra "a confirmar". Validade
  * dos bônus segue a mesma regra: sem fonte, 0/`null` e a tela não
  * exibe vencimento nem vencidos.
+ *
+ * Paginação: `ordersTotal` conta só os orçamentos (as entregas de
+ * coleção moram na mesma lista, mas não fazem parte do total da
+ * página de orçamentos); `hasMoreOrders` compara os orçamentos já
+ * carregados com esse total. Os conversores `realOrderToView` /
+ * `coinEntryToView` são exportados para a página converter as
+ * páginas seguintes pela MESMA conversão da carga inicial.
  */
 
 import type { ExampleAccount } from "./tonart-account-example";
-import type { RealTonecosAccount } from "./tonart-real-account";
+import type {
+  RealTonecosAccount,
+  RealTonecosAccountOrder,
+} from "./tonart-real-account";
+import type { TonecosCoinEntry } from "@/services/coins/tonecos-coins-service";
 import type { ProductionStage } from "@/types/production";
 import { getOrderStatusLabel } from "@/config/admin-order-status";
 
@@ -49,6 +60,12 @@ export type AccountView = {
   coinsNextExpiryAt: string | null;
   coinEntries: AccountViewCoinEntry[];
   orders: AccountViewOrder[];
+  /** Total de orçamentos do cliente (todas as páginas); entregas não entram. */
+  ordersTotal: number;
+  /** Ainda há orçamentos além dos já carregados (`orçamentos carregados < ordersTotal`). */
+  hasMoreOrders: boolean;
+  /** Heurística do extrato: lote cheio = pode haver mais movimentações (sem total no serviço). */
+  coinEntriesHasMore: boolean;
   /** Peças da Akatsuki; `null` = sem fonte verificada, a confirmar. */
   akatsukiOwned: number | null;
   akatsukiTotal: number;
@@ -81,6 +98,9 @@ export function exampleAccountToView(account: ExampleAccount): AccountView {
       trackingCarrier: null,
       detail: null,
     })),
+    ordersTotal: account.orders.length,
+    hasMoreOrders: false,
+    coinEntriesHasMore: false,
     akatsukiOwned: account.akatsuki.ownedCount,
     akatsukiTotal: account.akatsuki.total,
     akatsukiImage: account.akatsuki.image,
@@ -95,7 +115,53 @@ function formatBrl(value: number): string {
   });
 }
 
+/** Conversão de UM pedido real — a mesma da carga inicial e das páginas seguintes. */
+export function realOrderToView(
+  order: RealTonecosAccountOrder,
+): AccountViewOrder {
+  const parts: string[] = [order.modelSummary];
+  if (order.quotedAmount !== null) {
+    parts.push(`Total ${formatBrl(order.quotedAmount)}`);
+  }
+  if (order.depositAmount !== null) {
+    parts.push(`Entrada ${formatBrl(order.depositAmount)}`);
+  }
+  if (order.remainingAmount !== null) {
+    parts.push(`Restante ${formatBrl(order.remainingAmount)}`);
+  }
+  return {
+    id: order.id,
+    kind: order.kind ?? "quote",
+    title: order.modelSummary,
+    statusLabel: getOrderStatusLabel(order.status),
+    createdAt: order.createdAt,
+    image: null,
+    imageAlt: null,
+    currentStage: order.currentStage,
+    trackingCode: order.trackingCode ?? null,
+    trackingCarrier: order.trackingCarrier ?? null,
+    detail: parts.join(" · "),
+  };
+}
+
+/** Conversão de UMA movimentação de Coins — idem `realOrderToView`. */
+export function coinEntryToView(entry: TonecosCoinEntry): AccountViewCoinEntry {
+  return {
+    id: entry.id,
+    delta: entry.delta,
+    reason: entry.reason,
+    createdAt: entry.createdAt,
+  };
+}
+
 export function realAccountToView(account: RealTonecosAccount): AccountView {
+  // O total é da página de orçamentos: só os pedidos `quote` contam
+  // contra ele — as entregas de coleção aparecem na mesma lista, mas
+  // não são orçamentos e não entram na conta da paginação.
+  const quotesLoaded = account.orders.filter(
+    (order) => (order.kind ?? "quote") === "quote",
+  ).length;
+  const ordersTotal = account.ordersTotal ?? quotesLoaded;
   return {
     mode: "real",
     displayName: account.displayName,
@@ -106,37 +172,11 @@ export function realAccountToView(account: RealTonecosAccount): AccountView {
     coinsTotalSpent: account.coinsTotalSpent,
     coinsTotalExpired: account.coinsTotalExpired ?? 0,
     coinsNextExpiryAt: account.coinsNextExpiryAt ?? null,
-    coinEntries: account.coinEntries.map((entry) => ({
-      id: entry.id,
-      delta: entry.delta,
-      reason: entry.reason,
-      createdAt: entry.createdAt,
-    })),
-    orders: account.orders.map((order) => {
-      const parts: string[] = [order.modelSummary];
-      if (order.quotedAmount !== null) {
-        parts.push(`Total ${formatBrl(order.quotedAmount)}`);
-      }
-      if (order.depositAmount !== null) {
-        parts.push(`Entrada ${formatBrl(order.depositAmount)}`);
-      }
-      if (order.remainingAmount !== null) {
-        parts.push(`Restante ${formatBrl(order.remainingAmount)}`);
-      }
-      return {
-        id: order.id,
-        kind: order.kind ?? "quote",
-        title: order.modelSummary,
-        statusLabel: getOrderStatusLabel(order.status),
-        createdAt: order.createdAt,
-        image: null,
-        imageAlt: null,
-        currentStage: order.currentStage,
-        trackingCode: order.trackingCode ?? null,
-        trackingCarrier: order.trackingCarrier ?? null,
-        detail: parts.join(" · "),
-      };
-    }),
+    coinEntries: account.coinEntries.map(coinEntryToView),
+    orders: account.orders.map(realOrderToView),
+    ordersTotal,
+    hasMoreOrders: quotesLoaded < ordersTotal,
+    coinEntriesHasMore: account.coinEntriesHasMore ?? false,
     akatsukiOwned: account.akatsukiOwned ?? null,
     akatsukiTotal: account.akatsukiTotal ?? 12,
     akatsukiImage: null,

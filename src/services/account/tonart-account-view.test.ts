@@ -40,6 +40,8 @@ function makeAccount(orders: RealTonecosAccountOrder[]): RealTonecosAccount {
     akatsukiOwned: null,
     akatsukiTotal: null,
     orders,
+    ordersTotal: orders.length,
+    coinEntriesHasMore: false,
   };
 }
 

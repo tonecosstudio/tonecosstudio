@@ -16,6 +16,13 @@
  *   pedido da conta, sem valores (o plano não é por entrega) e com o
  *   rastreio da própria linha da entrega; leitura opcional como as
  *   peças: se falhar, a conta segue sem os cartões de entrega;
+ * - paginação: a carga inicial traz a 1ª página (10 orçamentos, 20
+ *   movimentações); `ordersTotal` é o total de orçamentos da página
+ *   (entregas NÃO entram nele) e as continuações
+ *   `loadMoreRealAccountOrders` / `loadMoreRealAccountCoinEntries`
+ *   reusam este mesmo pipeline. O extrato de Coins não tem total no
+ *   serviço: `coinEntriesHasMore` é a heurística declarada "lote
+ *   cheio (20) = pode haver mais";
  * - peças recebidas: `getCustomerDashboardStats` (`profiles.pieces_owned`,
  *   opcional — se falhar, o nível fica "a confirmar", nunca inventado);
  * - etapa de produção e rastreio: `fetchCustomerOrderProgress` por
@@ -110,7 +117,15 @@ export type RealTonecosAccount = {
   /** Total de personagens da coleção Akatsuki; `null` = a confirmar. */
   akatsukiTotal: number | null;
   orders: RealTonecosAccountOrder[];
+  /** Total de orçamentos do cliente (todas as páginas); entregas de coleção não entram neste total. */
+  ordersTotal: number;
+  /** Heurística declarada: lote inicial cheio (20) = pode haver mais movimentações; o serviço de Coins não expõe total. */
+  coinEntriesHasMore: boolean;
 };
+
+/** Tamanhos das páginas da conta: 10 orçamentos e 20 movimentações por lote. */
+export const QUOTE_PAGE_SIZE = 10;
+export const COIN_ENTRIES_PAGE_SIZE = 20;
 
 export type RealTonecosAccountResult =
   | { status: "real"; account: RealTonecosAccount }
@@ -356,8 +371,8 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
       await Promise.all([
         getMyTonecosProfile(),
         getMyTonecosCoinBalance(),
-        listMyTonecosCoinEntries(20),
-        loadMyCatalogQuotePage(user.id, { limit: 10 }),
+        listMyTonecosCoinEntries(COIN_ENTRIES_PAGE_SIZE),
+        loadMyCatalogQuotePage(user.id, { limit: QUOTE_PAGE_SIZE }),
         loadPlanHistory(user.id),
       ]);
     // Entregas ao fim do seu plano, ordenadas pelo número da entrega.
@@ -422,9 +437,51 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
             ),
           ),
         ],
+        ordersTotal: quotes.total,
+        coinEntriesHasMore: entries.length === COIN_ENTRIES_PAGE_SIZE,
       },
     };
   } catch {
     return { status: "error" };
   }
+}
+
+/**
+ * Próxima página de orçamentos da conta (paginação real): relê a
+ * página no deslocamento pedido e passa pelas MESMAS conversões da
+ * carga inicial — etapa/rastreio da fila e nomes do catálogo público.
+ * Sem sessão, devolve lista vazia (a página mantém o que já mostrou).
+ */
+export async function loadMoreRealAccountOrders(
+  offset: number,
+): Promise<RealTonecosAccountOrder[]> {
+  let user: { id: string; email: string | null } | null;
+  try {
+    user = await getTonecosCurrentUser();
+  } catch {
+    return [];
+  }
+  if (!user) return [];
+  const page = await loadMyCatalogQuotePage(user.id, {
+    limit: QUOTE_PAGE_SIZE,
+    offset,
+  });
+  const [progresses, modelNames] = await Promise.all([
+    Promise.all(
+      page.rows.map((quote) =>
+        loadOrderProgress(quote.id, "standalone_purchase"),
+      ),
+    ),
+    loadModelNames(page.rows),
+  ]);
+  return page.rows.map((quote, index) =>
+    toRealOrder(quote, progresses[index] ?? UNKNOWN_PROGRESS, modelNames),
+  );
+}
+
+/** Próxima página do extrato de Coins, no mesmo tamanho de lote da carga inicial. */
+export async function loadMoreRealAccountCoinEntries(
+  offset: number,
+): Promise<TonecosCoinEntry[]> {
+  return listMyTonecosCoinEntries(COIN_ENTRIES_PAGE_SIZE, offset);
 }

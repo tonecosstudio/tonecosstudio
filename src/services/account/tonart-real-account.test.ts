@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { loadRealTonecosAccount } from "./tonart-real-account";
+import {
+  loadMoreRealAccountCoinEntries,
+  loadMoreRealAccountOrders,
+  loadRealTonecosAccount,
+} from "./tonart-real-account";
 
 const getTonecosCurrentUser = vi.fn();
 const getMyTonecosProfile = vi.fn();
@@ -415,6 +419,103 @@ describe("loadRealTonecosAccount", () => {
     if (result.status !== "real") return;
     expect(result.account.orders).toHaveLength(1);
     expect(result.account.orders[0].kind).toBe("quote");
+  });
+
+
+  it("exposes the quote total and the full-lot coin heuristic (L5)", async () => {
+    mockLoggedIn();
+    loadMyCatalogQuotePage.mockResolvedValue({
+      total: 23,
+      limit: 10,
+      offset: 0,
+      rows: [
+        {
+          id: "a0000000-0000-4000-8000-000000000001",
+          status: "pending",
+          createdAt: "2026-11-10T12:00:00.000Z",
+          items: [{ slug: "naruto", quantity: 1 }],
+          quotedAmount: 300,
+          depositAmount: 50,
+          remainingAmount: 250,
+          paymentStatus: null,
+        },
+      ],
+    });
+    const result = await loadRealTonecosAccount();
+    expect(result.status).toBe("real");
+    if (result.status !== "real") return;
+    expect(result.account.ordersTotal).toBe(23);
+    // Lote inicial de 1 movimentação (< 20): sem heurística de "há mais".
+    expect(result.account.coinEntriesHasMore).toBe(false);
+  });
+
+  it("marks a full coin lot as possibly having more entries (L5)", async () => {
+    mockLoggedIn();
+    listMyTonecosCoinEntries.mockResolvedValue(
+      Array.from({ length: 20 }, (_, i) => ({
+        id: `c0000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+        delta: 10,
+        type: "admin_credit",
+        reason: `Movimento ${i + 1}`,
+        createdAt: "2026-11-12T16:00:00.000Z",
+      })),
+    );
+    const result = await loadRealTonecosAccount();
+    expect(result.status).toBe("real");
+    if (result.status !== "real") return;
+    expect(result.account.coinEntriesHasMore).toBe(true);
+  });
+
+  it("loads the next order page through the same pipeline (L5)", async () => {
+    mockLoggedIn();
+    loadMyCatalogQuotePage.mockResolvedValue({
+      total: 23,
+      limit: 10,
+      offset: 10,
+      rows: [
+        {
+          id: "a0000000-0000-4000-8000-000000000002",
+          status: "answered",
+          createdAt: "2026-11-09T12:00:00.000Z",
+          items: [{ slug: "zoro", quantity: 1 }],
+          quotedAmount: 300,
+          depositAmount: 50,
+          remainingAmount: 250,
+          paymentStatus: null,
+        },
+      ],
+    });
+    const getModel = vi.fn().mockResolvedValue({ name: "Zoro" });
+    createCanonicalPublicCatalogGateway.mockReturnValue({ getModel });
+    const more = await loadMoreRealAccountOrders(10);
+    expect(loadMyCatalogQuotePage).toHaveBeenCalledWith(USER.id, {
+      limit: 10,
+      offset: 10,
+    });
+    expect(more).toHaveLength(1);
+    expect(more[0]).toMatchObject({
+      id: "a0000000-0000-4000-8000-000000000002",
+      kind: "quote",
+      modelSummary: "Zoro",
+      currentStage: "painting",
+    });
+  });
+
+  it("loads the next coin entries page with limit and offset (L5)", async () => {
+    mockLoggedIn();
+    const entries = [
+      {
+        id: "c0000000-0000-4000-8000-000000000021",
+        delta: 10,
+        type: "admin_credit",
+        reason: "Movimento 21",
+        createdAt: "2026-11-11T16:00:00.000Z",
+      },
+    ];
+    listMyTonecosCoinEntries.mockResolvedValue(entries);
+    const more = await loadMoreRealAccountCoinEntries(20);
+    expect(listMyTonecosCoinEntries).toHaveBeenCalledWith(20, 20);
+    expect(more).toEqual(entries);
   });
 
 });

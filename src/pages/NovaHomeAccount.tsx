@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Page } from "@/components/layouts/Page";
 import {
   useCoinsRules,
@@ -8,9 +8,19 @@ import {
 import { PUBLIC_ROUTES, TONECOS_COMMERCIAL_ROUTES } from "@/config/routes";
 import { getExampleAccount } from "@/services/account/tonart-account-example";
 import {
+  coinEntryToView,
   exampleAccountToView,
   realAccountToView,
+  realOrderToView,
+  type AccountView,
+  type AccountViewCoinEntry,
+  type AccountViewOrder,
 } from "@/services/account/tonart-account-view";
+import {
+  COIN_ENTRIES_PAGE_SIZE,
+  loadMoreRealAccountCoinEntries,
+  loadMoreRealAccountOrders,
+} from "@/services/account/tonart-real-account";
 import { useRealTonecosAccount } from "@/hooks/useRealTonecosAccount";
 import { useArcadeSounds } from "@/components/nova-home/useArcadeSounds";
 import { NovaHomeAccountOverview } from "@/components/nova-home/NovaHomeAccountOverview";
@@ -53,6 +63,16 @@ const TABS: Array<{ id: AccountTabId; label: string }> = [
  * fallback local com aviso); os dados da conta de exemplo vivem no
  * manifesto versionado `tonart-account-example.json`.
  *
+ * Paginação real: a carga inicial traz a 1ª página de pedidos e do
+ * extrato; "Ver mais pedidos" / "Ver mais movimentações" buscam as
+ * páginas seguintes pelos serviços da conta (mesmo pipeline da carga
+ * inicial) e somam aos cartões — pedidos novos entram antes das
+ * entregas de coleção, que fecham a lista. O botão some ao alcançar o
+ * total de orçamentos; no extrato, some quando um lote vem menor que
+ * o tamanho da página (o serviço não expõe total). Na aba Coins da
+ * conta real, o link "Ver a carteira completa" leva à carteira
+ * (`/moedas`); no exemplo, nada disso aparece.
+ *
  * `chrome="shell"`: na entrada comercial, a página não renderiza o
  * header/footer do concept — o shell comercial já tem a própria
  * navegação. Nas entradas pública e padrão, `chrome="concept"`.
@@ -89,6 +109,75 @@ export default function NovaHomeAccount({
   const selectTab = (next: AccountTabId) => {
     setTab(next);
     sounds.play("blip");
+  };
+
+  // Paginação (conta real): páginas seguintes de pedidos e do extrato,
+  // convertidas pela mesma view da carga inicial. Os extras pertencem
+  // à conta carregada — trocou a conta (login/logout), recomeçam.
+  const [extraOrders, setExtraOrders] = useState<AccountViewOrder[]>([]);
+  const [extraCoinEntries, setExtraCoinEntries] = useState<
+    AccountViewCoinEntry[]
+  >([]);
+  const [loadingMoreOrders, setLoadingMoreOrders] = useState(false);
+  const [loadingMoreEntries, setLoadingMoreEntries] = useState(false);
+  const [entriesExhausted, setEntriesExhausted] = useState(false);
+  const accountKey = `${account.mode}:${account.email ?? ""}`;
+  useEffect(() => {
+    setExtraOrders([]);
+    setExtraCoinEntries([]);
+    setEntriesExhausted(false);
+  }, [accountKey]);
+
+  const baseQuoteOrders = account.orders.filter(
+    (order) => order.kind === "quote",
+  );
+  const deliveryOrders = account.orders.filter(
+    (order) => order.kind === "collection_delivery",
+  );
+  const pagedAccount: AccountView = {
+    ...account,
+    orders: [...baseQuoteOrders, ...extraOrders, ...deliveryOrders],
+    coinEntries: [...account.coinEntries, ...extraCoinEntries],
+  };
+  const hasMoreOrders =
+    account.mode === "real" &&
+    baseQuoteOrders.length + extraOrders.length < account.ordersTotal;
+  const hasMoreEntries =
+    account.mode === "real" && account.coinEntriesHasMore && !entriesExhausted;
+
+  const loadMoreOrders = async () => {
+    if (loadingMoreOrders) return;
+    setLoadingMoreOrders(true);
+    try {
+      const more = await loadMoreRealAccountOrders(
+        baseQuoteOrders.length + extraOrders.length,
+      );
+      setExtraOrders((current) => [...current, ...more.map(realOrderToView)]);
+    } catch {
+      // Sem a próxima página agora: o botão continua para tentar de novo.
+    } finally {
+      setLoadingMoreOrders(false);
+    }
+  };
+
+  const loadMoreEntries = async () => {
+    if (loadingMoreEntries) return;
+    setLoadingMoreEntries(true);
+    try {
+      const more = await loadMoreRealAccountCoinEntries(
+        account.coinEntries.length + extraCoinEntries.length,
+      );
+      // Lote menor que a página = o extrato acabou (não há total).
+      if (more.length < COIN_ENTRIES_PAGE_SIZE) setEntriesExhausted(true);
+      setExtraCoinEntries((current) => [
+        ...current,
+        ...more.map(coinEntryToView),
+      ]);
+    } catch {
+      // Idem pedidos: o botão continua para tentar de novo.
+    } finally {
+      setLoadingMoreEntries(false);
+    }
   };
 
   return (
@@ -271,13 +360,57 @@ export default function NovaHomeAccount({
                 onGoToLevels={() => selectTab("niveis")}
               />
             )}
-            {tab === "pedidos" && <NovaHomeAccountOrders account={account} />}
+            {tab === "pedidos" && (
+              <>
+                <NovaHomeAccountOrders account={pagedAccount} />
+                {hasMoreOrders && (
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      onClick={() => void loadMoreOrders()}
+                      disabled={loadingMoreOrders}
+                      className={`min-h-11 border-2 border-[#3a2f14] bg-[#14110a] px-4 text-[13px] font-bold uppercase tracking-[0.08em] text-[#f7f1de] hover:border-[#f5b90d] hover:text-[#ffd94d] disabled:cursor-wait disabled:opacity-60 ${focus}`}
+                    >
+                      {loadingMoreOrders
+                        ? "Carregando…"
+                        : "Ver mais pedidos"}
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
             {tab === "coins" && (
-              <NovaHomeAccountCoins
-                account={account}
-                rules={rules}
-                source={source}
-              />
+              <>
+                <NovaHomeAccountCoins
+                  account={pagedAccount}
+                  rules={rules}
+                  source={source}
+                />
+                {account.mode === "real" && (
+                  <p className="mt-4">
+                    <a
+                      href={TONECOS_COMMERCIAL_ROUTES.coins}
+                      className={`inline-flex min-h-11 items-center text-[13px] font-bold uppercase tracking-[0.12em] text-[#ffd94d] hover:text-[#f5b90d] ${focus}`}
+                    >
+                      Ver a carteira completa ▸
+                    </a>
+                  </p>
+                )}
+                {hasMoreEntries && (
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      onClick={() => void loadMoreEntries()}
+                      disabled={loadingMoreEntries}
+                      className={`min-h-11 border-2 border-[#3a2f14] bg-[#14110a] px-4 text-[13px] font-bold uppercase tracking-[0.08em] text-[#f7f1de] hover:border-[#f5b90d] hover:text-[#ffd94d] disabled:cursor-wait disabled:opacity-60 ${focus}`}
+                    >
+                      {loadingMoreEntries
+                        ? "Carregando…"
+                        : "Ver mais movimentações"}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
             {tab === "niveis" && (
               <NovaHomeAccountLevels

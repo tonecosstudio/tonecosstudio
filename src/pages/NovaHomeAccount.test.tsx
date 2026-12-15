@@ -129,6 +129,19 @@ const ALL_PREFS_ON = {
   marketing_emails: true,
 };
 
+
+const loadMoreRealAccountOrders = vi.fn();
+const loadMoreRealAccountCoinEntries = vi.fn();
+
+vi.mock("@/services/account/tonart-real-account", () => ({
+  loadMoreRealAccountOrders: (...args: unknown[]) =>
+    loadMoreRealAccountOrders(...args),
+  loadMoreRealAccountCoinEntries: (...args: unknown[]) =>
+    loadMoreRealAccountCoinEntries(...args),
+  COIN_ENTRIES_PAGE_SIZE: 20,
+  QUOTE_PAGE_SIZE: 10,
+}));
+
 /** Page usa SEOHead/Helmet: sem HelmetProvider o Helmet quebra (padrão do projeto). */
 function renderAccount() {
   return render(
@@ -146,6 +159,8 @@ describe("NovaHomeAccount page", () => {
     fetchNotificationPreferences.mockResolvedValue({ ...ALL_PREFS_ON });
     updateNotificationPreferences.mockReset();
     updateNotificationPreferences.mockResolvedValue({ ...ALL_PREFS_ON });
+    loadMoreRealAccountOrders.mockReset();
+    loadMoreRealAccountCoinEntries.mockReset();
     vi.stubGlobal(
       "matchMedia",
       vi.fn(() => ({
@@ -884,6 +899,119 @@ describe("NovaHomeAccount page", () => {
     expect(
       screen.getByText(/Etapa a confirmar com o estúdio/),
     ).toBeInTheDocument();
+  });
+
+
+  it("pages the real orders until the total (L5)", async () => {
+    const makeOrder = (n: number) => ({
+      id: `a0000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+      kind: "quote",
+      createdAt: "2026-11-10T12:00:00.000Z",
+      status: "pending",
+      modelSummary: `Modelo ${n}`,
+      itemsCount: 1,
+      quotedAmount: null,
+      depositAmount: null,
+      remainingAmount: null,
+      paymentStatus: null,
+      currentStage: null,
+      trackingCode: null,
+      trackingCarrier: null,
+    });
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        coinEntriesHasMore: false,
+        piecesOwned: 4,
+        orders: Array.from({ length: 10 }, (_, i) => makeOrder(i + 1)),
+        ordersTotal: 23,
+      },
+    } as unknown;
+    loadMoreRealAccountOrders.mockImplementation(
+      async (offset: number) =>
+        offset === 10
+          ? Array.from({ length: 10 }, (_, i) => makeOrder(i + 11))
+          : [21, 22, 23].map(makeOrder),
+    );
+    renderAccount();
+    fireEvent.click(screen.getByRole("tab", { name: "Pedidos e produção" }));
+    // Título do cartão + linha de detalhe (sem valores no fixture, o
+    // detalhe é o próprio título, pela conversão da view).
+    expect(screen.getAllByText("Modelo 10")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Ver mais pedidos" }));
+    expect(await screen.findAllByText("Modelo 20")).toHaveLength(2);
+    expect(loadMoreRealAccountOrders).toHaveBeenCalledWith(10);
+    fireEvent.click(screen.getByRole("button", { name: "Ver mais pedidos" }));
+    expect(await screen.findAllByText("Modelo 23")).toHaveLength(2);
+    expect(loadMoreRealAccountOrders).toHaveBeenCalledWith(20);
+    expect(
+      screen.queryByRole("button", { name: "Ver mais pedidos" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("pages the coin statement and links the full wallet (L5)", async () => {
+    const makeEntry = (n: number) => ({
+      id: `c0000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+      delta: 10,
+      reason: `Movimento ${n}`,
+      createdAt: "2026-11-12T16:00:00.000Z",
+    });
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: Array.from({ length: 20 }, (_, i) => makeEntry(i + 1)),
+        coinEntriesHasMore: true,
+        piecesOwned: 4,
+        orders: [],
+        ordersTotal: 0,
+      },
+    } as unknown;
+    loadMoreRealAccountCoinEntries.mockResolvedValue(
+      [21, 22, 23, 24, 25].map(makeEntry),
+    );
+    renderAccount();
+    fireEvent.click(screen.getByRole("tab", { name: "Coins" }));
+    expect(
+      screen.getByRole("link", { name: /Ver a carteira completa/ }),
+    ).toHaveAttribute("href", "/moedas");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ver mais movimentações" }),
+    );
+    expect(await screen.findByText("Movimento 25")).toBeInTheDocument();
+    expect(loadMoreRealAccountCoinEntries).toHaveBeenCalledWith(20);
+    expect(
+      screen.queryByRole("button", { name: "Ver mais movimentações" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the wallet link and paging out of the example (L5)", () => {
+    renderAccount();
+    fireEvent.click(screen.getByRole("tab", { name: "Coins" }));
+    expect(
+      screen.queryByRole("link", { name: /Ver a carteira completa/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Ver mais movimentações" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Pedidos e produção" }));
+    expect(
+      screen.queryByRole("button", { name: "Ver mais pedidos" }),
+    ).not.toBeInTheDocument();
   });
 
 });
