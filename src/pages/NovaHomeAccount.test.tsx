@@ -403,4 +403,57 @@ describe("NovaHomeAccount page", () => {
     ).toBeGreaterThanOrEqual(2);
   });
 
+  it("confirms the collection footer when the owned count is known (L8)", () => {
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 4,
+        akatsukiOwned: 4,
+        akatsukiTotal: 12,
+        orders: [],
+      },
+    } as unknown;
+    renderAccount();
+    expect(
+      screen.getByText(
+        /Quantidade confirmada pelas entregas registradas na sua conta/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Quantidade de peças da coleção a confirmar/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the collection footer unconfirmed when the count is unknown (L8)", () => {
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 4,
+        orders: [],
+      },
+    } as unknown;
+    renderAccount();
+    expect(
+      screen.getByText(
+        /Quantidade de peças da coleção a confirmar — sem fonte verificada no momento/,
+      ),
+    ).toBeInTheDocument();
+  });
+
 });

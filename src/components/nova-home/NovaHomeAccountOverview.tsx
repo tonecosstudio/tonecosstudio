@@ -252,7 +252,9 @@ export function NovaHomeAccountOverview({
         <p className="mt-4 text-[13.5px] leading-[1.5] text-[#7d735c]">
           {account.mode === "example"
             ? "Personagens da coleção de exemplo — a confirmar com o dono. Os nomes dos personagens não constam no briefing nem no repo."
-            : "Quantidade de peças da coleção a confirmar — sem fonte verificada no momento."}
+            : akatsukiOwned === null
+              ? "Quantidade de peças da coleção a confirmar — sem fonte verificada no momento."
+              : "Quantidade confirmada pelas entregas registradas na sua conta."}
         </p>
 
         <div className="mt-6 grid gap-4 border-t-2 border-dashed border-[#26200f] pt-5 sm:grid-cols-3">
