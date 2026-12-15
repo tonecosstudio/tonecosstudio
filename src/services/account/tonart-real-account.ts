@@ -14,7 +14,11 @@
  *   opcional — se falhar, o nível fica "a confirmar", nunca inventado);
  * - etapa de produção e rastreio: `fetchCustomerOrderProgress` por
  *   pedido (fila de produção; sem linha na fila, a etapa fica
- *   desconhecida e o rastreio, ausente).
+ *   desconhecida e o rastreio, ausente);
+ * - nomes de exibição dos modelos: `getModel` do gateway público do
+ *   catálogo (`catalog-gateway-provider`), best-effort por slug —
+ *   sem nome resolvido (gateway não configurado, modelo fora do
+ *   catálogo público ou em quarentena), o título mantém o slug.
  * - coleção Akatsuki: `listMyCollectionProgress` ("akatsuki")
  *   (`collection-progress-service`, entregas com `status = 'delivered'`
  *   no plano e no avulso; sem coleção configurada no admin, fica
@@ -52,13 +56,14 @@ import {
   AKATSUKI_COLLECTION_SLUG,
   listMyCollectionProgress,
 } from "@/services/collections/collection-progress-service";
+import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
 import type { ProductionStage } from "@/types/production";
 
 export type RealTonecosAccountOrder = {
   id: string;
   createdAt: string;
   status: string;
-  /** Modelos do pedido, como vieram no orçamento (`slug ×quantidade`). */
+  /** Modelos do pedido (`nome ×quantidade`, com o nome do catálogo público quando resolvido; senão, o slug do orçamento). */
   modelSummary: string;
   itemsCount: number;
   quotedAmount: number | null;
@@ -178,9 +183,47 @@ async function loadAkatsukiProgress(
   }
 }
 
+/**
+ * Nomes de exibição dos modelos dos pedidos, resolvidos no catálogo
+ * público pelos slugs distintos dos orçamentos. Best-effort como as
+ * demais leituras opcionais da conta: gateway não configurado,
+ * modelo fora do catálogo público ou em quarentena (o gateway
+ * rejeita a mídia selada) caem no slug — nunca inventa um nome.
+ */
+async function loadModelNames(
+  quotes: CustomerCatalogQuote[],
+): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  const slugs = [
+    ...new Set(quotes.flatMap((quote) => quote.items.map((item) => item.slug))),
+  ];
+  if (slugs.length === 0) return names;
+
+  let gateway: ReturnType<typeof createCanonicalPublicCatalogGateway>;
+  try {
+    gateway = createCanonicalPublicCatalogGateway(fetch);
+  } catch {
+    return names;
+  }
+  if (!gateway) return names;
+
+  await Promise.all(
+    slugs.map(async (slug) => {
+      try {
+        const model = await gateway.getModel(slug);
+        if (model.name) names.set(slug, model.name);
+      } catch {
+        // Sem nome resolvido para este slug: o título mantém o slug.
+      }
+    }),
+  );
+  return names;
+}
+
 function toRealOrder(
   quote: CustomerCatalogQuote,
   progress: OrderProgressSnapshot,
+  modelNames: Map<string, string>,
 ): RealTonecosAccountOrder {
   const itemsCount = quote.items.reduce(
     (total, item) => total + item.quantity,
@@ -191,9 +234,10 @@ function toRealOrder(
     createdAt: quote.createdAt,
     status: quote.status,
     modelSummary: quote.items
-      .map((item) =>
-        item.quantity > 1 ? `${item.slug} ×${item.quantity}` : item.slug,
-      )
+      .map((item) => {
+        const label = modelNames.get(item.slug) ?? item.slug;
+        return item.quantity > 1 ? `${label} ×${item.quantity}` : label;
+      })
       .join(", "),
     itemsCount,
     quotedAmount: quote.quotedAmount,
@@ -229,11 +273,13 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
       listMyTonecosCoinEntries(20),
       loadMyCatalogQuotePage(user.id, { limit: 10 }),
     ]);
-    const [piecesOwned, progresses, akatsuki] = await Promise.all([
-      loadPiecesOwned(user.id),
-      Promise.all(quotes.rows.map((quote) => loadOrderProgress(quote.id))),
-      loadAkatsukiProgress(user.id),
-    ]);
+    const [piecesOwned, progresses, akatsuki, modelNames] =
+      await Promise.all([
+        loadPiecesOwned(user.id),
+        Promise.all(quotes.rows.map((quote) => loadOrderProgress(quote.id))),
+        loadAkatsukiProgress(user.id),
+        loadModelNames(quotes.rows),
+      ]);
     return {
       status: "real",
       account: {
@@ -251,7 +297,11 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
         akatsukiOwned: akatsuki === null ? null : akatsuki.owned,
         akatsukiTotal: akatsuki === null ? null : akatsuki.total,
         orders: quotes.rows.map((quote, index) =>
-          toRealOrder(quote, progresses[index] ?? UNKNOWN_PROGRESS),
+          toRealOrder(
+            quote,
+            progresses[index] ?? UNKNOWN_PROGRESS,
+            modelNames,
+          ),
         ),
       },
     };

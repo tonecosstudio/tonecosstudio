@@ -9,6 +9,7 @@ const loadMyCatalogQuotePage = vi.fn();
 const getCustomerDashboardStats = vi.fn();
 const fetchCustomerOrderProgress = vi.fn();
 const listMyCollectionProgress = vi.fn();
+const createCanonicalPublicCatalogGateway = vi.fn();
 
 vi.mock("@/services/customer/tonecos-account-service", () => ({
   getTonecosCurrentUser: (...args: unknown[]) => getTonecosCurrentUser(...args),
@@ -35,6 +36,11 @@ vi.mock("@/services/customer/customer-dashboard-service", () => ({
 vi.mock("@/services/customer/order-progress-service", () => ({
   fetchCustomerOrderProgress: (...args: unknown[]) =>
     fetchCustomerOrderProgress(...args),
+}));
+
+vi.mock("@/services/catalog/catalog-gateway-provider", () => ({
+  createCanonicalPublicCatalogGateway: (...args: unknown[]) =>
+    createCanonicalPublicCatalogGateway(...args),
 }));
 
 vi.mock("@/services/collections/collection-progress-service", () => ({
@@ -95,6 +101,7 @@ function mockLoggedIn() {
   fetchCustomerOrderProgress.mockResolvedValue({
     currentStage: "painting",
   });
+  createCanonicalPublicCatalogGateway.mockReturnValue(null);
   listMyCollectionProgress.mockResolvedValue({
     collectionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     collectionSlug: "akatsuki",
@@ -110,6 +117,68 @@ beforeEach(() => {
 });
 
 describe("loadRealTonecosAccount", () => {
+  it("resolves the order model names in the public catalog (L2)", async () => {
+    mockLoggedIn();
+    const getModel = vi.fn().mockResolvedValue({ name: "Naruto Uzumaki" });
+    createCanonicalPublicCatalogGateway.mockReturnValue({ getModel });
+    const result = await loadRealTonecosAccount();
+    expect(result.status).toBe("real");
+    if (result.status !== "real") return;
+    expect(result.account.orders[0].modelSummary).toBe("Naruto Uzumaki");
+    expect(getModel).toHaveBeenCalledExactlyOnceWith("naruto");
+  });
+
+  it("keeps the slug when the catalog cannot resolve the name (L2)", async () => {
+    mockLoggedIn();
+    const getModel = vi
+      .fn()
+      .mockRejectedValue(new Error("catalog_model_media_restricted"));
+    createCanonicalPublicCatalogGateway.mockReturnValue({ getModel });
+    const result = await loadRealTonecosAccount();
+    expect(result.status).toBe("real");
+    if (result.status !== "real") return;
+    expect(result.account.orders[0].modelSummary).toBe("naruto");
+  });
+
+  it("resolves each distinct slug only once across orders (L2)", async () => {
+    mockLoggedIn();
+    loadMyCatalogQuotePage.mockResolvedValue({
+      total: 2,
+      limit: 10,
+      offset: 0,
+      rows: [
+        {
+          id: "a0000000-0000-4000-8000-000000000001",
+          status: "pending",
+          createdAt: "2026-11-10T12:00:00.000Z",
+          items: [{ slug: "zoro", quantity: 2 }],
+          quotedAmount: 600,
+          depositAmount: 100,
+          remainingAmount: 500,
+          paymentStatus: null,
+        },
+        {
+          id: "a0000000-0000-4000-8000-000000000002",
+          status: "answered",
+          createdAt: "2026-11-11T12:00:00.000Z",
+          items: [{ slug: "zoro", quantity: 1 }],
+          quotedAmount: 300,
+          depositAmount: 50,
+          remainingAmount: 250,
+          paymentStatus: null,
+        },
+      ],
+    });
+    const getModel = vi.fn().mockResolvedValue({ name: "Zoro" });
+    createCanonicalPublicCatalogGateway.mockReturnValue({ getModel });
+    const result = await loadRealTonecosAccount();
+    expect(result.status).toBe("real");
+    if (result.status !== "real") return;
+    expect(getModel).toHaveBeenCalledExactlyOnceWith("zoro");
+    expect(result.account.orders[0].modelSummary).toBe("Zoro ×2");
+    expect(result.account.orders[1].modelSummary).toBe("Zoro");
+  });
+
   it("returns logged-out without a session", async () => {
     getTonecosCurrentUser.mockResolvedValue(null);
     await expect(loadRealTonecosAccount()).resolves.toEqual({
