@@ -10,6 +10,7 @@
 import type { ExampleAccount } from "./tonart-account-example";
 import type { RealTonecosAccount } from "./tonart-real-account";
 import type { ProductionStage } from "@/types/production";
+import { getOrderStatusLabel } from "@/config/admin-order-status";
 
 export type AccountViewOrder = {
   id: string;
@@ -122,7 +123,7 @@ export function realAccountToView(account: RealTonecosAccount): AccountView {
       return {
         id: order.id,
         title: order.modelSummary,
-        statusLabel: order.status,
+        statusLabel: getOrderStatusLabel(order.status),
         createdAt: order.createdAt,
         image: null,
         imageAlt: null,

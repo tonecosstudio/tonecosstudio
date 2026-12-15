@@ -324,4 +324,41 @@ describe("NovaHomeAccount page", () => {
     expect(screen.getByText("Em Impressão 3D")).toBeInTheDocument();
     expect(screen.getByText("Entregue")).toBeInTheDocument();
   });
+  it("shows the real order status translated by the canonical map (L1)", () => {
+    realAccountState.data = {
+      status: "real",
+      account: {
+        displayName: "Cliente Real",
+        email: "cliente@exemplo.br",
+        coinsBalance: 150,
+        coinsTotalEarned: 200,
+        coinsTotalSpent: 50,
+        coinsTotalExpired: 0,
+        coinsNextExpiryAt: null,
+        coinEntries: [],
+        piecesOwned: 4,
+        orders: [
+          {
+            id: "a0000000-0000-4000-8000-000000000003",
+            createdAt: "2026-11-10T12:00:00.000Z",
+            status: "answered",
+            modelSummary: "naruto",
+            itemsCount: 1,
+            quotedAmount: 300,
+            depositAmount: 50,
+            remainingAmount: 250,
+            paymentStatus: null,
+            currentStage: null,
+          },
+        ],
+      },
+    } as unknown;
+    renderAccount();
+    expect(screen.getByText(/Status: Respondido/)).toBeInTheDocument();
+    expect(screen.queryByText("answered")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Pedidos e produção" }));
+    expect(screen.getByText("Respondido")).toBeInTheDocument();
+    expect(screen.queryByText("answered")).not.toBeInTheDocument();
+  });
+
 });
