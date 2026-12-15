@@ -367,4 +367,17 @@ export async function fetchCoinsRulesWithSource(
   }
 }
 
+/**
+ * Regras sem a fonte — para leitores que só precisam dos valores.
+ * A fonte (banco ou fallback local) sai em fetchCoinsRulesWithSource.
+ */
+export async function fetchCoinsRules(
+  options: { forceRefresh?: boolean } = {},
+): Promise<CoinsRules> {
+  return (await fetchCoinsRulesWithSource(options)).rules;
+}
 
+export function clearCoinsRulesCache() {
+  cachedRules = null;
+  cacheTimestamp = 0;
+}

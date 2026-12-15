@@ -141,7 +141,7 @@ function readManifestStringArray(
  * qualquer campo ausente, com tipo errado ou inconsistente lança erro em
  * vez de publicar um valor. Exportado para teste direto da validação.
  */
-function parseLocalFallbackManifest(
+export function parseLocalFallbackManifest(
   raw: unknown,
 ): LocalFallbackManifest {
   if (!isRecord(raw)) {
@@ -360,6 +360,10 @@ export function getLocalFallbackAkatsukiPlans(): readonly AkatsukiPlan[] {
   return getLocalFallbackManifest().akatsukiPlans;
 }
 
+/** Regras de pagamento da pré-venda (entrada só Pix, restante antes do envio). */
+export function getLocalFallbackPaymentRules(): LocalFallbackPaymentRules {
+  return getLocalFallbackManifest().payment;
+}
 
 /** Vitrine Arcade: os 8 modelos em destaque, com preço sem frete (SSOT). */
 export function getLocalFallbackShowcase(): readonly ShowcaseEntry[] {
