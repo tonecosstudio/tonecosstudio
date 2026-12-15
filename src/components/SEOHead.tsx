@@ -45,16 +45,24 @@ export default function SEOHead({
 }: SEOHeadProps) {
   const fullTitle = formatBrandTitle(title);
   const siteUrl = CONTACT.WEBSITE_URL.replace(/\/$/, "");
-  const currentOrigin =
-    typeof window !== "undefined" ? window.location.origin : siteUrl;
-  const canonicalUrl =
-    url ||
-    (typeof window !== "undefined"
-      ? window.location.href.split("?")[0]
-      : siteUrl);
+  // Canonical and social URLs are always built on the canonical site
+  // origin (CONTACT.WEBSITE_URL, configured as https://tonartstudio.com.br
+  // in production), never on the host that happens to serve the page:
+  // preview aliases, *.vercel.app hosts and the catalogo. subdomain must
+  // consolidate their signals onto the apex instead of declaring
+  // themselves canonical. This requires VITE_WEBSITE_URL to hold the apex
+  // origin in the deployment environment; without it WEBSITE_URL falls
+  // back to the serving origin and the consolidation does not happen.
+  const canonicalUrl = url
+    ? url.startsWith("http")
+      ? siteUrl + new URL(url).pathname
+      : siteUrl + (url.startsWith("/") ? url : `/${url}`)
+    : typeof window !== "undefined"
+      ? siteUrl + window.location.pathname
+      : siteUrl;
   const fullImageUrl = image.startsWith("http")
     ? image
-    : `${currentOrigin}${image}`;
+    : `${siteUrl}${image.startsWith("/") ? image : `/${image}`}`;
 
   return (
     <Helmet>

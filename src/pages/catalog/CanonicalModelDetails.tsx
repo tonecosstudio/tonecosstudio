@@ -459,6 +459,15 @@ export default function CanonicalModelDetails() {
       }))
     : [];
 
+  // Social/canonical image of this record: the model's own cover, only
+  // while the page itself would show it (same predicate as the gallery:
+  // hidden when catalog media is under review and this cover is not an
+  // approved public render). Undefined keeps the generic site og image.
+  const seoImage =
+    model && !(mediaUnderReview && !coverReleased)
+      ? (gateway?.mediaUrl(model.coverStorageKey) ?? undefined)
+      : undefined;
+
   // Direct links cannot bypass the public visual publication embargo.
   if (publicationBlocked) {
     return (
@@ -502,6 +511,9 @@ export default function CanonicalModelDetails() {
           ? [displayName, model.category, model.franchise, "TONART Studio"]
           : ["TONART Studio", "modelo"]
       }
+      image={seoImage}
+      url={model ? "/modelos/" + model.slug : undefined}
+      type={model ? "product" : undefined}
     >
       <div className="min-h-[80vh] bg-[hsl(0,0%,4%)] px-4 py-8 text-[hsl(0,0%,94%)] md:px-8 md:py-12">
         <div className="mx-auto max-w-7xl">

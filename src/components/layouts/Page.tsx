@@ -12,12 +12,30 @@ interface PageProps extends PropsWithChildren {
   title: string;
   description: string;
   keywords?: string[];
+  image?: string;
+  url?: string;
+  type?: "website" | "article" | "product";
 }
 
-export function Page({ title, description, keywords, children }: PageProps) {
+export function Page({
+  title,
+  description,
+  keywords,
+  image,
+  url,
+  type,
+  children,
+}: PageProps) {
   return (
     <>
-      <SEOHead title={title} description={description} keywords={keywords} />
+      <SEOHead
+        title={title}
+        description={description}
+        keywords={keywords}
+        image={image}
+        url={url}
+        type={type}
+      />
       {children}
     </>
   );
