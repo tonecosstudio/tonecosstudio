@@ -10,8 +10,8 @@ import {
   getRealtimeEventsFromKey,
   getRealtimeEventsKey,
   getRealtimeRetryDelay,
-  REALTIME_INSERT_EVENTS,
-  REALTIME_UPDATE_EVENTS,
+  
+  
   useLatestRef,
   useRealtimeReconnectionConfig,
 } from "./realtime-helpers";
@@ -273,55 +273,4 @@ export function usePaymentRealtime(options: UsePaymentRealtimeOptions = {}) {
   };
 }
 
-export function usePaymentStatusRealtime(
-  paymentId: string,
-  onStatusChange?: (
-    newStatus: PaymentStatus,
-    oldStatus: PaymentStatus | null,
-    payment: ManualPayment
-  ) => void
-) {
-  const { isConnected, isReconnecting, error, ...rest } = usePaymentRealtime({
-    paymentId,
-    events: REALTIME_UPDATE_EVENTS,
-    onPaymentChange: (payload) => {
-      if (payload.event !== "UPDATE" || !payload.new || !onStatusChange) return;
 
-      const oldStatus = payload.old?.status as PaymentStatus | null;
-      const newStatus = payload.new.status as PaymentStatus;
-
-      if (oldStatus !== newStatus) {
-        onStatusChange(newStatus, oldStatus, payload.new);
-      }
-    },
-  });
-
-  return {
-    isConnected,
-    isReconnecting,
-    error,
-    ...rest,
-  };
-}
-
-export function useNewPaymentsRealtime(
-  userId?: string,
-  onNewPayment?: (payment: ManualPayment) => void
-) {
-  const { isConnected, isReconnecting, error, ...rest } = usePaymentRealtime({
-    userId,
-    events: REALTIME_INSERT_EVENTS,
-    onPaymentChange: (payload) => {
-      if (payload.event === "INSERT" && payload.new && onNewPayment) {
-        onNewPayment(payload.new);
-      }
-    },
-  });
-
-  return {
-    isConnected,
-    isReconnecting,
-    error,
-    ...rest,
-  };
-}

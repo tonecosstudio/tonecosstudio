@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { decimalToHundredths } from "@/services/commercial/tonart-commerce-rules";
 
-export type PublicSubscriptionPlan = {
+type PublicSubscriptionPlan = {
   id: string;
   name: string;
   description: string | null;

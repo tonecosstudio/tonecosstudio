@@ -123,7 +123,7 @@ interface SupportMessageRpcClient {
 
 const supportMessageRpc = supabase as unknown as SupportMessageRpcClient;
 
-export class MessageService {
+class MessageService {
   private async attachGroupAccessUrl(
     attachment: GroupAttachment,
   ): Promise<GroupAttachment> {

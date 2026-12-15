@@ -31,7 +31,7 @@ export type SupportAttachmentRow = {
   created_at: string;
 };
 
-export type HydratedSupportAttachment = Attachment & {
+type HydratedSupportAttachment = Attachment & {
   access_url?: string;
   thumbnail_url?: string;
 };

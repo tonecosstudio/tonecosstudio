@@ -11,7 +11,7 @@ import {
   CreditCard,
   Eye,
   ExternalLink,
-  FileText,
+  
   MessageSquare,
   Package,
   Plus,
@@ -47,20 +47,6 @@ type SaveMutationLike = {
   isPending: boolean;
 };
 
-interface PersonalDataSectionProps {
-  profileQuery?: unknown;
-  fullName: string;
-  setFullName: (value: string) => void;
-  phone: string;
-  setPhone: (value: string) => void;
-  whatsapp: string;
-  setWhatsapp: (value: string) => void;
-  cpf: string;
-  setCpf: (value: string) => void;
-  birthDate: string;
-  setBirthDate: (value: string) => void;
-  saveMutation: SaveMutationLike;
-}
 
 interface NotificationsSectionProps {
   emailNotifications: boolean;
@@ -93,24 +79,7 @@ const profileOutlineButtonClassName =
 const profilePrimaryButtonClassName =
   "bg-[hsl(var(--gold-accent))] text-black hover:bg-[hsl(var(--gold-accent)/0.9)]";
 
-function formatCpf(value: string) {
-  const numbers = value.replace(/\D/g, "");
-  if (numbers.length <= 11) {
-    return numbers
-      .replace(/(\d{3})(\d)/, "$1.$2")
-      .replace(/(\d{3})(\d)/, "$1.$2")
-      .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-  }
-  return value;
-}
 
-function formatPhone(value: string) {
-  const numbers = value.replace(/\D/g, "");
-  if (numbers.length <= 11) {
-    return numbers.replace(/(\d{2})(\d)/, "($1) $2").replace(/(\d{5})(\d)/, "$1-$2");
-  }
-  return value;
-}
 
 function getPlanLabel(planType: string | null) {
   switch (planType) {
@@ -197,136 +166,6 @@ function getSupportStatusBadge(status: string) {
   return <Badge variant={config.variant}>{config.label}</Badge>;
 }
 
-export function PersonalDataSection({
-  profileQuery: _profileQuery,
-  fullName,
-  setFullName,
-  phone,
-  setPhone,
-  whatsapp,
-  setWhatsapp,
-  cpf,
-  setCpf,
-  birthDate,
-  setBirthDate,
-  saveMutation,
-}: PersonalDataSectionProps) {
-  const hasPendingRequiredFields = !fullName || !cpf || (!phone && !whatsapp);
-
-  return (
-    <Card className={profileCardClassName}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileText className="h-5 w-5" />
-          Dados pessoais
-        </CardTitle>
-        <CardDescription className={profileMutedTextClassName}>
-          Informacoes essenciais para atendimento, faturamento e acompanhamento de pedidos.
-        </CardDescription>
-        {hasPendingRequiredFields ? (
-          <div className="mt-2 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3">
-            <p className="text-sm text-amber-300">
-              Complete os campos obrigatorios para evitar bloqueios em pedidos e suporte.
-            </p>
-          </div>
-        ) : null}
-      </CardHeader>
-
-      <CardContent className="space-y-4">
-        <div>
-          <Label htmlFor="fullName">
-            Nome completo <span className="text-red-400">*</span>
-          </Label>
-          <Input
-            id="fullName"
-            value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
-            placeholder="Seu nome completo"
-            className={`mt-2 ${profileInputClassName}`}
-            maxLength={100}
-            required
-          />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="phone">
-              Telefone <span className={profileTinyMutedTextClassName}>(ou WhatsApp)</span>
-            </Label>
-            <Input
-              id="phone"
-              value={phone}
-              onChange={(event) => setPhone(formatPhone(event.target.value))}
-              placeholder="(11) 99999-9999"
-              className={`mt-2 ${profileInputClassName}`}
-              maxLength={15}
-            />
-            <p className={`mt-1 ${profileTinyMutedTextClassName}`}>Canal principal para contato.</p>
-          </div>
-
-          <div>
-            <Label htmlFor="whatsapp">
-              WhatsApp <span className={profileTinyMutedTextClassName}>(ou Telefone)</span>
-            </Label>
-            <Input
-              id="whatsapp"
-              value={whatsapp}
-              onChange={(event) => setWhatsapp(formatPhone(event.target.value))}
-              placeholder="(11) 99999-9999"
-              className={`mt-2 ${profileInputClassName}`}
-              maxLength={15}
-            />
-            <p className={`mt-1 ${profileTinyMutedTextClassName}`}>
-              Canal recomendado para atualizacoes operacionais.
-            </p>
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor="cpf">
-            CPF <span className="text-red-400">*</span>
-          </Label>
-          <Input
-            id="cpf"
-            value={cpf}
-            onChange={(event) => setCpf(formatCpf(event.target.value))}
-            placeholder="000.000.000-00"
-            className={`mt-2 ${profileInputClassName}`}
-            maxLength={14}
-            required
-          />
-          <p className={`mt-1 ${profileTinyMutedTextClassName}`}>
-            Necessario para emissao fiscal quando aplicavel.
-          </p>
-        </div>
-
-        <div>
-          <Label htmlFor="birthDate">Data de nascimento</Label>
-          <Input
-            id="birthDate"
-            type="date"
-            value={birthDate}
-            onChange={(event) => setBirthDate(event.target.value)}
-            className={`mt-2 ${profileInputClassName}`}
-          />
-        </div>
-
-        <div className="border-t border-[hsl(0,0%,14%)] pt-4">
-          <p className={`mb-4 ${profileTinyMutedTextClassName}`}>
-            Os dados pessoais sao usados apenas para operacao da conta e comunicacoes necessarias.
-          </p>
-          <Button
-            onClick={() => saveMutation.mutate()}
-            disabled={saveMutation.isPending}
-            className={`w-full ${profilePrimaryButtonClassName}`}
-          >
-            {saveMutation.isPending ? "Salvando..." : "Salvar dados"}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
 export function PaymentSection({ userId }: { userId: string }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchInput, setSearchInput] = useState(searchParams.get("q") ?? "");

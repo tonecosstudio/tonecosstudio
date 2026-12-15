@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const STORAGE_KEY = "tonart-arcade-sound";
 
-export type ArcadeSoundKind = "blip" | "tick" | "jingle" | "coin";
+type ArcadeSoundKind = "blip" | "tick" | "jingle" | "coin";
 
 /**
  * Sons estilo fliperama (Metal Slug) da Nova Home — WebAudio, sem arquivo

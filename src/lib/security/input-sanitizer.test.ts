@@ -6,55 +6,14 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-  sanitizePath,
   sanitizeFilename,
   sanitizeSearchQuery,
   sanitizeText,
-  detectSQLInjection,
   validateFileUpload,
   ALLOWED_IMAGE_TYPES,
-  MAX_IMAGE_SIZE
 } from './input-sanitizer';
 
-describe('sanitizePath', () => {
-  it('should remove path traversal attempts', () => {
-    expect(sanitizePath('../etc/passwd')).toBe('etc/passwd');
-    expect(sanitizePath('../../secret')).toBe('secret');
-    expect(sanitizePath('~/config')).toBe('config');
-  });
 
-  it('should remove invalid characters', () => {
-    expect(sanitizePath('path<>with|invalid')).toBe('pathwithinvalid');
-    expect(sanitizePath('path with spaces')).toBe('pathwithspaces');
-  });
-
-  it('should normalize slashes', () => {
-    expect(sanitizePath('//path///to////file')).toBe('path/to/file');
-    expect(sanitizePath('/leading/slash')).toBe('leading/slash');
-  });
-
-  it('should be idempotent', () => {
-    const inputs = [
-      '../etc/passwd',
-      'normal/path/file.txt',
-      '//multiple///slashes',
-      'path<>with|special',
-      ''
-    ];
-
-    inputs.forEach(input => {
-      const once = sanitizePath(input);
-      const twice = sanitizePath(once);
-      expect(twice).toBe(once);
-    });
-  });
-
-  it('should return empty string for invalid input', () => {
-    expect(sanitizePath('')).toBe('');
-    expect(sanitizePath(null as any)).toBe('');
-    expect(sanitizePath(undefined as any)).toBe('');
-  });
-});
 
 describe('sanitizeFilename', () => {
   it('should remove path components', () => {
@@ -191,32 +150,14 @@ describe('sanitizeText', () => {
   });
 });
 
-describe('detectSQLInjection', () => {
-  it('should detect SQL keywords', () => {
-    expect(detectSQLInjection('SELECT * FROM users')).toBe(true);
-    expect(detectSQLInjection('DROP TABLE users')).toBe(true);
-    expect(detectSQLInjection('INSERT INTO users')).toBe(true);
-    expect(detectSQLInjection('DELETE FROM users')).toBe(true);
-  });
 
-  it('should detect SQL injection patterns', () => {
-    expect(detectSQLInjection("' OR 1=1--")).toBe(true);
-    expect(detectSQLInjection("admin'--")).toBe(true);
-    expect(detectSQLInjection('UNION SELECT password')).toBe(true);
-  });
-
-  it('should not flag normal text', () => {
-    expect(detectSQLInjection('normal search query')).toBe(false);
-    expect(detectSQLInjection('javascript tutorial')).toBe(false);
-  });
-});
 
 describe('validateFileUpload', () => {
   it('should validate file size', () => {
-    const largeFile = new File(['x'.repeat(MAX_IMAGE_SIZE + 1)], 'large.jpg', {
+    const largeFile = new File(['x'.repeat((10 * 1024 * 1024) + 1)], 'large.jpg', {
       type: 'image/jpeg'
     });
-    const result = validateFileUpload(largeFile, ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE);
+    const result = validateFileUpload(largeFile, ALLOWED_IMAGE_TYPES, (10 * 1024 * 1024));
     expect(result.valid).toBe(false);
     expect(result.error).toContain('muito grande');
   });
@@ -225,7 +166,7 @@ describe('validateFileUpload', () => {
     const invalidFile = new File(['content'], 'file.exe', {
       type: 'application/x-msdownload'
     });
-    const result = validateFileUpload(invalidFile, ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE);
+    const result = validateFileUpload(invalidFile, ALLOWED_IMAGE_TYPES, (10 * 1024 * 1024));
     expect(result.valid).toBe(false);
     expect(result.error).toContain('não permitido');
   });
@@ -234,7 +175,7 @@ describe('validateFileUpload', () => {
     const validFile = new File(['content'], 'image.jpg', {
       type: 'image/jpeg'
     });
-    const result = validateFileUpload(validFile, ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE);
+    const result = validateFileUpload(validFile, ALLOWED_IMAGE_TYPES, (10 * 1024 * 1024));
     expect(result.valid).toBe(true);
     expect(result.error).toBeUndefined();
   });

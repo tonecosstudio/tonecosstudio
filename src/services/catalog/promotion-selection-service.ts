@@ -3,7 +3,7 @@ import { getCurrentAuthSession } from "@/services/auth/auth-session-service";
 import { requireTonecosAdminAccess } from "@/services/auth/tonecos-admin-access";
 import type { PromotionSource } from "@/types/promotion-selection";
 
-export type PromotionItem = {
+type PromotionItem = {
   sha256: string;
   modelId: string;
   modelSlug: string | null;

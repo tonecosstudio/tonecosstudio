@@ -19,7 +19,7 @@ interface JsonObject {
   [key: string]: JsonValue | undefined;
 }
 
-export type SupportConversationMutationRow =
+type SupportConversationMutationRow =
   Database["public"]["Tables"]["support_conversations"]["Row"] & {
     order_id?: string | null;
     quote_id?: string | null;

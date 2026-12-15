@@ -7,7 +7,7 @@ import { adminPaymentsGateway } from "@/services/admin/payments/admin-payments-g
 import { createStorageSignedUrl } from "@/services/supabase/storage-client";
 import { requireTonecosAdminAccess } from "@/services/auth/tonecos-admin-access";
 
-export interface PreorderQuote {
+interface PreorderQuote {
   id: string;
   user_id: string;
   is_preorder: boolean;
@@ -25,7 +25,7 @@ export interface PreorderQuote {
   payment_voucher_url: string | null;
 }
 
-export interface AdminPreordersStats {
+interface AdminPreordersStats {
   total: number;
   pending_deposit: number;
   pending_review: number;

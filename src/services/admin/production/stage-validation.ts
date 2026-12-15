@@ -7,13 +7,6 @@
  * - All transitions are logged
  */
 import { supabase } from "@/integrations/supabase/client";
-import log from "@/lib/logger";
-import {
-  assertCurrentUserId,
-  currentUserHasAdminAccess,
-} from "@/services/auth/current-user";
-import { callAdminRpc } from "@/services/admin/rpc/admin-rpc-gateway";
-import { requireAdminRpcUuid } from "@/services/admin/rpc/admin-rpc-results";
 import {
   PRODUCTION_STAGE_ORDER,
   getProductionStageLabel,
@@ -24,24 +17,13 @@ import type { StageType } from "./stage-types";
 // Types
 // ============================================================================
 
-export interface StageValidationResult {
+interface StageValidationResult {
   isValid: boolean;
   error?: string;
   canOverride: boolean;
   requiresJustification: boolean;
 }
 
-export interface StageTransitionLog {
-  id: string;
-  productionQueueId: string;
-  fromStage: StageType | null;
-  toStage: StageType;
-  userId: string;
-  userName: string;
-  timestamp: string;
-  isOverride: boolean;
-  justification: string | null;
-}
 
 const ORDERED_STAGES: StageType[] = [...PRODUCTION_STAGE_ORDER];
 
@@ -244,107 +226,12 @@ export async function validateStageTransition(
   }
 }
 
-/**
- * Validates if a user has admin override permissions
- *
- * @param userId - ID of the user
- * @returns True if user has admin override permissions
- */
-export async function canUserOverride(userId: string): Promise<boolean> {
-  try {
-    await assertCurrentUserId(userId);
-    return await currentUserHasAdminAccess();
-  } catch {
-    return false;
-  }
-}
 
 // ============================================================================
 // Logging Functions
 // ============================================================================
 
-/**
- * Logs a stage transition
- *
- * @param productionQueueId - ID of the production queue item
- * @param fromStage - Previous stage (null if starting)
- * @param toStage - New stage
- * @param userId - ID of the user making the transition
- * @param userName - Name of the user
- * @param isOverride - Whether this was an admin override
- * @param justification - Justification for override (if applicable)
- */
-export async function logStageTransition(
-  productionQueueId: string,
-  fromStage: StageType | null,
-  toStage: StageType,
-  userId: string,
-  userName: string,
-  isOverride: boolean = false,
-  justification: string | null = null,
-): Promise<void> {
-  try {
-    void userId;
-    void userName;
 
-    const result = await callAdminRpc<unknown>(
-      "admin_log_stage_transition",
-      {
-        p_production_queue_id: productionQueueId,
-        p_from_stage: fromStage,
-        p_to_stage: toStage,
-        p_is_override: isOverride,
-        p_justification: justification,
-      },
-    );
-    requireAdminRpcUuid(result, "Stage transition logging");
-  } catch (error) {
-    log.error("Failed to log stage transition", { error });
-    // Don't throw - logging failure shouldn't block the transition
-  }
-}
-
-/**
- * Gets the transition history for a production item
- *
- * @param productionQueueId - ID of the production queue item
- * @returns Array of transition logs
- */
-export async function getTransitionHistory(
-  productionQueueId: string,
-): Promise<StageTransitionLog[]> {
-  try {
-    const { data, error } = await stageValidationGateway
-      .from("stage_transition_logs")
-      .select(
-        "id, production_queue_id, from_stage, to_stage, user_id, user_name, timestamp, is_override, justification",
-      )
-      .eq("production_queue_id", productionQueueId)
-      .order("timestamp", { ascending: false });
-
-    if (error) {
-      throw new Error(`Failed to fetch transition history: ${error.message}`);
-    }
-
-    return (data || []).map((log) => ({
-      id: log.id,
-      productionQueueId: log.production_queue_id,
-      fromStage: log.from_stage
-        ? requireStageType(log.from_stage, log.id)
-        : null,
-      toStage: requireStageType(log.to_stage, log.id),
-      userId: log.user_id,
-      userName: log.user_name,
-      timestamp: log.timestamp,
-      isOverride: log.is_override,
-      justification: log.justification,
-    }));
-  } catch (error) {
-    throw new Error(
-      `Failed to get transition history: ${error instanceof Error ? error.message : "Unknown error"}`,
-    );
-  }
-}
 
 // ============================================================================
 // Helper Functions

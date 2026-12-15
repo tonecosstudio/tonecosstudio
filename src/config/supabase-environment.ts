@@ -1,18 +1,18 @@
-export interface SupabaseEnvironmentInput {
+interface SupabaseEnvironmentInput {
   url?: string;
   publishableKey?: string;
   previewReadOnly?: boolean;
   localDevelopment?: boolean;
 }
 
-export interface ResolvedSupabaseEnvironment {
+interface ResolvedSupabaseEnvironment {
   url: string;
   publishableKey: string;
   previewReadOnly: boolean;
   localFallback: boolean;
 }
 
-export function resolveSupabaseEnvironment(
+function resolveSupabaseEnvironment(
   input: SupabaseEnvironmentInput,
   hostname?: string,
 ): ResolvedSupabaseEnvironment {
@@ -67,7 +67,7 @@ export const SUPABASE_URL = resolvedEnvironment.url;
 export const SUPABASE_PUBLISHABLE_KEY = resolvedEnvironment.publishableKey;
 export const PREVIEW_READ_ONLY = resolvedEnvironment.previewReadOnly;
 
-export interface PublicSupabaseSettings {
+interface PublicSupabaseSettings {
   url: string;
   publishableKey: string;
 }
@@ -86,7 +86,7 @@ export interface PublicSupabaseSettings {
  * ("local-unconfigured-publishable-key") and no catalog request ever left
  * the browser on a local runtime: the catalog simply never appeared.
  */
-export function resolvePublicSupabaseSettings(
+function resolvePublicSupabaseSettings(
   input: SupabaseEnvironmentInput,
 ): PublicSupabaseSettings {
   return {

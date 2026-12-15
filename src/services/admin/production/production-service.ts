@@ -13,7 +13,7 @@ import {
   removeRealtimeChannel,
 } from "@/services/supabase/realtime-client";
 import {
-  assignProductionRpc,
+  
   blockProductionRpc,
   unblockProductionRpc,
   updateProductionEstimatedCompletionRpc,
@@ -48,44 +48,8 @@ export type {
 
 export const STAGE_LABELS: Record<ProductionStage, string> = PRODUCTION_STAGE_LABELS;
 
-export const STAGE_DESCRIPTIONS: Record<ProductionStage, string> = {
-  awaiting_payment: "Pedido criado, aguardando confirmacao de pagamento",
-  payment_confirmed: "Pagamento aprovado, pedido liberado para producao",
-  awaiting_choice: "Cliente precisa escolher o personagem do mes",
-  model_preparation: "Conferencia de arquivos e ajustes no modelo 3D",
-  printing: "Estatueta sendo impressa camada por camada",
-  post_processing: "Remocao de suportes e lixamento da peca",
-  painting: "Aplicacao de cores e detalhes a mao",
-  quality_check: "Inspecao final e fotos da peca",
-  packaging: "Caixa premium MDF com certificado de autenticidade",
-  ready_to_ship: "Aguardando coleta da transportadora",
-  shipped: "Despachado com codigo de rastreio",
-  delivered: "Cliente recebeu o pedido",
-};
 
-export const STAGE_ICONS: Record<ProductionStage, string> = {
-  awaiting_payment: "💳",
-  payment_confirmed: "✅",
-  awaiting_choice: "🎭",
-  model_preparation: "📐",
-  printing: "🖨️",
-  post_processing: "🔧",
-  painting: "🎨",
-  quality_check: "🔍",
-  packaging: "📦",
-  ready_to_ship: "📮",
-  shipped: "🚚",
-  delivered: "🏠",
-};
 
-export const NOTIFICATION_STAGES: ProductionStage[] = [
-  "payment_confirmed",
-  "printing",
-  "painting",
-  "quality_check",
-  "shipped",
-  "delivered",
-];
 
 export const STAGE_ORDER: ProductionStage[] = [...PRODUCTION_STAGE_ORDER];
 
@@ -592,30 +556,6 @@ export async function updateProductionStage(
   return fetchHydratedProductionItemById(id);
 }
 
-/**
- * Assigns a production item to a user.
- */
-export async function assignProduction(
-  id: string,
-  userId: string,
-  reason?: string
-): Promise<ProductionQueueItem> {
-  const currentItem = await fetchHydratedProductionItemById(id);
-  const isReassignment = Boolean(currentItem.assignedTo && currentItem.assignedTo !== userId);
-
-  await assignProductionRpc({ queueId: id, userId, reason });
-
-  try {
-    const { productionNotificationService } = await import(
-      "@/services/notifications/production-notification-service"
-    );
-    await productionNotificationService.sendAssignmentNotification(id, userId, isReassignment);
-  } catch (notifError) {
-    log.error("Erro ao enviar notificacao de atribuicao", { notifError });
-  }
-
-  return fetchHydratedProductionItemById(id);
-}
 
 /**
  * Blocks a production item.

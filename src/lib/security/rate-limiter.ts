@@ -116,7 +116,7 @@ const store = new RateLimiterStore();
 /**
  * Rate limit result
  */
-export interface RateLimitResult {
+interface RateLimitResult {
   allowed: boolean;
   remaining: number;
   resetTime: number;
@@ -190,34 +190,7 @@ export function resetRateLimit(key: string): void {
   store.delete(key);
 }
 
-/**
- * Clear all rate limits
- */
-export function clearAllRateLimits(): void {
-  store.clear();
-}
 
-/**
- * Get rate limiter statistics
- */
-export function getRateLimiterStats(): {
-  totalKeys: number;
-  activeKeys: number;
-} {
-  const now = Date.now();
-  let activeKeys = 0;
-
-  for (const entry of store.entries()) {
-    if (entry && entry.resetTime > now) {
-      activeKeys++;
-    }
-  }
-
-  return {
-    totalKeys: store.size,
-    activeKeys
-  };
-}
 
 /**
  * Predefined rate limit configurations
@@ -291,120 +264,11 @@ export const RATE_LIMITS = {
   },
 } as const;
 
-/**
- * Rate limit middleware for React Query
- * 
- * @param key - Unique identifier
- * @param config - Rate limit configuration
- * @returns Function that checks rate limit before query
- */
-export function withRateLimit<T>(
-  key: string,
-  config: RateLimitConfig
-): (fn: () => Promise<T>) => Promise<T> {
-  return async (fn: () => Promise<T>): Promise<T> => {
-    const result = checkRateLimit(key, config);
 
-    if (!result.allowed) {
-      throw new Error(
-        config.message || `Rate limit exceeded. Try again in ${result.retryAfter} seconds.`
-      );
-    }
 
-    return fn();
-  };
-}
 
-/**
- * Get rate limit key for user
- * 
- * @param userId - User ID
- * @param action - Action name
- * @returns Rate limit key
- */
-export function getUserRateLimitKey(userId: string, action: string): string {
-  return `user:${userId}:${action}`;
-}
 
-/**
- * Get rate limit key for IP
- * 
- * @param ip - IP address
- * @param action - Action name
- * @returns Rate limit key
- */
-export function getIPRateLimitKey(ip: string, action: string): string {
-  return `ip:${ip}:${action}`;
-}
 
-/**
- * Get rate limit key for anonymous user
- * 
- * @param fingerprint - Browser fingerprint or session ID
- * @param action - Action name
- * @returns Rate limit key
- */
-export function getAnonymousRateLimitKey(fingerprint: string, action: string): string {
-  return `anon:${fingerprint}:${action}`;
-}
-
-function getSessionRateLimitFingerprint(): string {
-  const fallback = 'session';
-
-  if (typeof window === 'undefined') {
-    return fallback;
-  }
-
-  const storageKey = 'ordax_rate_limit_fingerprint';
-  const webCrypto = globalThis.crypto;
-  const fingerprint = webCrypto?.randomUUID
-    ? webCrypto.randomUUID()
-    : webCrypto?.getRandomValues
-      ? Array.from(webCrypto.getRandomValues(new Uint8Array(16)), (byte: number) =>
-          byte.toString(16).padStart(2, '0')
-        ).join('')
-      : `${Date.now()}-${fallback}`;
-
-  try {
-    const existing = window.sessionStorage.getItem(storageKey);
-
-    if (existing) {
-      return existing;
-    }
-
-    window.sessionStorage.setItem(storageKey, fingerprint);
-  } catch {
-    return fingerprint;
-  }
-
-  return fingerprint;
-}
-
-/**
- * React hook for rate limiting
- * 
- * @param action - Action name
- * @param config - Rate limit configuration
- * @param subjectKey - User ID or other stable subject key when available
- * @returns Rate limit check function
- */
-export function useRateLimit(
-  action: string,
-  config: RateLimitConfig,
-  subjectKey?: string
-): {
-  checkLimit: () => RateLimitResult;
-  resetLimit: () => void;
-} {
-  const key = subjectKey
-    ? getUserRateLimitKey(subjectKey, action)
-    : getAnonymousRateLimitKey(getSessionRateLimitFingerprint(), action);
-
-  return {
-    checkLimit: () => checkRateLimit(key, config),
-    resetLimit: () => resetRateLimit(key)
-  };
-}
 
 /**
  * Cleanup function for tests

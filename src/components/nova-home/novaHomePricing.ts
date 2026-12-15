@@ -21,7 +21,7 @@ import type {
  * simulador. Nada aqui inventa valor: tudo vem do manifesto local.
  */
 
-export type NovaHomePricing = Pick<
+type NovaHomePricing = Pick<
   PricingSettings,
   "defaultDepositAmount" | "depositTiers"
 > & {
@@ -29,7 +29,7 @@ export type NovaHomePricing = Pick<
 };
 
 /** Faixas de entrada do manifesto local temporário, ou null se inválido. */
-export function getLocalFallbackPricing(): NovaHomePricing | null {
+function getLocalFallbackPricing(): NovaHomePricing | null {
   try {
     const settings = getLocalFallbackSettings();
     const read = (key: string): number => {
@@ -62,7 +62,7 @@ export function getLocalFallbackPricing(): NovaHomePricing | null {
   }
 }
 
-export type PricingQueryShape = {
+type PricingQueryShape = {
   data?: Pick<PricingSettings, "defaultDepositAmount" | "depositTiers"> & {
     depositTiersSource?: CommercialRulesSource;
   };

@@ -1,6 +1,5 @@
 import { CONTACT, NOTIFICATIONS, UI } from "@/config/constants";
 import { supabase } from "@/integrations/supabase/client";
-import { upsertAdminSystemSettings } from "@/services/admin/config/admin-config-mutations-service";
 
 export interface SystemSettings {
   company_name: string;
@@ -181,10 +180,6 @@ const NUMERIC_SETTING_KEYS = [
   "max_image_size_mb",
 ] as const satisfies readonly (keyof SystemSettings)[];
 
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Erro desconhecido";
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -220,7 +215,7 @@ function requireFiniteSetting(
   return value;
 }
 
-export function normalizeSystemSettings(rawSettings: unknown): SystemSettings {
+function normalizeSystemSettings(rawSettings: unknown): SystemSettings {
   const settings = unwrapSettingsPayload(rawSettings);
   const normalized: Record<string, unknown> = { ...settings };
 
@@ -500,27 +495,4 @@ export async function readSystemSettings(): Promise<SystemSettings> {
   return normalizeSystemSettings(settings);
 }
 
-export async function updateSystemSettingValue(
-  key: string,
-  value: string,
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    await upsertAdminSystemSettings({ [key]: value });
 
-    return { success: true };
-  } catch (error: unknown) {
-    return { success: false, error: getErrorMessage(error) };
-  }
-}
-
-export async function updateSystemSettingsValues(
-  settings: Record<string, string>,
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    await upsertAdminSystemSettings(settings);
-
-    return { success: true };
-  } catch (error: unknown) {
-    return { success: false, error: getErrorMessage(error) };
-  }
-}

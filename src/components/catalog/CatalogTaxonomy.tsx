@@ -3,7 +3,7 @@ import { Images } from "lucide-react";
 import type { CatalogTag, CatalogTagKind } from "@/types/catalog-tags";
 
 /** Canonical category order and visible classification for both TONART catalog channels. */
-export type CatalogCategoryOption = { id: string; label: string };
+type CatalogCategoryOption = { id: string; label: string };
 
 const CATEGORY_ORDER = [
   "animes & desenhos",
@@ -90,13 +90,6 @@ export function orderCatalogCategories<T extends CatalogCategoryOption>(
     });
 }
 
-export function CatalogCategoryBadge({ label }: { label: string }) {
-  return (
-    <span className="absolute left-2 top-2 z-10 max-w-[calc(100%-1rem)] truncate rounded-full border border-[hsl(var(--gold-accent)/0.55)] bg-[hsl(0,0%,5%)/0.9] px-2.5 py-1 font-mono text-[10px] font-semibold text-[hsl(var(--gold-accent))]">
-      {label}
-    </span>
-  );
-}
 
 /** Exactly the same text hierarchy in published and review cards. */
 export function CatalogCardIdentity({ name }: { name: string }) {
@@ -107,7 +100,7 @@ export function CatalogCardIdentity({ name }: { name: string }) {
   );
 }
 
-export type CatalogFilterTagKind = "name" | CatalogTagKind;
+type CatalogFilterTagKind = "name" | CatalogTagKind;
 
 /** Quiet, actionable editorial tags shared by both catalog grids. */
 export function CatalogFilterTag({
@@ -173,7 +166,7 @@ export function CatalogFilterTag({
   );
 }
 
-export type CatalogCardTagItem = {
+type CatalogCardTagItem = {
   key: string;
   kind: CatalogFilterTagKind;
   label: string;
@@ -182,7 +175,7 @@ export type CatalogCardTagItem = {
   onClick: () => void;
 };
 
-export type CatalogCardTagGroups = {
+type CatalogCardTagGroups = {
   identities: CatalogCardTagItem[];
   attributes?: CatalogCardTagItem[];
   franchise?: CatalogCardTagItem | null;
@@ -333,23 +326,6 @@ export function CatalogModelCardShell({
   );
 }
 
-/** Same bottom metadata row; each catalog supplies only facts it owns. */
-export function CatalogCardMetadata({
-  description,
-  status,
-}: {
-  description: string;
-  status?: string;
-}) {
-  return (
-    <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-[10px] tracking-[0.04em] text-[hsl(0,0%,53%)]">
-      <span className="min-w-0 truncate">{description}</span>
-      {status ? (
-        <span className="text-[hsl(var(--gold-accent)/0.85)]">{status}</span>
-      ) : null}
-    </div>
-  );
-}
 
 /** One image stage: consistent crop, inset, and multi-photo marker in both catalog channels. */
 export function CatalogCardMediaFrame({

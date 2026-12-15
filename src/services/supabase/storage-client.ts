@@ -29,18 +29,3 @@ export async function removeStorageFiles(bucket: string, paths: string[]) {
   return supabase.storage.from(bucket).remove(paths);
 }
 
-export async function listStorageFiles(
-  bucket: string,
-  path: string,
-  options?: {
-    limit?: number;
-    offset?: number;
-    sortBy?: {
-      column?: string;
-      order?: string;
-    };
-    search?: string;
-  },
-) {
-  return supabase.storage.from(bucket).list(path, options);
-}

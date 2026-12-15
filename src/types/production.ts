@@ -20,12 +20,12 @@ export type ProductionStage =
   | "shipped"
   | "delivered";
 
-export const PRODUCTION_PRIORITIES = ["critical", "high", "normal", "low"] as const;
+const PRODUCTION_PRIORITIES = ["critical", "high", "normal", "low"] as const;
 export type Priority = (typeof PRODUCTION_PRIORITIES)[number];
 
 const PRODUCTION_PRIORITY_SET = new Set<string>(PRODUCTION_PRIORITIES);
 
-export function isProductionPriority(value: unknown): value is Priority {
+function isProductionPriority(value: unknown): value is Priority {
   return typeof value === "string" && PRODUCTION_PRIORITY_SET.has(value);
 }
 

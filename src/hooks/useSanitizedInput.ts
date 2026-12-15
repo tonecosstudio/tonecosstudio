@@ -13,13 +13,13 @@ import {
   sanitizeURL,
   sanitizePhoneNumber,
   sanitizeSearchQuery,
-  sanitizeTextWithResult,
-  sanitizeHTMLWithResult,
-  sanitizeEmailWithResult,
-  sanitizeURLWithResult,
-  sanitizePhoneNumberWithResult,
-  sanitizeSearchQueryWithResult,
-  logSanitizationEvent
+  
+  
+  
+  
+  
+  
+
 } from '@/lib/security/input-sanitizer';
 
 export type SanitizationType = 'text' | 'html' | 'email' | 'phone' | 'url' | 'search' | 'none';
@@ -152,107 +152,3 @@ export function useSanitizedForm<T extends object>(
   };
 }
 
-/**
- * Hook for sanitized form data with event logging
- * 
- * This enhanced version logs sanitization events for security monitoring.
- * Use this for forms where you want to track potential attack attempts.
- * 
- * @param initialData - Initial form data
- * @param sanitizationMap - Map of field names to sanitization types
- * @param options - Additional options including logging context
- * @returns Form state and handlers
- */
-export function useSanitizedFormWithLogging<T extends object>(
-  initialData: T,
-  sanitizationMap: Partial<Record<keyof T, SanitizationType>> = {},
-  options?: {
-    formName?: string;
-    userId?: string;
-    enableLogging?: boolean;
-  }
-) {
-  const [formData, setFormData] = useState<T>(initialData);
-
-  const setValue = useCallback(<K extends keyof T>(field: K, value: T[K]) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  }, []);
-
-  const getSanitizedValue = useCallback(<K extends keyof T>(field: K): T[K] => {
-    const value = formData[field];
-    const sanitizationType = sanitizationMap[field] || 'text';
-
-    if (typeof value !== 'string') {
-      return value;
-    }
-
-    let result;
-
-    switch (sanitizationType) {
-      case 'text':
-        result = sanitizeTextWithResult(value);
-        break;
-      case 'html':
-        result = sanitizeHTMLWithResult(value);
-        break;
-      case 'email':
-        result = sanitizeEmailWithResult(value);
-        break;
-      case 'phone':
-        result = sanitizePhoneNumberWithResult(value);
-        break;
-      case 'url':
-        result = sanitizeURLWithResult(value);
-        break;
-      case 'search':
-        result = sanitizeSearchQueryWithResult(value);
-        break;
-      case 'none':
-        return value;
-      default:
-        result = sanitizeTextWithResult(value);
-    }
-
-    // Log sanitization event if enabled
-    if (options?.enableLogging !== false) {
-      logSanitizationEvent(
-        String(field),
-        sanitizationType,
-        result,
-        {
-          formName: options?.formName,
-          userId: options?.userId
-        }
-      );
-    }
-
-    return result.value as T[K];
-  }, [formData, sanitizationMap, options]);
-
-  const getSanitizedData = useCallback((): T => {
-    const sanitized = { ...formData };
-    
-    Object.keys(formData).forEach((key) => {
-      const field = key as keyof T;
-      sanitized[field] = getSanitizedValue(field);
-    });
-
-    return sanitized;
-  }, [formData, getSanitizedValue]);
-
-  const reset = useCallback(() => {
-    setFormData(initialData);
-  }, [initialData]);
-
-  return {
-    formData,
-    setValue,
-    getSanitizedValue,
-    getSanitizedData,
-    reset,
-    setFormData
-  };
-}

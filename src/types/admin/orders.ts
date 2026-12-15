@@ -97,7 +97,7 @@ export type OrderStatus = SubscriptionDeliveryStatus | StandalonePurchaseStatus 
 /**
  * Dados específicos de uma entrega de assinatura
  */
-export interface SubscriptionDeliveryData {
+interface SubscriptionDeliveryData {
   subscriptionId: string;
   deliveryNumber: number;
   cycleId: string | null;
@@ -143,7 +143,7 @@ export interface SubscriptionDeliveryData {
 /**
  * Dados específicos de uma compra avulsa
  */
-export interface StandalonePurchaseData {
+interface StandalonePurchaseData {
   cycleId: string;
   characterId: string | null;
   priceDeposit: number;
@@ -173,7 +173,7 @@ export interface StandalonePurchaseData {
 /**
  * Dados específicos de um pagamento manual
  */
-export interface ManualPaymentData {
+interface ManualPaymentData {
   paymentMethod: string | null;
   paymentDate: string | null;
   referenceId: string | null;
@@ -200,7 +200,7 @@ export interface ManualPaymentData {
 /**
  * Dados específicos de um orçamento
  */
-export interface QuoteItem {
+interface QuoteItem {
   id: string;
   name: string;
   description?: string | null;
@@ -211,7 +211,7 @@ export interface QuoteItem {
   characterId?: string | null;
 }
 
-export interface QuoteData {
+interface QuoteData {
   items: QuoteItem[];
   totalAmount?: number | null;
   notes: string | null;
@@ -355,32 +355,12 @@ export interface StatusTransitionError {
   attemptedStatus: OrderStatus;
 }
 
-/**
- * Matriz de transições válidas por tipo de pedido
- */
-export type StatusTransitionMatrix = Record<OrderStatus, OrderStatus[]>;
 
 // ============================================================================
 // Exportação CSV
 // ============================================================================
 
-/**
- * Configuração de exportação CSV
- */
-export interface CSVExportConfig {
-  filters: OrderFilters;
-  includeColumns: string[];
-  filename?: string;
-}
 
-/**
- * Resultado de exportação CSV
- */
-export interface CSVExportResult {
-  filename: string;
-  rowCount: number;
-  blob: Blob;
-}
 
 // ============================================================================
 // Geração de Etiquetas
@@ -459,81 +439,9 @@ export function isStandalonePurchase(order: UnifiedOrder): order is UnifiedOrder
   return order.type === 'standalone_purchase' && !!order.standalonePurchase;
 }
 
-/**
- * Verifica se um pedido é um pagamento manual
- */
-export function isManualPayment(order: UnifiedOrder): order is UnifiedOrder & {
-  type: 'manual_payment';
-  manualPayment: ManualPaymentData;
-} {
-  return order.type === 'manual_payment' && !!order.manualPayment;
-}
-
-/**
- * Verifica se um status é de entrega de assinatura
- */
-export function isSubscriptionDeliveryStatus(status: OrderStatus): status is SubscriptionDeliveryStatus {
-  return [
-    'scheduled',
-    'pending_choice',
-    'confirmed',
-    'in_production',
-    'shipped',
-    'delivered',
-    'revealed',
-    'cancelled'
-  ].includes(status);
-}
-
-/**
- * Verifica se um status é de compra avulsa
- */
-export function isStandalonePurchaseStatus(status: OrderStatus): status is StandalonePurchaseStatus {
-  return [
-    'awaiting_deposit',
-    'deposit_paid',
-    'awaiting_balance',
-    'balance_paid',
-    'in_production',
-    'shipped',
-    'delivered',
-    'completed',
-    'cancelled'
-  ].includes(status);
-}
-
-/**
- * Verifica se um status é de pagamento manual
- */
-export function isManualPaymentStatus(status: OrderStatus): status is ManualPaymentStatus {
-  return [
-    'pending',
-    'under_review',
-    'requires_info',
-    'approved',
-    'rejected'
-  ].includes(status);
-}
 
 
-/**
- * Verifica se um pedido é um orçamento
- */
-export function isQuote(order: UnifiedOrder): order is UnifiedOrder & {
-  type: 'quote';
-  quote: QuoteData;
-} {
-  return order.type === 'quote' && !!order.quote;
-}
 
-/**
- * Verifica se um status é de orçamento
- */
-export function isQuoteStatus(status: OrderStatus): status is QuoteStatus {
-  return [
-    'pending',
-    'reviewing',
-    'answered',
-    'archived'
-  ].includes(status);
-}
+
+
+

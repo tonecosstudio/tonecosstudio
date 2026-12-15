@@ -20,7 +20,7 @@ import { MAX_CANONICAL_SELECTION } from "./public-catalog-selection";
  * confirmation or a same-browser tab reload does not break the quote journey.
  * No account data, prices, quantities or quote text is stored here.
  */
-export type CatalogPagePosition = {
+type CatalogPagePosition = {
   scope: string;
   cursors: Array<string | undefined>;
   index: number;

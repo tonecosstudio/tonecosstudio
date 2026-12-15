@@ -7,8 +7,8 @@ import {
   getRealtimeEventsFromKey,
   getRealtimeEventsKey,
   getRealtimeRetryDelay,
-  REALTIME_INSERT_EVENTS,
-  REALTIME_UPDATE_EVENTS,
+  
+  
   useLatestRef,
   useRealtimeReconnectionConfig,
 } from "./realtime-helpers";
@@ -319,78 +319,5 @@ export function useConversationRealtime(options: UseConversationRealtimeOptions 
   };
 }
 
-export function useConversationMessagesRealtime(
-  conversationId: string,
-  onNewMessage?: (message: SupportMessage) => void,
-) {
-  const { isConnected, isReconnecting, error, ...rest } = useConversationRealtime({
-    conversationId,
-    events: REALTIME_INSERT_EVENTS,
-    subscribeToMessages: true,
-    subscribeToConversations: false,
-    onNewMessage,
-  });
 
-  return {
-    isConnected,
-    isReconnecting,
-    error,
-    ...rest,
-  };
-}
 
-export function useMessageReadRealtime(
-  conversationId?: string,
-  onMessageRead?: (
-    message: SupportMessage,
-    wasReadByCustomer: boolean,
-    wasReadByAdmin: boolean,
-  ) => void,
-) {
-  const { isConnected, isReconnecting, error, ...rest } = useConversationRealtime({
-    conversationId,
-    events: REALTIME_UPDATE_EVENTS,
-    subscribeToMessages: true,
-    subscribeToConversations: false,
-    onMessageUpdate: (message, oldMessage) => {
-      if (!onMessageRead || !oldMessage) return;
-
-      const wasReadByCustomer = !oldMessage.read_by_customer && message.read_by_customer;
-      const wasReadByAdmin = !oldMessage.read_by_admin && message.read_by_admin;
-
-      if (wasReadByCustomer || wasReadByAdmin) {
-        onMessageRead(message, wasReadByCustomer, wasReadByAdmin);
-      }
-    },
-  });
-
-  return {
-    isConnected,
-    isReconnecting,
-    error,
-    ...rest,
-  };
-}
-
-export function usePaymentConversationRealtime(
-  paymentId: string,
-  onConversationUpdate?: (
-    conversation: SupportConversation,
-    oldConversation: SupportConversation | null,
-  ) => void,
-) {
-  const { isConnected, isReconnecting, error, ...rest } = useConversationRealtime({
-    paymentId,
-    events: REALTIME_UPDATE_EVENTS,
-    subscribeToMessages: false,
-    subscribeToConversations: true,
-    onConversationUpdate,
-  });
-
-  return {
-    isConnected,
-    isReconnecting,
-    error,
-    ...rest,
-  };
-}

@@ -21,9 +21,9 @@
 import type { ProductionStage } from "@/types/production";
 import manifest from "./tonart-account-example.json";
 
-export const SUPPORTED_EXAMPLE_ACCOUNT_VERSION = 1;
+const SUPPORTED_EXAMPLE_ACCOUNT_VERSION = 1;
 
-export const EXAMPLE_ACCOUNT_STATUS = "EXEMPLO — DADOS FICTÍCIOS";
+const EXAMPLE_ACCOUNT_STATUS = "EXEMPLO — DADOS FICTÍCIOS";
 
 /**
  * Etapas do stepper de produção da conta de exemplo — subconjunto do
@@ -43,9 +43,9 @@ export const EXAMPLE_ACCOUNT_PRODUCTION_STAGES: readonly ProductionStage[] = [
   "delivered",
 ];
 
-export type ExampleAccountOrderStatus = "em_producao";
+type ExampleAccountOrderStatus = "em_producao";
 
-export interface ExampleAccountOrder {
+interface ExampleAccountOrder {
   id: string;
   character: string;
   status: ExampleAccountOrderStatus;
@@ -54,7 +54,7 @@ export interface ExampleAccountOrder {
   imageAlt: string;
 }
 
-export interface ExampleAccountAkatsuki {
+interface ExampleAccountAkatsuki {
   ownedCount: number;
   total: number;
   image: string;
@@ -117,7 +117,7 @@ function readManifestInt(
  * qualquer campo ausente, com tipo errado ou inconsistente lança erro em
  * vez de publicar um dado errado. Exportado para teste direto da validação.
  */
-export function parseExampleAccountManifest(raw: unknown): ExampleAccount {
+function parseExampleAccountManifest(raw: unknown): ExampleAccount {
   if (!isRecord(raw)) {
     throw invalid("manifesto");
   }

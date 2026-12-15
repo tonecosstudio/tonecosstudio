@@ -16,7 +16,7 @@ import {
   createPublicCatalogGateway,
 } from "@/services/catalog/public-catalog-gateway";
 
-export type ApprovedGateway = Pick<
+type ApprovedGateway = Pick<
   ReturnType<typeof createPublicCatalogGateway>,
   "getModel" | "mediaUrl"
 >;

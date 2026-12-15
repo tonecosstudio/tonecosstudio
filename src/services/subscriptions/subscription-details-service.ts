@@ -4,13 +4,13 @@ import {
   type ActiveSubscriptionSummary,
 } from "@/services/subscriptions/subscription-summary-service";
 
-export interface SubscriptionCollectionSummary {
+interface SubscriptionCollectionSummary {
   id: string;
   name: string;
   slug: string;
 }
 
-export interface SubscriptionPlanSummary {
+interface SubscriptionPlanSummary {
   id: string;
   name: string;
   price: number;
@@ -18,7 +18,7 @@ export interface SubscriptionPlanSummary {
   deliveries_per_cycle: number | null;
 }
 
-export interface ActiveSubscriptionDetails extends ActiveSubscriptionSummary {
+interface ActiveSubscriptionDetails extends ActiveSubscriptionSummary {
   collections_list: SubscriptionCollectionSummary[];
   plan: SubscriptionPlanSummary | null;
 }

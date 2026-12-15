@@ -10,7 +10,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabase-environment";
  * fail closed when unavailable.
  */
 
-export const ENV = {
+const ENV = {
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY,
   APP_VERSION: import.meta.env.VITE_APP_VERSION || "0.1.0",
@@ -104,7 +104,7 @@ export const SECURITY = {
     Number(import.meta.env.VITE_MAX_REQUESTS_PER_MINUTE) || 60,
 } as const;
 
-export const ANALYTICS = {
+const ANALYTICS = {
   ENABLE_DEBUG_LOGS:
     import.meta.env.VITE_ENABLE_DEBUG_LOGS === "true" || ENV.IS_DEVELOPMENT,
 } as const;
@@ -116,9 +116,9 @@ export const LOCALE = {
   TIMEZONE: import.meta.env.VITE_TIMEZONE || "America/Sao_Paulo",
 } as const;
 
-export const ROUTES = APP_ROUTES;
+const ROUTES = APP_ROUTES;
 
-export const THEME = {
+const THEME = {
   STATUS_COLORS: {
     pending: "yellow",
     processing: "blue",

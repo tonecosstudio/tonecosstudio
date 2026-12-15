@@ -15,12 +15,12 @@ import {
   UseConversationRealtimeOptions,
 } from "./use-conversation-realtime";
 import type { ManualPayment, PaymentStatus } from "@/types/manual-payment";
-import type { SupportMessage, SupportConversation } from "./use-conversation-realtime";
+import type { SupportMessage } from "./use-conversation-realtime";
 
 /**
  * Opções para o hook usePaymentSystemRealtime
  */
-export interface UsePaymentSystemRealtimeOptions {
+interface UsePaymentSystemRealtimeOptions {
   /** Configuração para assinaturas de pagamento */
   paymentOptions?: UsePaymentRealtimeOptions;
   /** Configuração para assinaturas de conversa */
@@ -31,23 +31,6 @@ export interface UsePaymentSystemRealtimeOptions {
   subscribeToConversations?: boolean;
 }
 
-/**
- * Estado combinado da conexão
- */
-export interface CombinedConnectionState {
-  /** Se todas as conexões estão ativas */
-  isConnected: boolean;
-  /** Se alguma conexão está tentando reconectar */
-  isReconnecting: boolean;
-  /** Número total de tentativas de reconexão */
-  retryCount: number;
-  /** Último erro de qualquer conexão */
-  error: Error | null;
-  /** Se a conexão de pagamento está ativa */
-  paymentConnected: boolean;
-  /** Se a conexão de conversa está ativa */
-  conversationConnected: boolean;
-}
 
 /**
  * Hook combinado para assinar todo o sistema de pagamento em tempo real
@@ -129,95 +112,7 @@ export function usePaymentSystemRealtime(options: UsePaymentSystemRealtimeOption
   };
 }
 
-/**
- * Hook para assinar um pagamento específico e sua conversa associada
- *
- * @param paymentId ID do pagamento
- * @param onPaymentChange Callback quando o pagamento muda
- * @param onConversationChange Callback quando a conversa muda
- * @param onNewMessage Callback quando há nova mensagem
- * @returns Estado combinado
- */
-export function usePaymentWithConversationRealtime(
-  paymentId: string,
-  onPaymentChange?: (payment: ManualPayment, oldPayment: ManualPayment | null) => void,
-  onConversationChange?: (conversation: SupportConversation) => void,
-  onNewMessage?: (message: SupportMessage) => void
-) {
-  const combinedState = usePaymentSystemRealtime({
-    paymentOptions: {
-      paymentId,
-      events: ["UPDATE"],
-      onPaymentChange: (payload) => {
-        if (payload.event === "UPDATE" && payload.new && onPaymentChange) {
-          onPaymentChange(payload.new as ManualPayment, payload.old as ManualPayment | null);
-        }
-      },
-    },
-    conversationOptions: {
-      paymentId,
-      events: ["UPDATE", "INSERT"],
-      subscribeToMessages: true,
-      subscribeToConversations: true,
-      onConversationUpdate: (conversation) => {
-        if (onConversationChange) {
-          onConversationChange(conversation);
-        }
-      },
-      onNewMessage,
-    },
-  });
 
-  return combinedState;
-}
-
-/**
- * Hook para assinar todos os pagamentos de um usuário e suas conversas
- *
- * @param userId ID do usuário
- * @param onNewPayment Callback quando um novo pagamento é criado
- * @param onPaymentStatusChange Callback quando o status de um pagamento muda
- * @param onNewMessage Callback quando há nova mensagem nas conversas do usuário
- * @returns Estado combinado
- */
-export function useUserPaymentsRealtime(
-  userId: string,
-  onNewPayment?: (payment: ManualPayment) => void,
-  onPaymentStatusChange?: (
-    paymentId: string,
-    newStatus: PaymentStatus,
-    oldStatus: PaymentStatus | null
-  ) => void,
-  onNewMessage?: (message: SupportMessage) => void
-) {
-  const combinedState = usePaymentSystemRealtime({
-    paymentOptions: {
-      userId,
-      events: ["INSERT", "UPDATE"],
-      onPaymentChange: (payload) => {
-        if (payload.event === "INSERT" && payload.new && onNewPayment) {
-          onNewPayment(payload.new as ManualPayment);
-        } else if (payload.event === "UPDATE" && payload.new && onPaymentStatusChange) {
-          const oldStatus = payload.old?.status as PaymentStatus | null;
-          const newStatus = payload.new.status as PaymentStatus;
-
-          if (oldStatus !== newStatus) {
-            onPaymentStatusChange(payload.new.id, newStatus, oldStatus);
-          }
-        }
-      },
-    },
-    conversationOptions: {
-      userId,
-      events: ["INSERT"],
-      subscribeToMessages: true,
-      subscribeToConversations: false,
-      onNewMessage,
-    },
-  });
-
-  return combinedState;
-}
 
 /**
  * Hook para o dashboard admin assinar todos os pagamentos pendentes

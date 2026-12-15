@@ -124,7 +124,7 @@ export type RealTonecosAccount = {
 };
 
 /** Tamanhos das páginas da conta: 10 orçamentos e 20 movimentações por lote. */
-export const QUOTE_PAGE_SIZE = 10;
+const QUOTE_PAGE_SIZE = 10;
 export const COIN_ENTRIES_PAGE_SIZE = 20;
 
 export type RealTonecosAccountResult =

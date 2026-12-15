@@ -7,10 +7,10 @@ import type {
   SubscriptionDeliveryStatus,
 } from "@/types/admin/orders";
 
-export type AdminOrderType = Exclude<OrderFilters["type"], "all">;
-export type AdminOrderTypeFilter = OrderFilters["type"];
+type AdminOrderType = Exclude<OrderFilters["type"], "all">;
+type AdminOrderTypeFilter = OrderFilters["type"];
 
-export interface OrderStatusOption<TStatus extends OrderStatus = OrderStatus> {
+interface OrderStatusOption<TStatus extends OrderStatus = OrderStatus> {
   value: TStatus;
   label: string;
 }
@@ -23,7 +23,7 @@ export const ORDER_TYPE_LABELS: Record<AdminOrderTypeFilter, string> = {
   quote: "Orçamento",
 };
 
-export const ORDER_TYPE_SHORT_LABELS: Record<AdminOrderType, string> = {
+const ORDER_TYPE_SHORT_LABELS: Record<AdminOrderType, string> = {
   subscription_delivery: "Assinatura",
   standalone_purchase: "Avulsa",
   manual_payment: ORDER_TYPE_LABELS.manual_payment,
@@ -38,7 +38,7 @@ export const ORDER_TYPE_OPTIONS: Array<{ value: AdminOrderTypeFilter; label: str
   { value: "quote", label: ORDER_TYPE_LABELS.quote },
 ];
 
-export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   scheduled: "Agendada",
   pending_choice: "Aguardando Escolha",
   confirmed: "Confirmada",

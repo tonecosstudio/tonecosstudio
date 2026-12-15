@@ -5,9 +5,6 @@
  * upload de fotos e cálculo de datas estimadas de conclusão.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { generateSecureToken, sanitizeFilename } from "@/lib/security/input-sanitizer";
-import { callAdminRpc } from "@/services/admin/rpc/admin-rpc-gateway";
-import { getPublicStorageUrl, uploadStorageFile } from "@/services/supabase/storage-client";
 import type { ProductionStageRecord, StageType } from "./stage-types";
 
 // ============================================================================
@@ -48,7 +45,7 @@ function stringArrayValue(value: unknown): string[] {
  * @param productionQueueId - ID do item na fila de produção
  * @returns Array de registros de estágios ordenados por stage_order
  */
-export async function getStageHistory(productionQueueId: string): Promise<ProductionStageRecord[]> {
+async function getStageHistory(productionQueueId: string): Promise<ProductionStageRecord[]> {
   const { data, error } = await supabase
     .from("production_stages")
     .select("*")
@@ -66,97 +63,11 @@ export async function getStageHistory(productionQueueId: string): Promise<Produc
 // Função: Completar Estágio
 // ============================================================================
 
-/**
- * Marca um estágio como completo com notas e fotos opcionais
- *
- * Esta função:
- * 1. Valida que o estágio está em progresso
- * 2. Valida que estágios anteriores foram completados (stage validation)
- * 3. Marca o estágio como completo com timestamp
- * 4. Salva notas e fotos (se fornecidas)
- * 5. Registra a transição no log de auditoria
- * 6. Triggers do banco atualizam automaticamente:
- *    - production_queue.current_stage
- *    - production_queue.production_status
- *    - Calcula actual_duration
- *
- * @param stageId - ID do estágio
- * @param notes - Notas sobre a conclusão (opcional)
- * @param photos - URLs de fotos já uploadadas (opcional)
- * @param isOverride - Se true, permite pular validação (requer admin)
- * @param justification - Justificativa para override (obrigatória se isOverride = true)
- * @returns Registro do estágio atualizado
- */
-export async function completeStage(
-  stageId: string,
-  notes?: string,
-  photos?: string[],
-  isOverride: boolean = false,
-  justification?: string
-): Promise<ProductionStageRecord> {
-  const data = await callAdminRpc<ProductionStageRaw | null>("admin_complete_production_stage", {
-    p_stage_id: stageId,
-    p_notes: notes ?? null,
-    p_photos: photos ?? [],
-    p_is_override: isOverride,
-    p_justification: justification ?? null,
-  });
-
-  if (!data) {
-    throw new Error("Erro ao completar estagio: Falha na atualizacao");
-  }
-
-  return transformStageRecord(data);
-}
 
 // ============================================================================
 // Função: Upload de Foto de Estágio
 // ============================================================================
 
-/**
- * Faz upload de uma foto para o Supabase Storage e retorna a URL
- *
- * Esta função:
- * 1. Valida o tipo de arquivo (apenas imagens)
- * 2. Gera nome único para o arquivo
- * 3. Faz upload para o bucket 'production-photos'
- * 4. Retorna URL pública da foto
- *
- * @param stageId - ID do estágio
- * @param file - Arquivo de imagem
- * @returns URL pública da foto
- */
-export async function uploadStagePhoto(stageId: string, file: File): Promise<string> {
-  // Validar tipo de arquivo
-  if (!file.type.startsWith("image/")) {
-    throw new Error("Apenas arquivos de imagem são permitidos");
-  }
-
-  // Validar tamanho (máx 5MB)
-  const maxSize = 5 * 1024 * 1024; // 5MB
-  if (file.size > maxSize) {
-    throw new Error("Arquivo muito grande. Tamanho máximo: 5MB");
-  }
-
-  // Gerar nome único para o arquivo
-  const timestamp = Date.now();
-  const safeStageId = sanitizeFilename(stageId) || "stage";
-  const extension = sanitizeFilename(file.name.split(".").pop() || "jpg");
-  const fileName = `${safeStageId}/${timestamp}-${generateSecureToken(8)}.${extension}`;
-
-  // Upload para Supabase Storage
-  const { data, error } = await uploadStorageFile("production-photos", fileName, file, {
-    cacheControl: "3600",
-    upsert: false,
-  });
-
-  if (error) {
-    throw new Error(`Erro ao fazer upload da foto: ${error.message}`);
-  }
-
-  // Obter URL pública
-  return getPublicStorageUrl("production-photos", data.path);
-}
 
 // ============================================================================
 // Função: Calcular Data Estimada de Conclusão

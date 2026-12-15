@@ -7,7 +7,7 @@ import { orderCatalogCategories } from "./CatalogTaxonomy";
 type CatalogKind = "historical" | "review";
 type CategoryChip = { id: string; label: string };
 
-export type CatalogExplorerHeaderProps = {
+type CatalogExplorerHeaderProps = {
   kind: CatalogKind;
   search: string;
   onSearchChange: (text: string) => void;

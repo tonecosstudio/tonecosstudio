@@ -12,7 +12,7 @@ export type StageType =
   | "shipped"
   | "delivered";
 
-export type StageStatus = "pending" | "in_progress" | "completed" | "blocked";
+type StageStatus = "pending" | "in_progress" | "completed" | "blocked";
 
 export interface ProductionStageRecord {
   id: string;

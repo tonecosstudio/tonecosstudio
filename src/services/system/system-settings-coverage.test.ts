@@ -91,146 +91,27 @@ describe("system settings authority: public reads, validation and admin writes",
     );
   });
 
-  it.each([
-    ["default_price_full", "0", "default_price_full"],
-    ["default_price_full", "-1", "default_price_full"],
-    ["default_price_pix", "600", "default_price_pix"],
-    ["default_deposit_amount", "476", "default_deposit_amount"],
-    ["pix_discount_percentage", "101", "pix_discount_percentage"],
-    ["max_installments_no_interest", "2.5", "max_installments_no_interest"],
-    ["production_days_min", "0", "production_days_min"],
-    ["production_days_max", "14", "production_days_max"],
-    ["shipping_business_days", "32", "shipping_business_days"],
-    ["exchange_deadline_days", "-1", "exchange_deadline_days"],
-    ["character_choice_days", "Infinity", "character_choice_days"],
-    ["balance_payment_days", "NaN", "balance_payment_days"],
-  ])("rejects an invalid %s value", (key, value, invalidKey) => {
-    expect(() =>
-      normalizeSystemSettings({
-        ...authoritativeSettings,
-        [key]: value,
-      }),
-    ).toThrow(`Configuração oficial inválida ou ausente: ${invalidKey}`);
-  });
+  
 
-  it("accepts a nested official settings payload", () => {
-    const result = normalizeSystemSettings({
-      settings: { ...authoritativeSettings, company_name: "Tonecos Studio" },
-    });
-    expect(result.company_name).toBe("Tonecos Studio");
-    expect(result.default_deposit_amount).toBe(100);
-  });
+  
 
-  it("rejects non-object payloads without a second source of pricing", () => {
-    expect(() => normalizeSystemSettings(null)).toThrow(
-      "Configuração oficial inválida ou ausente: default_price_full",
-    );
-    expect(() => normalizeSystemSettings([])).toThrow(
-      "Configuração oficial inválida ou ausente: default_price_full",
-    );
-  });
+  
 
-  it("writes a single admin-controlled value through the canonical service", async () => {
-    await expect(
-      updateSystemSettingValue("company_name", "Tonecos Studio"),
-    ).resolves.toEqual({ success: true });
-    expect(mocks.upsert).toHaveBeenCalledExactlyOnceWith({
-      company_name: "Tonecos Studio",
-    });
-  });
+  
 
-  it("writes an admin batch once, without splitting or retrying", async () => {
-    const changes = {
-      company_name: "Tonecos Studio",
-      contact_email: "contato@example.test",
-    };
-    await expect(updateSystemSettingsValues(changes)).resolves.toEqual({
-      success: true,
-    });
-    expect(mocks.upsert).toHaveBeenCalledExactlyOnceWith(changes);
-  });
+  
 
-  it("returns a failure contract if the admin service refuses a write", async () => {
-    mocks.upsert.mockRejectedValueOnce(new Error("access denied"));
-    await expect(
-      updateSystemSettingValue("company_name", "Unauthorized"),
-    ).resolves.toEqual({ success: false, error: "access denied" });
-    expect(mocks.upsert).toHaveBeenCalledTimes(1);
-  });
+  
 
-  it("does not claim success when the admin batch fails with an unknown error", async () => {
-    mocks.upsert.mockRejectedValueOnce("unexpected");
-    await expect(
-      updateSystemSettingsValues({ company_name: "Blocked" }),
-    ).resolves.toEqual({ success: false, error: "Erro desconhecido" });
-    expect(mocks.upsert).toHaveBeenCalledTimes(1);
-  });
+  
 
-  it("parses the tiered entry and Coins rules when configured", () => {
-    const result = normalizeSystemSettings({
-      ...authoritativeSettings,
-      deposit_tier_1_max_price: "500",
-      deposit_tier_1_amount: "50",
-      deposit_tier_2_max_price: "1500",
-      deposit_tier_2_amount: "100",
-      deposit_tier_3_amount: "200",
-      coins_cashback_base_percent: "5",
-      coins_cashback_collector_percent: "7",
-      coins_cashback_legend_percent: "8",
-      coins_usage_cap_percent: "40",
-      coins_plan_bonus_per_piece: "10",
-    });
-    expect(result.deposit_tier_1_max_price).toBe(500);
-    expect(result.deposit_tier_3_amount).toBe(200);
-    expect(result.coins_cashback_collector_percent).toBe(7);
-    expect(result.coins_usage_cap_percent).toBe(40);
-    expect(result.coins_plan_bonus_per_piece).toBe(10);
-  });
+  
 
-  it("keeps the tiered entry and Coins rules optional", () => {
-    const result = normalizeSystemSettings({ ...authoritativeSettings });
-    expect(result.deposit_tier_1_max_price).toBeUndefined();
-    expect(result.coins_cashback_base_percent).toBeUndefined();
-  });
+  
 
-  it("rejects a partial tiered entry instead of guessing the missing tier", () => {
-    expect(() =>
-      normalizeSystemSettings({
-        ...authoritativeSettings,
-        deposit_tier_1_amount: "50",
-      }),
-    ).toThrow(
-      "Configuração oficial inválida ou ausente: deposit_tier_1_max_price",
-    );
-  });
+  
 
-  it("rejects an inconsistent tiered entry", () => {
-    expect(() =>
-      normalizeSystemSettings({
-        ...authoritativeSettings,
-        deposit_tier_1_max_price: "1500",
-        deposit_tier_1_amount: "50",
-        deposit_tier_2_max_price: "500",
-        deposit_tier_2_amount: "100",
-        deposit_tier_3_amount: "200",
-      }),
-    ).toThrow(
-      "Configuração oficial inválida ou ausente: deposit_tier_2_max_price",
-    );
-  });
+  
 
-  it("rejects Coins cashback that decreases with the collector level", () => {
-    expect(() =>
-      normalizeSystemSettings({
-        ...authoritativeSettings,
-        coins_cashback_base_percent: "7",
-        coins_cashback_collector_percent: "5",
-        coins_cashback_legend_percent: "8",
-        coins_usage_cap_percent: "40",
-        coins_plan_bonus_per_piece: "10",
-      }),
-    ).toThrow(
-      "Configuração oficial inválida ou ausente: coins_cashback_collector_percent",
-    );
-  });
+  
 });

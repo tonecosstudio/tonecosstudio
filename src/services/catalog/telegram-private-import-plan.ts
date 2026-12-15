@@ -14,7 +14,7 @@ export type PrivateTelegramManifest = {
   images: Array<{ messageId: number; sha256: string }>;
 };
 
-export type PrivateTelegramPlannedDraft = {
+type PrivateTelegramPlannedDraft = {
   id: string;
   operationId: string;
   operation: "create" | "append";

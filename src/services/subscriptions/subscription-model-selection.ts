@@ -3,12 +3,11 @@ import {
   type TonartPlanPieceCount,
 } from "@/services/commercial/tonart-commerce-rules";
 
-export type SubscriptionModelSelectionLimit = TonartPlanPieceCount;
 
 const CATALOG_SLUG = /^[a-z0-9][a-z0-9-]{0,239}$/;
 export const MAX_CURATED_SUBSCRIPTION_MODELS = 20;
 
-export type SubscriptionModelSelectionIssue =
+type SubscriptionModelSelectionIssue =
   | "selection_limit_invalid"
   | "selection_count_invalid"
   | "selection_model_invalid"

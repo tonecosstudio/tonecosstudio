@@ -46,7 +46,7 @@ export interface PricingSettings {
   currentMonthPercentage?: number;
 }
 
-export interface TaxRates {
+interface TaxRates {
   taxPix: number;
   taxSaleInstallment: number;
   taxInstallment6x: number;
@@ -368,10 +368,6 @@ export async function fetchPricingSettings(
   }
 }
 
-export function clearPricingCache() {
-  cachedSettings = null;
-  cacheTimestamp = 0;
-}
 
 export const TAX_RATES: TaxRates = {
   taxPix: 0.01,
@@ -388,12 +384,6 @@ export function calculatePixPrice(
   return fullPrice * (1 - discountPercentage / 100);
 }
 
-export function calculateRemaining(
-  totalPrice: number,
-  depositAmount: number,
-): number {
-  return totalPrice - depositAmount;
-}
 
 export function calculateNetValues(
   fullPrice: number,

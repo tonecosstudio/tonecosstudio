@@ -54,7 +54,7 @@ export type SubscriptionCheckoutResult = {
   idempotent: boolean;
 };
 
-export type CustomerSubscriptionPayment = {
+type CustomerSubscriptionPayment = {
   id: string;
   status: string;
   paymentStatus: string;
@@ -193,20 +193,6 @@ export async function listSubscribeCollections(): Promise<SubscribeCollectionOpt
   return ((data ?? []) as unknown as SubscribeCollectionQueryRow[]).map(toSubscribeCollectionOption);
 }
 
-export async function getSubscribeCollectionBySlug(
-  slug: string,
-): Promise<SubscribeCollectionOption | null> {
-  const { data, error } = await supabase
-    .from("collections")
-    .select("id, name, slug, description, image_url, cover_image_url, is_active, catalog_model_slugs")
-    .eq("slug", slug)
-    .eq("is_active", true)
-    .eq("status", "active")
-    .maybeSingle();
-
-  if (error) throw error;
-  return data ? toSubscribeCollectionOption(data as unknown as SubscribeCollectionQueryRow) : null;
-}
 
 /** Creates one pending subscription through the existing database authority. */
 export async function createSubscriptionCheckoutForCurrentUser(input: {

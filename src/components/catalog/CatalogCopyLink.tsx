@@ -18,7 +18,7 @@ function fallbackCopy(value: string): void {
   if (!copied) throw new Error("clipboard_copy_failed");
 }
 
-export function catalogModelShareUrl(slug: string): string {
+function catalogModelShareUrl(slug: string): string {
   if (!slug || slug.length > 200) throw new Error("invalid_catalog_model_slug");
   return new URL(
     `${PUBLIC_ROUTES.catalogModels}/${encodeURIComponent(slug)}`,

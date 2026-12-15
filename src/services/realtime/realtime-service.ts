@@ -1,8 +1,7 @@
-import { assertCurrentUserId } from "@/services/auth/current-user";
 import type { ChoiceStatus, ProductionStage } from "@/services/admin/production/production-service";
 import {
   createRealtimeChannel,
-  hasRealtimeChannelSupport,
+  
   removeRealtimeChannel,
 } from "@/services/supabase/realtime-client";
 import type { ManualPayment } from "@/types/manual-payment";
@@ -11,13 +10,13 @@ import type { EnrichedGroupMessage } from "@/types/groups";
 export type RealtimePostgresEvent = "INSERT" | "UPDATE" | "DELETE" | "*";
 export type PaymentChangeEvent = "INSERT" | "UPDATE" | "DELETE";
 
-export interface ManualPaymentChangePayload {
+interface ManualPaymentChangePayload {
   event: PaymentChangeEvent;
   old: ManualPayment | null;
   new: ManualPayment | null;
 }
 
-export interface SubscribeToManualPaymentChangesOptions {
+interface SubscribeToManualPaymentChangesOptions {
   channelName: string;
   events: readonly RealtimePostgresEvent[];
   filter?: string;
@@ -25,7 +24,7 @@ export interface SubscribeToManualPaymentChangesOptions {
   onStatusChange?: (status: string, error?: Error) => void;
 }
 
-export type ConversationChangeEvent = "INSERT" | "UPDATE" | "DELETE";
+type ConversationChangeEvent = "INSERT" | "UPDATE" | "DELETE";
 
 export interface SupportMessage {
   id: string;
@@ -50,7 +49,7 @@ export interface SupportConversation {
   resolved_at?: string;
 }
 
-export interface SubscribeToConversationChangesOptions {
+interface SubscribeToConversationChangesOptions {
   events: readonly RealtimePostgresEvent[];
   messageFilter?: string;
   conversationFilter?: string;
@@ -70,12 +69,12 @@ export interface SubscribeToConversationChangesOptions {
   onChannelStatus: (channelName: string, status: string, error?: Error) => void;
 }
 
-export interface ConversationRealtimeSubscription {
+interface ConversationRealtimeSubscription {
   totalChannels: number;
   unsubscribe: () => void;
 }
 
-export interface SupportMessageThreadPayload {
+interface SupportMessageThreadPayload {
   eventType: "INSERT" | "UPDATE" | "DELETE";
   new: unknown;
   old: unknown;
@@ -85,7 +84,7 @@ export interface GroupMessagePayload {
   message: EnrichedGroupMessage;
 }
 
-export interface GroupMessageNotificationPayload {
+interface GroupMessageNotificationPayload {
   sender_id: string;
   message?: string | null;
 }
@@ -121,7 +120,7 @@ export interface CharacterChoiceUpdate {
   rejection_reason: string | null;
 }
 
-export type TypingAction = "start" | "stop";
+type TypingAction = "start" | "stop";
 
 export interface TypingEventPayload {
   userId: string;
@@ -134,55 +133,7 @@ export interface TypingIndicatorSubscription {
   unsubscribe: () => void;
 }
 
-export function isRealtimeAvailable(): boolean {
-  try {
-    return hasRealtimeChannelSupport();
-  } catch {
-    return false;
-  }
-}
 
-export function subscribeToQuoteProductionChanges(
-  quoteId: string,
-  onChange: () => void,
-): () => void {
-  const channel = createRealtimeChannel(`prod:${quoteId}`)
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "quote_production",
-        filter: `quote_id=eq.${quoteId}`,
-      },
-      onChange,
-    )
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "quote_production_updates",
-        filter: `quote_id=eq.${quoteId}`,
-      },
-      onChange,
-    )
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "quote_production_photos",
-        filter: `quote_id=eq.${quoteId}`,
-      },
-      onChange,
-    )
-    .subscribe();
-
-  return () => {
-    void removeRealtimeChannel(channel);
-  };
-}
 
 export function subscribeToProductionQueueChanges(
   onChange: (payload: RealtimeRecordPayload) => void,
@@ -477,29 +428,6 @@ export function subscribeToGroupMessageNotifications(options: {
   };
 }
 
-export async function subscribeToCurrentUserPaymentUpdates(
-  userId: string,
-  onPaymentUpdate: () => void,
-): Promise<() => void> {
-  await assertCurrentUserId(userId);
-
-  const channel = createRealtimeChannel("payments-arcade")
-    .on(
-      "postgres_changes",
-      {
-        event: "UPDATE",
-        schema: "public",
-        table: "manual_payments",
-        filter: `user_id=eq.${userId}`,
-      },
-      onPaymentUpdate,
-    )
-    .subscribe();
-
-  return () => {
-    void removeRealtimeChannel(channel);
-  };
-}
 
 export function subscribeToOrderProgressChanges(options: {
   orderId: string;

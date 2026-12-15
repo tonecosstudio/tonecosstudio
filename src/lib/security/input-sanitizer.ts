@@ -18,7 +18,7 @@ import { ValidationError, errorTracking, ErrorSeverity } from '@/lib/error-track
 /**
  * Result of sanitization operation
  */
-export interface SanitizationResult {
+interface SanitizationResult {
   /** Sanitized value */
   value: string;
   /** Whether sanitization modified the input */
@@ -58,27 +58,18 @@ export const ALLOWED_PAYMENT_PROOF_EXTENSIONS = [
   'pdf'
 ] as const;
 
-export const ALLOWED_PRODUCTION_PHOTO_TYPES = [
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp'
-] as const;
 
-/**
- * Maximum file sizes (in bytes)
- */
-export const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
-export const MAX_DOCUMENT_SIZE = 20 * 1024 * 1024; // 20MB
+ // 10MB
+ // 20MB
 export const MAX_PAYMENT_PROOF_SIZE = 5 * 1024 * 1024; // 5MB
-export const MAX_PRODUCTION_PHOTO_SIZE = 5 * 1024 * 1024; // 5MB before compression
+ // 5MB before compression
 
 /**
  * Dangerous file extensions that should ALWAYS be rejected,
  * regardless of MIME type. These can execute code in the browser
  * or on the server.
  */
-export const DANGEROUS_EXTENSIONS = [
+const DANGEROUS_EXTENSIONS = [
   // Executables
   'exe', 'bat', 'cmd', 'com', 'msi', 'scr', 'pif', 'gadget',
   // Scripts
@@ -116,7 +107,7 @@ export function sanitizeHTML(html: string, allowedTags?: string[]): string {
  * @param allowedTags - Optional array of allowed HTML tags
  * @returns SanitizationResult with sanitized value and modifications
  */
-export function sanitizeHTMLWithResult(html: string, allowedTags?: string[]): SanitizationResult {
+function sanitizeHTMLWithResult(html: string, allowedTags?: string[]): SanitizationResult {
   if (!html || typeof html !== 'string') {
     return {
       value: '',
@@ -291,7 +282,7 @@ export function sanitizeEmail(email: string): string {
  * @param email - Email address to validate
  * @returns SanitizationResult with sanitized value, modifications, and errors
  */
-export function sanitizeEmailWithResult(email: string): SanitizationResult {
+function sanitizeEmailWithResult(email: string): SanitizationResult {
   if (!email || typeof email !== 'string') {
     return {
       value: '',
@@ -365,7 +356,7 @@ export function sanitizeURL(
  * @param allowedProtocols - Allowed protocols (default: http, https)
  * @returns SanitizationResult with sanitized value, modifications, and errors
  */
-export function sanitizeURLWithResult(
+function sanitizeURLWithResult(
   url: string,
   allowedProtocols: string[] = ['http', 'https']
 ): SanitizationResult {
@@ -416,77 +407,7 @@ export function sanitizeURLWithResult(
   }
 }
 
-/**
- * Prevent path traversal attacks
- * Idempotent: sanitizePath(sanitizePath(x)) === sanitizePath(x)
- *
- * @param path - File path to validate
- * @returns Sanitized path (empty string if invalid)
- */
-export function sanitizePath(path: string): string {
-  const result = sanitizePathWithResult(path);
-  return result.value;
-}
 
-/**
- * Prevent path traversal attacks with detailed result
- *
- * @param path - File path to validate
- * @returns SanitizationResult with sanitized value and modifications
- */
-export function sanitizePathWithResult(path: string): SanitizationResult {
-  if (!path || typeof path !== 'string') {
-    return {
-      value: '',
-      wasModified: path !== '',
-      modifications: path ? ['Empty or invalid input'] : undefined
-    };
-  }
-
-  const modifications: string[] = [];
-  let sanitized = path;
-
-  // Remove path traversal attempts
-  const beforeTraversal = sanitized;
-  sanitized = sanitized.replace(/\.\./g, '').replace(/~/g, '');
-  if (beforeTraversal !== sanitized) {
-    modifications.push('Removed path traversal sequences (.., ~)');
-  }
-
-  // Remove leading slashes
-  const beforeLeadingSlash = sanitized;
-  sanitized = sanitized.replace(/^\/+/, '');
-  if (beforeLeadingSlash !== sanitized) {
-    modifications.push('Removed leading slashes');
-  }
-
-  // Remove invalid characters (keep only alphanumeric, dash, underscore, dot, slash)
-  const beforeInvalidChars = sanitized;
-  sanitized = sanitized.replace(/[^a-zA-Z0-9\-_./]/g, '');
-  if (beforeInvalidChars !== sanitized) {
-    modifications.push('Removed invalid characters');
-  }
-
-  // Remove consecutive slashes
-  const beforeConsecutive = sanitized;
-  sanitized = sanitized.replace(/\/+/g, '/');
-  if (beforeConsecutive !== sanitized) {
-    modifications.push('Removed consecutive slashes');
-  }
-
-  // Remove leading/trailing slashes
-  const beforeTrim = sanitized;
-  sanitized = sanitized.replace(/^\/|\/$/g, '');
-  if (beforeTrim !== sanitized) {
-    modifications.push('Removed trailing slashes');
-  }
-
-  return {
-    value: sanitized,
-    wasModified: modifications.length > 0,
-    modifications: modifications.length > 0 ? modifications : undefined
-  };
-}
 
 /**
  * Validate file upload
@@ -605,7 +526,7 @@ export function sanitizeFilename(filename: string): string {
  * @param filename - Original filename
  * @returns SanitizationResult with sanitized value and modifications
  */
-export function sanitizeFilenameWithResult(filename: string): SanitizationResult {
+function sanitizeFilenameWithResult(filename: string): SanitizationResult {
   if (!filename || typeof filename !== 'string') {
     return {
       value: '',
@@ -681,7 +602,7 @@ export function sanitizeFilenameWithResult(filename: string): SanitizationResult
  * @param input - User input to validate
  * @returns true if input appears safe
  */
-export function detectSQLInjection(input: string): boolean {
+function detectSQLInjection(input: string): boolean {
   if (!input || typeof input !== 'string') {
     return false;
   }
@@ -717,7 +638,7 @@ export function sanitizeSearchQuery(query: string): string {
  * @param query - Search query string
  * @returns SanitizationResult with sanitized value, modifications, and errors
  */
-export function sanitizeSearchQueryWithResult(query: string): SanitizationResult {
+function sanitizeSearchQueryWithResult(query: string): SanitizationResult {
   if (!query || typeof query !== 'string') {
     return {
       value: '',
@@ -811,7 +732,7 @@ export function sanitizePhoneNumber(phone: string): string {
  * @param phone - Phone number to validate
  * @returns SanitizationResult with sanitized value, modifications, and errors
  */
-export function sanitizePhoneNumberWithResult(phone: string): SanitizationResult {
+function sanitizePhoneNumberWithResult(phone: string): SanitizationResult {
   if (!phone || typeof phone !== 'string') {
     return {
       value: '',

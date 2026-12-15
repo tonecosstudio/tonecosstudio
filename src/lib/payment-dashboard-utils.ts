@@ -5,7 +5,7 @@ import type { PaymentDetails, PaymentListItem, PaymentStatus } from "@/types/man
 export type PaymentDashboardSortField = "created_at" | "amount" | "customer_name" | "status";
 export type PaymentDashboardSortDirection = "asc" | "desc";
 
-export interface PaymentStatusUiConfig {
+interface PaymentStatusUiConfig {
   status: PaymentStatus;
   label: string;
   color: string;

@@ -232,14 +232,6 @@ export const APP_ROUTES = {
   admin: ADMIN_ROUTES,
 } as const;
 
-export const NOTIFICATION_ROUTES = {
-  adminPayments: ADMIN_ROUTES.payments,
-  adminPaymentsPending: `${ADMIN_ROUTES.payments}?status=pending`,
-  adminPaymentsUnderReview: `${ADMIN_ROUTES.payments}?status=under_review`,
-  myPayments: AUTH_ROUTES.payments,
-  myPaymentsRequiresInfo: `${AUTH_ROUTES.payments}?status=requires_info`,
-  support: `${AUTH_ROUTES.profile}/${PROFILE_SECTION_SEGMENTS.support}`,
-} as const;
 
 export function adminPaymentDetailsPath(paymentId: string) {
   return ADMIN_ROUTES.paymentDetails.replace(
@@ -255,44 +247,7 @@ export function adminSupportConversationPath(conversationId: string) {
   );
 }
 
-export function adminOrdersPath(params?: {
-  type?:
-    | "subscription_delivery"
-    | "standalone_purchase"
-    | "manual_payment"
-    | "quote";
-  search?: string;
-}) {
-  const searchParams = new URLSearchParams();
 
-  if (params?.type) {
-    searchParams.set("type", params.type);
-  }
-
-  if (params?.search?.trim()) {
-    searchParams.set("q", params.search.trim());
-  }
-
-  const query = searchParams.toString();
-  return query ? `${ADMIN_ROUTES.orders}?${query}` : ADMIN_ROUTES.orders;
-}
-
-export function adminCyclesPath(params?: { month?: number; year?: number }) {
-  const searchParams = new URLSearchParams();
-
-  if (params?.month) {
-    searchParams.set("month", String(params.month));
-  }
-
-  if (params?.year) {
-    searchParams.set("year", String(params.year));
-  }
-
-  const query = searchParams.toString();
-  return query
-    ? `${ADMIN_ROUTES.creditsCycles}?${query}`
-    : ADMIN_ROUTES.creditsCycles;
-}
 
 export function paymentDetailsPath(paymentId: string) {
   return AUTH_ROUTES.paymentDetails.replace(
@@ -340,15 +295,6 @@ function slugifyPathSegment(value: string) {
     .slice(0, 80);
 }
 
-export function resolveCatalogModelIdFromParam(routeParam: string) {
-  const decodedParam = decodeURIComponent(routeParam);
-  if (isUuid(decodedParam)) return decodedParam;
-
-  const match = decodedParam.match(
-    /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
-  );
-  return match ? match[1] : decodedParam;
-}
 
 export function catalogModelDetailsPath(
   modelId: string,
@@ -367,47 +313,9 @@ export function catalogModelDetailsPath(
   );
 }
 
-export function catalogCharacterPath(
-  characterName: string,
-  sourceTitle?: string | null,
-) {
-  const baseSlug = slugifyPathSegment(
-    [characterName, sourceTitle].filter(Boolean).join(" "),
-  );
-  return PUBLIC_ROUTES.catalogCharacter.replace(
-    ":slug",
-    encodeURIComponent(
-      baseSlug || slugifyPathSegment(characterName) || "personagem",
-    ),
-  );
-}
 
-export function catalogUniverseThemePath(themeKey: string) {
-  return PUBLIC_ROUTES.catalogUniverseTheme.replace(
-    ":themeKey",
-    encodeURIComponent(themeKey),
-  );
-}
 
-export function catalogUniverseFranchisePath(
-  themeKey: string,
-  franchiseKey: string,
-) {
-  return PUBLIC_ROUTES.catalogUniverseFranchise
-    .replace(":themeKey", encodeURIComponent(themeKey))
-    .replace(":franchiseKey", encodeURIComponent(franchiseKey));
-}
 
-export function catalogUniverseCharacterPath(
-  themeKey: string,
-  franchiseKey: string,
-  characterSlug: string,
-) {
-  return PUBLIC_ROUTES.catalogUniverseCharacter
-    .replace(":themeKey", encodeURIComponent(themeKey))
-    .replace(":franchiseKey", encodeURIComponent(franchiseKey))
-    .replace(":characterSlug", encodeURIComponent(characterSlug));
-}
 
 export function subscribeCollectionPath(slug: string) {
   return AUTH_ROUTES.subscribeCollection.replace(
@@ -416,7 +324,7 @@ export function subscribeCollectionPath(slug: string) {
   );
 }
 
-export function resolveProfileSectionId(
+function resolveProfileSectionId(
   section: string | null | undefined,
 ): ProfileSectionRouteId | null {
   if (!section) return null;

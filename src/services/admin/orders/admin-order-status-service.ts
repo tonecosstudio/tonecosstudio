@@ -68,21 +68,6 @@ export async function updateQuoteTrackingCode(quoteId: string, trackingCode: str
   );
 }
 
-export async function recordOrderStatusHistory(input: {
-  orderId: string;
-  orderType: string;
-  oldStatus: string | null;
-  newStatus: string;
-  notes?: string | null;
-}): Promise<void> {
-  await callAdminRpc("admin_record_order_status_history", {
-    p_order_id: input.orderId,
-    p_order_type: input.orderType,
-    p_old_status: input.oldStatus,
-    p_new_status: input.newStatus,
-    p_notes: input.notes ?? null,
-  });
-}
 
 export async function requestManualPaymentInfoRpc(
   paymentId: string,

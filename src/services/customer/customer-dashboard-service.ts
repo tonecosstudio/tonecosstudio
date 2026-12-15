@@ -1,27 +1,27 @@
 import { supabase } from "@/integrations/supabase/client";
 import { assertCurrentUserId } from "@/services/auth/current-user";
 
-export type CustomerDashboardQuote = {
+type CustomerDashboardQuote = {
   id: string;
   status: string | null;
   created_at: string;
 };
 
-export type CustomerDashboardCollector = {
+type CustomerDashboardCollector = {
   collector_level: number | null;
   collector_xp: number | null;
   pieces_owned: number | null;
   total_spent: number | null;
 };
 
-export type CustomerDashboardNotification = {
+type CustomerDashboardNotification = {
   id: string;
   title: string;
   message: string;
   created_at: string;
 };
 
-export type CustomerDashboardStats = {
+type CustomerDashboardStats = {
   quotes: CustomerDashboardQuote[];
   totalQuotes: number;
   totalLikes: number;

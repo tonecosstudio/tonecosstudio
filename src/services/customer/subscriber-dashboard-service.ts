@@ -2,13 +2,10 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { assertCurrentUserId, requireAuthenticatedUserId } from "@/services/auth/current-user";
-import { fetchActiveSubscriptionDetails } from "@/services/subscriptions/subscription-details-service";
 import { MAX_CURATED_SUBSCRIPTION_MODELS } from "@/services/subscriptions/subscription-model-selection";
 import { decimalToHundredths } from "@/services/commercial/tonart-commerce-rules";
 
-type SubscriptionRow = Tables<"subscriptions">;
 type DeliveryRow = Tables<"subscription_deliveries">;
-type SubscriptionStatus = SubscriptionRow["status"];
 const tonart = supabase as unknown as SupabaseClient;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -225,27 +222,15 @@ export async function changeMyTonartPlanDeliveryModel(input: {
   };
 }
 
-export interface SubscriberCollectionSummary {
+interface SubscriberCollectionSummary {
   id: string;
   name: string;
   slug?: string | null;
   description?: string | null;
 }
 
-export type SubscriberSubscription = Pick<
-  SubscriptionRow,
-  | "id"
-  | "user_id"
-  | "plan_type"
-  | "status"
-  | "deliveries_completed"
-  | "deliveries_total"
-  | "total_paid"
-> & {
-  collections: SubscriberCollectionSummary | null;
-};
 
-export type SubscriberDelivery = Pick<
+type SubscriberDelivery = Pick<
   DeliveryRow,
   "id" | "status" | "delivery_number" | "delivery_order" | "tracking_code"
 > & {
@@ -267,47 +252,12 @@ type DeliveryQueryRow = Omit<SubscriberDelivery, "collections" | "collection_cha
     | null;
 };
 
-const SUBSCRIPTION_STATUSES = new Set<SubscriptionStatus>([
-  "expired",
-  "active",
-  "cancelled",
-  "suspended",
-  "pending_payment",
-]);
 
-function requireSubscriptionStatus(value: string): SubscriptionStatus {
-  if (SUBSCRIPTION_STATUSES.has(value as SubscriptionStatus)) {
-    return value as SubscriptionStatus;
-  }
-
-  throw new Error(`Subscription returned invalid status: ${value}`);
-}
 
 function firstRelation<T>(value: T | T[] | null): T | null {
   return Array.isArray(value) ? value[0] ?? null : value;
 }
 
-export async function listActiveSubscriberSubscriptions(userId: string): Promise<SubscriberSubscription[]> {
-  await assertCurrentUserId(userId);
-
-  const subscription = await fetchActiveSubscriptionDetails(userId);
-  if (!subscription) {
-    return [];
-  }
-
-  return [
-    {
-      id: subscription.id,
-      user_id: subscription.user_id,
-      plan_type: subscription.plan_type,
-      status: requireSubscriptionStatus(subscription.status),
-      deliveries_completed: subscription.deliveries_completed,
-      deliveries_total: subscription.deliveries_total,
-      total_paid: subscription.total_paid,
-      collections: subscription.collections_list[0] ?? null,
-    },
-  ];
-}
 
 export async function listSubscriberDeliveries(subscriptionIds: string[]): Promise<SubscriberDelivery[]> {
   if (subscriptionIds.length === 0) {

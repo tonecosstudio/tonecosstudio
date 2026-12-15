@@ -8,7 +8,7 @@ import type { ChoiceStatus, ProductionStage } from "@/types/production";
 
 export type CustomerOrderType = "subscription_delivery" | "standalone_purchase";
 
-export type CustomerOrderProgressStage = {
+type CustomerOrderProgressStage = {
   name: ProductionStage;
   displayName: string;
   status: "completed" | "current" | "upcoming";
@@ -16,7 +16,7 @@ export type CustomerOrderProgressStage = {
   order: number;
 };
 
-export type CustomerOrderProgress = {
+type CustomerOrderProgress = {
   id: string;
   orderId: string;
   orderNumber: string;

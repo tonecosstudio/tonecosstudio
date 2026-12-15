@@ -9,7 +9,7 @@ export interface ReconnectionConfig {
   maxDelayMs: number;
 }
 
-export const DEFAULT_RECONNECTION_CONFIG: ReconnectionConfig = {
+const DEFAULT_RECONNECTION_CONFIG: ReconnectionConfig = {
   maxRetries: 10,
   baseDelayMs: 1000,
   backoffFactor: 2,
@@ -22,10 +22,8 @@ export const DEFAULT_REALTIME_EVENTS: readonly RealtimePostgresEvent[] = [
   "DELETE",
 ];
 
-export const REALTIME_INSERT_EVENTS: readonly RealtimePostgresEvent[] = ["INSERT"];
-export const REALTIME_UPDATE_EVENTS: readonly RealtimePostgresEvent[] = ["UPDATE"];
 
-export function normalizeRealtimeEvents(
+function normalizeRealtimeEvents(
   events: readonly RealtimePostgresEvent[]
 ): RealtimePostgresEvent[] {
   if (events.includes("*")) return ["*"];

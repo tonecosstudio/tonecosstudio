@@ -27,7 +27,7 @@ import manifest from "./tonart-commercial-fallback.json";
 
 export type CommercialRulesSource = "supabase" | "local-fallback";
 
-export const SUPPORTED_FALLBACK_MANIFEST_VERSION = 1;
+const SUPPORTED_FALLBACK_MANIFEST_VERSION = 1;
 
 /** Chaves de system_settings cobertas pelo fallback (entrada escalonada). */
 export const FALLBACK_DEPOSIT_TIER_KEYS = [
@@ -47,14 +47,14 @@ export const FALLBACK_COINS_KEYS = [
   "coins_plan_bonus_per_piece",
 ] as const;
 
-export const FALLBACK_SYSTEM_SETTING_KEYS = [
+const FALLBACK_SYSTEM_SETTING_KEYS = [
   ...FALLBACK_DEPOSIT_TIER_KEYS,
   ...FALLBACK_COINS_KEYS,
 ] as const;
 
 export type AkatsukiPlanId = "avulso" | "trimestral" | "semestral" | "completa";
 
-export interface AkatsukiPlan {
+interface AkatsukiPlan {
   plan: AkatsukiPlanId;
   pieces: number;
   price: number;
@@ -62,7 +62,7 @@ export interface AkatsukiPlan {
   bonusCoins: number;
 }
 
-export interface LocalFallbackPaymentRules {
+interface LocalFallbackPaymentRules {
   depositMethods: readonly string[];
   remainderMethods: readonly string[];
   settlementDaysAfterReady: number;
@@ -71,7 +71,7 @@ export interface LocalFallbackPaymentRules {
 
 export type ShowcaseUniverse = "marvel" | "dc" | "games";
 
-export interface ShowcaseEntry {
+interface ShowcaseEntry {
   character: string;
   universe: ShowcaseUniverse;
   /** Valor da peça sem frete (SSOT: direct do Instagram). */
@@ -81,7 +81,7 @@ export interface ShowcaseEntry {
   heightCm?: number;
 }
 
-export interface LocalFallbackManifest {
+interface LocalFallbackManifest {
   version: number;
   systemSettings: ReadonlyMap<string, number>;
   payment: LocalFallbackPaymentRules;
@@ -141,7 +141,7 @@ function readManifestStringArray(
  * qualquer campo ausente, com tipo errado ou inconsistente lança erro em
  * vez de publicar um valor. Exportado para teste direto da validação.
  */
-export function parseLocalFallbackManifest(
+function parseLocalFallbackManifest(
   raw: unknown,
 ): LocalFallbackManifest {
   if (!isRecord(raw)) {
@@ -360,10 +360,6 @@ export function getLocalFallbackAkatsukiPlans(): readonly AkatsukiPlan[] {
   return getLocalFallbackManifest().akatsukiPlans;
 }
 
-/** Regras de pagamento da pré-venda (entrada só Pix, restante antes do envio). */
-export function getLocalFallbackPaymentRules(): LocalFallbackPaymentRules {
-  return getLocalFallbackManifest().payment;
-}
 
 /** Vitrine Arcade: os 8 modelos em destaque, com preço sem frete (SSOT). */
 export function getLocalFallbackShowcase(): readonly ShowcaseEntry[] {

@@ -124,20 +124,12 @@ export interface ConversationReminder {
   created_at: string;
 }
 
-export interface OrderStatusTemplate {
-  id: string;
-  status: string; // Generic status string for templates
-  message_template: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
 
 // Integration Types
 // NOTE: This interface is for the support system context only
 // For unified order management, use UnifiedOrder from @/types/admin/orders
 // Renamed to SupportOrder to avoid confusion with UnifiedOrder
-export interface SupportOrder {
+interface SupportOrder {
   id: string;
   reference_number: string;
   user_id: string;
@@ -263,14 +255,7 @@ export const CONVERSATION_TAGS: ConversationTag[] = [
   "urgente",
 ];
 
-export const RISK_FLAGS: RiskFlag[] = ["cliente_conflito", "atraso_critico", "pagamento_problema"];
 
-export const PRODUCTION_STAGES: ProductionStage[] = [
-  "molde_pronto",
-  "impressao_iniciada",
-  "pintura_iniciada",
-  "finalizacao",
-];
 
 // REMOVED: ORDER_STATUSES - use status arrays from @/types/admin/orders instead
 // REMOVED: getOrderStatusLabel - use getStatusLabel from @/services/admin/orders/orders-validator instead

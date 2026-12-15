@@ -1,13 +1,13 @@
 import { PUBLIC_SUBSCRIPTIONS_ENABLED, profileSectionPath } from "./routes";
 
-export interface ProfileSubSection {
+interface ProfileSubSection {
   id: string;
   label: string;
   path: string;
   icon?: string;
 }
 
-export interface ProfileSection {
+interface ProfileSection {
   id: string;
   title: string;
   subSections: ProfileSubSection[];

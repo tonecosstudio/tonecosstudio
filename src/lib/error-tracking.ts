@@ -16,7 +16,7 @@ export enum ErrorSeverity {
   FATAL = "fatal",
 }
 
-export enum ErrorCategory {
+enum ErrorCategory {
   AUTHENTICATION = "authentication",
   AUTHORIZATION = "authorization",
   DATABASE = "database",
@@ -27,7 +27,7 @@ export enum ErrorCategory {
   UNKNOWN = "unknown",
 }
 
-export class AppError extends Error {
+class AppError extends Error {
   constructor(
     message: string,
     public category: ErrorCategory = ErrorCategory.UNKNOWN,
@@ -79,57 +79,9 @@ export class AppError extends Error {
   }
 }
 
-export class AuthenticationError extends AppError {
-  constructor(message: string, context?: Record<string, unknown>, userMessage?: string) {
-    super(
-      message,
-      ErrorCategory.AUTHENTICATION,
-      ErrorSeverity.WARNING,
-      context,
-      userMessage,
-      true,
-    );
-  }
-}
 
-export class AuthorizationError extends AppError {
-  constructor(message: string, context?: Record<string, unknown>, userMessage?: string) {
-    super(
-      message,
-      ErrorCategory.AUTHORIZATION,
-      ErrorSeverity.WARNING,
-      context,
-      userMessage,
-      false,
-    );
-  }
-}
 
-export class DatabaseError extends AppError {
-  constructor(message: string, context?: Record<string, unknown>, userMessage?: string) {
-    super(
-      message,
-      ErrorCategory.DATABASE,
-      ErrorSeverity.ERROR,
-      context,
-      userMessage,
-      true,
-    );
-  }
-}
 
-export class NetworkError extends AppError {
-  constructor(message: string, context?: Record<string, unknown>, userMessage?: string) {
-    super(
-      message,
-      ErrorCategory.NETWORK,
-      ErrorSeverity.WARNING,
-      context,
-      userMessage,
-      true,
-    );
-  }
-}
 
 export class ValidationError extends AppError {
   constructor(message: string, context?: Record<string, unknown>, userMessage?: string) {
@@ -144,31 +96,7 @@ export class ValidationError extends AppError {
   }
 }
 
-export class BusinessLogicError extends AppError {
-  constructor(message: string, context?: Record<string, unknown>, userMessage?: string) {
-    super(
-      message,
-      ErrorCategory.BUSINESS_LOGIC,
-      ErrorSeverity.ERROR,
-      context,
-      userMessage,
-      true,
-    );
-  }
-}
 
-export class ExternalAPIError extends AppError {
-  constructor(message: string, context?: Record<string, unknown>, userMessage?: string) {
-    super(
-      message,
-      ErrorCategory.EXTERNAL_API,
-      ErrorSeverity.ERROR,
-      context,
-      userMessage,
-      true,
-    );
-  }
-}
 
 class ErrorTrackingService {
   trackError(error: Error | AppError, additionalContext?: Record<string, unknown>): void {
@@ -232,50 +160,4 @@ class ErrorTrackingService {
 
 export const errorTracking = new ErrorTrackingService();
 
-export async function withErrorHandling<T>(
-  operation: () => Promise<T>,
-  errorMessage: string,
-  category: ErrorCategory = ErrorCategory.UNKNOWN,
-  context?: Record<string, unknown>,
-): Promise<T> {
-  try {
-    return await operation();
-  } catch (error) {
-    const appError =
-      error instanceof AppError
-        ? error
-        : new AppError(
-            `${errorMessage}: ${error instanceof Error ? error.message : String(error)}`,
-            category,
-            ErrorSeverity.ERROR,
-            { ...context, originalError: error },
-          );
 
-    errorTracking.trackError(appError);
-    throw appError;
-  }
-}
-
-export function withErrorHandlingSync<T>(
-  operation: () => T,
-  errorMessage: string,
-  category: ErrorCategory = ErrorCategory.UNKNOWN,
-  context?: Record<string, unknown>,
-): T {
-  try {
-    return operation();
-  } catch (error) {
-    const appError =
-      error instanceof AppError
-        ? error
-        : new AppError(
-            `${errorMessage}: ${error instanceof Error ? error.message : String(error)}`,
-            category,
-            ErrorSeverity.ERROR,
-            { ...context, originalError: error },
-          );
-
-    errorTracking.trackError(appError);
-    throw appError;
-  }
-}

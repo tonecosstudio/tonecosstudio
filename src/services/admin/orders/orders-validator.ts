@@ -11,7 +11,7 @@
 import {
   OrderStatus,
   StatusTransitionError,
-  StatusTransitionMatrix
+
 } from '@/types/admin/orders';
 import { getOrderStatusLabel } from '@/config/admin-order-status';
 
@@ -247,28 +247,6 @@ export function getValidTransitions(
   return transitionMatrix[currentStatus] || [];
 }
 
-/**
- * Verifica se uma transição específica é válida (versão booleana)
- * 
- * @param currentStatus - Status atual do pedido
- * @param newStatus - Novo status desejado
- * @param orderType - Tipo do pedido
- * @returns true se a transição é válida, false caso contrário
- * 
- * @example
- * ```typescript
- * if (isValidTransition('scheduled', 'confirmed', 'subscription_delivery')) {
- *   // Permitir transição
- * }
- * ```
- */
-export function isValidTransition(
-  currentStatus: OrderStatus,
-  newStatus: OrderStatus,
-  orderType: OrderType
-): boolean {
-  return validateStatusTransition(currentStatus, newStatus, orderType) === null;
-}
 
 // ============================================================================
 // Funções Auxiliares
@@ -325,17 +303,6 @@ export function isFinalStatus(
   return statusExistsInMatrix;
 }
 
-/**
- * Obtém a matriz completa de transições para um tipo de pedido
- * 
- * @param orderType - Tipo do pedido
- * @returns Matriz de transições
- */
-export function getTransitionMatrix(
-  orderType: OrderType
-): StatusTransitionMatrix {
-  return getTransitionMatrixForOrderType(orderType) as StatusTransitionMatrix;
-}
 
 
 // ============================================================================
@@ -418,21 +385,3 @@ export function validateDeliveryAddress(
   return null;
 }
 
-/**
- * Verifica se um endereço de entrega é válido (versão booleana)
- * 
- * @param address - Endereço de entrega a ser validado
- * @returns true se o endereço é válido, false caso contrário
- * 
- * @example
- * ```typescript
- * if (isValidDeliveryAddress(order.deliveryAddress)) {
- *   // Permitir geração de etiqueta
- * }
- * ```
- */
-export function isValidDeliveryAddress(
-  address: Partial<import('@/types/admin/orders').DeliveryAddress> | undefined | null
-): boolean {
-  return validateDeliveryAddress(address) === null;
-}

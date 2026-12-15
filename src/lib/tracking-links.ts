@@ -10,7 +10,7 @@ function normalizeCarrier(carrier: string | null | undefined): string {
   return carrier?.trim().toLowerCase() || "correios";
 }
 
-export function normalizeTrackingCode(trackingCode: string): string | null {
+function normalizeTrackingCode(trackingCode: string): string | null {
   const normalizedCode = trackingCode.trim();
 
   if (!TRACKING_CODE_PATTERN.test(normalizedCode)) {

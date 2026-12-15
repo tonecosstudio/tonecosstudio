@@ -65,7 +65,7 @@ function legacyFlowRetired(flow: string): never {
   );
 }
 
-export class EmailService {
+class EmailService {
   private config: EmailConfig;
 
   constructor() {

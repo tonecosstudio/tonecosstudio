@@ -63,7 +63,7 @@ export const AKATSUKI_COLLECTION_SLUG = "akatsuki";
  */
 export const AKATSUKI_GUARDIAN_MIN_OWNED = 6;
 
-export type TonartCollectionProgress = {
+type TonartCollectionProgress = {
   collectionId: string;
   collectionSlug: string;
   collectionName: string;

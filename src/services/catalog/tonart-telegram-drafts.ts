@@ -10,7 +10,7 @@ import {
 import { requireTonecosAdminAccess } from "@/services/auth/tonecos-admin-access";
 import type { PrivateTelegramManifest } from "./telegram-private-import-plan";
 
-export type TelegramDraftImage = {
+type TelegramDraftImage = {
   messageId: number;
   sha256: string;
   role: "cover" | "gallery";
@@ -35,24 +35,6 @@ export type TelegramDraft = {
   published: false;
   imageCount: number;
   images: TelegramDraftImage[];
-};
-export type TelegramDraftSummary = Pick<
-  TelegramDraft,
-  | "id"
-  | "name"
-  | "studio"
-  | "character"
-  | "variant"
-  | "reviewStatus"
-  | "provisionalName"
-  | "imageCount"
-  | "revision"
->;
-export type TelegramDraftList = {
-  total: number;
-  offset: number;
-  limit: number;
-  items: TelegramDraftSummary[];
 };
 export type TelegramDraftEdit = {
   revision: number;
@@ -105,7 +87,7 @@ async function request(path: string, init?: RequestInit) {
  * Reuse its indexed global search and gallery covers in the private workbench;
  * every edit is still re-read and written through the protected draft API.
  */
-export type TelegramStudioIndexItem = {
+type TelegramStudioIndexItem = {
   id: string;
   name: string;
   studio: string;
@@ -155,7 +137,7 @@ export function telegramStudioCoverUrl(path: string | null) {
     : undefined;
 }
 
-export type TelegramDraftStudio = { studio: string; total: number };
+type TelegramDraftStudio = { studio: string; total: number };
 
 export async function listTelegramDraftStudios() {
   return (await (
@@ -163,16 +145,6 @@ export async function listTelegramDraftStudios() {
   ).json()) as { studios: TelegramDraftStudio[] };
 }
 
-export async function listTelegramDrafts(studio = "", offset = 0) {
-  const query = new URLSearchParams({
-    studio,
-    offset: String(offset),
-    limit: "12",
-  });
-  return (await (
-    await request("/api/admin/telegram-drafts?" + query)
-  ).json()) as TelegramDraftList;
-}
 export async function getTelegramDraft(id: string) {
   return (await (
     await request("/api/admin/telegram-drafts/" + encodeURIComponent(id))

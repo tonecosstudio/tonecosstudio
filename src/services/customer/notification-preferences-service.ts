@@ -6,7 +6,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import log from '@/lib/logger';
-import { assertCurrentUserId, requireAuthenticatedUserId } from '@/services/auth/current-user';
+import { requireAuthenticatedUserId } from '@/services/auth/current-user';
 import type { NotificationPreferences } from '@/types/notification-preferences';
 import { DEFAULT_NOTIFICATION_PREFERENCES } from '@/types/notification-preferences';
 import { LOCAL_SUPABASE_FALLBACK } from '@/config/supabase-environment';
@@ -99,43 +99,4 @@ export async function updateNotificationPreferences(
   return data as NotificationPreferences;
 }
 
-/**
- * Check if user should receive a specific notification type
- * This is a client-side check; the database function should_send_notification
- * is the authoritative source for server-side checks.
- */
-export async function shouldSendNotification(
-  userId: string,
-  notificationType: string
-): Promise<boolean> {
-  if (LOCAL_SUPABASE_FALLBACK) {
-    switch (notificationType) {
-      case 'stage_update': return localPreviewPreferences.production_stage_updates;
-      case 'item_shipped': return localPreviewPreferences.item_shipped;
-      case 'item_delivered': return localPreviewPreferences.item_delivered;
-      case 'marketing': return localPreviewPreferences.marketing_emails;
-      default: return true;
-    }
-  }
-  await assertCurrentUserId(userId);
 
-  const { data, error } = await customerNotificationPreferencesRpc.rpc('should_send_notification', {
-    user_id: userId,
-    notification_type: notificationType,
-  });
-
-  if (error) {
-    log.error('Failed to check notification preference', { error });
-    // Default to true on error (send notification)
-    return true;
-  }
-
-  return data ?? true;
-}
-
-/**
- * Reset notification preferences to defaults
- */
-export async function resetNotificationPreferences(): Promise<NotificationPreferences> {
-  return updateNotificationPreferences(DEFAULT_NOTIFICATION_PREFERENCES);
-}

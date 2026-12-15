@@ -6,7 +6,7 @@ import { decimalToHundredths } from "@/services/commercial/tonart-commerce-rules
 
 const tonecos = supabase as unknown as SupabaseClient;
 
-export type TonartAdminProfile = {
+type TonartAdminProfile = {
   id: string;
   email: string;
   fullName: string | null;

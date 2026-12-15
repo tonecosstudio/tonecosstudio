@@ -129,10 +129,3 @@ export function decodeTonartCommercialOffer(
   };
 }
 
-export function validateTonartCommercialOfferSlug(slug: string): string {
-  const normalized = slug.trim();
-  if (!validCatalogSlug(normalized)) {
-    throw new Error("commercial_offer_model_invalid");
-  }
-  return normalized;
-}

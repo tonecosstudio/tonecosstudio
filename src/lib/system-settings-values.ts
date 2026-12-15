@@ -13,9 +13,6 @@ export function parseSystemSettingNumber(key: string, value: unknown): number {
   throw new Error(`Invalid numeric system setting: ${key}`);
 }
 
-export function parseSystemSettingInteger(key: string, value: unknown): number {
-  return Math.trunc(parseSystemSettingNumber(key, value));
-}
 
 export function parseSystemSettingString(key: string, value: unknown): string {
   if (typeof value === "string") {

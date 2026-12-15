@@ -1,7 +1,7 @@
 import type { TelegramStudioIndexPage } from "./tonart-telegram-drafts";
 
-export type TelegramIndexDirection = -1 | 1;
-export type TelegramIndexNeighbor = {
+type TelegramIndexDirection = -1 | 1;
+type TelegramIndexNeighbor = {
   id: string;
   newOffset: number;
   newPage: TelegramStudioIndexPage | null;

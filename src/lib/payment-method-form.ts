@@ -2,7 +2,7 @@ import type { PaymentMethod, PaymentMethodType } from "@/types/manual-payment";
 import type { Json } from "@/integrations/supabase/types";
 import { sanitizeURL } from "@/lib/security/input-sanitizer";
 
-export interface PaymentMethodFormState {
+interface PaymentMethodFormState {
   name: string;
   type: PaymentMethodType;
   instructions: string;
@@ -24,7 +24,7 @@ export interface PaymentMethodPayload {
   is_default: boolean;
 }
 
-export interface PaymentMethodFormValidationError {
+interface PaymentMethodFormValidationError {
   title: string;
   description: string;
 }

@@ -156,19 +156,7 @@ export interface PaymentMethodInput {
   display_order?: number;
 }
 
-export interface ManualPaymentInput {
-  payment_method_id: string;
-  quote_id?: string;
-  subscription_id?: string;
-  amount: number;
-  currency?: string;
-  payment_type: PaymentType;
-}
 
-export interface PaymentFileUpload {
-  payment_id: string;
-  file: File;
-}
 
 // =====================================================
 // VIEW/DISPLAY TYPES

@@ -15,9 +15,8 @@ export const PRODUCTION_STAGE_ORDER: ProductionStage[] = [
   "delivered",
 ];
 
-export const PRODUCTION_STAGE_TOTAL = PRODUCTION_STAGE_ORDER.length;
 
-export interface ProductionStageDisplay {
+interface ProductionStageDisplay {
   label: string;
   color: string;
   order: number;
@@ -38,7 +37,7 @@ export const PRODUCTION_STAGE_LABELS: Record<ProductionStage, string> = {
   delivered: "Entregue",
 };
 
-export const PRODUCTION_STAGE_DISPLAY: Record<string, ProductionStageDisplay> = {
+const PRODUCTION_STAGE_DISPLAY: Record<string, ProductionStageDisplay> = {
   awaiting_payment: { label: PRODUCTION_STAGE_LABELS.awaiting_payment, color: "bg-slate-500", order: 1 },
   payment_confirmed: { label: PRODUCTION_STAGE_LABELS.payment_confirmed, color: "bg-emerald-500", order: 2 },
   awaiting_choice: { label: PRODUCTION_STAGE_LABELS.awaiting_choice, color: "bg-yellow-500", order: 3 },
@@ -74,7 +73,7 @@ export function getProductionStageColor(stageName: string): string {
   return PRODUCTION_STAGE_DISPLAY[stageName]?.color ?? "bg-gray-500";
 }
 
-export function getProductionStageOrder(stageName: string): number | undefined {
+function getProductionStageOrder(stageName: string): number | undefined {
   return PRODUCTION_STAGE_DISPLAY[stageName]?.order;
 }
 

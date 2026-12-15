@@ -12,7 +12,7 @@ export type SubscriptionCatalogModel = PublicCatalogDetail & {
   imageUrl: string | null;
 };
 
-export type SubscriptionCatalogPage = Omit<PublicCatalogPage, "items"> & {
+type SubscriptionCatalogPage = Omit<PublicCatalogPage, "items"> & {
   items: Array<PublicCatalogModel & { imageUrl: string | null }>;
 };
 

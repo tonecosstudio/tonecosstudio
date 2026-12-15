@@ -2,44 +2,11 @@ export const TONART_PLAN_PIECE_COUNTS = [1, 3, 6, 12] as const;
 
 export type TonartPlanPieceCount = (typeof TONART_PLAN_PIECE_COUNTS)[number];
 
-export type CoinPaymentBreakdown = {
-  itemPriceCents: number;
-  shippingCents: number;
-  coinsPriceHundredths: number;
-  coinsAppliedHundredths: number;
-  amountDueCents: number;
-};
 
-export type ExtraOfferPriceInput = {
-  listPriceCents: number;
-  promotionalPriceCents?: number | null;
-  subscriber: boolean;
-  subscriberDiscountEligible: boolean;
-  subscriberDiscountBasisPoints?: number;
-  coinsEligible: boolean;
-  coinBalanceHundredths: number;
-  usageCapPercent: number;
-  shippingCents?: number;
-};
 
-export type ExtraOfferPrice = CoinPaymentBreakdown & {
-  priceAfterAllowedDiscountCents: number;
-  discountCents: number;
-  discountSource: "none" | "promotion" | "subscriber";
-};
 
-export type DeliveryBonusInput = {
-  paymentConfirmed: boolean;
-  paidInFull: boolean;
-  paymentMethod: "pix" | "credit_card" | "other";
-  shipmentConfirmed: boolean;
-  operationAlreadyApplied: boolean;
-  bonusPerShipmentHundredths: number;
-  bonusCapHundredths: number;
-  bonusAlreadyGrantedHundredths: number;
-};
 
-export type DeliveryChangeInput = {
+type DeliveryChangeInput = {
   now: Date;
   plannedShippingAt: Date;
   cutoffDays: number;
@@ -47,22 +14,7 @@ export type DeliveryChangeInput = {
   productionStartedAt?: Date | null;
 };
 
-function nonNegativeSafeInteger(value: number, code: string): number {
-  if (!Number.isSafeInteger(value) || value < 0) throw new Error(code);
-  return value;
-}
 
-/**
- * Usage cap in hundredths for a price in cents: the configured percent of
- * the price, floored — the same rounding the Coins rules service applies
- * to the cap it displays (coins-rules-service capCoins).
- */
-function usageCapHundredths(priceCents: number, usageCapPercent: number): number {
-  if (!Number.isFinite(usageCapPercent) || usageCapPercent < 0 || usageCapPercent > 100) {
-    throw new Error("tonart_coin_cap_invalid");
-  }
-  return Math.floor((priceCents * usageCapPercent) / 100);
-}
 
 /** Converts configured BRL/Coins decimal strings to integer hundredths. */
 export function decimalToHundredths(value: string | number): number {
@@ -77,144 +29,10 @@ export function decimalToHundredths(value: string | number): number {
   return result;
 }
 
-/** Round half up at the cent, using integer arithmetic. */
-export function applyBasisPointDiscountCents(
-  amountCents: number,
-  discountBasisPoints: number,
-): number {
-  nonNegativeSafeInteger(amountCents, "tonart_price_invalid");
-  if (!Number.isInteger(discountBasisPoints) || discountBasisPoints < 0 || discountBasisPoints > 10_000) {
-    throw new Error("tonart_discount_invalid");
-  }
 
-  const amount = BigInt(amountCents);
-  const retainedBasisPoints = BigInt(10_000 - discountBasisPoints);
-  const discounted = (amount * retainedBasisPoints + 5_000n) / 10_000n;
-  const result = Number(discounted);
-  if (!Number.isSafeInteger(result)) throw new Error("tonart_price_invalid");
-  return result;
-}
 
-/** Apply one best permitted discount; promotion and member discount never stack. */
-export function priceEligibleExtra(input: ExtraOfferPriceInput): ExtraOfferPrice {
-  const listPriceCents = nonNegativeSafeInteger(input.listPriceCents, "tonart_price_invalid");
-  const shippingCents = nonNegativeSafeInteger(input.shippingCents ?? 0, "tonart_shipping_invalid");
-  const coinBalanceHundredths = nonNegativeSafeInteger(
-    input.coinBalanceHundredths,
-    "tonart_coin_balance_invalid",
-  );
-  if (listPriceCents <= 0) throw new Error("tonart_price_invalid");
 
-  const promotionalPriceCents = input.promotionalPriceCents ?? null;
-  if (
-    promotionalPriceCents !== null &&
-    (!Number.isSafeInteger(promotionalPriceCents) || promotionalPriceCents <= 0 || promotionalPriceCents > listPriceCents)
-  ) {
-    throw new Error("tonart_promotion_invalid");
-  }
 
-  const promoPrice = promotionalPriceCents ?? listPriceCents;
-  const memberEligible = input.subscriber && input.subscriberDiscountEligible;
-  const memberDiscountPrice = memberEligible
-    ? applyBasisPointDiscountCents(
-        listPriceCents,
-        input.subscriberDiscountBasisPoints ?? 0,
-      )
-    : listPriceCents;
-  const memberPriceWins = memberEligible && memberDiscountPrice < promoPrice;
-  const finalPrice = memberPriceWins ? memberDiscountPrice : promoPrice;
-  const discountSource = memberPriceWins
-    ? "subscriber"
-    : promotionalPriceCents !== null
-      ? "promotion"
-      : "none";
-  const coinsPriceHundredths = input.coinsEligible ? finalPrice : 0;
-  const coinsAppliedHundredths = input.coinsEligible
-    ? Math.min(
-        coinBalanceHundredths,
-        usageCapHundredths(finalPrice, input.usageCapPercent),
-      )
-    : 0;
-
-  return {
-    itemPriceCents: finalPrice,
-    shippingCents,
-    coinsPriceHundredths,
-    coinsAppliedHundredths,
-    amountDueCents: finalPrice - coinsAppliedHundredths + shippingCents,
-    priceAfterAllowedDiscountCents: finalPrice,
-    discountCents: listPriceCents - finalPrice,
-    discountSource,
-  };
-}
-
-/**
- * Coins are a 1:1 value reference; only the eligible item subtotal is
- * redeemable, and never above the usage cap from the commercial rules
- * (40% of the item price — at least 60% is always paid in money).
- * Decisão do dono, 06/12/2026; a mesma regra que o simulador exibe.
- */
-export function calculateCoinPayment(input: {
-  itemPriceCents: number;
-  shippingCents: number;
-  coinsEligible: boolean;
-  coinBalanceHundredths: number;
-  usageCapPercent: number;
-}): CoinPaymentBreakdown {
-  const itemPriceCents = nonNegativeSafeInteger(input.itemPriceCents, "tonart_price_invalid");
-  const shippingCents = nonNegativeSafeInteger(input.shippingCents, "tonart_shipping_invalid");
-  const coinBalanceHundredths = nonNegativeSafeInteger(
-    input.coinBalanceHundredths,
-    "tonart_coin_balance_invalid",
-  );
-  const coinsPriceHundredths = input.coinsEligible ? itemPriceCents : 0;
-  const coinsAppliedHundredths = input.coinsEligible
-    ? Math.min(
-        coinBalanceHundredths,
-        usageCapHundredths(itemPriceCents, input.usageCapPercent),
-      )
-    : 0;
-
-  return {
-    itemPriceCents,
-    shippingCents,
-    coinsPriceHundredths,
-    coinsAppliedHundredths,
-    amountDueCents: itemPriceCents - coinsAppliedHundredths + shippingCents,
-  };
-}
-
-/** Bonuses vest only after a full PIX purchase and an actual shipment. */
-export function bonusForConfirmedShipment(input: DeliveryBonusInput): number {
-  const perShipment = nonNegativeSafeInteger(
-    input.bonusPerShipmentHundredths,
-    "tonart_bonus_invalid",
-  );
-  const cap = nonNegativeSafeInteger(input.bonusCapHundredths, "tonart_bonus_invalid");
-  const alreadyGranted = nonNegativeSafeInteger(
-    input.bonusAlreadyGrantedHundredths,
-    "tonart_bonus_invalid",
-  );
-  if (alreadyGranted > cap) throw new Error("tonart_bonus_invalid");
-  if (
-    !input.paymentConfirmed ||
-    !input.paidInFull ||
-    input.paymentMethod !== "pix" ||
-    !input.shipmentConfirmed ||
-    input.operationAlreadyApplied
-  ) {
-    return 0;
-  }
-  return Math.min(perShipment, cap - alreadyGranted);
-}
-
-/** Delivery offsets are relative to the confirmed purchase month. */
-export function getDeliveryMonthOffsets(pieceCount: number): number[] {
-  if (!TONART_PLAN_PIECE_COUNTS.includes(pieceCount as TonartPlanPieceCount)) {
-    throw new Error("tonart_plan_piece_count_invalid");
-  }
-  return Array.from({ length: pieceCount }, (_, index) => index + 2);
-}
 
 const CHANGEABLE_DELIVERY_STATES = new Set([
   "scheduled",

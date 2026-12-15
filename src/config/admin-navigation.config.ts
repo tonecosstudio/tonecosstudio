@@ -21,7 +21,7 @@ export interface NavigationItem {
   permissions?: string[];
 }
 
-export interface NavigationSection {
+interface NavigationSection {
   id: string;
   title: string;
   items: NavigationItem[];
@@ -177,28 +177,3 @@ export const adminNavigationConfig: NavigationSection[] = [
     ],
   },
 ];
-
-/**
- * Retorna todos os itens de navegação em uma lista plana
- */
-export function getAllNavigationItems(): NavigationItem[] {
-  return adminNavigationConfig.flatMap((section) => section.items);
-}
-
-/**
- * Encontra um item de navegação pelo path
- */
-export function findNavigationItemByPath(
-  path: string,
-): NavigationItem | undefined {
-  return getAllNavigationItems().find((item) => item.path === path);
-}
-
-/**
- * Retorna a seção que contém um determinado path
- */
-export function findSectionByPath(path: string): NavigationSection | undefined {
-  return adminNavigationConfig.find((section) =>
-    section.items.some((item) => item.path === path),
-  );
-}

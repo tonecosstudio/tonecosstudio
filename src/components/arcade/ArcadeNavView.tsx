@@ -43,7 +43,7 @@ const authNavLinks: Array<{ to: string; label: string }> = [
   { to: AUTH_ROUTES.profile, label: "CONTA" },
 ];
 
-export type ArcadeNavViewProps = {
+type ArcadeNavViewProps = {
   visibleUser?: boolean;
   isAdmin?: boolean;
   userBalance?: number;

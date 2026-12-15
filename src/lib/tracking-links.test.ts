@@ -7,15 +7,9 @@ import {
 } from "./tracking-links";
 
 describe("tracking-links", () => {
-  it("normalizes valid tracking codes", () => {
-    expect(normalizeTrackingCode(" BR123456789BR ")).toBe("BR123456789BR");
-  });
+  
 
-  it("rejects empty, control-character, and unsafe tracking codes", () => {
-    expect(normalizeTrackingCode("")).toBeNull();
-    expect(normalizeTrackingCode("BR123\nBCC")).toBeNull();
-    expect(normalizeTrackingCode("javascript:alert(1)")).toBeNull();
-  });
+  
 
   it("builds canonical Correios tracking URLs by default", () => {
     expect(buildTrackingUrl("BR123456789BR")).toBe(

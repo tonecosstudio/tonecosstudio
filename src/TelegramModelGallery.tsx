@@ -3,9 +3,9 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Copy, Images, X } from "lucide-react";
 import type { CatalogTag } from "@/types/catalog-tags";
 
-export type ModelGalleryFacet = CatalogTag;
+type ModelGalleryFacet = CatalogTag;
 
-export type ModelGalleryDetail = {
+type ModelGalleryDetail = {
   id: string;
   name: string;
   studio: string;

@@ -37,7 +37,7 @@ export interface CoinsRules {
   planBonusPerPiece: number;
 }
 
-export type CoinsLevelName =
+type CoinsLevelName =
   | "SEM NÍVEL"
   | "ENTUSIASTA"
   | "COLECIONADOR"
@@ -46,7 +46,7 @@ export type CoinsLevelName =
   | "MESTRE"
   | "IMORTAL";
 
-export interface CoinsLevel {
+interface CoinsLevel {
   minPieces: number;
   name: CoinsLevelName;
   cashbackPercent: number;
@@ -367,17 +367,4 @@ export async function fetchCoinsRulesWithSource(
   }
 }
 
-/**
- * Regras sem a fonte — para leitores que só precisam dos valores.
- * A fonte (banco ou fallback local) sai em fetchCoinsRulesWithSource.
- */
-export async function fetchCoinsRules(
-  options: { forceRefresh?: boolean } = {},
-): Promise<CoinsRules> {
-  return (await fetchCoinsRulesWithSource(options)).rules;
-}
 
-export function clearCoinsRulesCache() {
-  cachedRules = null;
-  cacheTimestamp = 0;
-}

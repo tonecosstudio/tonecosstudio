@@ -47,13 +47,13 @@ export type PublicCatalogModel = {
   telegramPreview?: { pending: boolean; cover: string | null };
 };
 
-export type PublicCatalogCategory = {
+type PublicCatalogCategory = {
   id: string;
   label: string;
   count: number;
   coverStorageKey?: string | null;
 };
-export type PublicCatalogFolder = {
+type PublicCatalogFolder = {
   id: string;
   label: string;
   count: number;
@@ -61,27 +61,27 @@ export type PublicCatalogFolder = {
   /** Missing on older Workers; null means the indexed lookup found no cover. */
   coverStorageKey?: string | null;
 };
-export type PublicCatalogFolderPage = {
+type PublicCatalogFolderPage = {
   current: { id: string; label: string; count: number } | null;
   trail: Array<{ id: string; label: string }>;
   items: PublicCatalogFolder[];
 };
-export type PublicCatalogFolderFilters = {
+type PublicCatalogFolderFilters = {
   category: string;
   franchise: string;
   parent?: string;
 };
 
-export type PublicCatalogFranchise = PublicCatalogCategory & {
+type PublicCatalogFranchise = PublicCatalogCategory & {
   category: string;
 };
 
-export type PublicCatalogFranchisePage = {
+type PublicCatalogFranchisePage = {
   items: PublicCatalogFranchise[];
   truncated: boolean;
 };
 
-export type PublicCatalogFranchiseFilters = {
+type PublicCatalogFranchiseFilters = {
   category?: string;
   search?: string;
   limit?: number;
@@ -121,7 +121,7 @@ export type PublicCatalogGalleryPage = {
   total: number;
   version: number;
 };
-export type PublicCatalogGalleryFilters = {
+type PublicCatalogGalleryFilters = {
   version: number;
   cursor?: string;
   limit?: number;
@@ -129,7 +129,7 @@ export type PublicCatalogGalleryFilters = {
   expectedTotal?: number;
   expectedCoverStorageKey?: string | null;
 };
-export type PublicCatalogFilters = {
+type PublicCatalogFilters = {
   category?: string;
   franchise?: string;
   folder?: string;
