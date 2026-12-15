@@ -2,6 +2,17 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+// Decisão (SITE-ENOENT-TRIO-DESENHO, mantida pelo SITE-ENOENT-QUARTETO-DESENHO,
+// 2026-12-15): os `it`s que liam src/services/delivery/cycle-service.ts e
+// src/services/delivery/delivery-cycle-mutations-service.ts foram aposentados
+// junto das leituras dos dois arquivos. Os serviços foram removidos
+// deliberadamente pela onda B3 (eef57a5b), com os testes próprios deles, como
+// cluster vivo só por teste e sem nenhum consumidor vivo no app; a integridade
+// que as asserções removidas vigiavam no cliente vive hoje no servidor — nesta
+// migration e nas RPCs — e é afirmada sobre o SQL real pela suíte de RLS. Não
+// restaurar os serviços nem reapontar os testes: não há dono vivo daquelas
+// asserções. Os 3 testes abaixo leem só a migration, que segue no HEAD.
+
 const ROOT = process.cwd();
 
 function source(path: string): string {
@@ -11,10 +22,6 @@ function source(path: string): string {
 describe("delivery choice integrity", () => {
   const migration = source(
     "supabase/migrations/20260916154052_reconcile_delivery_choice_integrity.sql",
-  );
-  const cycleService = source("src/services/delivery/cycle-service.ts");
-  const mutations = source(
-    "src/services/delivery/delivery-cycle-mutations-service.ts",
   );
 
   it("keeps delivery-character choices inside the active delivery collection", () => {
@@ -37,21 +44,5 @@ describe("delivery choice integrity", () => {
     expect(migration).toMatch(/character_id\s*=\s*NULL/i);
     expect(migration).toMatch(/collection_character_id\s*=\s*NULL/i);
     expect(migration).not.toMatch(/COALESCE\(c\.is_active,\s*true\)/i);
-  });
-
-  it("does not expose service-role-only capacity RPCs through the browser cycle service", () => {
-    expect(cycleService).not.toContain("CycleCapacityRpcClient");
-    expect(cycleService).not.toContain('rpc("reserve_capacity"');
-    expect(cycleService).not.toContain('rpc("release_capacity"');
-    expect(cycleService).not.toContain("incrementCapacity(");
-    expect(cycleService).not.toContain("decrementCapacity(");
-    expect(cycleService).toContain('"cancelled"');
-  });
-
-  it("uses generated Supabase RPC types for customer delivery-choice mutations", () => {
-    expect(mutations).toContain('supabase.rpc(\n    "change_delivery_character_for_current_user"');
-    expect(mutations).toContain('supabase.rpc(\n    "change_delivery_collection_choice_for_current_user"');
-    expect(mutations).not.toContain("DeliveryChoiceRpcClient");
-    expect(mutations).not.toMatch(/supabase\s+as\s+unknown\s+as/i);
   });
 });

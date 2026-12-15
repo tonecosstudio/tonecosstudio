@@ -156,12 +156,15 @@ it("never bootstraps OrdaX Cloudflare resources from the Tonecos repo", () => {
     resolve(process.cwd(), "scripts/cloudflare/upload-catalog-webp-to-r2.mjs"),
     "utf8",
   );
-  const planner = readFileSync(
-    resolve(process.cwd(), "scripts/catalog/build-telegram-webp-db-import-plan.mjs"),
-    "utf8",
-  );
   expect(uploader).not.toContain('|| "ordax-catalog"');
-  expect(planner).not.toContain('"https://ordax.com.br"');
+  // Decisão (SITE-ENOENT-TRIO-DESENHO, 2026-12-15): a leitura do planner
+  // scripts/catalog/build-telegram-webp-db-import-plan.mjs e a asserção
+  // sobre ele foram removidas deste teste. O script foi removido
+  // deliberadamente pela onda B6 (21f649e3) com a família inteira do
+  // pipeline antigo Telegram→banco, e a carga real vive fora do repo
+  // (pacote do workspace). Não restaurar o script nem trocar o caminho
+  // pelo irmão build-telegram-webp-site-import-plan.mjs: é outro
+  // arquivo, com outro papel.
 });
 
 it("builds a single deterministic social image from TONART-owned sources", () => {
@@ -251,6 +254,27 @@ it("uses Pages native SPA routing without a circular fallback rewrite", () => {
 });
 
 it("keeps the previous brand out of customer-visible pages", () => {
+  // Decisões sobre entradas desta lista (padrão pricing: a decisão mora
+  // no arquivo):
+  // - "src/pages/catalog/ModelDetails.tsx" removida: a página foi
+  //   removida deliberadamente pela onda B1 (5e9da360) com a árvore
+  //   antiga do catálogo; a página de detalhes customer-visible é a
+  //   CanonicalModelDetails.tsx, que já está nesta lista — nada de
+  //   cobertura se perde (SITE-ENOENT-TRIO-DESENHO).
+  // - "src/components/collections/CollectionHero.tsx" trocada por
+  //   "src/pages/CollectionsArcade.tsx": o componente foi removido pela
+  //   Onda A (da947d5d) com o diretório src/components/collections/
+  //   inteiro e não tem componente sucessor — o hero foi absorvido
+  //   inline pela página viva de coleções, que é a superfície que o
+  //   cliente vê (SITE-ENOENT-QUARTETO-DESENHO).
+  // - "src/components/collections/HowItWorks.tsx" aposentada: removida
+  //   pela Onda A (da947d5d) sem sucessora nesta superfície — a
+  //   homônima viva é a seção "como funciona" da Nova Home, outra face
+  //   (SITE-ENOENT-QUARTETO-DESENHO).
+  // - "src/pages/admin/quotes/AdminQuotesPage.tsx" removida: removida
+  //   pela Onda A (da947d5d); a sucessora canônica
+  //   TonecosAdminQuotesPage.tsx já está nesta lista
+  //   (SITE-ENOENT-QUARTETO-DESENHO).
   const publicFiles = [
     "index.html",
     "src/pages/LandingPage.tsx",
@@ -260,11 +284,8 @@ it("keeps the previous brand out of customer-visible pages", () => {
     "src/pages/PublicCatalogContact.tsx",
     "src/pages/ContactArcade.tsx",
     "src/pages/catalog/CanonicalModelDetails.tsx",
-    "src/pages/catalog/ModelDetails.tsx",
     "src/pages/ArcadeLab.tsx",
-    "src/components/collections/CollectionHero.tsx",
-    "src/components/collections/HowItWorks.tsx",
-    "src/pages/admin/quotes/AdminQuotesPage.tsx",
+    "src/pages/CollectionsArcade.tsx",
     "src/pages/commercial/TonecosAccountPage.tsx",
     "src/pages/commercial/CommercialPage.tsx",
     "src/pages/commercial/TonecosAdminCoinsPage.tsx",
