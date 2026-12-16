@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database as TonecosMvpDatabase } from "@/integrations/supabase/tonecos-mvp.types";
+import type { Database as TonecosMvpDatabase } from "@/integrations/supabase/types";
 import { assertTonecosCommercialEnabled } from "@/config/tonecos-commercial-authority";
 import { requireTonecosAdminAccess } from "@/services/auth/tonecos-admin-access";
 

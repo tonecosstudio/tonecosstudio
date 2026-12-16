@@ -23,9 +23,7 @@ interface ActiveSubscriptionDetails extends ActiveSubscriptionSummary {
   plan: SubscriptionPlanSummary | null;
 }
 
-interface SubscriptionCollectionJoin {
-  collections: SubscriptionCollectionSummary | null;
-}
+
 
 export async function fetchActiveSubscriptionDetails(
   userId: string,
@@ -36,11 +34,17 @@ export async function fetchActiveSubscriptionDetails(
     return null;
   }
 
-  const [{ data: subscriptionCollections, error: collectionsError }, planQuery] = await Promise.all([
-    supabase
-      .from("subscription_collections")
-      .select("collection_id, collections(id, name, slug)")
-      .eq("subscription_id", subscription.id),
+  // The current schema links a subscription to its collection directly
+  // (subscriptions.collection_id); the retired subscription_collections
+  // join table does not exist. The list therefore holds at most one entry.
+  const [collectionQuery, planQuery] = await Promise.all([
+    subscription.collection_id
+      ? supabase
+          .from("collections")
+          .select("id, name, slug")
+          .eq("id", subscription.collection_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
     subscription.plan_id
       ? supabase
           .from("subscription_plans")
@@ -50,8 +54,8 @@ export async function fetchActiveSubscriptionDetails(
       : Promise.resolve({ data: null, error: null }),
   ]);
 
-  if (collectionsError) {
-    throw collectionsError;
+  if (collectionQuery.error) {
+    throw collectionQuery.error;
   }
 
   if (planQuery.error) {
@@ -60,11 +64,15 @@ export async function fetchActiveSubscriptionDetails(
 
   return {
     ...subscription,
-    collections_list:
-      (subscriptionCollections as SubscriptionCollectionJoin[] | null)
-        ?.map((item) => item.collections)
-        .filter((collection): collection is SubscriptionCollectionSummary => Boolean(collection)) ??
-      [],
+    collections_list: collectionQuery.data
+      ? [
+          {
+            id: collectionQuery.data.id,
+            name: collectionQuery.data.name,
+            slug: collectionQuery.data.slug ?? "",
+          },
+        ]
+      : [],
     plan: planQuery.data,
   };
 }

@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { log } from "@/lib/logger";
 import type { DeliveryAddress, ProfileRow } from "@/lib/profile";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database as TonecosMvpDatabase } from "@/integrations/supabase/tonecos-mvp.types";
+import type { Database as TonecosMvpDatabase } from "@/integrations/supabase/types";
 import { decimalToHundredths } from "@/services/commercial/tonart-commerce-rules";
 
 const tonecos = supabase as unknown as SupabaseClient<TonecosMvpDatabase>;

@@ -1,7 +1,7 @@
 import { assertTonecosCommercialEnabled } from "@/config/tonecos-commercial-authority";
 import { supabase } from "@/integrations/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/tonecos-mvp.types";
+import type { Database } from "@/integrations/supabase/types";
 import { decimalToHundredths } from "@/services/commercial/tonart-commerce-rules";
 import { isTonecosLocalPreviewEnabled } from "@/services/customer/tonecos-account-service";
 import { requireAuthenticatedUserId } from "@/services/auth/current-user";

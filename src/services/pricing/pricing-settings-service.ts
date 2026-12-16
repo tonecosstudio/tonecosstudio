@@ -329,35 +329,13 @@ export async function fetchPricingSettings(
       salesOpenDay,
     };
 
-    try {
-      const { data: productionData, error: prodError } = await supabase.rpc(
-        "get_current_production_limit",
-      );
-
-      if (!prodError && productionData && productionData.length > 0) {
-        const current = productionData[0];
-        const currentMonthLimit = Number(current.prod_global_limit);
-        const currentMonthSold = Number(current.prod_units_sold);
-        const currentMonthAvailable = Number(current.prod_available);
-        const currentMonthPercentage = Number(current.prod_percentage_sold);
-
-        if (
-          [
-            currentMonthLimit,
-            currentMonthSold,
-            currentMonthAvailable,
-            currentMonthPercentage,
-          ].every(Number.isFinite)
-        ) {
-          settings.currentMonthLimit = currentMonthLimit;
-          settings.currentMonthSold = currentMonthSold;
-          settings.currentMonthAvailable = currentMonthAvailable;
-          settings.currentMonthPercentage = currentMonthPercentage;
-        }
-      }
-    } catch {
-      // Production metrics are optional and must never replace commercial pricing.
-    }
+    // The optional current-month production metrics used to be enriched from
+    // the get_current_production_limit RPC. That RPC does not exist in the
+    // current schema (production capacity now lives in system_settings and
+    // the reserve_capacity RPC), so the enrichment always fell through its
+    // graceful path in production and the currentMonth* fields stayed unset.
+    // The dead call was removed in the stage-4 types correction; the fields
+    // remain optional on PricingSettings.
 
     cachedSettings = settings;
     cacheTimestamp = now;

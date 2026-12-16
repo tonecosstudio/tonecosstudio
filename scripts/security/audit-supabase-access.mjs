@@ -54,9 +54,9 @@ const EDGE_RATE_LIMIT_APPLIED =
   /\b(checkRateLimit|assertRateLimitedAdmin|requireRateLimitedSharedSecret)\b/;
 const EDGE_DIRECT_SHARED_SECRET = /\brequireSharedSecret\b/;
 const EDGE_RATE_LIMIT_EXEMPT_FUNCTIONS = new Set([
-  // Stripe webhooks must be governed by Stripe signature verification,
-  // idempotent event recording, and upstream WAF/provider limits; request bursts can be legitimate retries.
-  "stripe-webhook",
+  // The stripe-webhook exemption was removed with the function itself in
+  // the stage-4 types correction (2026-12-15): the Stripe subsystem is
+  // retired; live payment is Pix/manual over the November RPC lineage.
 ]);
 const APP_HARDCODED_ADMIN_ROLE_REFERENCE =
   /["']super_admin["']|\[\s*["']admin["']\s*,\s*["']super_admin["']\s*\]/;

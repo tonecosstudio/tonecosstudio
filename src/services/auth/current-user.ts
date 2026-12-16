@@ -41,10 +41,13 @@ export async function assertCurrentUserId(userId: string): Promise<string> {
 }
 
 async function checkAdminAccessForUserId(userId: string): Promise<boolean> {
-  const { data, error } = await supabase.rpc("has_role", {
-    _user_id: userId,
-    _role: "admin",
-  });
+  // The retired has_role RPC does not exist in the current schema. The live
+  // authority is is_tonecos_admin(), which evaluates the authenticated user;
+  // every caller of this helper passes the current user's own id, so assert
+  // that identity first and then ask the live RPC.
+  await assertCurrentUserId(userId);
+
+  const { data, error } = await supabase.rpc("is_tonecos_admin");
 
   if (error) {
     throw error;

@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { assertTonecosQuotesEnabled } from "@/config/tonecos-commercial-authority";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database as TonecosMvpDatabase } from "@/integrations/supabase/tonecos-mvp.types";
+import type { Database as TonecosMvpDatabase } from "@/integrations/supabase/types";
 import { requireTonecosAdminAccess } from "@/services/auth/tonecos-admin-access";
 import type { CatalogQuoteItem } from "@/services/customer/catalog-quote-service";
 import { MAX_CANONICAL_SELECTION } from "@/services/catalog/public-catalog-selection";

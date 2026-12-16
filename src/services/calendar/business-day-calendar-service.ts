@@ -7,8 +7,6 @@
  * @module businessDayService
  */
 
-import { supabase } from '@/integrations/supabase/client';
-import { log } from '@/lib/logger';
 import {
   addHolidayRpc,
   deleteHolidayRpc,
@@ -39,29 +37,6 @@ export interface HolidayInput {
   type: 'national' | 'state';
   state_code?: string;
   is_recurring?: boolean;
-}
-
-type HolidayRow = {
-  id: string;
-  holiday_date?: string | null;
-  date?: string | null;
-  name: string;
-  description?: string | null;
-  type?: 'national' | 'state' | null;
-  state_code?: string | null;
-  is_recurring?: boolean | null;
-};
-
-function toHoliday(row: HolidayRow): Holiday {
-  return {
-    id: row.id,
-    holiday_date: row.holiday_date ?? row.date ?? '',
-    name: row.name,
-    description: row.description ?? undefined,
-    type: row.type ?? 'national',
-    state_code: row.state_code ?? undefined,
-    is_recurring: row.is_recurring ?? false,
-  };
 }
 
 /**
@@ -243,37 +218,18 @@ class BusinessDayService {
       return cached.map(holiday => ({ ...holiday }));
     }
 
-    // Buscar do banco de dados
-    const holidays = await this.fetchHolidaysFromDB(year);
+    // The holidays table does not exist in the current schema, so there
+    // is no live holiday source: the old database read always errored and
+    // fell back to an empty list, which is now the explicit behavior.
+    // Business-day math therefore runs on weekends only until a holiday
+    // source is re-established (registered in the stage-4 correction).
+    const holidays: Holiday[] = [];
 
     // Atualizar cache
     this.holidayCache.set(year, holidays.map(holiday => ({ ...holiday })));
     this.cacheExpiry.set(year, now + this.CACHE_TTL);
 
     return holidays;
-  }
-
-  /**
-   * Busca feriados do banco de dados
-   * 
-   * @param year - Ano
-   * @returns Lista de feriados
-   * @private
-   */
-  private async fetchHolidaysFromDB(year: number): Promise<Holiday[]> {
-    const { data, error } = await supabase
-      .from('holidays')
-      .select('*')
-      .gte('holiday_date', `${year}-01-01`)
-      .lte('holiday_date', `${year}-12-31`)
-      .order('holiday_date');
-
-    if (error) {
-      log.error('Erro ao buscar feriados', { error, year });
-      return [];
-    }
-
-    return ((data || []) as unknown as HolidayRow[]).map(toHoliday);
   }
 
   /**

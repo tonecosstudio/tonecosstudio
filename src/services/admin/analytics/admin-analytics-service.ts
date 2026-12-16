@@ -48,19 +48,18 @@ export async function fetchAdminAnalyticsStats(): Promise<AdminAnalyticsStats> {
     { count: totalModels },
     activeSubscriptions,
     orderMetrics,
-    { data: profileData },
   ] = await Promise.all([
     supabase.from("profiles").select("*", { count: "exact", head: true }),
     fetchOrdersCounts(),
-    supabase.from("models").select("*", { count: "exact", head: true }),
+    supabase.from("public_catalog_models").select("*", { count: "exact", head: true }),
     fetchActiveSubscriptionCount(),
     fetchAdminOrderMetrics(),
-    supabase.from("profiles").select("profile_completion"),
   ]);
 
-  const avgCompletion = profileData?.length
-    ? profileData.reduce((sum, p) => sum + (p.profile_completion || 0), 0) / profileData.length
-    : 0;
+  // The current profiles table has no profile_completion column, so the
+  // average completion metric has no live source; the dead select always
+  // errored and the metric already fell back to 0 in production.
+  const avgCompletion = 0;
 
   return {
     totalUsers: totalUsers || 0,
@@ -107,13 +106,13 @@ export async function fetchAdminAnalyticsRecentOrders(): Promise<RecentOrder[]> 
 }
 
 export async function fetchAdminAnalyticsTopCollectors(): Promise<TopCollector[]> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, display_name, full_name, collector_level, pieces_owned, total_spent")
-    .order("total_spent", { ascending: false })
-    .limit(5);
-  if (error) throw error;
-  return (data || []) as TopCollector[];
+  // The current profiles table carries no collector ranking columns
+  // (collector_level, pieces_owned, total_spent and display_name all
+  // belong to the retired schema), so the top-collectors ranking has no
+  // live source. The old select always errored and threw, taking the
+  // analytics section down; the ranking stays empty until it is rebuilt
+  // on the live Coins lineage (registered in the stage-4 correction).
+  return [];
 }
 
 export async function fetchAdminAnalyticsCollectionsStats(): Promise<CollectionsStats> {

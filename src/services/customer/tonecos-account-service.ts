@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database as TonecosMvpDatabase } from "@/integrations/supabase/tonecos-mvp.types";
+import type { Database as TonecosMvpDatabase } from "@/integrations/supabase/types";
 import { assertTonecosCommercialEnabled } from "@/config/tonecos-commercial-authority";
 import { LOCAL_SUPABASE_FALLBACK } from "@/config/supabase-environment";
 import { isPasswordPolicyCompliant } from "@/config/auth";
@@ -28,9 +28,9 @@ export const TONECOS_LOCAL_PREVIEW_USER_ID =
 export const TONECOS_LOCAL_PREVIEW_QUOTE_ID =
   "a0000000-0000-4000-8000-000000000001";
 const PROFILE_SELECT =
-  "id,email,full_name,phone,whatsapp,cpf,birth_date,delivery_address,preferred_contact_channel,quote_updates,production_updates,marketing_emails,created_at,updated_at" as const;
+  "id,email,full_name,phone,whatsapp,cpf,birth_date,delivery_address,preferred_contact_channel,quote_updates,production_updates,marketing_emails,notification_preferences,created_at,updated_at" as const;
 const PROFILE_SELECT_WITHOUT_TAX_DETAILS =
-  "id,email,full_name,phone,whatsapp,delivery_address,preferred_contact_channel,quote_updates,production_updates,marketing_emails,created_at,updated_at" as const;
+  "id,email,full_name,phone,whatsapp,delivery_address,preferred_contact_channel,quote_updates,production_updates,marketing_emails,notification_preferences,created_at,updated_at" as const;
 let localPreviewProfile: AccountProfile | null = null;
 let localPreviewSignedOut = false;
 // In-memory recovery proof, established only by Supabase's one-time OTP
@@ -68,6 +68,7 @@ function createLocalPreviewProfile(): AccountProfile {
     quote_updates: true,
     production_updates: true,
     marketing_emails: false,
+    notification_preferences: {},
     created_at: now,
     updated_at: now,
   };

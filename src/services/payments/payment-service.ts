@@ -46,9 +46,13 @@ function actionForTimelineStatus(
 async function loadPaymentTimelineFromRls(
   payment: TimelinePayment,
 ): Promise<PaymentTimelineEvent[]> {
+  // The retired order_status_history table does not exist in the current
+  // schema. Its live successor for payment review events is
+  // payment_verification_audit_logs (same order_id/order_type addressing;
+  // previous_status is the old_status column under its current name).
   const historyResult = await supabase
-    .from("order_status_history")
-    .select("id,old_status,new_status,notes,created_at")
+    .from("payment_verification_audit_logs")
+    .select("id,previous_status,new_status,notes,created_at")
     .eq("order_id", payment.id)
     .eq("order_type", "manual_payment")
     .order("created_at", { ascending: true });
@@ -76,7 +80,7 @@ async function loadPaymentTimelineFromRls(
       id: row.id,
       payment_id: payment.id,
       action_type: actionForTimelineStatus(row.new_status, row.notes),
-      old_status: row.old_status,
+      old_status: row.previous_status,
       new_status: row.new_status,
       notes: row.notes,
       created_at: row.created_at,
@@ -131,15 +135,17 @@ async function loadPaymentTimelineFromRls(
  * are sanitized before being exposed to the UI.
  */
 async function fetchPaymentById(id: string): Promise<PaymentDetails | null> {
+  // The admin_payment_methods and payment_files relations do not exist in
+  // the current schema (payment method is now a plain column on
+  // manual_payments; voucher files live in the quote/payment storage
+  // flow), so the old joined select failed at runtime and no payment
+  // detail ever loaded. The base record loads on its own; the method
+  // object and the files list stay empty until the admin payments hub
+  // read model is rebuilt on the live sources (registered in the stage-4
+  // correction report).
   const { data, error } = await supabase
     .from("manual_payments")
-    .select(
-      `
-      *,
-      payment_method:admin_payment_methods(*),
-      files:payment_files(*)
-    `,
-    )
+    .select("*")
     .eq("id", id)
     .maybeSingle();
 
@@ -147,11 +153,20 @@ async function fetchPaymentById(id: string): Promise<PaymentDetails | null> {
     throw error;
   }
 
-  const result = data as unknown as PaymentDetailsRow | null;
+  const base = data as unknown as Omit<
+    PaymentDetailsRow,
+    "payment_method" | "files"
+  > | null;
 
-  if (!result) {
+  if (!base) {
     return null;
   }
+
+  const result: PaymentDetailsRow = {
+    ...base,
+    payment_method: null,
+    files: [],
+  };
 
   const [timeline, profileResult] = await Promise.all([
     loadPaymentTimelineFromRls(result),

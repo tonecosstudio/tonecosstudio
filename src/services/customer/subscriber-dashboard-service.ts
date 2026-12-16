@@ -246,10 +246,6 @@ type DeliveryQueryRow = Omit<SubscriberDelivery, "collections" | "collection_cha
     | Pick<SubscriberCollectionSummary, "id" | "name">
     | Pick<SubscriberCollectionSummary, "id" | "name">[]
     | null;
-  collection_characters:
-    | SubscriberDelivery["collection_characters"]
-    | NonNullable<SubscriberDelivery["collection_characters"]>[]
-    | null;
 };
 
 
@@ -282,6 +278,11 @@ export async function listSubscriberDeliveries(subscriptionIds: string[]): Promi
     return [];
   }
 
+  // The current schema has no collection_characters relation on
+  // subscription_deliveries (character_id/collection_character_id are plain
+  // columns without a foreign key), so the old join failed at runtime and
+  // the whole deliveries query threw. The character summary stays null, as
+  // the SubscriberDelivery contract allows.
   const { data, error } = await supabase
     .from("subscription_deliveries")
     .select(`
@@ -290,10 +291,6 @@ export async function listSubscriberDeliveries(subscriptionIds: string[]): Promi
       delivery_number,
       delivery_order,
       tracking_code,
-      collection_characters (
-        name,
-        description
-      ),
       collections (
         id,
         name
@@ -309,6 +306,6 @@ export async function listSubscriberDeliveries(subscriptionIds: string[]): Promi
   return ((data ?? []) as DeliveryQueryRow[]).map((delivery) => ({
     ...delivery,
     collections: firstRelation(delivery.collections),
-    collection_characters: firstRelation(delivery.collection_characters),
+    collection_characters: null,
   }));
 }

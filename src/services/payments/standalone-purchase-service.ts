@@ -171,14 +171,14 @@ export async function rejectPaymentVoucher(
   try {
     const { data: profile, error } = await supabase
       .from("profiles")
-      .select("email, full_name, display_name")
+      .select("email, full_name")
       .eq("id", userId)
       .maybeSingle();
 
     if (error || !profile?.email) return;
 
     const name =
-      profile.full_name || profile.display_name || profile.email.split("@")[0];
+      profile.full_name || profile.email.split("@")[0];
     const voucherLabel = voucherType === "deposit" ? "depósito" : "saldo";
     const html = [
       `<p>Olá, ${escapeHtml(name)}.</p>`,
