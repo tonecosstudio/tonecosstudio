@@ -367,3 +367,6 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 
 [functions.tonart-collector-agent]
 verify_jwt = false
+
+[functions.tonart-quotes]
+verify_jwt = true
