@@ -34,6 +34,15 @@ Executado e no ar. Fica como registro de como o estado atual nasceu:
 - **Baseline pós-corte (travada):** categorias 7 · franquias 256 · pastas 1.013 · modelos 6.837 (2.575 publicados + 4.262 previews) · imagens 2.679 · RPC `public_catalog_categories` total = **2.575** · registros `org-*` = 0.
 - **Rollback do corte:** voltar `VITE_CATALOG_SOURCE` para `worker` (ou remover) e redeployar — o Worker/D1/R2 não foram tocados.
 
+### 3.1 Correção de 16/12/2026 — a carga respeita a quarentena SpecialSTL (defeito-raiz do M8)
+
+A carga de 13/12 escreveu os 264 modelos `confirmed` da quarentena SpecialSTL como publicados: a API do Worker os lista (o selo vive no gateway e na mídia, não na API) e o loader não consultava a quarentena. O ato do M8 (decisão do dono, 16/12/2026) apaga as linhas atuais; esta correção fecha a raiz pra nenhuma carga futura as ressuscitar:
+
+- `scripts/catalog/load-public-catalog-to-supabase.mjs` (restaurado — a remoção na limpeza B6 era indevida: este documento e o cabeçalho da migration do corte o prescrevem como a carga do segmento baseline) filtra os modelos bloqueados na **exportação** e de novo na **carga** (um diretório de exportação pré-correção, ou retomado de checkpoint antigo, não ressuscita selado). Linhas de imagem dos bloqueados caem junto.
+- O conjunto bloqueado é **derivado**, nunca lista à mão: `deriveQuarantineBlockedCatalogModelIds` em `scripts/security/catalog-public-media-approval-policy.mjs` = `confirmed` de `specialstl-quarantine.json` menos os liberados modelo a modelo por `public-render-approvals.json` (a liberação só vale quando a chave aprovada é exatamente a registrada como `replacement.approvedImageStorageKey`; manifesto inconsistente lança e a carga para — fail-closed). Testes: `scripts/security/catalog-public-media-approval-policy.test.mjs`.
+- A carga org-* (§4) **não** é vetor deste defeito: ela só escreve linhas `org-*` derivadas do manifesto do coletor, e o conjunto da quarentena é de IDs `mdl_*` — espaços disjuntos, provado na extração (`01_extract` lê `org_models`). A guarda anti-selo dela (§4.2) é de outro selo (hashes de mídia selada do coletor) e segue como está. A rotina de delta nunca re-roda a carga integral (§4.5/rotina de delta) e não toca a quarentena em nenhuma camada.
+- Ordem segura dos atos: o DELETE do M8 pode ir antes ou depois desta correção pousar — com ela, o DELETE é definitivo; sem ela, é paliativo até a próxima carga cheia do segmento baseline.
+
 ## 4. Carga do catálogo organizado (org-*) — roteiro governante
 
 Carga dos **20.743 modelos organizados** no app do coletor (prefixo `org-*`), sobre a baseline da §3. Preparada em 14/12/2026; a execução é despacho próprio e só dispara com o portão da §4.1 verde. Total esperado ao fim: RPC = **23.318** (2.575 + 20.743).

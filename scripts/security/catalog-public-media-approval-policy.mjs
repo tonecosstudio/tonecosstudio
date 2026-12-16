@@ -66,6 +66,54 @@ export const approvedPublicMediaPaths = validatePublicRenderApprovals(manifest);
 const restrictedModelIds = new Set(quarantine.confirmed.map((item) => item.modelId));
 const specialstlPathBrand = /(?:^|[^a-z0-9])special[\s._-]*stl(?:\.com)?(?=$|[^a-z0-9])/i;
 
+/**
+ * Load-side quarantine (M8 root fix, owner decision 2026-12-16): the model
+ * IDs a public catalog load must NEVER write to `public_catalog_models`.
+ * Derived only from the two manifests — a confirmed SpecialSTL model is
+ * blocked unless its recorded replacement render is exactly the approved
+ * one in `public-render-approvals.json` (the per-model release path).
+ * `validatePublicRenderApprovals` throws on any approval that does not
+ * actually release its quarantined model, so an inconsistent manifest
+ * fails closed here instead of silently unblocking a sealed model.
+ */
+export function deriveQuarantineBlockedCatalogModelIds(
+  restricted = quarantine,
+  approvedData = manifest,
+) {
+  const approvedKeys = validatePublicRenderApprovals(approvedData, restricted);
+  const blocked = new Set();
+  for (const entry of restricted.confirmed) {
+    const replacement = entry.replacement;
+    const released =
+      replacement?.status === "approved_authorized_render" &&
+      typeof replacement.approvedImageStorageKey === "string" &&
+      approvedKeys.has(replacement.approvedImageStorageKey);
+    if (!released) blocked.add(entry.modelId);
+  }
+  return blocked;
+}
+
+export const quarantineBlockedCatalogModelIds =
+  deriveQuarantineBlockedCatalogModelIds();
+
+/**
+ * Partition catalog model rows into the ones a public load may write and
+ * the quarantine-blocked ones it must drop (with their image rows). Used
+ * by the baseline loader on BOTH the export and the load path, so a stale
+ * export produced before this fix cannot resurrect a sealed model either.
+ */
+export function partitionCatalogModelsByQuarantine(
+  models,
+  blockedIds = quarantineBlockedCatalogModelIds,
+) {
+  const publishable = [];
+  const blocked = [];
+  for (const model of models) {
+    (blockedIds.has(model.id) ? blocked : publishable).push(model);
+  }
+  return { publishable, blocked };
+}
+
 export function isRestrictedCatalogMediaPath(path) {
   if (typeof path !== "string" || !path.startsWith("media/")) return false;
   // Inspect the decoded identity, not just its transport representation.
