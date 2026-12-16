@@ -1,4 +1,4 @@
-export type UserNotificationPriority = "low" | "medium" | "high" | "critical";
+export type UserNotificationPriority = "low" | "medium" | "high" | "urgent";
 
 export interface UserNotificationCenterItem {
   id: string;

@@ -67,6 +67,22 @@
 // the gateway needs no table DELETE; INVOKER requires it).
 // Porting the subsystem itself is a separate product decision and is
 // NOT part of this correction: no migration is added here.
+//
+// Port record (2026-12-15): the owner approved the port, and it lands
+// in migrations 20261215120000-20261215121000
+// (tonart_notifications_*): the four tables and the fifteen functions,
+// adapted to the November lineage (admin authority via
+// private_api.admin_users and private_api.is_current_admin(); no
+// profiles.role, no retired validation helpers). The port implements
+// the model this audit enforces — Modelo A of
+// SITE-NOTIFICACOES-PORTE-DESENHO-2026-12-15.md: column grants subset
+// of {is_read, read_at, updated_at} for read state, SECURITY INVOKER
+// read RPCs with the mode declared explicitly in the statement, and
+// admin deletion SECURITY DEFINER with EXECUTE service_role-only
+// behind the admin-rpc gateway. With the anchor present the three
+// requirements above are armed and satisfied, so this audit now
+// reports a full PASS (no annotation). The negative guards are
+// unchanged and stay armed in both states.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 

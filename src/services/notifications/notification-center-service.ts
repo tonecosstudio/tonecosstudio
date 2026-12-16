@@ -29,7 +29,7 @@ const USER_NOTIFICATION_PRIORITIES: readonly UserNotificationPriority[] = [
   "low",
   "medium",
   "high",
-  "critical",
+  "urgent",
 ];
 
 function toUserNotificationPriority(value: string): UserNotificationPriority {
