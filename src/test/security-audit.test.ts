@@ -102,7 +102,7 @@ describe("manual payment security invariants", () => {
     const paymentService = source("src/services/payments/payment-service.ts");
 
     it("assembles the sanitized timeline from the single RLS-protected history SSOT", () => {
-      expect(paymentService).toContain('.from("order_status_history")');
+      expect(paymentService).toContain('.from("payment_verification_audit_logs")');
       expect(paymentService).not.toContain('.from("payment_info_requests")');
       expect(paymentService).toContain('status === "requires_info"');
       expect(paymentService).toContain('return "info_requested"');
