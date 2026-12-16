@@ -92,12 +92,19 @@ async function logMalwareIncident(
   fileName: string,
   threats: string[],
 ) {
-  const { error } = await client.from("security_incidents").insert({
-    incident_type: "MALWARE_DETECTED",
-    file_name: fileName.slice(0, 255),
-    user_id: userId,
-    payment_id: paymentId,
-    details: {
+  // The retired security_incidents table does not exist in the current
+  // lineage. The canonical logger is public.record_security_event over
+  // public.security_events (service-role only); a blocked upload maps to
+  // its file_upload_blocked event type.
+  const { error } = await client.rpc("record_security_event", {
+    p_event_type: "file_upload_blocked",
+    p_severity: "critical",
+    p_source: "payment-proof",
+    p_user_id: userId,
+    p_endpoint: "upload-payment-proof",
+    p_details: {
+      file_name: fileName.slice(0, 255),
+      payment_id: paymentId,
       threats,
       scanner: "server",
       source: "payment-proof",
