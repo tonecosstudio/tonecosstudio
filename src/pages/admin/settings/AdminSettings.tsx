@@ -118,7 +118,7 @@ export default function AdminSettings() {
                     Limites de Produção
                   </h3>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Controle de limites e vendas por coleção
+                    Defina a capacidade oficial de produção mensal
                   </p>
                 </div>
                 <AdminProductionLimit />

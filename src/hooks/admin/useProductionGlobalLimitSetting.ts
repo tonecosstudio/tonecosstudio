@@ -18,7 +18,6 @@ export function useUpdateProductionGlobalLimitSetting() {
     mutationFn: (value: string) => updateProductionGlobalLimitSetting(value),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["production-global-limit-setting"] });
-      queryClient.invalidateQueries({ queryKey: ["production-limit"] });
     },
   });
 }
