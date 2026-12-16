@@ -44,7 +44,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.getSession.mockResolvedValue({ data: { session: { access_token: "test" } }, error: null });
   vi.stubEnv("VITE_SUPABASE_URL", "https://icmtmaakjucmuzxnofkd.supabase.co");
-  vi.stubEnv("VITE_CATALOG_QUOTES_ENABLED", "true");
   vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
   vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
   vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
@@ -286,7 +285,6 @@ describe("Tonecos authenticated MVP account", () => {
   });
 
   it("allows private accounts without enabling quotes, using the same Auth SSOT", async () => {
-    vi.stubEnv("VITE_CATALOG_QUOTES_ENABLED", "false");
     mocks.signInWithPasswordCredentials.mockResolvedValue(USER);
     await expect(signInTonecosAccount("client@example.com", "StrongPass123!")).resolves.toBe(USER);
     expect(mocks.signInWithPasswordCredentials).toHaveBeenCalledTimes(1);

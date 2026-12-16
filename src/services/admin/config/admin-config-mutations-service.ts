@@ -1,3 +1,4 @@
+import { assertValidCommercialSettingValues } from "@/lib/system-settings-write-validation";
 import { callAdminRpc } from "@/services/admin/rpc/admin-rpc-gateway";
 import {
   requireAdminRpcIntegerField,
@@ -56,6 +57,7 @@ function requireUuidArrayField(
 
 export async function upsertAdminSystemSettings(updates: Record<string, string>): Promise<void> {
   assertPublicSystemSettingKeys(updates);
+  assertValidCommercialSettingValues(updates);
   const expectedCount = Object.keys(updates).length;
 
   if (expectedCount === 0) {

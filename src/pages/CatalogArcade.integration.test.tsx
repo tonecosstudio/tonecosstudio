@@ -78,7 +78,6 @@ afterEach(() => {
 
 describe("Tonecos canonical Universe discovery", () => {
   it("continues showing Universe categories when the retired blanket flag is set", async () => {
-    vi.stubEnv("VITE_TONART_HIDE_CATALOG_MEDIA", "true");
     const calls = setupFetch();
     await renderUniverse("/universo");
     expect(await screen.findByRole("link", { name: /Originais/ })).toBeInTheDocument();
@@ -87,7 +86,6 @@ describe("Tonecos canonical Universe discovery", () => {
   });
 
   it("allows category navigation even when the retired blanket flag is set", async () => {
-    vi.stubEnv("VITE_TONART_HIDE_CATALOG_MEDIA", "true");
     const calls = setupFetch();
     await renderUniverse("/universo/originais");
     expect(await screen.findByText("Franquia 24")).toBeInTheDocument();

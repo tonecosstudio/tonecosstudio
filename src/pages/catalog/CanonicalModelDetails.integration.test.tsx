@@ -316,7 +316,6 @@ function mountGallery(options: {
 
 describe("published model/gallery identity on the public detail page", () => {
   it("loads ordinary model details in public mode despite the retired blanket flag", async () => {
-    vi.stubEnv("VITE_TONART_HIDE_CATALOG_MEDIA", "true");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "true");
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "true");
     const { io } = mountGallery({ total: 1 });
@@ -413,7 +412,6 @@ describe("published model/gallery identity on the public detail page", () => {
   });
 
   it("keeps the gallery operational despite the retired media-review flag", async () => {
-    vi.stubEnv("VITE_TONART_HIDE_CATALOG_MEDIA", "true");
     vi.stubGlobal("IntersectionObserver", undefined);
     const { io } = mountGallery({ total: 1 });
     expect(

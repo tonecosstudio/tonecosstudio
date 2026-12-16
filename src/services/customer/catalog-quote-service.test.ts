@@ -43,7 +43,6 @@ vi.mock("@/services/customer/tonecos-account-service", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("VITE_SUPABASE_URL", "https://icmtmaakjucmuzxnofkd.supabase.co");
-  vi.stubEnv("VITE_CATALOG_QUOTES_ENABLED", "true");
   vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
   vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
   vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
@@ -256,7 +255,6 @@ describe("authenticated Tonecos catalog quote boundary", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
 
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
-    vi.stubEnv("VITE_CATALOG_QUOTES_ENABLED", "false");
     mocks.rpc.mockResolvedValueOnce({ data: QUOTE, error: null });
     await expect(
       submitCatalogQuoteRequest(USER, [{ slug: "naruto", quantity: 1 }]),

@@ -1,4 +1,4 @@
-export const ADMIN_ACCESS_ROLES = ["admin", "super_admin"] as const;
+export const ADMIN_ACCESS_ROLES = ["admin"] as const;
 
 export type AdminAccessRole = (typeof ADMIN_ACCESS_ROLES)[number];
 
@@ -17,5 +17,5 @@ export function hasAnyAdminAccessRole(
 }
 
 export function formatAdminAccessRoleLabel(role: AdminAccessRole): string {
-  return role === "super_admin" ? "Super Admin" : "Admin";
+  return role === "admin" ? "Admin" : role;
 }

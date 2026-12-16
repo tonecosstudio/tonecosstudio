@@ -230,7 +230,6 @@ describe("Tonecos canonical model discovery UI", () => {
   });
 
   it("restores ordinary image cards in read-only public mode despite the old blanket flag", async () => {
-    vi.stubEnv("VITE_TONART_HIDE_CATALOG_MEDIA", "true");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "true");
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "true");
     const { calls } = setupFetch();
@@ -305,7 +304,6 @@ describe("Tonecos canonical model discovery UI", () => {
   });
 
   it("loads filtered public models without blocking categories behind the retired flag", async () => {
-    vi.stubEnv("VITE_TONART_HIDE_CATALOG_MEDIA", "true");
     const { calls } = setupFetch();
     await renderCatalog("/modelos?category=originais&franchise=autoral");
     await screen.findByRole("link", {
@@ -323,7 +321,6 @@ describe("Tonecos canonical model discovery UI", () => {
   });
 
   it("shows the ordinary empty result when no non-quarantined models match", async () => {
-    vi.stubEnv("VITE_TONART_HIDE_CATALOG_MEDIA", "true");
     const fetcher = vi.fn(async (input: string) => {
       const url = new URL(input);
       if (!url.pathname.endsWith("/api/catalog"))

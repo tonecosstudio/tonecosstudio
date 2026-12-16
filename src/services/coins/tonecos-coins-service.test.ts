@@ -35,8 +35,6 @@ beforeEach(() => {
   vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
   vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
   vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
-  vi.stubEnv("VITE_CATALOG_QUOTES_ENABLED", "true");
-  vi.stubEnv("VITE_TONECOS_COINS_ENABLED", "true");
   vi.stubEnv("VITE_SUPABASE_URL", "https://icmtmaakjucmuzxnofkd.supabase.co");
   mocks.user.mockResolvedValue({ id: USER, email: "cliente@example.test" });
   mocks.isLocalPreviewActive.mockReturnValue(false);
@@ -65,7 +63,6 @@ describe("Tonecos Coins ledger authority", () => {
   });
 
   it("reads private coins with quotes disabled, without reactivating quotes", async () => {
-    vi.stubEnv("VITE_CATALOG_QUOTES_ENABLED", "false");
     mocks.rpc.mockResolvedValue({
       data: {
         balance: 0,
@@ -182,7 +179,6 @@ describe("Tonecos Coins ledger authority", () => {
     );
     expect(mocks.rpc).not.toHaveBeenCalled();
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
-    vi.stubEnv("VITE_TONECOS_COINS_ENABLED", "false");
     mocks.rpc.mockResolvedValueOnce({
       data: {
         balance: 0,

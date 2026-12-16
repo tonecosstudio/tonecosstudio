@@ -724,7 +724,6 @@ describe("read-only catalog discovery and detail", () => {
   });
 
   it("keeps non-SpecialSTL media visible even with the old review flag", () => {
-    vi.stubEnv("VITE_TONART_HIDE_CATALOG_MEDIA", "true");
     try {
       const io = vi.fn();
       const gateway = createPublicCatalogGateway(

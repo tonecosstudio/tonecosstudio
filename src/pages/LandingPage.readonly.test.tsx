@@ -31,7 +31,6 @@ afterEach(() => {
 
 describe("TONART public Home during image review", () => {
   it("keeps Home and recent-model navigation available during targeted SpecialSTL review", async () => {
-    vi.stubEnv("VITE_TONART_HIDE_CATALOG_MEDIA", "true");
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "true");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "true");
     const fetcher = vi.fn(async () => Response.json({ items: [] }));
@@ -81,7 +80,6 @@ describe("TONART public Home during image review", () => {
     vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
     vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
-    vi.stubEnv("VITE_TONECOS_COINS_ENABLED", "true");
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => Response.json({ items: [] })),

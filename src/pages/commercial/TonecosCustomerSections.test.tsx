@@ -83,7 +83,6 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubEnv("VITE_CATALOG_QUOTES_ENABLED", "true");
   mocks.getUser.mockResolvedValue({
     id: "11111111-1111-4111-8111-111111111111",
     email: "cliente@example.com",

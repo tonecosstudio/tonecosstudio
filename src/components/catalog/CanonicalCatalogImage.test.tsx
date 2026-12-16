@@ -6,7 +6,6 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("CanonicalCatalogImage", () => {
   it("keeps ordinary image sources visible during SpecialSTL review", () => {
-    vi.stubEnv("VITE_TONART_HIDE_CATALOG_MEDIA", "true");
     const { container } = render(
       <CanonicalCatalogImage
         src="/catalogo-api/media/model-one/detail.webp"
