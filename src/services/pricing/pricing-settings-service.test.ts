@@ -84,18 +84,15 @@ describe("commercial pricing settings — single authority", () => {
     expect(mocks.warn).toHaveBeenCalled();
   });
 
-  it("keeps commercial values authoritative when optional production metrics fail", async () => {
-    mocks.rpc.mockRejectedValueOnce(new Error("metrics offline"));
+  it("keeps commercial values authoritative without enriching production metrics", async () => {
     const result = await fetchPricingSettings();
     expect(result.defaultPricePix).toBe(475);
     expect(result.currentMonthLimit).toBeUndefined();
-    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith(
-      "get_current_production_limit",
-    );
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it("accepts only finite production metrics in the optional response", async () => {
-    mocks.rpc.mockResolvedValueOnce({
+  it("does not merge production metrics into the pricing settings", async () => {
+    mocks.rpc.mockResolvedValue({
       data: [
         {
           prod_global_limit: 25,
@@ -107,12 +104,12 @@ describe("commercial pricing settings — single authority", () => {
       error: null,
     });
     const result = await fetchPricingSettings();
-    expect(result).toMatchObject({
-      currentMonthLimit: 25,
-      currentMonthSold: 6,
-      currentMonthAvailable: 19,
-      currentMonthPercentage: 24,
-    });
+    expect(result.currentMonthLimit).toBeUndefined();
+    expect(result.currentMonthSold).toBeUndefined();
+    expect(result.currentMonthAvailable).toBeUndefined();
+    expect(result.currentMonthPercentage).toBeUndefined();
+    expect(result.defaultPriceFull).toBe(500);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
   it("ignores incomplete production metrics without changing prices", async () => {

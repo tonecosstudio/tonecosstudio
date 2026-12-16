@@ -99,14 +99,6 @@ function createLimitedQuery(result: QueryResult) {
   return query;
 }
 
-function createTerminalEqQuery(result: QueryResult) {
-  const eq = vi.fn().mockResolvedValue(result);
-  return {
-    select: vi.fn().mockReturnValue({ eq }),
-    eq,
-  };
-}
-
 describe("collector self service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -262,57 +254,41 @@ describe("customer dashboard service", () => {
     mocks.assertCurrentUserId.mockResolvedValue(undefined);
   });
 
-  it("aggregates quotes, likes, wishlist and collector stats", async () => {
+  it("aggregates quotes and reports zeroed likes, wishlist and collector stats", async () => {
     const quotes = createLimitedQuery({
       data: [{ id: "quote-1", status: "pending", created_at: "2026-09-17T12:00:00.000Z" }],
       error: null,
     });
-    const likes = createTerminalEqQuery({ data: [{ id: "like-1" }, { id: "like-2" }], error: null });
-    const wishlist = createTerminalEqQuery({ data: [{ id: "wish-1" }], error: null });
-    const collector = createMaybeSingleQuery({
-      data: { collector_level: 3, collector_xp: 250, pieces_owned: 8, total_spent: 900 },
-      error: null,
-    });
 
+    // Current contract (stage-4 types correction): the live schema has no
+    // model_likes or wishlist table and profiles carries no collector
+    // columns, so the dashboard reads only quotes; both counts are
+    // factually zero and the collector summary stays null. Any other
+    // table access throws here, pinning the single live query.
     mocks.from.mockImplementation((table: string) => {
       if (table === "quotes") return quotes;
-      if (table === "model_likes") return likes;
-      if (table === "wishlist") return wishlist;
-      if (table === "profiles") return collector;
       throw new Error(`Unexpected table ${table}`);
     });
 
     await expect(getCustomerDashboardStats(USER_ID)).resolves.toEqual({
       quotes: [{ id: "quote-1", status: "pending", created_at: "2026-09-17T12:00:00.000Z" }],
       totalQuotes: 1,
-      totalLikes: 2,
-      totalWishlist: 1,
-      collector: { collector_level: 3, collector_xp: 250, pieces_owned: 8, total_spent: 900 },
+      totalLikes: 0,
+      totalWishlist: 0,
+      collector: null,
     });
     expect(mocks.assertCurrentUserId).toHaveBeenCalledWith(USER_ID);
+    expect(mocks.from).toHaveBeenCalledTimes(1);
+    expect(mocks.from).toHaveBeenCalledWith("quotes");
     expect(quotes.limit).toHaveBeenCalledWith(5);
   });
 
-  it.each(["quotes", "model_likes", "wishlist", "profiles"] as const)(
-    "fails closed when the %s dashboard query fails",
-    async (failedTable) => {
-      const error = { message: `${failedTable} failed` };
-      const quotes = createLimitedQuery({ data: [], error: failedTable === "quotes" ? error : null });
-      const likes = createTerminalEqQuery({ data: [], error: failedTable === "model_likes" ? error : null });
-      const wishlist = createTerminalEqQuery({ data: [], error: failedTable === "wishlist" ? error : null });
-      const collector = createMaybeSingleQuery({ data: null, error: failedTable === "profiles" ? error : null });
+  it("fails closed when the quotes dashboard query fails", async () => {
+    const error = { message: "quotes failed" };
+    mocks.from.mockReturnValue(createLimitedQuery({ data: null, error }));
 
-      mocks.from.mockImplementation((table: string) => {
-        if (table === "quotes") return quotes;
-        if (table === "model_likes") return likes;
-        if (table === "wishlist") return wishlist;
-        if (table === "profiles") return collector;
-        throw new Error(`Unexpected table ${table}`);
-      });
-
-      await expect(getCustomerDashboardStats(USER_ID)).rejects.toBe(error);
-    },
-  );
+    await expect(getCustomerDashboardStats(USER_ID)).rejects.toBe(error);
+  });
 
   it("lists only unread dashboard notifications and normalizes null messages", async () => {
     const query = createLimitedQuery({

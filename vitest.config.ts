@@ -7,6 +7,21 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    env: {
+      // Hermetic test environment. The suite was written against the
+      // .env.example defaults; these pins keep a developer/production
+      // environment (a local .env.local or exported VITE_* variables)
+      // from leaking into a run and silently swapping the transports
+      // and commercial branches the tests mock. CATALOG_SOURCE selects
+      // the public catalog transport as a module constant, and the
+      // public Supabase pair instantiates the Supabase gateway when
+      // configured — both must stay on the test defaults below.
+      VITE_CATALOG_SOURCE: "worker",
+      VITE_TONECOS_COMMERCIAL_MVP: "false",
+      VITE_CANONICAL_CATALOG_API_BASE: "",
+      VITE_SUPABASE_URL: "",
+      VITE_SUPABASE_PUBLISHABLE_KEY: "",
+    },
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     fileParallelism: false,
