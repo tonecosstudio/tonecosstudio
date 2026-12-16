@@ -8,20 +8,26 @@
  *
  * Source of the URLs is the same public catalog the site serves, read
  * over Supabase PostgREST with the publishable (anon) key — never a
- * service key — from the public tables created by the 2026-12-13 cutover
+ * service key. The public catalog was created by the 2026-12-13 cutover
  * migration (supabase/migrations/20261213090000_public_catalog_supabase_cutover.sql):
  *
- *   public.public_catalog_models      slug (unique), telegram_preview
- *   public.public_catalog_categories  slug, position
+ *   RPC public_catalog_sitemap_slugs  slug of every published model
+ *   public.public_catalog_categories  slug, position (table read)
+ *
+ * Model slugs come from the RPC, not the table: since the 2026-12-16
+ * hardening migration (20261216193000_public_catalog_preview_leak_hardening)
+ * the direct read on public_catalog_models is revoked for anon and
+ * authenticated, because the public policy exposed every column of the
+ * Telegram preview rows. The RPC returns only the slugs of published
+ * rows, with the preview exclusion (`telegram_preview is null`) enforced
+ * at the source — the same visibility predicate the
+ * public_catalog_page / public_catalog_model RPCs apply.
  *
  * Visibility predicate = the site's own. The catalog load only writes
  * publishable rows to these tables (the 1,019 invisible models — sealed
- * media or no media — are never written), and rows still marked as
- * Telegram previews are excluded here exactly like the
- * public_catalog_page / public_catalog_model RPCs exclude them
- * (`telegram_preview is null`). No URL is emitted from any other source:
- * no internal tables, no sealed/quarantine list, no export manifest.
- * What is quarantined cannot leak, not even as a URL.
+ * media or no media — are never written). No URL is emitted from any
+ * other source: no internal tables, no sealed/quarantine list, no export
+ * manifest. What is quarantined cannot leak, not even as a URL.
  *
  * Outputs, written into dist/ next to robots.txt:
  *
@@ -113,8 +119,8 @@ function resolvePublicCatalogRead(env) {
   return { base: url.replace(/\/+$/, ""), publishableKey };
 }
 
-async function readPublicPage(read, fetcher, table, params) {
-  const response = await fetcher(read.base + "/rest/v1/" + table + "?" + params, {
+async function readPublicPage(read, fetcher, resource, params) {
+  const response = await fetcher(read.base + "/rest/v1/" + resource + "?" + params, {
     method: "GET",
     headers: {
       Accept: "application/json",
@@ -127,7 +133,7 @@ async function readPublicPage(read, fetcher, table, params) {
     const body = await response.text().catch(() => "");
     throw new Error(
       "Catalog sitemap: public read of " +
-        table +
+        resource +
         " failed with HTTP " +
         response.status +
         (body ? " — " + body.slice(0, 200) : ""),
@@ -135,24 +141,25 @@ async function readPublicPage(read, fetcher, table, params) {
   }
   const rows = await response.json();
   if (!Array.isArray(rows)) {
-    throw new Error("Catalog sitemap: public read of " + table + " did not return a row array");
+    throw new Error("Catalog sitemap: public read of " + resource + " did not return a row array");
   }
   const contentRange = response.headers.get("content-range") || "";
   const total = Number(contentRange.split("/").pop());
   if (!Number.isInteger(total) || total < 0) {
     throw new Error(
-      "Catalog sitemap: public read of " + table + " returned no exact count (content-range: " + contentRange + ")",
+      "Catalog sitemap: public read of " + resource + " returned no exact count (content-range: " + contentRange + ")",
     );
   }
   return { rows, total };
 }
 
 /**
- * Reads one text column of a public table in slug-stable pages of
- * PAGE_SIZE until the exact PostgREST count is collected. Any gap
- * between the reported total and the collected rows is a hard error.
+ * Reads the slug column of a public PostgREST resource (a table or an
+ * `rpc/<fn>` path) in slug-stable pages of PAGE_SIZE until the exact
+ * PostgREST count is collected. Any gap between the reported total and
+ * the collected rows is a hard error.
  */
-async function readAllValues(read, fetcher, table, extraParams, order) {
+async function readAllValues(read, fetcher, resource, extraParams, order) {
   const values = [];
   const seen = new Set();
   let total = null;
@@ -164,26 +171,26 @@ async function readAllValues(read, fetcher, table, extraParams, order) {
       offset: String(offset),
       ...extraParams,
     });
-    const page = await readPublicPage(read, fetcher, table, params.toString());
+    const page = await readPublicPage(read, fetcher, resource, params.toString());
     if (total === null) {
       total = page.total;
     } else if (page.total !== total) {
       throw new Error(
-        "Catalog sitemap: count of " + table + " changed during the read (" + total + " -> " + page.total + ")",
+        "Catalog sitemap: count of " + resource + " changed during the read (" + total + " -> " + page.total + ")",
       );
     }
     if (page.rows.length === 0 && values.length < total) {
       throw new Error(
-        "Catalog sitemap: public read of " + table + " stopped at " + values.length + " of " + total + " rows",
+        "Catalog sitemap: public read of " + resource + " stopped at " + values.length + " of " + total + " rows",
       );
     }
     for (const row of page.rows) {
       const value = row?.slug;
       if (typeof value !== "string" || value === "") {
-        throw new Error("Catalog sitemap: row of " + table + " without a slug");
+        throw new Error("Catalog sitemap: row of " + resource + " without a slug");
       }
       if (seen.has(value)) {
-        throw new Error("Catalog sitemap: duplicate slug " + value + " in " + table);
+        throw new Error("Catalog sitemap: duplicate slug " + value + " in " + resource);
       }
       seen.add(value);
       values.push(value);
@@ -191,7 +198,7 @@ async function readAllValues(read, fetcher, table, extraParams, order) {
   }
   if (values.length !== total) {
     throw new Error(
-      "Catalog sitemap: collected " + values.length + " slugs from " + table + " but the public count is " + total,
+      "Catalog sitemap: collected " + values.length + " slugs from " + resource + " but the public count is " + total,
     );
   }
   return values;
@@ -207,11 +214,14 @@ export async function generateCatalogSitemap({
 }) {
   const read = resolvePublicCatalogRead(env);
 
+  // Published models only, through the source-side RPC: the direct table
+  // read is revoked (see the header) and the preview exclusion lives in
+  // public_catalog_sitemap_slugs, not in a query parameter here.
   const modelSlugs = await readAllValues(
     read,
     fetcher,
-    "public_catalog_models",
-    { telegram_preview: "is.null" },
+    "rpc/public_catalog_sitemap_slugs",
+    {},
     "slug.asc",
   );
   if (modelSlugs.length === 0) {

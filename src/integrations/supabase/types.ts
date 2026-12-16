@@ -3083,7 +3083,17 @@ export type Database = {
         };
         Returns: Json;
       };
+      public_catalog_published_count: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       public_catalog_recent: { Args: { p_limit?: number }; Returns: Json };
+      public_catalog_sitemap_slugs: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          slug: string;
+        }[];
+      };
       purchase_character_with_coins: {
         Args: { p_character_id: string; p_user_id: string };
         Returns: {

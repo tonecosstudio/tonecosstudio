@@ -45,13 +45,18 @@ export async function fetchAdminAnalyticsStats(): Promise<AdminAnalyticsStats> {
   const [
     { count: totalUsers },
     ordersCounts,
-    { count: totalModels },
+    { data: publishedModelCount },
     activeSubscriptions,
     orderMetrics,
   ] = await Promise.all([
     supabase.from("profiles").select("*", { count: "exact", head: true }),
     fetchOrdersCounts(),
-    supabase.from("public_catalog_models").select("*", { count: "exact", head: true }),
+    // Published models only, counted at the source: the direct read on
+    // public_catalog_models is revoked (migration
+    // 20261216193000_public_catalog_preview_leak_hardening), and the old
+    // head count also inflated the metric with the Telegram preview rows
+    // (27,565 total vs 23,303 published).
+    supabase.rpc("public_catalog_published_count"),
     fetchActiveSubscriptionCount(),
     fetchAdminOrderMetrics(),
   ]);
@@ -64,7 +69,7 @@ export async function fetchAdminAnalyticsStats(): Promise<AdminAnalyticsStats> {
   return {
     totalUsers: totalUsers || 0,
     totalOrders: ordersCounts.all,
-    totalModels: totalModels || 0,
+    totalModels: publishedModelCount || 0,
     activeSubscriptions,
     totalRevenue: orderMetrics.revenue,
     avgCompletion: Math.round(avgCompletion),

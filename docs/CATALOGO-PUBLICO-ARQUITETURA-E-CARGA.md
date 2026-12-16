@@ -92,3 +92,12 @@ Comando (mesmo diretório, `registry.json` intacto): `python3 <pacote>/04_load_s
 - Dry-run `DIVERGE` ou `imagens_puladas_sem_variante > 0` = manifesto errado/incompleto: parar e voltar para a coordenação. Não ajustar alvos.
 - A chave do Supabase nunca aparece em comando, log ou relatório.
 - As contagens deste roteiro valem para o manifesto da §4.2. Manifesto novo = preparação nova (dry-run + fingerprints novos, registrados em adendo datado a este documento).
+
+## 5. Endurecimento da leitura pública (16/12/2026)
+
+Migration `supabase/migrations/20261216193000_public_catalog_preview_leak_hardening.sql` (aplicação é ato nomeado da fila; até lá vale o estado anterior):
+
+- **Leitura direta das tabelas de modelos/imagens: revogada.** `public_catalog_models` e `public_catalog_images` não têm mais `grant select` nem policy pública pra `anon`/`authenticated` — a policy antiga (`using (true)`) entregava pelo PostgREST **todas as colunas das 4.262 linhas de preview** (nome, descrição, `search_text`, `cover_storage_key`, objeto `telegram_preview` inteiro) a qualquer um com a chave publicável. Policy restante nas duas tabelas: só `service_role` (a carga escreve por ela e não é afetada). Categorias/franquias/pastas seguem com leitura pública: guardam só agregados pré-computados e não alcançam linhas de preview.
+- **As RPCs públicas são a única porta** — e, pra não dependerem do grant revogado, `public_catalog_page`, `public_catalog_recent`, `public_catalog_model` e `public_catalog_gallery` viraram `SECURITY DEFINER` (idioma das RPCs de pagamento/notificações de 15/12), devolvendo exatamente as projeções de antes.
+- **`public_catalog_recent` filtra preview** (`telegram_preview is null`, paridade com o Worker) e a **`public_catalog_page` global anula `cover_storage_key`** nas linhas de preview (idem Worker; a capa do preview é só o thumb dentro do objeto `telegram_preview`). A exibição de previews na busca global ("Em revisão") segue sendo desenho de produto.
+- **Duas RPCs estreitas substituem as duas leituras diretas legítimas:** `public_catalog_sitemap_slugs()` (slugs publicados; o gerador do sitemap não lê mais a tabela) e `public_catalog_published_count()` (contagem de publicados pro analytics do admin — a contagem direta antiga incluía os previews: 27.565 × 23.303).
