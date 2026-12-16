@@ -37,6 +37,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           browser_enabled?: boolean;
           created_at?: string;
@@ -85,7 +86,7 @@ export type Database = {
           {
             foreignKeyName: "admin_notification_settings_user_id_fkey";
             columns: ["user_id"];
-            isOneToOne: false;
+            isOneToOne: true;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
@@ -109,6 +110,7 @@ export type Database = {
           type: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           action_url?: string | null;
           created_at?: string;
@@ -166,6 +168,7 @@ export type Database = {
           subscription_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           delivery_id?: string | null;
@@ -201,7 +204,7 @@ export type Database = {
           {
             foreignKeyName: "bonus_pieces_subscription_id_fkey";
             columns: ["subscription_id"];
-            isOneToOne: false;
+            isOneToOne: true;
             referencedRelation: "subscriptions";
             referencedColumns: ["id"];
           },
@@ -218,6 +221,7 @@ export type Database = {
           identity_key: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           character_name: string;
           created_at?: string;
@@ -250,6 +254,7 @@ export type Database = {
           state: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           catalog_model_id: string;
           collection_id: string;
@@ -272,14 +277,14 @@ export type Database = {
           {
             foreignKeyName: "catalog_collection_curation_catalog_model_id_fkey";
             columns: ["catalog_model_id"];
-            isOneToOne: true;
+            isOneToOne: false;
             referencedRelation: "catalog_curation_model_profiles";
             referencedColumns: ["catalog_model_id"];
           },
           {
             foreignKeyName: "catalog_collection_curation_collection_id_fkey";
             columns: ["collection_id"];
-            isOneToOne: true;
+            isOneToOne: false;
             referencedRelation: "tonart_editorial_collections";
             referencedColumns: ["id"];
           },
@@ -296,6 +301,7 @@ export type Database = {
           identity_verified: boolean;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           catalog_model_id: string;
           catalog_model_slug: string;
@@ -336,6 +342,7 @@ export type Database = {
           tag_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           catalog_model_id: string;
           created_at?: string;
@@ -358,14 +365,14 @@ export type Database = {
           {
             foreignKeyName: "catalog_curation_model_tags_catalog_model_id_fkey";
             columns: ["catalog_model_id"];
-            isOneToOne: true;
+            isOneToOne: false;
             referencedRelation: "catalog_curation_model_profiles";
             referencedColumns: ["catalog_model_id"];
           },
           {
             foreignKeyName: "catalog_curation_model_tags_tag_id_fkey";
             columns: ["tag_id"];
-            isOneToOne: true;
+            isOneToOne: false;
             referencedRelation: "catalog_curation_tags";
             referencedColumns: ["id"];
           },
@@ -378,6 +385,7 @@ export type Database = {
           dimension: string;
           tag_id: string;
         };
+        ComputedFields: never;
         Insert: {
           alias_slug: string;
           created_at?: string;
@@ -411,6 +419,7 @@ export type Database = {
           status: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           definition_origin: string;
@@ -449,6 +458,7 @@ export type Database = {
           user_agent: string | null;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           admin_user_id?: string | null;
           change_reason: string;
@@ -536,8 +546,9 @@ export type Database = {
           total_characters: number | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
-          catalog_model_slugs: string[];
+          catalog_model_slugs?: string[];
           cover_image_url?: string | null;
           created_at?: string;
           description?: string | null;
@@ -610,6 +621,7 @@ export type Database = {
           used_capacity: number | null;
           year: number;
         };
+        ComputedFields: never;
         Insert: {
           alert_email?: string | null;
           alert_sms?: string | null;
@@ -682,6 +694,67 @@ export type Database = {
         };
         Relationships: [];
       };
+      email_delivery_logs: {
+        Row: {
+          bounced_at: string | null;
+          clicked_at: string | null;
+          created_at: string;
+          email_type: string;
+          error_message: string | null;
+          id: string;
+          metadata: NonNullable<Json>;
+          opened_at: string | null;
+          provider: string;
+          provider_message_id: string | null;
+          recipient_email: string;
+          retry_count: number;
+          sent_at: string | null;
+          status: string;
+          subject: string;
+          updated_at: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          bounced_at?: string | null;
+          clicked_at?: string | null;
+          created_at?: string;
+          email_type?: string;
+          error_message?: string | null;
+          id?: string;
+          metadata?: NonNullable<Json>;
+          opened_at?: string | null;
+          provider?: string;
+          provider_message_id?: string | null;
+          recipient_email: string;
+          retry_count?: number;
+          sent_at?: string | null;
+          status?: string;
+          subject: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          bounced_at?: string | null;
+          clicked_at?: string | null;
+          created_at?: string;
+          email_type?: string;
+          error_message?: string | null;
+          id?: string;
+          metadata?: NonNullable<Json>;
+          opened_at?: string | null;
+          provider?: string;
+          provider_message_id?: string | null;
+          recipient_email?: string;
+          retry_count?: number;
+          sent_at?: string | null;
+          status?: string;
+          subject?: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
       email_notifications: {
         Row: {
           conversation_id: string | null;
@@ -694,6 +767,7 @@ export type Database = {
           sent_at: string | null;
           status: string;
         };
+        ComputedFields: never;
         Insert: {
           conversation_id?: string | null;
           created_at?: string;
@@ -740,6 +814,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           amount: number;
           approved_at?: string | null;
@@ -825,6 +900,7 @@ export type Database = {
           user_id: string;
           welcome_emails: boolean;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -851,6 +927,58 @@ export type Database = {
           {
             foreignKeyName: "notification_preferences_user_id_fkey";
             columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      payment_files: {
+        Row: {
+          created_at: string;
+          file_name: string;
+          file_path: string;
+          file_size: number | null;
+          file_type: string | null;
+          id: string;
+          payment_id: string;
+          thumbnail_path: string | null;
+          uploaded_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          file_name: string;
+          file_path: string;
+          file_size?: number | null;
+          file_type?: string | null;
+          id?: string;
+          payment_id: string;
+          thumbnail_path?: string | null;
+          uploaded_by: string;
+        };
+        Update: {
+          created_at?: string;
+          file_name?: string;
+          file_path?: string;
+          file_size?: number | null;
+          file_type?: string | null;
+          id?: string;
+          payment_id?: string;
+          thumbnail_path?: string | null;
+          uploaded_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_files_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "manual_payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_files_uploaded_by_fkey";
+            columns: ["uploaded_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
@@ -871,6 +999,7 @@ export type Database = {
           status: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           amount: number;
           created_at?: string;
@@ -926,6 +1055,7 @@ export type Database = {
           order_type: string;
           previous_status: string;
         };
+        ComputedFields: never;
         Insert: {
           action_type: string;
           admin_user_id: string;
@@ -968,7 +1098,7 @@ export type Database = {
           full_name: string | null;
           id: string;
           marketing_emails: boolean;
-          notification_preferences: Json;
+          notification_preferences: NonNullable<Json>;
           phone: string | null;
           preferred_contact_channel: string | null;
           production_updates: boolean;
@@ -976,6 +1106,7 @@ export type Database = {
           updated_at: string;
           whatsapp: string | null;
         };
+        ComputedFields: never;
         Insert: {
           birth_date?: string | null;
           cpf?: string | null;
@@ -985,7 +1116,7 @@ export type Database = {
           full_name?: string | null;
           id: string;
           marketing_emails?: boolean;
-          notification_preferences: Json;
+          notification_preferences?: NonNullable<Json>;
           phone?: string | null;
           preferred_contact_channel?: string | null;
           production_updates?: boolean;
@@ -1002,7 +1133,7 @@ export type Database = {
           full_name?: string | null;
           id?: string;
           marketing_emails?: boolean;
-          notification_preferences?: Json;
+          notification_preferences?: NonNullable<Json>;
           phone?: string | null;
           preferred_contact_channel?: string | null;
           production_updates?: boolean;
@@ -1020,6 +1151,7 @@ export type Database = {
           position: number;
           slug: string;
         };
+        ComputedFields: never;
         Insert: {
           cover_storage_key?: string | null;
           model_count?: number;
@@ -1047,6 +1179,7 @@ export type Database = {
           parent_path: string | null;
           path: string;
         };
+        ComputedFields: never;
         Insert: {
           category_slug: string;
           cover_storage_key?: string | null;
@@ -1067,7 +1200,15 @@ export type Database = {
           parent_path?: string | null;
           path?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "public_catalog_folders_category_slug_franchise_slug_fkey";
+            columns: ["category_slug", "franchise_slug"];
+            isOneToOne: false;
+            referencedRelation: "public_catalog_franchises";
+            referencedColumns: ["category_slug", "slug"];
+          },
+        ];
       };
       public_catalog_franchises: {
         Row: {
@@ -1078,6 +1219,7 @@ export type Database = {
           search_normalized: string;
           slug: string;
         };
+        ComputedFields: never;
         Insert: {
           category_slug: string;
           cover_storage_key?: string | null;
@@ -1098,7 +1240,7 @@ export type Database = {
           {
             foreignKeyName: "public_catalog_franchises_category_slug_fkey";
             columns: ["category_slug"];
-            isOneToOne: true;
+            isOneToOne: false;
             referencedRelation: "public_catalog_categories";
             referencedColumns: ["slug"];
           },
@@ -1115,9 +1257,10 @@ export type Database = {
           quality_score: number;
           role: string;
           source_sha256: string;
-          variant_keys: Json;
+          variant_keys: NonNullable<Json>;
           width: number;
         };
+        ComputedFields: never;
         Insert: {
           bytes: number;
           height: number;
@@ -1128,7 +1271,7 @@ export type Database = {
           quality_score: number;
           role: string;
           source_sha256: string;
-          variant_keys: Json;
+          variant_keys?: NonNullable<Json>;
           width: number;
         };
         Update: {
@@ -1141,14 +1284,14 @@ export type Database = {
           quality_score?: number;
           role?: string;
           source_sha256?: string;
-          variant_keys?: Json;
+          variant_keys?: NonNullable<Json>;
           width?: number;
         };
         Relationships: [
           {
             foreignKeyName: "public_catalog_images_model_id_fkey";
             columns: ["model_id"];
-            isOneToOne: true;
+            isOneToOne: false;
             referencedRelation: "public_catalog_models";
             referencedColumns: ["id"];
           },
@@ -1175,10 +1318,12 @@ export type Database = {
           search_normalized: string;
           search_text: string;
           slug: string;
-          tags: Json;
+          tags: NonNullable<Json>;
           telegram_preview: Json | null;
           variant_name: string;
+          public_catalog_model_json: Json | null;
         };
+        ComputedFields: "public_catalog_model_json";
         Insert: {
           category_name: string;
           category_slug: string;
@@ -1199,7 +1344,7 @@ export type Database = {
           search_normalized?: string;
           search_text?: string;
           slug: string;
-          tags: Json;
+          tags?: NonNullable<Json>;
           telegram_preview?: Json | null;
           variant_name?: string;
         };
@@ -1223,7 +1368,7 @@ export type Database = {
           search_normalized?: string;
           search_text?: string;
           slug?: string;
-          tags?: Json;
+          tags?: NonNullable<Json>;
           telegram_preview?: Json | null;
           variant_name?: string;
         };
@@ -1241,6 +1386,7 @@ export type Database = {
           response_text: string | null;
           to_status: string;
         };
+        ComputedFields: never;
         Insert: {
           actor_user_id?: string | null;
           amount?: number | null;
@@ -1288,6 +1434,7 @@ export type Database = {
           updated_at: string;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           amount: number;
           created_at?: string;
@@ -1374,12 +1521,13 @@ export type Database = {
           postal_code: string | null;
           ready_for_final_payment: boolean;
           remaining_amount: number | null;
-          requested_catalog_models: Json;
+          requested_catalog_models: NonNullable<Json>;
           status: string;
           total_amount: number | null;
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           admin_response?: string | null;
           catalog_requested_at?: string;
@@ -1413,7 +1561,7 @@ export type Database = {
           postal_code?: string | null;
           ready_for_final_payment?: boolean;
           remaining_amount?: number | null;
-          requested_catalog_models: Json;
+          requested_catalog_models: NonNullable<Json>;
           status?: string;
           total_amount?: number | null;
           updated_at?: string;
@@ -1452,7 +1600,7 @@ export type Database = {
           postal_code?: string | null;
           ready_for_final_payment?: boolean;
           remaining_amount?: number | null;
-          requested_catalog_models?: Json;
+          requested_catalog_models?: NonNullable<Json>;
           status?: string;
           total_amount?: number | null;
           updated_at?: string;
@@ -1491,6 +1639,7 @@ export type Database = {
           request_count: number;
           window_start: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           endpoint: string;
@@ -1512,7 +1661,7 @@ export type Database = {
       security_events: {
         Row: {
           created_at: string;
-          details: Json;
+          details: NonNullable<Json>;
           endpoint: string | null;
           event_type: string;
           id: string;
@@ -1521,9 +1670,10 @@ export type Database = {
           source: string;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
-          details: Json;
+          details?: NonNullable<Json>;
           endpoint?: string | null;
           event_type: string;
           id?: string;
@@ -1534,7 +1684,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
-          details?: Json;
+          details?: NonNullable<Json>;
           endpoint?: string | null;
           event_type?: string;
           id?: string;
@@ -1570,6 +1720,7 @@ export type Database = {
           tracking_code: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           actual_delivery_date?: string | null;
           auto_maintained?: boolean;
@@ -1675,6 +1826,7 @@ export type Database = {
           total_credits: number | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           billing_interval?: string | null;
           characters_per_cycle?: number;
@@ -1762,12 +1914,13 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           cancelled_at?: string | null;
           checkout_request_id?: string | null;
           coins_per_month?: number;
           collection_id?: string | null;
-          collection_model_slugs_snapshot: string[];
+          collection_model_slugs_snapshot?: string[];
           completed_at?: string | null;
           created_at?: string;
           deliveries_completed?: number | null;
@@ -1787,7 +1940,7 @@ export type Database = {
           plan_id: string;
           plan_snapshot?: Json | null;
           plan_type?: string | null;
-          selected_model_slugs: string[];
+          selected_model_slugs?: string[];
           start_date?: string;
           started_at?: string | null;
           status?: Database["public"]["Enums"]["subscription_status"];
@@ -1862,6 +2015,7 @@ export type Database = {
           updated_at: string;
           value: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description?: string | null;
@@ -1894,6 +2048,7 @@ export type Database = {
           webp_path: string | null;
           webp_sha256: string | null;
         };
+        ComputedFields: never;
         Insert: {
           conversion_status?: string;
           created_at?: string;
@@ -1933,18 +2088,19 @@ export type Database = {
           after_state: Json | null;
           before_state: Json | null;
           created_at: string;
-          details: Json;
+          details: NonNullable<Json>;
           entity_id: string;
           entity_type: string;
           id: number;
         };
+        ComputedFields: never;
         Insert: {
           action: string;
           actor_user_id?: string | null;
           after_state?: Json | null;
           before_state?: Json | null;
           created_at?: string;
-          details: Json;
+          details?: NonNullable<Json>;
           entity_id: string;
           entity_type: string;
           id?: never;
@@ -1955,7 +2111,7 @@ export type Database = {
           after_state?: Json | null;
           before_state?: Json | null;
           created_at?: string;
-          details?: Json;
+          details?: NonNullable<Json>;
           entity_id?: string;
           entity_type?: string;
           id?: never;
@@ -1973,6 +2129,7 @@ export type Database = {
           scopes: string[];
           token_hash: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           expires_at: string;
@@ -1980,7 +2137,7 @@ export type Database = {
           label: string;
           last_used_at?: string | null;
           revoked_at?: string | null;
-          scopes: string[];
+          scopes?: string[];
           token_hash: string;
         };
         Update: {
@@ -2012,7 +2169,7 @@ export type Database = {
           local_id: string;
           mime_type: string;
           post_id: string;
-          search_vector: string;
+          search_vector: unknown;
           source_id: string;
           source_mime_type: string | null;
           source_sha256: string | null;
@@ -2022,6 +2179,7 @@ export type Database = {
           telegram_message_id: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           asset_id?: string | null;
           character_name?: string | null;
@@ -2038,7 +2196,7 @@ export type Database = {
           local_id: string;
           mime_type: string;
           post_id: string;
-          search_vector?: string;
+          search_vector?: unknown;
           source_id: string;
           source_mime_type?: string | null;
           source_sha256?: string | null;
@@ -2064,7 +2222,7 @@ export type Database = {
           local_id?: string;
           mime_type?: string;
           post_id?: string;
-          search_vector?: string;
+          search_vector?: unknown;
           source_id?: string;
           source_mime_type?: string | null;
           source_sha256?: string | null;
@@ -2117,6 +2275,7 @@ export type Database = {
           title: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           first_message_id: number;
@@ -2165,6 +2324,7 @@ export type Database = {
           topic_title: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           chat_title: string;
@@ -2216,6 +2376,7 @@ export type Database = {
           updated_at: string;
           updated_by: string | null;
         };
+        ComputedFields: never;
         Insert: {
           catalog_model_slug: string;
           coins_eligible?: boolean;
@@ -2271,6 +2432,7 @@ export type Database = {
           slug: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description?: string | null;
@@ -2304,6 +2466,7 @@ export type Database = {
           reverses_entry_id: string | null;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by?: string | null;
@@ -2358,7 +2521,7 @@ export type Database = {
           id: string;
           is_read: boolean;
           message: string | null;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           priority: string;
           read_at: string | null;
           related_id: string | null;
@@ -2367,6 +2530,7 @@ export type Database = {
           type: string | null;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           action_label?: string | null;
           action_url?: string | null;
@@ -2375,7 +2539,7 @@ export type Database = {
           id?: string;
           is_read?: boolean;
           message?: string | null;
-          metadata: Json;
+          metadata?: NonNullable<Json>;
           priority?: string;
           read_at?: string | null;
           related_id?: string | null;
@@ -2392,7 +2556,7 @@ export type Database = {
           id?: string;
           is_read?: boolean;
           message?: string | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           priority?: string;
           read_at?: string | null;
           related_id?: string | null;
@@ -2417,29 +2581,33 @@ export type Database = {
     };
     Functions: {
       admin_add_catalog_curation_tag_alias: {
-        Args: { p_alias_slug: string; p_tag_id: string; };
+        Args: { p_alias_slug: string; p_tag_id: string };
         Returns: Json;
       };
       admin_add_coins_to_user: {
         Args: {
           p_amount: number;
-          p_description?: string | null;
-          p_reference_id?: string | null;
+          p_description?: string;
+          p_reference_id?: string;
           p_reference_type?: string;
           p_user_id: string;
         };
         Returns: Json;
       };
       admin_answer_tonart_extra_order: {
-        Args: { p_message: string; p_quote_id: string; p_shipping_amount: number; };
+        Args: {
+          p_message: string;
+          p_quote_id: string;
+          p_shipping_amount: number;
+        };
         Returns: string;
       };
       admin_cancel_tonart_extra_order: {
-        Args: { p_quote_id: string; p_reason: string; };
+        Args: { p_quote_id: string; p_reason: string };
         Returns: Json;
       };
       admin_create_catalog_curation_tag: {
-        Args: { p_dimension: string; p_label: string; p_slug: string; };
+        Args: { p_dimension: string; p_label: string; p_slug: string };
         Returns: Json;
       };
       admin_credit_tonecos_coins: {
@@ -2452,11 +2620,19 @@ export type Database = {
         Returns: Json;
       };
       admin_delete_notification: {
-        Args: { p_notification_id: string; };
+        Args: { p_notification_id: string };
         Returns: string;
       };
+      admin_delete_payment_file_record: {
+        Args: {
+          p_file_id: string;
+          p_file_path: string;
+          p_thumbnail_path?: string;
+        };
+        Returns: Json;
+      };
       admin_ensure_internal_collection: {
-        Args: { p_description?: string | null; p_name: string; p_slug: string; };
+        Args: { p_description?: string; p_name: string; p_slug: string };
         Returns: Json;
       };
       admin_get_collection_curation_page: {
@@ -2464,18 +2640,18 @@ export type Database = {
           p_collection_id: string;
           p_limit?: number;
           p_offset?: number;
-          p_state?: string | null;
-          p_tag_id?: string | null;
+          p_state?: string;
+          p_tag_id?: string;
         };
         Returns: Json;
       };
       admin_get_collection_curation_summary: {
-        Args: { p_collection_id: string; };
+        Args: { p_collection_id: string };
         Returns: Json;
       };
       admin_get_or_create_delivery_cycle: {
         Args: {
-          p_capacity?: number | null;
+          p_capacity?: number;
           p_cycle_number: number;
           p_month: number;
           p_year: number;
@@ -2483,27 +2659,36 @@ export type Database = {
         Returns: Json;
       };
       admin_get_or_create_notification_settings: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: Json;
       };
       admin_insert_user_notification: {
         Args: {
           p_message: string;
           p_priority?: string;
-          p_related_id?: string | null;
-          p_related_type?: string | null;
+          p_related_id?: string;
+          p_related_type?: string;
           p_title: string;
           p_type: string;
           p_user_id: string;
         };
         Returns: string;
       };
+      admin_is_valid_subscription_delivery_transition: {
+        Args: {
+          p_allow_reverse?: boolean;
+          p_allow_same_status?: boolean;
+          p_current_status: string;
+          p_new_status: string;
+        };
+        Returns: boolean;
+      };
       admin_list_catalog_curation_tags: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: Json;
       };
       admin_list_internal_collections: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: Json;
       };
       admin_process_subscription_payment: {
@@ -2525,31 +2710,31 @@ export type Database = {
         Returns: Json;
       };
       admin_register_preorder_manual_payment: {
-        Args: { p_amount: number; p_payment_type: string; p_quote_id: string; };
+        Args: { p_amount: number; p_payment_type: string; p_quote_id: string };
         Returns: string;
       };
       admin_reject_preorder_payment_voucher: {
-        Args: { p_quote_id: string; p_rejection_reason: string; };
+        Args: { p_quote_id: string; p_rejection_reason: string };
         Returns: string;
       };
       admin_release_preorder_final_payment: {
-        Args: { p_quote_id: string; };
+        Args: { p_quote_id: string };
         Returns: string;
       };
       admin_remove_catalog_curation_tag_alias: {
-        Args: { p_alias_slug: string; p_tag_id: string; };
+        Args: { p_alias_slug: string; p_tag_id: string };
         Returns: Json;
       };
       admin_reverse_tonecos_coin_entry: {
-        Args: { p_entry_id: string; p_reason: string; };
+        Args: { p_entry_id: string; p_reason: string };
         Returns: Json;
       };
       admin_save_subscription_plan_configuration: {
-        Args: { p_data: Json; p_plan_id: string; };
+        Args: { p_data: Json; p_plan_id: string };
         Returns: string;
       };
       admin_save_tonart_commercial_offer: {
-        Args: { p_data: Json; p_offer_id: string; };
+        Args: { p_data: Json; p_offer_id: string };
         Returns: string;
       };
       admin_schedule_subscription_deliveries: {
@@ -2563,44 +2748,56 @@ export type Database = {
       admin_send_payment_link: {
         Args: {
           p_amount: number;
-          p_instructions?: string | null;
-          p_payment_link?: string | null;
+          p_instructions?: string;
+          p_payment_link?: string;
           p_payment_type: string;
-          p_pix_key?: string | null;
+          p_pix_key?: string;
           p_quote_id: string;
         };
         Returns: string;
       };
       admin_set_tonecos_admin_access: {
-        Args: { p_is_admin: boolean; p_target_user_id: string; };
+        Args: { p_is_admin: boolean; p_target_user_id: string };
         Returns: Json;
       };
       admin_update_notification_settings: {
-        Args: { p_updates: Json; };
+        Args: { p_updates: Json };
         Returns: Json;
       };
       admin_update_payment_setting: {
-        Args: { p_key: string; p_value: string; };
+        Args: { p_key: string; p_value: string };
         Returns: string;
       };
       admin_update_production_setting: {
-        Args: { p_key: string; p_value: string; };
+        Args: { p_key: string; p_value: string };
         Returns: string;
       };
       admin_update_quote_status: {
-        Args: { p_quote_id: string; p_status: string; };
+        Args: { p_quote_id: string; p_status: string };
         Returns: string;
       };
+      admin_update_subscription_delivery_status: {
+        Args: {
+          p_action_type?: string;
+          p_admin_user_id?: string;
+          p_allow_same_status?: boolean;
+          p_delivery_id: string;
+          p_notes?: string;
+          p_status: string;
+          p_tracking_code?: string;
+        };
+        Returns: Json;
+      };
       admin_upsert_catalog_curation_tags: {
-        Args: { p_items: Json; };
+        Args: { p_items: Json };
         Returns: Json;
       };
       admin_upsert_collection_curation_models: {
-        Args: { p_collection_id: string; p_items: Json; };
+        Args: { p_collection_id: string; p_items: Json };
         Returns: Json;
       };
       admin_upsert_system_settings: {
-        Args: { p_updates: Json; };
+        Args: { p_updates: Json };
         Returns: Json;
       };
       admin_validate_catalog_curation_text: {
@@ -2613,21 +2810,21 @@ export type Database = {
         Returns: string;
       };
       admin_validate_catalog_model_reference: {
-        Args: { p_model_id: string; p_model_slug: string; };
-        Returns: { model_id: string; model_slug: string }[];
+        Args: { p_model_id: string; p_model_slug: string };
+        Returns: {
+          model_id: string;
+          model_slug: string;
+        }[];
       };
-      admin_validate_setting_key: {
-        Args: { p_key: string; };
-        Returns: string;
-      };
+      admin_validate_setting_key: { Args: { p_key: string }; Returns: string };
       admin_validate_setting_value: {
-        Args: { p_max_length?: number; p_value: string; };
+        Args: { p_max_length?: number; p_value: string };
         Returns: string;
       };
       admin_verify_catalog_model_identity: {
         Args: {
           p_character_name: string;
-          p_evidence_note?: string | null;
+          p_evidence_note?: string;
           p_evidence_origin: string;
           p_franchise: string;
           p_model_id: string;
@@ -2637,21 +2834,17 @@ export type Database = {
       };
       admin_verify_subscription_payment_voucher: {
         Args: {
-          p_admin_user_id?: string | null;
+          p_admin_user_id?: string;
           p_approved: boolean;
-          p_notes?: string | null;
-          p_rejection_reason?: string | null;
+          p_notes?: string;
+          p_rejection_reason?: string;
           p_subscription_id: string;
         };
         Returns: Json;
       };
       answer_catalog_quote_request:
         | {
-            Args: {
-              p_amount: number;
-              p_message?: string | null;
-              p_quote_id: string;
-            };
+            Args: { p_amount: number; p_message?: string; p_quote_id: string };
             Returns: string;
           }
         | {
@@ -2662,21 +2855,21 @@ export type Database = {
               p_quote_id: string;
             };
             Returns: string;
-          }
+          };
       apply_tonecos_coins_to_quote: {
-        Args: { p_amount: number; p_quote_id: string; };
+        Args: { p_amount: number; p_quote_id: string };
         Returns: Json;
       };
       cancel_tonart_extra_order_for_current_user: {
-        Args: { p_quote_id: string; };
+        Args: { p_quote_id: string };
         Returns: Json;
       };
       change_subscription_delivery_model_for_current_user: {
         Args: {
           p_delivery_id: string;
-          p_ip_address?: string | null;
+          p_ip_address?: string;
           p_new_model_slug: string;
-          p_user_agent?: string | null;
+          p_user_agent?: string;
         };
         Returns: Json;
       };
@@ -2698,20 +2891,35 @@ export type Database = {
           p_reference_type: string;
           p_user_id: string;
         };
-        Returns: { new_balance: number; transaction_id: string }[];
+        Returns: {
+          new_balance: number;
+          transaction_id: string;
+        }[];
       };
       create_admin_notification: {
         Args: {
-          p_action_url?: string | null;
-          p_icon?: string | null;
+          p_action_url?: string;
+          p_icon?: string;
           p_message?: string;
           p_metadata?: Json;
           p_priority?: string;
-          p_recipient_user_id?: string | null;
-          p_related_id?: string | null;
-          p_related_type?: string | null;
+          p_recipient_user_id?: string;
+          p_related_id?: string;
+          p_related_type?: string;
           p_title?: string;
           p_type?: string;
+        };
+        Returns: string;
+      };
+      create_email_delivery_log: {
+        Args: {
+          p_email_type: string;
+          p_metadata?: Json;
+          p_provider: string;
+          p_recipient_email: string;
+          p_status: string;
+          p_subject: string;
+          p_user_id: string;
         };
         Returns: string;
       };
@@ -2720,8 +2928,18 @@ export type Database = {
             Args: {
               p_collection_id: string;
               p_payment_method: string;
-              p_payment_voucher_url?: string | null;
+              p_payment_voucher_url?: string;
               p_plan_id: string;
+            };
+            Returns: Json;
+          }
+        | {
+            Args: {
+              p_collection_id: string;
+              p_payment_method: string;
+              p_payment_voucher_url: string;
+              p_plan_id: string;
+              p_selected_model_slugs: string[];
             };
             Returns: Json;
           }
@@ -2735,25 +2953,15 @@ export type Database = {
               p_selected_model_slugs: string[];
             };
             Returns: Json;
-          }
-        | {
-            Args: {
-              p_collection_id: string;
-              p_payment_method: string;
-              p_payment_voucher_url: string;
-              p_plan_id: string;
-              p_selected_model_slugs: string[];
-            };
-            Returns: Json;
-          }
+          };
       create_user_notification: {
         Args: {
-          p_action_url?: string | null;
+          p_action_url?: string;
           p_message: string;
           p_metadata?: Json;
           p_priority?: string;
-          p_related_id?: string | null;
-          p_related_type?: string | null;
+          p_related_id?: string;
+          p_related_type?: string;
           p_title: string;
           p_type: string;
           p_user_id: string;
@@ -2761,7 +2969,7 @@ export type Database = {
         Returns: string;
       };
       delete_user_notification: {
-        Args: { p_notification_id: string; };
+        Args: { p_notification_id: string };
         Returns: undefined;
       };
       delivery_cycle_validate_text: {
@@ -2773,194 +2981,186 @@ export type Database = {
         };
         Returns: string;
       };
-      find_tonecos_coin_recipient: {
-        Args: { p_email: string; };
-        Returns: Json;
+      email_log_validate_text: {
+        Args: {
+          p_field: string;
+          p_max_length: number;
+          p_required?: boolean;
+          p_value: string;
+        };
+        Returns: string;
       };
+      email_log_validate_timestamp: {
+        Args: { p_field: string; p_value: string };
+        Returns: string;
+      };
+      find_tonecos_coin_recipient: { Args: { p_email: string }; Returns: Json };
       generate_payment_reference: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: string;
       };
       get_my_tonecos_coin_balance: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: Json;
       };
       initialize_current_user_coin_balance: {
-        Args: { p_description?: string | null; p_initial_amount?: number; };
+        Args: { p_description?: string; p_initial_amount?: number };
         Returns: Json;
       };
-      is_safe_in_app_path: {
-        Args: { p_path: string; };
-        Returns: boolean;
-      };
-      is_tonecos_admin: {
-        Args: never;
-        Returns: boolean;
-      };
+      is_safe_in_app_path: { Args: { p_path: string }; Returns: boolean };
+      is_tonecos_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_all_notifications_read: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
       mark_all_user_notifications_read: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: number;
       };
       mark_notification_read: {
-        Args: { p_notification_id: string; };
+        Args: { p_notification_id: string };
         Returns: undefined;
       };
       mark_user_notification_read: {
-        Args: { p_notification_id: string; };
+        Args: { p_notification_id: string };
         Returns: undefined;
       };
       public_catalog_categories: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: Json;
       };
       public_catalog_decode_cursor: {
-        Args: { p_cursor: string; };
+        Args: { p_cursor: string };
         Returns: Json;
       };
       public_catalog_decode_offset: {
-        Args: { p_cursor: string; };
+        Args: { p_cursor: string };
         Returns: number;
       };
       public_catalog_encode_cursor: {
-        Args: { p_id: string; p_name: string; };
+        Args: { p_id: string; p_name: string };
         Returns: string;
       };
       public_catalog_folders: {
-        Args: { p_category: string; p_franchise: string; p_parent?: string; };
+        Args: { p_category: string; p_franchise: string; p_parent?: string };
         Returns: Json;
       };
       public_catalog_franchises: {
-        Args: {
-          p_category?: string | null;
-          p_limit?: number;
-          p_query?: string | null;
-        };
+        Args: { p_category?: string; p_limit?: number; p_query?: string };
         Returns: Json;
       };
       public_catalog_gallery: {
         Args: {
-          p_cursor?: string | null;
+          p_cursor?: string;
           p_limit?: number;
           p_slug: string;
-          p_version?: number | null;
+          p_version?: number;
         };
         Returns: Json;
       };
-      public_catalog_model: {
-        Args: { p_slug: string; };
-        Returns: Json;
-      };
+      public_catalog_model: { Args: { p_slug: string }; Returns: Json };
       public_catalog_model_json: {
         Args: {
-          m: {
-            category_name: string;
-            category_slug: string;
-            code: string;
-            collection: string | null;
-            cover_storage_key: string | null;
-            description: string | null;
-            folder_path: string | null;
-            franchise_name: string;
-            franchise_slug: string;
-            gallery_version: number;
-            height_cm: number | null;
-            id: string;
-            image_count: number;
-            material: string | null;
-            name: string;
-            recent_rank: number | null;
-            search_normalized: string;
-            search_text: string;
-            slug: string;
-            tags: Json;
-            telegram_preview: Json | null;
-            variant_name: string;
-          };
+          m: Omit<
+            Database["public"]["Tables"]["public_catalog_models"]["Row"],
+            Database["public"]["Tables"]["public_catalog_models"]["ComputedFields"]
+          >;
         };
         Returns: Json;
       };
-      public_catalog_normalize: {
-        Args: { value: string; };
-        Returns: string;
-      };
+      public_catalog_normalize: { Args: { value: string }; Returns: string };
       public_catalog_page: {
         Args: {
-          p_attribute_id?: string | null;
-          p_category?: string | null;
-          p_character_id?: string | null;
-          p_cursor?: string | null;
-          p_folder?: string | null;
-          p_franchise?: string | null;
+          p_attribute_id?: string;
+          p_category?: string;
+          p_character_id?: string;
+          p_cursor?: string;
+          p_folder?: string;
+          p_franchise?: string;
           p_global?: boolean;
           p_limit?: number;
-          p_query?: string | null;
+          p_query?: string;
         };
         Returns: Json;
       };
-      public_catalog_recent: {
-        Args: { p_limit?: number; };
-        Returns: Json;
-      };
+      public_catalog_recent: { Args: { p_limit?: number }; Returns: Json };
       purchase_character_with_coins: {
-        Args: { p_character_id: string; p_user_id: string; };
-        Returns: { success: boolean; message: string; new_balance: number; transaction_id: string }[];
+        Args: { p_character_id: string; p_user_id: string };
+        Returns: {
+          message: string;
+          new_balance: number;
+          success: boolean;
+          transaction_id: string;
+        }[];
       };
       purchase_collection_with_coins: {
-        Args: { p_collection_id: string; p_user_id: string; };
-        Returns: { success: boolean; message: string; new_balance: number; transaction_id: string }[];
+        Args: { p_collection_id: string; p_user_id: string };
+        Returns: {
+          message: string;
+          new_balance: number;
+          success: boolean;
+          transaction_id: string;
+        }[];
       };
       record_email_notification_event: {
         Args: {
           p_conversation_id: string;
-          p_error_message?: string | null;
+          p_error_message?: string;
           p_message_id: string;
           p_recipient_user_id: string;
           p_retry_count?: number;
-          p_sent_at?: string | null;
+          p_sent_at?: string;
           p_status: string;
         };
         Returns: string;
       };
+      record_payment_file_upload: {
+        Args: {
+          p_file_name: string;
+          p_file_path: string;
+          p_file_size: number;
+          p_file_type: string;
+          p_payment_id: string;
+          p_thumbnail_path?: string;
+        };
+        Returns: Json;
+      };
       record_security_event: {
         Args: {
           p_details?: Json;
-          p_endpoint?: string | null;
+          p_endpoint?: string;
           p_event_type: string;
-          p_ip_address?: string | null;
+          p_ip_address?: string;
           p_severity: string;
           p_source: string;
-          p_user_id?: string | null;
+          p_user_id?: string;
         };
         Returns: string;
       };
       refund_coin_purchase_for_current_user: {
-        Args: { p_item_id: string; p_item_type: string; p_reason: string; };
+        Args: { p_item_id: string; p_item_type: string; p_reason: string };
         Returns: Json;
       };
       reserve_capacity: {
-        Args: { p_cycle_id: string; p_quantity: number; };
+        Args: { p_cycle_id: string; p_quantity: number };
         Returns: undefined;
       };
       resubmit_subscription_payment_voucher_for_current_user: {
-        Args: { p_payment_voucher_path: string; p_subscription_id: string; };
+        Args: { p_payment_voucher_path: string; p_subscription_id: string };
         Returns: Json;
       };
       should_send_notification: {
-        Args: { notification_type: string; user_id: string; };
+        Args: { notification_type: string; user_id: string };
         Returns: boolean;
       };
       submit_catalog_preorder_request: {
         Args: {
           p_finishing?: string;
           p_models: Json;
-          p_notes?: string | null;
-          p_postal_code?: string | null;
+          p_notes?: string;
+          p_postal_code?: string;
           p_scale?: string;
-          p_whatsapp?: string | null;
+          p_whatsapp?: string;
         };
         Returns: string;
       };
@@ -2976,10 +3176,10 @@ export type Database = {
         Args: {
           p_finishing?: string;
           p_models: Json;
-          p_notes?: string | null;
-          p_postal_code?: string | null;
+          p_notes?: string;
+          p_postal_code?: string;
           p_scale?: string;
-          p_whatsapp?: string | null;
+          p_whatsapp?: string;
         };
         Returns: string;
       };
@@ -2994,101 +3194,183 @@ export type Database = {
         Returns: Json;
       };
       tonart_admin_commercial_offers_directory: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: Json;
       };
       tonart_admin_customer_coins_balance: {
-        Args: { p_user_id: string; };
+        Args: { p_user_id: string };
         Returns: Json;
       };
       tonart_admin_profile_detail: {
-        Args: { p_user_id: string; };
+        Args: { p_user_id: string };
         Returns: Json;
       };
       tonart_admin_profiles_directory: {
-        Args: { p_limit?: number; p_offset?: number; p_search?: string | null; };
+        Args: { p_limit?: number; p_offset?: number; p_search?: string };
         Returns: Json;
       };
       tonart_admin_quotes_directory: {
         Args: {
           p_limit?: number;
           p_offset?: number;
-          p_quote_id?: string | null;
-          p_status?: string | null;
+          p_quote_id?: string;
+          p_status?: string;
         };
         Returns: Json;
       };
       tonart_admin_workspace_overview: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: Json;
       };
       tonart_collector_agent_dashboard: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: Json;
       };
       tonart_collector_curate_occurrence: {
         Args: {
-          p_character_name?: string | null;
-          p_classification_status?: string | null;
-          p_curated_folder?: string | null;
-          p_duplicate_of?: string | null;
-          p_duplicate_state?: string | null;
-          p_file_name?: string | null;
-          p_franchise?: string | null;
+          p_character_name?: string;
+          p_classification_status?: string;
+          p_curated_folder?: string;
+          p_duplicate_of?: string;
+          p_duplicate_state?: string;
+          p_file_name?: string;
+          p_franchise?: string;
           p_id: string;
-          p_note?: string | null;
-          p_studio?: string | null;
+          p_note?: string;
+          p_studio?: string;
         };
         Returns: Json;
       };
       tonart_collector_dashboard: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: Json;
       };
       tonart_collector_gallery_page: {
         Args: {
-          p_classification_status?: string | null;
-          p_cursor_created_at?: string | null;
-          p_cursor_id?: string | null;
-          p_franchise?: string | null;
+          p_classification_status?: string;
+          p_cursor_created_at?: string;
+          p_cursor_id?: string;
+          p_franchise?: string;
           p_limit?: number;
-          p_search?: string | null;
-          p_studio?: string | null;
+          p_search?: string;
+          p_studio?: string;
         };
-        Returns: { id: string; local_id: string; asset_id: string; created_at: string; message_id: number; file_name: string; source_title: string; post_title: string; storage_path: string; preview_path: string; sha256: string; mime_type: string; file_size: number; classification_status: string; studio: string; franchise: string; character_name: string; curated_folder: string; duplicate_state: string; duplicate_of: string }[];
+        Returns: {
+          asset_id: string;
+          character_name: string;
+          classification_status: string;
+          created_at: string;
+          curated_folder: string;
+          duplicate_of: string;
+          duplicate_state: string;
+          file_name: string;
+          file_size: number;
+          franchise: string;
+          id: string;
+          local_id: string;
+          message_id: number;
+          mime_type: string;
+          post_title: string;
+          preview_path: string;
+          sha256: string;
+          source_title: string;
+          storage_path: string;
+          studio: string;
+        }[];
       };
       tonart_collector_gallery_taxonomy: {
-        Args: {
-          p_classification_status?: string | null;
-          p_search?: string | null;
-        };
+        Args: { p_classification_status?: string; p_search?: string };
         Returns: Json;
       };
       tonart_collector_machine_gallery_taxonomy: {
-        Args: {
-          p_classification_status?: string | null;
-          p_search?: string | null;
-        };
+        Args: { p_classification_status?: string; p_search?: string };
         Returns: Json;
       };
       tonart_collector_restore_page: {
         Args: {
-          p_cursor_created_at?: string | null;
-          p_cursor_id?: string | null;
+          p_cursor_created_at?: string;
+          p_cursor_id?: string;
           p_limit?: number;
         };
-        Returns: { occurrence_id: string; occurrence_local_id: string; occurrence_created_at: string; telegram_message_id: number; file_name: string; mime_type: string; download_status: string; classification_status: string; studio: string; franchise: string; character_name: string; curated_folder: string; duplicate_state: string; duplicate_of: string; canonical_local_id: string; source_cloud_id: string; source_local_id: string; source_link: string; peer_id: string; peer_ref: string; topic_id: string; chat_title: string; topic_title: string; source_type: string; source_folder_name: string; source_active: boolean; source_created_at: string; post_cloud_id: string; post_local_id: string; post_key: string; first_message_id: number; post_title: string; post_folder_path: string; post_created_at: string; asset_cloud_id: string; asset_sha256: string; storage_path: string; original_mime: string; original_size: number; original_name: string; webp_path: string; webp_sha256: string; storage_status: string; source_mime_type: string; source_sha256: string; source_size: number; conversion_version: string }[];
+        Returns: {
+          asset_cloud_id: string;
+          asset_sha256: string;
+          canonical_local_id: string;
+          character_name: string;
+          chat_title: string;
+          classification_status: string;
+          conversion_version: string;
+          curated_folder: string;
+          download_status: string;
+          duplicate_of: string;
+          duplicate_state: string;
+          file_name: string;
+          first_message_id: number;
+          franchise: string;
+          mime_type: string;
+          occurrence_created_at: string;
+          occurrence_id: string;
+          occurrence_local_id: string;
+          original_mime: string;
+          original_name: string;
+          original_size: number;
+          peer_id: string;
+          peer_ref: string;
+          post_cloud_id: string;
+          post_created_at: string;
+          post_folder_path: string;
+          post_key: string;
+          post_local_id: string;
+          post_title: string;
+          source_active: boolean;
+          source_cloud_id: string;
+          source_created_at: string;
+          source_folder_name: string;
+          source_link: string;
+          source_local_id: string;
+          source_mime_type: string;
+          source_sha256: string;
+          source_size: number;
+          source_type: string;
+          storage_path: string;
+          storage_status: string;
+          studio: string;
+          telegram_message_id: number;
+          topic_id: string;
+          topic_title: string;
+          webp_path: string;
+          webp_sha256: string;
+        }[];
       };
       tonart_public_commercial_offers_for_model: {
-        Args: { p_catalog_model_slug: string; };
-        Returns: { id: string; catalog_model_slug: string; scale: string; finishing: string; contents_description: string; item_price_brl: number; shipping_mode: string; shipping_amount_brl: number; delivery_terms: string; coins_eligible: boolean; subscriber_discount_eligible: boolean; subscriber_discount_basis_points: number; is_active: boolean; updated_at: string }[];
+        Args: { p_catalog_model_slug: string };
+        Returns: {
+          catalog_model_slug: string;
+          coins_eligible: boolean;
+          contents_description: string;
+          delivery_terms: string;
+          finishing: string;
+          id: string;
+          is_active: boolean;
+          item_price_brl: number;
+          scale: string;
+          shipping_amount_brl: number;
+          shipping_mode: string;
+          subscriber_discount_basis_points: number;
+          subscriber_discount_eligible: boolean;
+          updated_at: string;
+        }[];
       };
       update_customer_notification_preferences: {
-        Args: { p_preferences: Json; };
+        Args: { p_preferences: Json };
         Returns: Json;
       };
+      update_email_delivery_log: {
+        Args: { p_log_id: string; p_updates: Json };
+        Returns: string;
+      };
       upsert_email_notification_preferences: {
-        Args: { p_preferences?: Json | null; p_user_id: string; };
+        Args: { p_preferences?: Json; p_user_id: string };
         Returns: {
           created_at: string;
           id: string;
@@ -3100,22 +3382,76 @@ export type Database = {
           user_id: string;
           welcome_emails: boolean;
         };
+        SetofOptions: {
+          from: "*";
+          to: "notification_preferences";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       validate_customer_notification_preferences: {
-        Args: { p_preferences: Json; };
+        Args: { p_preferences: Json };
         Returns: Json;
       };
       validate_email_notification_preferences: {
-        Args: { p_preferences: Json; };
+        Args: { p_preferences: Json };
         Returns: Json;
+      };
+      validate_payment_file_path: {
+        Args: {
+          p_field: string;
+          p_path: string;
+          p_payment_id: string;
+          p_required?: boolean;
+        };
+        Returns: string;
       };
     };
     Enums: {
       collection_status: "draft" | "active" | "inactive" | "archived";
-      cycle_status: "sales" | "production" | "shipping" | "completed" | "cancelled" | "active" | "open";
-      subscription_status: "active" | "cancelled" | "suspended" | "expired" | "pending_payment";
-      payment_status: "pending" | "paid" | "failed" | "refunded" | "under_review" | "requires_info" | "approved" | "rejected" | "deposit_paid" | "fully_paid";
-      purchase_status: "pending" | "confirmed" | "in_production" | "shipped" | "delivered" | "cancelled" | "deposit_paid" | "awaiting_balance" | "balance_paid" | "awaiting_deposit" | "completed" | "scheduled" | "pending_choice" | "revealed" | "pending_production" | "processing" | "in_transit";
+      cycle_status:
+        | "sales"
+        | "production"
+        | "shipping"
+        | "completed"
+        | "cancelled"
+        | "active"
+        | "open";
+      payment_status:
+        | "pending"
+        | "paid"
+        | "failed"
+        | "refunded"
+        | "under_review"
+        | "requires_info"
+        | "approved"
+        | "rejected"
+        | "deposit_paid"
+        | "fully_paid";
+      purchase_status:
+        | "pending"
+        | "confirmed"
+        | "in_production"
+        | "shipped"
+        | "delivered"
+        | "cancelled"
+        | "deposit_paid"
+        | "awaiting_balance"
+        | "balance_paid"
+        | "awaiting_deposit"
+        | "completed"
+        | "scheduled"
+        | "pending_choice"
+        | "revealed"
+        | "pending_production"
+        | "processing"
+        | "in_transit";
+      subscription_status:
+        | "active"
+        | "cancelled"
+        | "suspended"
+        | "expired"
+        | "pending_payment";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -3246,12 +3582,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      collection_status: [
-        "draft",
-        "active",
-        "inactive",
-        "archived",
-      ],
+      collection_status: ["draft", "active", "inactive", "archived"],
       cycle_status: [
         "sales",
         "production",
@@ -3260,13 +3591,6 @@ export const Constants = {
         "cancelled",
         "active",
         "open",
-      ],
-      subscription_status: [
-        "active",
-        "cancelled",
-        "suspended",
-        "expired",
-        "pending_payment",
       ],
       payment_status: [
         "pending",
@@ -3299,6 +3623,13 @@ export const Constants = {
         "processing",
         "in_transit",
       ],
+      subscription_status: [
+        "active",
+        "cancelled",
+        "suspended",
+        "expired",
+        "pending_payment",
+      ],
     },
   },
-} as const
+} as const;
