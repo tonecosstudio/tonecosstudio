@@ -307,7 +307,6 @@ buildState();
 // ---------------------------------------------------------------------------
 
 const norm = (e: string | null | undefined) => (e ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
-const isTrueE = (e: string | null | undefined) => /^\(?\s*true\s*\)?$/.test(norm(e));
 const isFalseE = (e: string | null | undefined) => /^\(?\s*false\s*\)?$/.test(norm(e));
 const hasAdminE = (e: string | null | undefined) => {
   const n = norm(e);
@@ -353,16 +352,6 @@ function directDenied(table: string, cmd: string, role: string): boolean {
 function exposedBeyond(table: string, role: string, allowed: (e: string | null) => boolean): boolean {
   if (!grantHas(table, 'select', role)) return false;
   return pols(table, 'select').some((p) => applicable(p, role) && !isFalseE(p.using) && !allowed(p.using));
-}
-/** Corpo de uma função no SQL bruto concatenado (da criação até a próxima função). */
-function functionBody(name: string): string {
-  const lower = rawSql.toLowerCase();
-  const start = lower.indexOf(`function public.${name.toLowerCase()}`);
-  const start2 = lower.indexOf(`function ${name.toLowerCase()}`);
-  const s = start >= 0 ? start : start2;
-  if (s < 0) return '';
-  const next = lower.indexOf('create or replace function', s + 20);
-  return rawSql.slice(s, next > s ? next : s + 20000);
 }
 
 // ---------------------------------------------------------------------------
