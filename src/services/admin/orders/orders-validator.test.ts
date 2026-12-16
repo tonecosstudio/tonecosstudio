@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { validateDeliveryAddress, isValidDeliveryAddress } from './orders-validator';
+import { validateDeliveryAddress } from './orders-validator';
 import type { DeliveryAddress } from '@/types/admin/orders';
 
 describe('validateDeliveryAddress', () => {
@@ -191,8 +191,12 @@ describe('validateDeliveryAddress', () => {
     });
   });
 
-  describe('isValidDeliveryAddress', () => {
-    it('deve retornar true para endereço válido', () => {
+  // isValidDeliveryAddress (wrapper booleano) foi renomeada na Onda B4
+  // (95d08cc); a forma viva é validateDeliveryAddress, que retorna null
+  // para endereço válido e o objeto de erro para inválido. Os quatro casos
+  // do wrapper são reprovados aqui nessa forma.
+  describe('validateDeliveryAddress (forma booleana)', () => {
+    it('deve retornar null (válido) para endereço completo', () => {
       const address: Partial<DeliveryAddress> = {
         street: 'Rua das Flores',
         number: '123',
@@ -201,24 +205,24 @@ describe('validateDeliveryAddress', () => {
         zipCode: '01234-567'
       };
 
-      expect(isValidDeliveryAddress(address)).toBe(true);
+      expect(validateDeliveryAddress(address)).toBeNull();
     });
 
-    it('deve retornar false para endereço inválido', () => {
+    it('deve retornar erro (inválido) para endereço incompleto', () => {
       const address: Partial<DeliveryAddress> = {
         street: 'Rua das Flores',
         city: 'São Paulo'
       };
 
-      expect(isValidDeliveryAddress(address)).toBe(false);
+      expect(validateDeliveryAddress(address)).not.toBeNull();
     });
 
-    it('deve retornar false para endereço null', () => {
-      expect(isValidDeliveryAddress(null)).toBe(false);
+    it('deve retornar erro (inválido) para endereço null', () => {
+      expect(validateDeliveryAddress(null)).not.toBeNull();
     });
 
-    it('deve retornar false para endereço undefined', () => {
-      expect(isValidDeliveryAddress(undefined)).toBe(false);
+    it('deve retornar erro (inválido) para endereço undefined', () => {
+      expect(validateDeliveryAddress(undefined)).not.toBeNull();
     });
   });
 });

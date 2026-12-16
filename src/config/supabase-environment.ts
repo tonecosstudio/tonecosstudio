@@ -12,7 +12,7 @@ interface ResolvedSupabaseEnvironment {
   localFallback: boolean;
 }
 
-function resolveSupabaseEnvironment(
+export function resolveSupabaseEnvironment(
   input: SupabaseEnvironmentInput,
   hostname?: string,
 ): ResolvedSupabaseEnvironment {
@@ -86,7 +86,7 @@ interface PublicSupabaseSettings {
  * ("local-unconfigured-publishable-key") and no catalog request ever left
  * the browser on a local runtime: the catalog simply never appeared.
  */
-function resolvePublicSupabaseSettings(
+export function resolvePublicSupabaseSettings(
   input: SupabaseEnvironmentInput,
 ): PublicSupabaseSettings {
   return {

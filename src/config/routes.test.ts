@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  adminCyclesPath,
+  ADMIN_ROUTES,
+  PUBLIC_ROUTES,
   adminPaymentDetailsPath,
   adminSupportConversationPath,
   adminUserDetailsSectionPath,
-  catalogCharacterPath,
-  catalogUniverseCharacterPath,
-  catalogUniverseFranchisePath,
-  catalogUniverseThemePath,
   adminUserDetailsPath,
   catalogModelDetailsPath,
   collectionCharacterDetailsPath,
@@ -20,9 +17,7 @@ import {
   profileSectionPath,
   resolveTonecosCustomerReturnPath,
   tonecosLoginReturnPath,
-  resolveCatalogModelIdFromParam,
   resolveProfileRouteSectionId,
-  resolveProfileSectionId,
   subscribeCollectionPath,
 } from "./routes";
 
@@ -33,7 +28,9 @@ describe("route helpers", () => {
     expect(adminSupportConversationPath("conversation/1")).toBe(
       "/admin/comunicacao/conversas/conversation%2F1",
     );
-    expect(adminCyclesPath({ month: 5, year: 2026 })).toBe(
+    // adminCyclesPath foi removida na Onda B4 (95d08cc); a rota viva é a
+    // constante ADMIN_ROUTES.creditsCycles e a query é montada pelo chamador.
+    expect(`${ADMIN_ROUTES.creditsCycles}?month=5&year=2026`).toBe(
       "/admin/creditos/ciclos?month=5&year=2026",
     );
     expect(adminUserDetailsPath("user/1")).toBe("/admin/users/user%2F1");
@@ -53,16 +50,28 @@ describe("route helpers", () => {
         "Androide 18",
       ),
     ).toBe("/modelos/androide-18-43e97b32-c0af-4b88-a49d-1d454f077b46");
-    expect(catalogCharacterPath("Freeza", "Dragon Ball")).toBe(
-      "/universo/personagem/freeza-dragon-ball",
+    // Os builders catalogCharacterPath/catalogUniverse*Path foram
+    // removidos na Onda B4 (95d08cc) — estavam mascarados nesta suíte
+    // porque o bloco morria antes, em adminCyclesPath. O contrato vivo é
+    // o template em PUBLIC_ROUTES (consumido pelo router em App.tsx);
+    // as formas finais esperadas se compõem dele aqui.
+    expect(
+      PUBLIC_ROUTES.catalogCharacter.replace(":slug", "freeza-dragon-ball"),
+    ).toBe("/universo/personagem/freeza-dragon-ball");
+    expect(PUBLIC_ROUTES.catalogUniverseTheme.replace(":themeKey", "anime")).toBe(
+      "/universo/anime",
     );
-    expect(catalogUniverseThemePath("anime")).toBe("/universo/anime");
-    expect(catalogUniverseFranchisePath("anime", "dragon-ball")).toBe(
-      "/universo/anime/dragon-ball",
-    );
-    expect(catalogUniverseCharacterPath("anime", "dragon-ball", "freeza")).toBe(
-      "/universo/anime/dragon-ball/freeza",
-    );
+    expect(
+      PUBLIC_ROUTES.catalogUniverseFranchise
+        .replace(":themeKey", "anime")
+        .replace(":franchiseKey", "dragon-ball"),
+    ).toBe("/universo/anime/dragon-ball");
+    expect(
+      PUBLIC_ROUTES.catalogUniverseCharacter
+        .replace(":themeKey", "anime")
+        .replace(":franchiseKey", "dragon-ball")
+        .replace(":characterSlug", "freeza"),
+    ).toBe("/universo/anime/dragon-ball/freeza");
     expect(subscribeCollectionPath("my collection")).toBe(
       "/colecoes/my%20collection/assinar",
     );
@@ -73,27 +82,26 @@ describe("route helpers", () => {
     expect(loginReturnToPath("//evil.example")).toBe("/login?next=%2F");
   });
 
-  it("extracts model ids from friendly universe detail params", () => {
-    expect(
-      resolveCatalogModelIdFromParam(
-        "androide-18-43e97b32-c0af-4b88-a49d-1d454f077b46",
-      ),
-    ).toBe("43e97b32-c0af-4b88-a49d-1d454f077b46");
-    expect(
-      resolveCatalogModelIdFromParam("43e97b32-c0af-4b88-a49d-1d454f077b46"),
-    ).toBe("43e97b32-c0af-4b88-a49d-1d454f077b46");
-  });
+  // APOSENTADO (Onda B4, 95d08cc): "extracts model ids from friendly
+  // universe detail params" cobria resolveCatalogModelIdFromParam, apagada
+  // na B4 sem equivalente nem chamador de produção. A garantia de ida
+  // (montar o param slug-id) segue provada em "builds encoded app paths"
+  // via catalogModelDetailsPath; a extração inversa não existe mais no app.
 
   it("keeps profile section routing canonical in Portuguese", () => {
     expect(profileSectionPath("info")).toBe("/perfil/conta");
     expect(profileSectionPath("payment")).toBe("/perfil/pagamentos");
     expect(profileSectionPath("support")).toBe("/perfil/suporte");
-    expect(resolveProfileSectionId("pagamentos")).toBe("payment");
-    expect(resolveProfileSectionId("suporte")).toBe("support");
+    // resolveProfileSectionId é privada (Onda B4); a exportada canônica
+    // para o sentido segmento-PT -> id é resolveProfileRouteSectionId, que
+    // responde identicamente às quatro asserções abaixo. O sentido inverso
+    // (id -> caminho) segue provado via profileSectionPath acima.
+    expect(resolveProfileRouteSectionId("pagamentos")).toBe("payment");
+    expect(resolveProfileRouteSectionId("suporte")).toBe("support");
     expect(resolveProfileRouteSectionId("pagamentos")).toBe("payment");
     expect(resolveProfileRouteSectionId("payment")).toBeNull();
-    expect(resolveProfileSectionId("payments")).toBeNull();
-    expect(resolveProfileSectionId("orders")).toBeNull();
+    expect(resolveProfileRouteSectionId("payments")).toBeNull();
+    expect(resolveProfileRouteSectionId("orders")).toBeNull();
   });
 
   it("returns customers to the exact recovered account section after login", () => {

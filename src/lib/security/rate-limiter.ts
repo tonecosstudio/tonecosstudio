@@ -190,6 +190,13 @@ export function resetRateLimit(key: string): void {
   store.delete(key);
 }
 
+/**
+ * Clear all rate limits
+ */
+export function clearAllRateLimits(): void {
+  store.clear();
+}
+
 
 
 /**

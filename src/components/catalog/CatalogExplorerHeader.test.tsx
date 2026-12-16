@@ -6,14 +6,17 @@ import {
   CatalogGridListToggle,
 } from "./CatalogExplorerHeader";
 import {
-  CatalogCategoryBadge,
   CatalogCardIdentity,
   CatalogCardMediaFrame,
-  CatalogCardMetadata,
   CatalogModelCardShell,
   CatalogCardTagRow,
   orderCatalogCategories,
 } from "./CatalogTaxonomy";
+
+// Correção do estágio 11 (arbitragem SITE-COVERAGE-ARBITRAGEM):
+// CatalogCategoryBadge e CatalogCardMetadata foram apagados de
+// CatalogTaxonomy; os renders deles (2 testes) foram APOSENTADOS
+// abaixo, mantidas as partes vivas (identidade, tag rows, shell).
 
 function renderHeader(kind: "historical" | "review") {
   const handlers = {
@@ -220,10 +223,9 @@ describe("TONART shared catalog discovery structure", () => {
     },
   );
 
-  it("uses a single category badge and card text hierarchy for both catalogs", () => {
+  it("uses a single card text hierarchy for both catalogs", () => {
     render(
       <div className="relative">
-        <CatalogCategoryBadge label="Games" />
         <CatalogCardIdentity name="Modelo teste" />
         <CatalogCardIdentity name="Referência Telegram" />
         <CatalogCardTagRow
@@ -254,7 +256,6 @@ describe("TONART shared catalog discovery structure", () => {
         />
       </div>,
     );
-    expect(screen.getByText("Games")).toHaveClass("absolute", "rounded-full");
     expect(screen.getByRole("heading", { name: "Modelo teste" })).toHaveClass(
       "uppercase",
     );
@@ -268,12 +269,14 @@ describe("TONART shared catalog discovery structure", () => {
     ).toBeDisabled();
   });
 
-  it("renders the same arcade card shell and compact metadata for both source types", () => {
+  it("renders the same arcade card shell for both source types", () => {
+    // A metade "compact metadata" deste teste foi APOSENTADA:
+    // CatalogCardMetadata foi apagado e com ele a garantia dos textos
+    // de metadados (código, contagem de imagens, status) neste nível.
     render(
       <div>
         <CatalogModelCardShell>
           <CatalogCardIdentity name="Original" franchise="NieR" />
-          <CatalogCardMetadata description="TS-001" />
         </CatalogModelCardShell>
         <CatalogModelCardShell>
           <CatalogCardIdentity
@@ -281,7 +284,6 @@ describe("TONART shared catalog discovery structure", () => {
             franchise="Pokémon"
             franchiseProvisional
           />
-          <CatalogCardMetadata description="2 imagens" status="Em curadoria" />
         </CatalogModelCardShell>
       </div>,
     );
@@ -289,9 +291,6 @@ describe("TONART shared catalog discovery structure", () => {
     expect(cards).toHaveLength(2);
     expect(cards[0]).toHaveClass("bg-[hsl(0,0%,7%)]");
     expect(cards[1]).toHaveClass("bg-[hsl(0,0%,7%)]");
-    expect(within(cards[0]).getByText("TS-001")).toBeInTheDocument();
-    expect(within(cards[1]).getByText("2 imagens")).toBeInTheDocument();
-    expect(within(cards[1]).getByText("Em curadoria")).toBeInTheDocument();
   });
 
   it("uses the same cover dimensions and multi-photo chip in both channels", () => {

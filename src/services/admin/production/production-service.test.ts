@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  assignProduction,
   blockProduction,
   fetchProductionMetrics,
   fetchProductionQueue,
@@ -10,6 +9,7 @@ import {
   type PaginationParams,
   type ProductionFilters,
 } from "./production-service";
+import { assignProductionRpc } from "./admin-production-mutations-service";
 
 const mutationMocks = vi.hoisted(() => ({
   assignProductionRpc: vi.fn(),
@@ -277,20 +277,19 @@ describe("Production Service", () => {
       expect(result.productionStatus).toBe("in_production");
     });
 
-    it("assigns production and sends the assignment notification", async () => {
-      const result = await assignProduction("1", "user-2");
+    it("assigns production through the centralized admin RPC", async () => {
+      // O wrapper assignProduction (reidratação + notificação de
+      // atribuição) foi apagado na Onda B4 (95d08cc); a atribuição viva é
+      // assignProductionRpc direto — o comportamento dela (confirmação do
+      // atribuído) é provado em admin-production-mutations-service.test.ts
+      // e o mapeamento de argumentos em production-assignment.test.ts.
+      await assignProductionRpc({ queueId: "1", userId: "user-2" });
 
       expect(mutationMocks.assignProductionRpc).toHaveBeenCalledWith({
         queueId: "1",
         userId: "user-2",
         reason: undefined,
       });
-      expect(productionNotificationMocks.sendAssignmentNotification).toHaveBeenCalledWith(
-        "1",
-        "user-2",
-        false,
-      );
-      expect(result.assignedTo).toBe("user-2");
     });
 
     it("blocks production, recalculates the estimate, and notifies", async () => {

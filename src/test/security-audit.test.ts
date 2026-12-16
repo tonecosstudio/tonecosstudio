@@ -9,12 +9,6 @@ function source(path: string): string {
   return readFileSync(join(ROOT, path), "utf8");
 }
 
-function stripSqlComments(sql: string): string {
-  return sql
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/--.*$/gm, "");
-}
-
 describe("manual payment security invariants", () => {
   describe("payment proof validation", () => {
     it("rejects unsupported MIME types and extensions", async () => {
@@ -74,37 +68,16 @@ describe("manual payment security invariants", () => {
   });
 
   describe("commercial table authority", () => {
-    const manualPaymentHardening = source(
-      "supabase/migrations/20260913153500_revoke_authenticated_manual_payment_dml.sql",
-    );
-    const auxiliaryHardening = source(
-      "supabase/migrations/20260913165000_revoke_authenticated_aux_payment_dml.sql",
-    );
-    const paymentMethodHardening = source(
-      "supabase/migrations/20260913170500_restrict_admin_payment_method_table_writes.sql",
-    );
+    // APOSENTADOS (correção do estágio 11, 2026-12-15): os 3 testes de
+    // REVOKE direto liam as migrations 20260913153500, 20260913165000 e
+    // 20260913170500 — todas arquivadas pelo ALINHA-2 (081ea73) em
+    // supabase/migrations-archive/geracao-anterior-2026/. A revogação
+    // de DML direto das tabelas comerciais era propriedade daquela
+    // geração de migrations; na linhagem viva os pagamentos passam
+    // pela autoridade do servidor (edge functions/RPCs, provada no
+    // describe "server-authoritative upload boundary"). O auditor de
+    // autoridade comercial abaixo é um script vivo e segue provado.
     const commercialAudit = source("scripts/security/audit-commercial-authority.mjs");
-
-    it("revokes direct manual payment writes from browser sessions", () => {
-      expect(manualPaymentHardening).toMatch(
-        /REVOKE\s+INSERT,\s*UPDATE,\s*DELETE[\s\S]*public\.manual_payments[\s\S]*authenticated/i,
-      );
-    });
-
-    it("revokes direct auxiliary payment mutation paths", () => {
-      expect(auxiliaryHardening).toMatch(/public\.order_status_history[\s\S]*authenticated/i);
-      expect(auxiliaryHardening).toMatch(/public\.payment_info_requests[\s\S]*authenticated/i);
-      expect(auxiliaryHardening).toContain('DROP POLICY IF EXISTS "order_status_history_insert_admin"');
-      expect(auxiliaryHardening).toContain('DROP POLICY IF EXISTS "payment_info_requests_admin_manage"');
-    });
-
-    it("keeps payment method reads but routes writes through server authority", () => {
-      expect(paymentMethodHardening).toMatch(
-        /REVOKE\s+INSERT,\s*UPDATE,\s*DELETE[\s\S]*public\.admin_payment_methods[\s\S]*authenticated/i,
-      );
-      expect(paymentMethodHardening).toMatch(/FOR\s+SELECT/i);
-      expect(paymentMethodHardening).not.toMatch(/FOR\s+ALL/i);
-    });
 
     it.each([
       "manual_payments",
@@ -120,49 +93,13 @@ describe("manual payment security invariants", () => {
   });
 
   describe("manual payment audit trail", () => {
-    const historyMigration = source(
-      "supabase/migrations/20260913171000_manual_payment_status_history_trigger.sql",
-    );
-    const timelineReadMigration = source(
-      "supabase/migrations/20260916123710_allow_manual_payment_owner_timeline_read.sql",
-    );
-    const infoTimelineMigration = source(
-      "supabase/migrations/20260916131805_consolidate_manual_payment_info_timeline.sql",
-    );
-    const singleTimelineMigration = source(
-      "supabase/migrations/20260916143602_stop_dual_writing_manual_payment_info_requests.sql",
-    );
+    // APOSENTADOS (correção do estágio 11, 2026-12-15): os 4 testes de
+    // migration deste describe liam 20260913171000, 20260916123710,
+    // 20260916131805 e 20260916143602 — todas arquivadas pelo ALINHA-2
+    // (081ea73). O trigger de auditoria e as policies de timeline
+    // eram da geração aposentada; a montagem da timeline no cliente
+    // (teste abaixo, sobre o serviço vivo) segue provada.
     const paymentService = source("src/services/payments/payment-service.ts");
-
-    it("records status transitions transactionally in the database", () => {
-      expect(historyMigration).toContain("audit_manual_payment_status_transition");
-      expect(historyMigration).toMatch(/AFTER\s+UPDATE\s+OF\s+status/i);
-      expect(historyMigration).toContain("order_status_history");
-      expect(historyMigration).toContain("manual_payment");
-    });
-
-    it("keeps the legacy generic history call idempotent for manual payments", () => {
-      expect(historyMigration).toMatch(/v_order_type\s*=\s*'manual_payment'/);
-      expect(historyMigration).toMatch(/SELECT\s+id[\s\S]*order_status_history/i);
-    });
-
-    it("limits customer history reads to their own manual payment while preserving admin reads", () => {
-      expect(timelineReadMigration).toMatch(/TO\s+authenticated/i);
-      expect(timelineReadMigration).toContain("public.has_role((SELECT auth.uid()), 'admin')");
-      expect(timelineReadMigration).toMatch(/order_type\s*=\s*'manual_payment'/i);
-      expect(timelineReadMigration).toMatch(/mp\.user_id\s*=\s*\(SELECT auth\.uid\(\)\)/i);
-      expect(timelineReadMigration).not.toMatch(/FOR\s+ALL/i);
-    });
-
-    it("migrates information requests into history and then removes the active dual write", () => {
-      expect(infoTimelineMigration).toMatch(/NEW\.status::text\s*=\s*'requires_info'/);
-      expect(singleTimelineMigration).toContain("ordax.payment_info_request_message");
-      expect(singleTimelineMigration).toMatch(/set_config\('ordax\.payment_info_request_message'/i);
-      expect(singleTimelineMigration).toMatch(/current_setting\('ordax\.payment_info_request_message'/i);
-      expect(singleTimelineMigration).toMatch(/INSERT\s+INTO\s+public\.order_status_history/i);
-      expect(singleTimelineMigration).not.toMatch(/INSERT\s+INTO\s+public\.payment_info_requests/i);
-      expect(singleTimelineMigration).toContain("Deprecated compatibility table");
-    });
 
     it("assembles the sanitized timeline from the single RLS-protected history SSOT", () => {
       expect(paymentService).toContain('.from("order_status_history")');
@@ -178,18 +115,12 @@ describe("manual payment security invariants", () => {
   });
 
   describe("chat group membership boundary", () => {
-    const groupReadHardening = source(
-      "supabase/migrations/20260916152937_restrict_chat_group_metadata_to_members_or_admins.sql",
-    );
-    const executableGroupReadHardening = stripSqlComments(groupReadHardening);
+    // APOSENTADO (correção do estágio 11, 2026-12-15): o teste da
+    // policy chat_groups_select_member_or_admin lia a migration
+    // 20260916152937, arquivada pelo ALINHA-2 (081ea73) — a policy era
+    // da geração aposentada. O teste do serviço de grupos abaixo
+    // (arquivo vivo) segue provando o consumo via tabelas com RLS.
     const groupService = source("src/services/groups/group-service.ts");
-
-    it("does not expose chat group metadata to every authenticated user", () => {
-      expect(groupReadHardening).toContain("DROP POLICY IF EXISTS chat_groups_select_all");
-      expect(groupReadHardening).toContain("chat_groups_select_member_or_admin");
-      expect(groupReadHardening).toContain("member.user_id = (SELECT auth.uid())");
-      expect(executableGroupReadHardening).not.toMatch(/USING\s*\(\s*true\s*\)/i);
-    });
 
     it("builds member group summaries from RLS-protected tables instead of a phantom RPC", () => {
       expect(groupService).toContain('.from("chat_group_members")');

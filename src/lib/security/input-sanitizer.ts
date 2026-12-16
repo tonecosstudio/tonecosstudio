@@ -602,7 +602,7 @@ function sanitizeFilenameWithResult(filename: string): SanitizationResult {
  * @param input - User input to validate
  * @returns true if input appears safe
  */
-function detectSQLInjection(input: string): boolean {
+export function detectSQLInjection(input: string): boolean {
   if (!input || typeof input !== 'string') {
     return false;
   }

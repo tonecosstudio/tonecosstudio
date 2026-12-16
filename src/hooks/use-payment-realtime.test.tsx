@@ -8,7 +8,15 @@ import { renderHook, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 import { supabase } from "@/integrations/supabase/client";
-import { usePaymentRealtime, usePaymentStatusRealtime, useNewPaymentsRealtime } from "./use-payment-realtime";
+import { usePaymentRealtime } from "./use-payment-realtime";
+
+// Correção do estágio 11 (arbitragem SITE-COVERAGE-ARBITRAGEM): os
+// wrappers especializados usePaymentStatusRealtime e
+// useNewPaymentsRealtime foram apagados na Onda B4 (95d08cc); os 2
+// describes deles foram APOSENTADOS. Eram atalhos do hook genérico
+// vivo, e as subscrições equivalentes (por paymentId, por status,
+// INSERT/UPDATE) seguem provadas nos describes do usePaymentRealtime
+// acima.
 
 type MockRealtimePayload = {
   eventType?: string;
@@ -290,32 +298,4 @@ describe("usePaymentRealtime", () => {
   });
 });
 
-describe("usePaymentStatusRealtime", () => {
-  it("deve assinar apenas atualizações de status", async () => {
-    const onStatusChange = vi.fn();
-    
-    renderHook(
-      () => usePaymentStatusRealtime("test-payment-id", onStatusChange),
-      { wrapper: createWrapper() }
-    );
 
-    await waitFor(() => {
-      expect(supabase.channel).toHaveBeenCalled();
-    });
-  });
-});
-
-describe("useNewPaymentsRealtime", () => {
-  it("deve assinar apenas novos pagamentos", async () => {
-    const onNewPayment = vi.fn();
-    
-    renderHook(
-      () => useNewPaymentsRealtime("test-user-id", onNewPayment),
-      { wrapper: createWrapper() }
-    );
-
-    await waitFor(() => {
-      expect(supabase.channel).toHaveBeenCalled();
-    });
-  });
-});

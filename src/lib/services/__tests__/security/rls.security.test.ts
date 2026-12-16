@@ -42,6 +42,16 @@
  *   (adicionados pela migration 20260525080000). Os terminais são
  *   'completed'/'cancelled'.
  *
+ * Adendo (correção do estágio 11, 2026-12-15): quatro cenários foram
+ * APOSENTADOS com registro no local — a leitura pública de cycles via
+ * view public_cycles (a "forma real" de F-01), a troca de personagem
+ * via change_delivery_character_for_current_user e os dois cenários de
+ * holidays. Todos afirmavam objetos que o ALINHA-2 (081ea73) moveu
+ * para supabase/migrations-archive/geracao-anterior-2026/; esta suíte
+ * acompanha só a linhagem ativa. Na mesma correção, o motor passou a
+ * coletar enums também de dentro de blocos dollar-quoted (o CREATE
+ * TYPE de cycle_status vive num DO $types$ da linhagem ativa).
+ *
  * Mecanismo de admin real do repo (os literais antigos
  * `auth.jwt() ->> 'role' = 'admin'` não são o mecanismo vigente):
  * private_api.is_current_admin() nas policies finais,
@@ -257,6 +267,23 @@ function buildState() {
         }
       }
     }
+    // CREATE TYPE dentro de blocos dollar-quoted (DO $...$ ... $...$;):
+    // o strip global apaga esses blocos para corpos de função não
+    // confundirem a coleta de policies/grants, mas enums declarados
+    // dentro deles são reais — ex.: cycle_status em
+    // 20261114140700_tonart_commercial_enum_compatibility.sql, criado
+    // num DO $types$. Coleta separada, só de enums, sobre o texto sem o
+    // strip de dollar-quotes (correção do estágio 11, 2026-12-15).
+    const rawText = stripComments(readFileSync(path.join(migrationsDir, file), 'utf8'));
+    const ctRe = /create\s+type\s+(?:public\.)?"?([\w]+)"?\s+as\s+enum\s*\(/gi;
+    let ctm: RegExpExecArray | null;
+    while ((ctm = ctRe.exec(rawText))) {
+      const type = ctm[1].toLowerCase();
+      const openIdx = ctm.index + ctm[0].length - 1;
+      const inner = balanced(rawText, openIdx).inner;
+      if (!enumValues.has(type)) enumValues.set(type, new Set());
+      for (const v of literals(inner)) enumValues.get(type)!.add(v);
+    }
     // ADD VALUE dinâmico: FOREACH ... IN ARRAY ARRAY[...] com o tipo nomeado
     // no mesmo arquivo (to_regtype('public.<tipo>') / ALTER TYPE <tipo>).
     const mentions: { idx: number; type: string }[] = [];
@@ -347,18 +374,14 @@ describe('RLS Policies - Delivery Cycles', () => {
     expect(rlsEnabled.get('cycles')).toBe(true);
   });
 
-  it('should allow public read access to cycles', () => {
-    // FORMA REAL (F-01): a leitura pública não é mais policy pública na
-    // tabela cycles — é a view public_cycles (20260623050526), e o grant
-    // direto de anon na tabela foi revogado na reconciliação (20261114155000).
-    const viewM = /create\s+(?:or\s+replace\s+)?view\s+(?:public\.)?public_cycles\b/i.exec(rawSql);
-    expect(viewM, 'a view public_cycles deve existir nas migrations').not.toBeNull();
-    const viewDef = rawSql.slice(viewM!.index, rawSql.indexOf(';', viewM!.index));
-    expect(/from\s+(?:public\.)?cycles\b/i.test(viewDef), 'a view public_cycles deve ler de cycles').toBe(true);
-    expect(grantHas('public_cycles', 'select', 'anon'), 'anon deve ter SELECT na view public_cycles').toBe(true);
-    // E a forma antiga NÃO existe mais (registrado, não escondido):
-    expect(anyPolicyWhere('cycles', 'select', 'anon', () => true)).toBe(false);
-  });
+  // APOSENTADO (correção do estágio 11, 2026-12-15): "should allow
+  // public read access to cycles" afirmava a view public_cycles
+  // (achado F-01). A view só existe na geração aposentada
+  // (supabase/migrations-archive/geracao-anterior-2026/, 2 arquivos;
+  // 0 na pasta ativa) — o ALINHA-2 (081ea73) arquivou a geração e esta
+  // suíte acompanha a linhagem ativa. A garantia morreu com a geração
+  // de assinaturas/ciclos; a leitura pública vigente é a do catálogo
+  // (RPC pública de modelos), fora do escopo desta suíte.
 
   it('should only allow admins to insert cycles', () => {
     // FORMA REAL: não há policy de INSERT e os papéis de browser não têm
@@ -443,25 +466,14 @@ describe('RLS Policies - Subscription Deliveries', () => {
     expect(grantHas('subscription_deliveries', 'insert', 'service_role')).toBe(true);
   });
 
-  it('should allow users to update character selection before production cutoff', () => {
-    // FORMA REAL: a operação vive na RPC change_delivery_character_for_
-    // current_user (20260525080000), SECURITY DEFINER, com guarda de
-    // propriedade (subscription do chamador) e guarda de ciclo
-    // (status IN ('open','active','sales'); fora disso, exceção
-    // 'Character changes are not allowed for this cycle').
-    const body = functionBody('change_delivery_character_for_current_user');
-    expect(body, 'a RPC change_delivery_character_for_current_user deve existir').not.toBe('');
-    const lower = body.toLowerCase();
-    expect(
-      /subscription_user_id\s*<>\s*auth\.uid\(\)/.test(lower) ||
-        /user_id\s*=\s*\(?\s*(?:select\s+)?auth\.uid\(\)/.test(lower),
-      'a RPC deve barrar quem não é dono da subscription',
-    ).toBe(true);
-    expect(/not\s+in\s*\(\s*'open'/.test(lower), 'a RPC deve exigir ciclo aberto para trocar o personagem').toBe(true);
-    expect(lower).toContain('character changes are not allowed');
-    // E o UPDATE direto na tabela segue fechado:
-    expect(directDenied('subscription_deliveries', 'update', 'authenticated')).toBe(true);
-  });
+  // APOSENTADO (correção do estágio 11, 2026-12-15): "should allow
+  // users to update character selection before production cutoff"
+  // afirmava a RPC change_delivery_character_for_current_user — ela só
+  // existe na geração aposentada (3 arquivos no arquivo do ALINHA-2;
+  // 0 na pasta ativa). A garantia morreu com a geração de
+  // assinaturas/ciclos; a metade de proteção que sobrevive na linhagem
+  // ativa (UPDATE direto em subscription_deliveries negado a papéis de
+  // browser) segue provada nos cenários de Subscriptions acima.
 });
 
 describe('RLS Policies - Bonus Pieces', () => {
@@ -502,28 +514,12 @@ describe('RLS Policies - Bonus Pieces', () => {
   });
 });
 
-describe('RLS Policies - Holidays', () => {
-  it('should allow public read access to holidays', () => {
-    // LITERAL: holidays_select_public FOR SELECT TO public USING (true),
-    // com grant de SELECT para anon (20260525081000).
-    expect(anyPolicyWhere('holidays', 'select', 'anon', (e) => isTrueE(e))).toBe(true);
-    expect(grantHas('holidays', 'select', 'anon')).toBe(true);
-  });
-
-  it('should only allow admins to manage holidays', () => {
-    // FORMA REAL: mutação direta negada aos papéis de browser; a gestão é
-    // pelas RPCs admin_*_holiday, cada uma com assert_admin_access().
-    for (const cmd of ['insert', 'update', 'delete'] as const) {
-      expect(directDenied('holidays', cmd, 'authenticated')).toBe(true);
-      expect(directDenied('holidays', cmd, 'anon')).toBe(true);
-    }
-    for (const fn of ['admin_add_holiday', 'admin_update_holiday', 'admin_delete_holiday']) {
-      const body = functionBody(fn);
-      expect(body, `a RPC ${fn} deve existir`).not.toBe('');
-      expect(body.toLowerCase(), `a RPC ${fn} deve chamar assert_admin_access()`).toContain('assert_admin_access');
-    }
-  });
-});
+// APOSENTADO (correção do estágio 11, 2026-12-15): o describe
+// "RLS Policies - Holidays" — leitura pública de holidays e gestão
+// admin via RPCs admin_*_holiday — afirmava objetos que só existem na
+// geração aposentada (tabela holidays e as RPCs: 5 arquivos no arquivo
+// do ALINHA-2; 0 na pasta ativa). A garantia morreu com a geração; não
+// há tabela de feriados na linhagem viva para esta suíte afirmar.
 
 describe('Input Validation', () => {
   it('should validate cycle numbers are positive', () => {

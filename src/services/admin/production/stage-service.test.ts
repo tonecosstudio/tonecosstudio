@@ -1,31 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  calculateEstimatedCompletion,
-  completeStage,
-  getStageHistory,
-  uploadStagePhoto,
-} from "./stage-service";
+import { calculateEstimatedCompletion } from "./stage-service";
 import { supabase } from "@/integrations/supabase/client";
 
-const boundaryMocks = vi.hoisted(() => ({
-  callAdminRpc: vi.fn(),
-  uploadStorageFile: vi.fn(),
-  getPublicStorageUrl: vi.fn(),
-}));
+// Reescrito na correção do estágio 11 (arbitragem SITE-COVERAGE-ARBITRAGEM):
+// - getStageHistory é privada desde a Onda B4 (95d08cc) e só é consumida
+//   por calculateEstimatedCompletion — a busca (tabela, filtro, ordenação)
+//   e a propagação do erro dela são provadas aqui através dessa superfície
+//   pública. O formato completo do registro transformado não é mais
+//   observável por API pública; a transformação segue exercitada pelos
+//   campos que o cálculo consome (status, estimatedDuration).
+// - APOSENTADOS (Onda B4): os describes de completeStage e uploadStagePhoto
+//   cobriam funções apagadas na B4, sem chamador de produção. Completar
+//   estágio hoje é updateProductionStage/updateProductionStageRpc
+//   (provados em production-service.test.ts e
+//   admin-production-mutations-service.test.ts); upload de foto de estágio
+//   não tem equivalente vivo (o bucket production-photos não é referenciado
+//   por nenhum código de produção atual).
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: vi.fn(),
   },
-}));
-
-vi.mock("@/services/admin/rpc/admin-rpc-gateway", () => ({
-  callAdminRpc: boundaryMocks.callAdminRpc,
-}));
-
-vi.mock("@/services/supabase/storage-client", () => ({
-  uploadStorageFile: boundaryMocks.uploadStorageFile,
-  getPublicStorageUrl: boundaryMocks.getPublicStorageUrl,
 }));
 
 describe("Stage Service", () => {
@@ -54,37 +49,22 @@ describe("Stage Service", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    boundaryMocks.callAdminRpc.mockResolvedValue(rawStage);
-    boundaryMocks.uploadStorageFile.mockResolvedValue({
-      data: { path: "stage-1/photo.jpg" },
-      error: null,
-    });
-    boundaryMocks.getPublicStorageUrl.mockReturnValue(
-      "https://cdn.example.com/stage-1/photo.jpg",
-    );
   });
 
-  describe("getStageHistory", () => {
+  describe("calculateEstimatedCompletion", () => {
     it("deve buscar historico de estagios ordenado por stage_order", async () => {
       const order = vi.fn().mockResolvedValue({ data: [rawStage], error: null });
       const eq = vi.fn().mockReturnValue({ order });
       const select = vi.fn().mockReturnValue({ eq });
       vi.mocked(supabase.from).mockReturnValue({ select } as never);
 
-      const result = await getStageHistory("queue-1");
+      const result = await calculateEstimatedCompletion("queue-1");
 
       expect(supabase.from).toHaveBeenCalledWith("production_stages");
       expect(select).toHaveBeenCalledWith("*");
       expect(eq).toHaveBeenCalledWith("production_queue_id", "queue-1");
       expect(order).toHaveBeenCalledWith("stage_order", { ascending: true });
-      expect(result[0]).toEqual(
-        expect.objectContaining({
-          id: "stage-1",
-          productionQueueId: "queue-1",
-          stageName: "printing",
-          status: "completed",
-        }),
-      );
+      expect(result).toBeInstanceOf(Date);
     });
 
     it("deve lancar erro se busca falhar", async () => {
@@ -96,111 +76,11 @@ describe("Stage Service", () => {
       const select = vi.fn().mockReturnValue({ eq });
       vi.mocked(supabase.from).mockReturnValue({ select } as never);
 
-      await expect(getStageHistory("queue-1")).rejects.toThrow(
+      await expect(calculateEstimatedCompletion("queue-1")).rejects.toThrow(
         "Erro ao buscar histórico de estágios: Database error",
       );
     });
-  });
 
-  describe("completeStage", () => {
-    it("deve completar estagio com sucesso pela fronteira administrativa", async () => {
-      const result = await completeStage("stage-1", "Impressao aprovada", [
-        "https://example.com/photo1.jpg",
-      ]);
-
-      expect(boundaryMocks.callAdminRpc).toHaveBeenCalledWith(
-        "admin_complete_production_stage",
-        {
-          p_stage_id: "stage-1",
-          p_notes: "Impressao aprovada",
-          p_photos: ["https://example.com/photo1.jpg"],
-          p_is_override: false,
-          p_justification: null,
-        },
-      );
-      expect(result.status).toBe("completed");
-      expect(result.notes).toBe("Impressao aprovada");
-      expect(result.photos).toEqual(["https://example.com/photo1.jpg"]);
-    });
-
-    it("deve enviar dados de override para a fronteira administrativa", async () => {
-      await completeStage(
-        "stage-1",
-        undefined,
-        undefined,
-        true,
-        "correcao operacional",
-      );
-
-      expect(boundaryMocks.callAdminRpc).toHaveBeenCalledWith(
-        "admin_complete_production_stage",
-        {
-          p_stage_id: "stage-1",
-          p_notes: null,
-          p_photos: [],
-          p_is_override: true,
-          p_justification: "correcao operacional",
-        },
-      );
-    });
-
-    it("deve propagar erro da fronteira administrativa", async () => {
-      boundaryMocks.callAdminRpc.mockRejectedValueOnce(new Error("Stage is blocked"));
-
-      await expect(completeStage("stage-1")).rejects.toThrow("Stage is blocked");
-    });
-
-    it("deve falhar fechado quando a fronteira nao retorna o estagio atualizado", async () => {
-      boundaryMocks.callAdminRpc.mockResolvedValueOnce(null);
-
-      await expect(completeStage("stage-1")).rejects.toThrow(
-        "Erro ao completar estagio: Falha na atualizacao",
-      );
-    });
-  });
-
-  describe("uploadStagePhoto", () => {
-    it("deve validar tipo de arquivo", async () => {
-      const file = new File(["content"], "document.pdf", {
-        type: "application/pdf",
-      });
-
-      await expect(uploadStagePhoto("stage-1", file)).rejects.toThrow(
-        "Apenas arquivos de imagem",
-      );
-    });
-
-    it("deve fazer upload pela fronteira de storage e retornar URL publica", async () => {
-      const file = new File(["image"], "photo.jpg", { type: "image/jpeg" });
-      const url = await uploadStagePhoto("stage-1", file);
-
-      expect(url).toBe("https://cdn.example.com/stage-1/photo.jpg");
-      expect(boundaryMocks.uploadStorageFile).toHaveBeenCalledWith(
-        "production-photos",
-        expect.stringMatching(/^stage-1\/\d+-[a-f0-9]+\.jpg$/),
-        file,
-        { cacheControl: "3600", upsert: false },
-      );
-      expect(boundaryMocks.getPublicStorageUrl).toHaveBeenCalledWith(
-        "production-photos",
-        "stage-1/photo.jpg",
-      );
-    });
-
-    it("deve propagar erro do upload", async () => {
-      boundaryMocks.uploadStorageFile.mockResolvedValueOnce({
-        data: null,
-        error: { message: "Storage unavailable" },
-      });
-      const file = new File(["image"], "photo.jpg", { type: "image/jpeg" });
-
-      await expect(uploadStagePhoto("stage-1", file)).rejects.toThrow(
-        "Erro ao fazer upload da foto: Storage unavailable",
-      );
-    });
-  });
-
-  describe("calculateEstimatedCompletion", () => {
     it("deve calcular data estimada baseada em estagios pendentes", async () => {
       const order = vi.fn().mockResolvedValue({
         data: [

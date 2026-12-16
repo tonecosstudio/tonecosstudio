@@ -1,29 +1,40 @@
 /**
  * Sanitization Service Tests
- * 
+ *
  * Tests for XSS protection and input sanitization
+ *
+ * Reescrito na correção do estágio 11 (arbitragem SITE-COVERAGE-ARBITRAGEM):
+ * a Onda B4 (95d08cc) apagou de @/lib/utils/sanitize as funções
+ * sanitizeHtml/sanitizeUrl/sanitizePhone/sanitizeObject/sanitizeProfile/
+ * createSafeHtml. Os equivalentes vivos estão em
+ * @/lib/security/input-sanitizer (sanitizeHTML, sanitizeURL,
+ * sanitizePhoneNumber) — com contratos próprios, registrados nos
+ * describes abaixo. sanitizeObject/sanitizeProfile/createSafeHtml não
+ * têm equivalente vivo (não há sanitização recursiva de objetos nem
+ * helper de __html no cliente atual): os describes delas foram
+ * aposentados aqui; a sanitização campo a campo segue provada via
+ * sanitizeText/sanitizeHTML/sanitizeEmail e na suíte do input-sanitizer.
  */
 
 import { describe, it, expect } from 'vitest';
 import {
-  sanitizeHtml,
   sanitizeText,
-  sanitizeUrl,
   sanitizeGroupMessage,
   sanitizeFilename,
   sanitizeEmail,
-  sanitizePhone,
-  sanitizeObject,
-  sanitizeProfile,
-  createSafeHtml,
 } from '@/lib/utils/sanitize';
+import {
+  sanitizeHTML,
+  sanitizeURL,
+  sanitizePhoneNumber,
+} from '@/lib/security/input-sanitizer';
 
 describe('Sanitization Service', () => {
-  describe('sanitizeHtml', () => {
+  describe('sanitizeHTML', () => {
     it('should allow safe HTML tags', () => {
       const input = '<p>Hello <strong>World</strong></p>';
-      const output = sanitizeHtml(input);
-      
+      const output = sanitizeHTML(input);
+
       expect(output).toContain('<p>');
       expect(output).toContain('<strong>');
       expect(output).toContain('Hello');
@@ -32,8 +43,8 @@ describe('Sanitization Service', () => {
 
     it('should remove script tags', () => {
       const input = '<p>Hello</p><script>alert("XSS")</script>';
-      const output = sanitizeHtml(input);
-      
+      const output = sanitizeHTML(input);
+
       expect(output).not.toContain('<script>');
       expect(output).not.toContain('alert');
       expect(output).toContain('Hello');
@@ -41,8 +52,8 @@ describe('Sanitization Service', () => {
 
     it('should remove event handlers', () => {
       const input = '<p onclick="alert(\'XSS\')">Click me</p>';
-      const output = sanitizeHtml(input);
-      
+      const output = sanitizeHTML(input);
+
       expect(output).not.toContain('onclick');
       expect(output).not.toContain('alert');
       expect(output).toContain('Click me');
@@ -50,16 +61,16 @@ describe('Sanitization Service', () => {
 
     it('should remove javascript: URLs', () => {
       const input = '<a href="javascript:alert(\'XSS\')">Link</a>';
-      const output = sanitizeHtml(input);
-      
+      const output = sanitizeHTML(input);
+
       expect(output).not.toContain('javascript:');
       expect(output).toContain('Link');
     });
 
     it('should handle empty input', () => {
-      expect(sanitizeHtml('')).toBe('');
-      expect(sanitizeHtml(null as any)).toBe('');
-      expect(sanitizeHtml(undefined as any)).toBe('');
+      expect(sanitizeHTML('')).toBe('');
+      expect(sanitizeHTML(null as any)).toBe('');
+      expect(sanitizeHTML(undefined as any)).toBe('');
     });
   });
 
@@ -67,7 +78,7 @@ describe('Sanitization Service', () => {
     it('should remove all HTML tags', () => {
       const input = '<p>Hello <strong>World</strong></p>';
       const output = sanitizeText(input);
-      
+
       expect(output).not.toContain('<p>');
       expect(output).not.toContain('<strong>');
       expect(output).toContain('Hello');
@@ -77,7 +88,7 @@ describe('Sanitization Service', () => {
     it('should remove script tags and content', () => {
       const input = 'Hello<script>alert("XSS")</script>World';
       const output = sanitizeText(input);
-      
+
       expect(output).not.toContain('<script>');
       expect(output).not.toContain('alert');
     });
@@ -85,42 +96,37 @@ describe('Sanitization Service', () => {
     it('should handle plain text', () => {
       const input = 'Plain text without HTML';
       const output = sanitizeText(input);
-      
+
       expect(output).toBe(input);
     });
   });
 
-  describe('sanitizeUrl', () => {
+  describe('sanitizeURL', () => {
+    // Contrato vivo: URL perigosa ou vazia LANÇA ValidationError
+    // (fail-closed) em vez de retornar '' como a função apagada fazia.
     it('should allow safe URLs', () => {
       const input = 'https://example.com/page';
-      const output = sanitizeUrl(input);
-      
+      const output = sanitizeURL(input);
+
       expect(output).toBe(input);
     });
 
     it('should remove javascript: protocol', () => {
-      const input = 'javascript:alert("XSS")';
-      const output = sanitizeUrl(input);
-      
-      expect(output).toBe('');
+      expect(() => sanitizeURL('javascript:alert("XSS")')).toThrow();
     });
 
     it('should remove data: protocol', () => {
-      const input = 'data:text/html,<script>alert("XSS")</script>';
-      const output = sanitizeUrl(input);
-      
-      expect(output).toBe('');
+      expect(() =>
+        sanitizeURL('data:text/html,<script>alert("XSS")</script>'),
+      ).toThrow();
     });
 
     it('should remove vbscript: protocol', () => {
-      const input = 'vbscript:msgbox("XSS")';
-      const output = sanitizeUrl(input);
-      
-      expect(output).toBe('');
+      expect(() => sanitizeURL('vbscript:msgbox("XSS")')).toThrow();
     });
 
     it('should handle empty input', () => {
-      expect(sanitizeUrl('')).toBe('');
+      expect(() => sanitizeURL('')).toThrow();
     });
   });
 
@@ -128,7 +134,7 @@ describe('Sanitization Service', () => {
     it('should allow basic formatting', () => {
       const input = 'Hello <b>World</b>';
       const output = sanitizeGroupMessage(input);
-      
+
       expect(output).toContain('<b>');
       expect(output).toContain('World');
     });
@@ -136,7 +142,7 @@ describe('Sanitization Service', () => {
     it('should remove dangerous tags', () => {
       const input = 'Hello <script>alert("XSS")</script>';
       const output = sanitizeGroupMessage(input);
-      
+
       expect(output).not.toContain('<script>');
       expect(output).toContain('Hello');
     });
@@ -144,7 +150,7 @@ describe('Sanitization Service', () => {
     it('should remove event handlers', () => {
       const input = '<b onclick="alert(\'XSS\')">Bold</b>';
       const output = sanitizeGroupMessage(input);
-      
+
       expect(output).not.toContain('onclick');
       expect(output).toContain('Bold');
     });
@@ -154,14 +160,14 @@ describe('Sanitization Service', () => {
     it('should allow safe filenames', () => {
       const input = 'document.pdf';
       const output = sanitizeFilename(input);
-      
+
       expect(output).toBe(input);
     });
 
     it('should remove path traversal attempts', () => {
       const input = '../../../etc/passwd';
       const output = sanitizeFilename(input);
-      
+
       expect(output).not.toContain('..');
       expect(output).not.toContain('/');
       expect(output).toBe('etcpasswd');
@@ -170,7 +176,7 @@ describe('Sanitization Service', () => {
     it('should remove path separators', () => {
       const input = 'path/to/file.txt';
       const output = sanitizeFilename(input);
-      
+
       expect(output).not.toContain('/');
       expect(output).toBe('pathtofile.txt');
     });
@@ -178,7 +184,7 @@ describe('Sanitization Service', () => {
     it('should remove null bytes', () => {
       const input = 'file\0name.txt';
       const output = sanitizeFilename(input);
-      
+
       expect(output).not.toContain('\0');
       expect(output).toBe('filename.txt');
     });
@@ -186,7 +192,7 @@ describe('Sanitization Service', () => {
     it('should limit length', () => {
       const input = 'a'.repeat(300);
       const output = sanitizeFilename(input);
-      
+
       expect(output.length).toBeLessThanOrEqual(255);
     });
 
@@ -200,21 +206,21 @@ describe('Sanitization Service', () => {
     it('should allow valid emails', () => {
       const input = 'user@example.com';
       const output = sanitizeEmail(input);
-      
+
       expect(output).toBe(input);
     });
 
     it('should normalize to lowercase', () => {
       const input = 'User@Example.COM';
       const output = sanitizeEmail(input);
-      
+
       expect(output).toBe('user@example.com');
     });
 
     it('should trim whitespace', () => {
       const input = '  user@example.com  ';
       const output = sanitizeEmail(input);
-      
+
       expect(output).toBe('user@example.com');
     });
 
@@ -231,134 +237,34 @@ describe('Sanitization Service', () => {
     });
   });
 
-  describe('sanitizePhone', () => {
+  describe('sanitizePhoneNumber', () => {
+    // Contrato vivo: formato brasileiro local (10–11 dígitos), retorna só
+    // os dígitos e LANÇA para entrada inválida/vazia. O formato
+    // internacional com DDI (+55) é rejeitado por esse contrato — a
+    // função apagada o aceitava; a divergência fica registrada aqui.
     it('should allow valid phone numbers', () => {
-      const input = '+55 71 99999-9999';
-      const output = sanitizePhone(input);
-      
-      expect(output).toContain('+55');
+      const output = sanitizePhoneNumber('(71) 99999-9999');
+
+      expect(output).toBe('71999999999');
       expect(output).toContain('71');
       expect(output).toContain('99999');
     });
 
     it('should remove invalid characters', () => {
-      const input = '+55 (71) 99999-9999 ext. 123';
-      const output = sanitizePhone(input);
-      
+      const output = sanitizePhoneNumber('(71) 99999-9999 ext.');
+
+      expect(output).toBe('71999999999');
       expect(output).not.toContain('ext');
       expect(output).not.toContain('.');
     });
 
+    it('should reject international format outside the local contract', () => {
+      expect(() => sanitizePhoneNumber('+55 71 99999-9999')).toThrow();
+    });
+
     it('should handle empty input', () => {
-      expect(sanitizePhone('')).toBe('');
-      expect(sanitizePhone(null as any)).toBe('');
-    });
-  });
-
-  describe('sanitizeObject', () => {
-    it('should sanitize all string values', () => {
-      const input = {
-        name: '<script>alert("XSS")</script>John',
-        email: 'john@example.com',
-        bio: '<p>Hello <script>alert("XSS")</script></p>',
-      };
-      
-      const output = sanitizeObject(input);
-      
-      expect(output.name).not.toContain('<script>');
-      expect(output.name).toContain('John');
-      expect(output.email).toBe('john@example.com');
-      expect(output.bio).not.toContain('<script>');
-    });
-
-    it('should handle nested objects', () => {
-      const input = {
-        user: {
-          name: '<script>alert("XSS")</script>John',
-          profile: {
-            bio: '<p>Hello</p><script>alert("XSS")</script>',
-          },
-        },
-      };
-      
-      const output = sanitizeObject(input);
-      
-      expect(output.user.name).not.toContain('<script>');
-      expect(output.user.profile.bio).not.toContain('<script>');
-    });
-
-    it('should handle arrays', () => {
-      const input = {
-        tags: ['<script>alert("XSS")</script>tag1', 'tag2'],
-      };
-      
-      const output = sanitizeObject(input);
-      
-      expect(output.tags[0]).not.toContain('<script>');
-      expect(output.tags[1]).toBe('tag2');
-    });
-
-    it('should preserve non-string values', () => {
-      const input = {
-        name: 'John',
-        age: 30,
-        active: true,
-        data: null,
-      };
-      
-      const output = sanitizeObject(input);
-      
-      expect(output.age).toBe(30);
-      expect(output.active).toBe(true);
-      expect(output.data).toBeNull();
-    });
-  });
-
-  describe('sanitizeProfile', () => {
-    it('should sanitize profile data', () => {
-      const input = {
-        full_name: '<script>alert("XSS")</script>John Doe',
-        bio: '<p>Hello</p><script>alert("XSS")</script>',
-        email: 'john@example.com',
-      };
-      
-      const output = sanitizeProfile(input);
-      
-      expect(output.full_name).not.toContain('<script>');
-      expect(output.full_name).toContain('John Doe');
-      expect(output.bio).not.toContain('<script>');
-      expect(output.bio).toContain('Hello');
-    });
-
-    it('should handle missing fields', () => {
-      const input = {
-        email: 'john@example.com',
-      };
-      
-      const output = sanitizeProfile(input);
-      
-      expect(output.full_name).toBeUndefined();
-      expect(output.bio).toBeUndefined();
-      expect(output.email).toBe('john@example.com');
-    });
-  });
-
-  describe('createSafeHtml', () => {
-    it('should create safe HTML object', () => {
-      const input = '<p>Hello <strong>World</strong></p>';
-      const output = createSafeHtml(input);
-      
-      expect(output).toHaveProperty('__html');
-      expect(output.__html).toContain('<p>');
-      expect(output.__html).toContain('<strong>');
-    });
-
-    it('should remove dangerous content', () => {
-      const input = '<p>Hello</p><script>alert("XSS")</script>';
-      const output = createSafeHtml(input);
-      
-      expect(output.__html).not.toContain('<script>');
-      expect(output.__html).toContain('Hello');
+      expect(() => sanitizePhoneNumber('')).toThrow();
+      expect(() => sanitizePhoneNumber(null as any)).toThrow();
     });
   });
 
@@ -378,8 +284,8 @@ describe('Sanitization Service', () => {
 
     xssVectors.forEach((vector, index) => {
       it(`should block XSS vector ${index + 1}`, () => {
-        const output = sanitizeHtml(vector);
-        
+        const output = sanitizeHTML(vector);
+
         expect(output).not.toContain('alert');
         expect(output).not.toContain('javascript:');
         expect(output).not.toContain('onerror');
@@ -390,4 +296,3 @@ describe('Sanitization Service', () => {
     });
   });
 });
-

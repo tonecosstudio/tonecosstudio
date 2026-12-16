@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { EmailService } from "../email-service";
+import { emailService as emailServiceSingleton } from "../email-service";
 import { CONTACT } from "@/config/constants";
 import { supabase } from "@/integrations/supabase/client";
 
 describe("EmailService", () => {
-  let emailService: EmailService;
+  let emailService: typeof emailServiceSingleton;
 
   beforeEach(() => {
-    emailService = new EmailService();
+    emailService = emailServiceSingleton;
     vi.clearAllMocks();
     (supabase.rpc as any).mockResolvedValue({
       data: "email-log-id",

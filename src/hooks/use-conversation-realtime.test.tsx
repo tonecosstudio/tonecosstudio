@@ -8,12 +8,17 @@ import { renderHook, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 import { supabase } from "@/integrations/supabase/client";
-import { 
-  useConversationRealtime, 
-  useConversationMessagesRealtime,
-  useMessageReadRealtime,
-  usePaymentConversationRealtime 
+import {
+  useConversationRealtime,
 } from "./use-conversation-realtime";
+
+// Correção do estágio 11 (arbitragem SITE-COVERAGE-ARBITRAGEM): os
+// wrappers especializados useConversationMessagesRealtime,
+// useMessageReadRealtime e usePaymentConversationRealtime foram
+// apagados na Onda B4 (95d08cc); os 3 describes deles foram
+// APOSENTADOS. Eram atalhos do hook genérico vivo, e as subscrições
+// equivalentes (por conversationId, por paymentId, updates) seguem
+// provadas nos describes do useConversationRealtime acima.
 
 type MockRealtimePayload = {
   eventType?: string;
@@ -348,49 +353,4 @@ describe("useConversationRealtime", () => {
   });
 });
 
-describe("useConversationMessagesRealtime", () => {
-  it("deve assinar apenas novas mensagens de uma conversa específica", async () => {
-    const onNewMessage = vi.fn();
-    const conversationId = "test-conversation-id";
-    
-    renderHook(
-      () => useConversationMessagesRealtime(conversationId, onNewMessage),
-      { wrapper: createWrapper() }
-    );
 
-    await waitFor(() => {
-      expect(supabase.channel).toHaveBeenCalled();
-    });
-  });
-});
-
-describe("useMessageReadRealtime", () => {
-  it("deve assinar apenas atualizações de leitura de mensagens", async () => {
-    const onMessageRead = vi.fn();
-    
-    renderHook(
-      () => useMessageReadRealtime("test-conversation-id", onMessageRead),
-      { wrapper: createWrapper() }
-    );
-
-    await waitFor(() => {
-      expect(supabase.channel).toHaveBeenCalled();
-    });
-  });
-});
-
-describe("usePaymentConversationRealtime", () => {
-  it("deve assinar conversas relacionadas a um pagamento", async () => {
-    const onConversationUpdate = vi.fn();
-    const paymentId = "test-payment-id";
-    
-    renderHook(
-      () => usePaymentConversationRealtime(paymentId, onConversationUpdate),
-      { wrapper: createWrapper() }
-    );
-
-    await waitFor(() => {
-      expect(supabase.channel).toHaveBeenCalled();
-    });
-  });
-});

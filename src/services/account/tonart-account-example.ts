@@ -117,7 +117,7 @@ function readManifestInt(
  * qualquer campo ausente, com tipo errado ou inconsistente lança erro em
  * vez de publicar um dado errado. Exportado para teste direto da validação.
  */
-function parseExampleAccountManifest(raw: unknown): ExampleAccount {
+export function parseExampleAccountManifest(raw: unknown): ExampleAccount {
   if (!isRecord(raw)) {
     throw invalid("manifesto");
   }

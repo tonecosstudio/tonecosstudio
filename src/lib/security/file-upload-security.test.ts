@@ -10,9 +10,14 @@ import {
   validateFileUpload,
   sanitizeFilename,
   ALLOWED_IMAGE_TYPES,
-  MAX_IMAGE_SIZE,
-  DANGEROUS_EXTENSIONS,
 } from './input-sanitizer';
+
+// MAX_IMAGE_SIZE foi removida do input-sanitizer na Onda B4 (95d08cc) —
+// validateFileUpload recebe o teto explicitamente, então o teste declara
+// o seu (o valor histórico de 10 MB). DANGEROUS_EXTENSIONS é privada
+// desde a B4: a blocklist se prova pelo comportamento de
+// validateFileUpload (describe no fim do arquivo), não pela constante.
+const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 
 // Helper to create a mock File
 function createMockFile(name: string, size: number, type: string): File {
@@ -181,13 +186,19 @@ describe('File Upload Security', () => {
   });
 
   // ─── DANGEROUS_EXTENSIONS completeness ──────────────────────────
+  // Reescrito comportamental: a constante é privada (Onda B4); cada
+  // extensão crítica é provada pela rejeição de validateFileUpload,
+  // que checa a blocklist antes de qualquer outra regra.
 
   describe('DANGEROUS_EXTENSIONS blocklist', () => {
     const criticalExtensions = ['exe', 'html', 'svg', 'js', 'php', 'sh', 'bat', 'hta', 'docm'];
-    
+
     criticalExtensions.forEach(ext => {
       it(`blocklist includes .${ext}`, () => {
-        expect((DANGEROUS_EXTENSIONS as readonly string[]).includes(ext)).toBe(true);
+        const file = createMockFile(`arquivo.${ext}`, 1024, 'image/jpeg');
+        const result = validateFileUpload(file, ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE);
+        expect(result.valid).toBe(false);
+        expect(result.error).toContain('perigoso');
       });
     });
   });

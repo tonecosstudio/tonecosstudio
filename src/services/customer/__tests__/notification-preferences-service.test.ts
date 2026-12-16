@@ -6,9 +6,16 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   fetchNotificationPreferences,
   updateNotificationPreferences,
-  shouldSendNotification,
-  resetNotificationPreferences,
 } from "../notification-preferences-service";
+
+// Correção do estágio 11 (arbitragem SITE-COVERAGE-ARBITRAGEM):
+// shouldSendNotification e resetNotificationPreferences foram
+// removidas do serviço; os describes delas (5 testes) foram
+// APOSENTADOS. Registro: a RPC should_send_notification segue no
+// contrato do banco (porte de notificações, e4706aef) mas sem
+// chamador no cliente; e "resetar" vive como
+// updateNotificationPreferences(DEFAULT_NOTIFICATION_PREFERENCES)
+// pela função viva de update (merge completo dos padrões).
 import { supabase } from "@/integrations/supabase/client";
 import { DEFAULT_NOTIFICATION_PREFERENCES } from "@/types/notification-preferences";
 
@@ -195,87 +202,4 @@ describe("Notification Preferences Service", () => {
     });
   });
 
-  describe("shouldSendNotification", () => {
-    it("calls database function to check preference", async () => {
-      vi.mocked(supabase.rpc).mockResolvedValue({
-        data: true,
-        error: null,
-      });
-
-      const result = await shouldSendNotification(mockUserId, "stage_update");
-
-      expect(supabase.rpc).toHaveBeenCalledWith("should_send_notification", {
-        user_id: mockUserId,
-        notification_type: "stage_update",
-      });
-      expect(result).toBe(true);
-    });
-
-    it("returns true when database function returns true", async () => {
-      vi.mocked(supabase.rpc).mockResolvedValue({
-        data: true,
-        error: null,
-      });
-
-      const result = await shouldSendNotification(mockUserId, "stage_update");
-      expect(result).toBe(true);
-    });
-
-    it("returns false when database function returns false", async () => {
-      vi.mocked(supabase.rpc).mockResolvedValue({
-        data: false,
-        error: null,
-      });
-
-      const result = await shouldSendNotification(mockUserId, "stage_update");
-      expect(result).toBe(false);
-    });
-
-    it("returns true on error (fail-safe)", async () => {
-      vi.mocked(supabase.rpc).mockResolvedValue({
-        data: null,
-        error: new Error("Database error"),
-      });
-
-      const result = await shouldSendNotification(mockUserId, "stage_update");
-      expect(result).toBe(true);
-    });
-  });
-
-  describe("resetNotificationPreferences", () => {
-    it("resets preferences to defaults", async () => {
-      // Mock fetch
-      const mockFetchFrom = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: {
-            notification_preferences: {
-              production_stage_updates: false,
-              item_shipped: false,
-              item_delivered: false,
-              marketing_emails: false,
-            },
-          },
-          error: null,
-        }),
-      };
-
-      vi.mocked(supabase.from).mockReturnValueOnce(mockFetchFrom as any);
-      vi.mocked(supabase.rpc).mockResolvedValue({
-        data: DEFAULT_NOTIFICATION_PREFERENCES,
-        error: null,
-      });
-
-      const result = await resetNotificationPreferences();
-
-      expect(supabase.rpc).toHaveBeenCalledWith(
-        "update_customer_notification_preferences",
-        {
-          p_preferences: DEFAULT_NOTIFICATION_PREFERENCES,
-        },
-      );
-      expect(result).toEqual(DEFAULT_NOTIFICATION_PREFERENCES);
-    });
-  });
 });

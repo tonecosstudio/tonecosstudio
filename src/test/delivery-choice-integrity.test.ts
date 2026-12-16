@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -12,37 +12,33 @@ import { describe, expect, it } from "vitest";
 // migration e nas RPCs — e é afirmada sobre o SQL real pela suíte de RLS. Não
 // restaurar os serviços nem reapontar os testes: não há dono vivo daquelas
 // asserções. Os 3 testes abaixo leem só a migration, que segue no HEAD.
+//
+// APOSENTADORIA FINAL (correção do estágio 11, 2026-12-15): a própria
+// migration 20260916154052_reconcile_delivery_choice_integrity.sql
+// saiu da pasta ativa no ALINHA-2 (081ea73) para
+// supabase/migrations-archive/geracao-anterior-2026/ — os 3 testes
+// restantes foram aposentados com ela. A integridade de escolha de
+// entrega era garantia da geração de ciclos/entregas aposentada e
+// morreu com ela; não há objeto vivo equivalente na linhagem ativa.
+// O teste abaixo guarda o fato: a migration NÃO volta à pasta ativa
+// sem revisão desta decisão.
 
 const ROOT = process.cwd();
-
-function source(path: string): string {
-  return readFileSync(join(ROOT, path), "utf8").replace(/\r\n/g, "\n");
-}
+const ACTIVE_MIGRATIONS = join(ROOT, "supabase", "migrations");
+const ARCHIVED_MIGRATION = join(
+  ROOT,
+  "supabase",
+  "migrations-archive",
+  "geracao-anterior-2026",
+  "20260916154052_reconcile_delivery_choice_integrity.sql",
+);
 
 describe("delivery choice integrity", () => {
-  const migration = source(
-    "supabase/migrations/20260916154052_reconcile_delivery_choice_integrity.sql",
-  );
-
-  it("keeps delivery-character choices inside the active delivery collection", () => {
-    expect(migration).toContain("CHARACTER_NOT_AVAILABLE_IN_DELIVERY_COLLECTION");
-    expect(migration).toContain("c.is_active IS TRUE");
-    expect(migration).toMatch(/cc\.collection_id\s*=\s*v_delivery\.collection_id/i);
-    expect(migration).toMatch(/cc\.character_id\s*=\s*p_character_id/i);
-    expect(migration).toContain("collection_character_id = v_collection_character_id");
-  });
-
-  it("clears stale character references when the collection changes", () => {
-    expect(migration).toMatch(/character_id\s*=\s*CASE/i);
-    expect(migration).toMatch(/collection_character_id\s*=\s*CASE/i);
-    expect(migration).toContain("v_previous_collection_id IS DISTINCT FROM p_new_collection_id");
-  });
-
-  it("keeps automatic maintenance fail-closed and clears stale character choices", () => {
-    expect(migration).toMatch(/c\.is_active\s+IS\s+TRUE/i);
-    expect(migration).toMatch(/c\.status::text\s*=\s*'active'/i);
-    expect(migration).toMatch(/character_id\s*=\s*NULL/i);
-    expect(migration).toMatch(/collection_character_id\s*=\s*NULL/i);
-    expect(migration).not.toMatch(/COALESCE\(c\.is_active,\s*true\)/i);
+  it("keeps the retired delivery-choice migration out of the active lineage", () => {
+    const active = readdirSync(ACTIVE_MIGRATIONS);
+    expect(
+      active.some((f) => f.includes("reconcile_delivery_choice_integrity")),
+    ).toBe(false);
+    expect(existsSync(ARCHIVED_MIGRATION)).toBe(true);
   });
 });

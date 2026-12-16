@@ -4,8 +4,6 @@ import {
   checkRateLimit,
   cleanup,
   clearAllRateLimits,
-  getRateLimiterStats,
-  useRateLimit,
 } from "./rate-limiter";
 
 describe("rate-limiter", () => {
@@ -31,22 +29,24 @@ describe("rate-limiter", () => {
   });
 
   it("keeps subject-specific hook limits isolated", () => {
+    // Reescrito sobre a API viva: o helper useRateLimit (removido na Onda B4,
+    // 95d08cc) montava a chave `user:<subject>:<action>` e delegava a
+    // checkRateLimit — a garantia de isolamento por sujeito se prova aqui
+    // diretamente com as mesmas chaves.
     const config = { maxRequests: 1, windowMs: 60_000 };
-    const firstUser = useRateLimit("profile-update", config, "user-a");
-    const secondUser = useRateLimit("profile-update", config, "user-b");
+    const firstUserKey = "user:user-a:profile-update";
+    const secondUserKey = "user:user-b:profile-update";
 
-    expect(firstUser.checkLimit().allowed).toBe(true);
-    expect(firstUser.checkLimit().allowed).toBe(false);
-    expect(secondUser.checkLimit().allowed).toBe(true);
+    expect(checkRateLimit(firstUserKey, config).allowed).toBe(true);
+    expect(checkRateLimit(firstUserKey, config).allowed).toBe(false);
+    expect(checkRateLimit(secondUserKey, config).allowed).toBe(true);
   });
 
-  it("reports active key stats from the store", () => {
-    checkRateLimit("user:1:search", { maxRequests: 10, windowMs: 60_000 });
-    checkRateLimit("user:2:search", { maxRequests: 10, windowMs: 60_000 });
-
-    expect(getRateLimiterStats()).toEqual({
-      totalKeys: 2,
-      activeKeys: 2,
-    });
-  });
+  // APOSENTADO (Onda B4, 95d08cc): o teste "reports active key stats from
+  // the store" cobria getRateLimiterStats, helper de observabilidade sem
+  // chamador de produção, removido na B4 e sem equivalente na API viva.
+  // A garantia (contagem de chaves do store) não tem superfície pública
+  // hoje; o comportamento do store segue provado pelos testes de
+  // checkRateLimit/resetRateLimit/clearAllRateLimits acima e no
+  // auth-session-service.test.ts.
 });

@@ -11,7 +11,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   validateStageTransition,
-  canUserOverride,
   getNextStage,
   getPreviousStage,
 } from "../production/stage-validation";
@@ -250,63 +249,14 @@ describe("Stage Validation Service", () => {
     });
   });
 
-  describe("canUserOverride", () => {
-    it("should return true for admin users", async () => {
-      const { supabase } = await import("@/integrations/supabase/client");
-      vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: "user-1" } },
-        error: null,
-      } as never);
-      vi.mocked(supabase.rpc).mockResolvedValue({
-        data: true,
-        error: null,
-      } as never);
-
-      const result = await canUserOverride("user-1");
-
-      expect(result).toBe(true);
-      expect(supabase.rpc).toHaveBeenCalledWith("has_role", {
-        _user_id: "user-1",
-        _role: "admin",
-      });
-    });
-
-    it("should return false for non-admin users", async () => {
-      const { supabase } = await import("@/integrations/supabase/client");
-      vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: "user-2" } },
-        error: null,
-      } as never);
-      vi.mocked(supabase.rpc).mockResolvedValue({
-        data: false,
-        error: null,
-      } as never);
-
-      const result = await canUserOverride("user-2");
-
-      expect(result).toBe(false);
-      expect(supabase.rpc).toHaveBeenCalledWith("has_role", {
-        _user_id: "user-2",
-        _role: "admin",
-      });
-    });
-
-    it("should reject override checks for a different user id", async () => {
-      const { supabase } = await import("@/integrations/supabase/client");
-      vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: "user-1" } },
-        error: null,
-      } as never);
-
-      const result = await canUserOverride("user-2");
-
-      expect(result).toBe(false);
-      expect(supabase.rpc).not.toHaveBeenCalledWith("has_role", {
-        _user_id: "user-2",
-        _role: "admin",
-      });
-    });
-  });
+  // APOSENTADO (Onda B4, 95d08cc): o describe "canUserOverride" cobria a
+  // função homônima apagada na B4. Ela decidia override pela RPC has_role
+  // — função da geração aposentada, inexistente na linhagem viva (a
+  // autoridade de admin viva é private_api.is_current_admin no banco,
+  // sem equivalente client-side neste módulo). O sinal de override que
+  // vive hoje é o campo canOverride do resultado de
+  // validateStageTransition (true no caso de pulo de estágio, com
+  // requiresJustification), provado nos testes de transição acima.
 
   describe("Stage Navigation", () => {
     it("should get the next stage correctly", () => {

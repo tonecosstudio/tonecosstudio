@@ -5,12 +5,18 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fetchSystemSettings,
-  updateSystemSetting,
-  updateSystemSettings,
-  useSystemSetting,
   useSystemSettings,
-  useSystemSettingsMultiple,
 } from "./useSystemSettings";
+import { upsertAdminSystemSettings } from "@/services/admin/config/admin-config-mutations-service";
+
+// Reescrito na correção do estágio 11 (arbitragem SITE-COVERAGE-ARBITRAGEM):
+// useSystemSetting/useSystemSettingsMultiple (hooks derivados) e
+// updateSystemSetting/updateSystemSettings (wrappers de escrita) foram
+// apagados na Onda B4 (95d08cc). A leitura viva é useSystemSettings —
+// derivados se derivam no consumidor (aqui, no próprio teste) a partir de
+// data; a escrita viva é upsertAdminSystemSettings, cujo comportamento
+// (bloqueio de chave sensível, confirmação de contagem) é provado em
+// admin-config-mutations-service.test.ts.
 
 const mocks = vi.hoisted(() => ({
   from: vi.fn(),
@@ -147,16 +153,25 @@ describe("useSystemSettings", () => {
   });
 
   it("retorna uma configuracao especifica atraves do hook derivado", async () => {
-    const { result } = renderHook(() => useSystemSetting("company_name"), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(
+      () => useSystemSettings().data?.company_name,
+      { wrapper: createWrapper() },
+    );
 
     await waitFor(() => expect(result.current).toBe("Ordax Test"));
   });
 
   it("retorna multiplas configuracoes especificas atraves do hook derivado", async () => {
     const { result } = renderHook(
-      () => useSystemSettingsMultiple(["company_name", "default_price_full"]),
+      () => {
+        const data = useSystemSettings().data;
+        return data
+          ? {
+              company_name: data.company_name,
+              default_price_full: data.default_price_full,
+            }
+          : undefined;
+      },
       { wrapper: createWrapper() },
     );
 
@@ -171,19 +186,18 @@ describe("useSystemSettings", () => {
   it("mantem undefined enquanto a configuracao especifica ainda esta carregando", () => {
     mocks.in.mockReturnValueOnce(new Promise(() => undefined));
 
-    const { result } = renderHook(() => useSystemSetting("contact_email"), {
-      wrapper: createWrapper(),
-    });
+    const { result } = renderHook(
+      () => useSystemSettings().data?.contact_email,
+      { wrapper: createWrapper() },
+    );
 
     expect(result.current).toBeUndefined();
   });
 
   it("centraliza atualizacao de uma configuracao no servico admin", async () => {
     await expect(
-      updateSystemSetting("company_name", "Nova Ordax"),
-    ).resolves.toEqual({
-      success: true,
-    });
+      upsertAdminSystemSettings({ company_name: "Nova Ordax" }),
+    ).resolves.toBeUndefined();
 
     expect(mocks.upsertAdminSystemSettings).toHaveBeenCalledWith({
       company_name: "Nova Ordax",
@@ -196,9 +210,7 @@ describe("useSystemSettings", () => {
       contact_email: "novo@ordax.test",
     };
 
-    await expect(updateSystemSettings(payload)).resolves.toEqual({
-      success: true,
-    });
+    await expect(upsertAdminSystemSettings(payload)).resolves.toBeUndefined();
 
     expect(mocks.upsertAdminSystemSettings).toHaveBeenCalledWith(payload);
   });
@@ -208,11 +220,10 @@ describe("useSystemSettings", () => {
       new Error("sem permissao"),
     );
 
+    // O envelope { success: false, error } era do wrapper apagado; a
+    // superfície viva propaga a rejeição do serviço admin.
     await expect(
-      updateSystemSetting("company_name", "Nova Ordax"),
-    ).resolves.toEqual({
-      success: false,
-      error: "sem permissao",
-    });
+      upsertAdminSystemSettings({ company_name: "Nova Ordax" }),
+    ).rejects.toThrow("sem permissao");
   });
 });

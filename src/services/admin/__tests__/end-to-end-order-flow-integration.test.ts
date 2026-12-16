@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import {
-  assignProduction,
   fetchProductionQueue,
   updateProductionStage,
 } from "../production/production-service";
+import { assignProductionRpc } from "../production/admin-production-mutations-service";
 import { supabase } from "@/integrations/supabase/client";
 import { submitCharacterChoice } from "@/services/customer/choice-service";
 import { approveChoice } from "../choices/choice-service";
@@ -176,8 +176,14 @@ describe("End-to-End Order Flow Integration Test", () => {
     });
     await expect(approveChoice("choice-123")).resolves.toMatchObject({ status: "approved" });
 
-    const assignmentResult = await assignProduction(QUEUE_ID, "team-789", "Initial assignment");
-    expect(assignmentResult.assignedTo).toBe("team-789");
+    // O wrapper assignProduction foi apagado na Onda B4 (95d08cc); a
+    // atribuição viva é assignProductionRpc direto (a confirmação do
+    // atribuído é provada em admin-production-mutations-service.test.ts).
+    await assignProductionRpc({
+      queueId: QUEUE_ID,
+      userId: "team-789",
+      reason: "Initial assignment",
+    });
     expect(productionMutationMocks.assignProductionRpc).toHaveBeenCalledWith({
       queueId: QUEUE_ID,
       userId: "team-789",

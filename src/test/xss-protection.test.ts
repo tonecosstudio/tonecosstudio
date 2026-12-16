@@ -3,10 +3,19 @@ import {
   sanitizeGroupMessage,
   sanitizeGroupName,
   sanitizeText,
-  sanitizeHtml,
-  sanitizeUrl,
-  sanitizeProfile,
 } from "@/lib/utils/sanitize";
+import {
+  sanitizeHTML,
+  sanitizeURL,
+} from "@/lib/security/input-sanitizer";
+
+// Reescrito na correção do estágio 11 (arbitragem SITE-COVERAGE-ARBITRAGEM):
+// sanitizeHtml/sanitizeUrl/sanitizeProfile de @/lib/utils/sanitize foram
+// apagadas na Onda B4 (95d08cc). Os equivalentes vivos são sanitizeHTML e
+// sanitizeURL de @/lib/security/input-sanitizer (contratos próprios:
+// sanitizeURL lança em protocolo proibido e normaliza a URL).
+// sanitizeProfile não tem equivalente vivo — o describe dela foi
+// aposentado ao fim deste arquivo.
 
 describe("XSS Protection - Group Messages", () => {
   it("should remove script tags from messages", () => {
@@ -100,37 +109,33 @@ describe("XSS Protection - Group Names", () => {
 });
 
 describe("XSS Protection - URLs", () => {
+  // Contrato vivo de sanitizeURL: protocolo proibido e entrada vazia
+  // LANÇAM ValidationError (fail-closed); URL válida volta normalizada.
   it("should block javascript: URIs", () => {
-    const dirty = 'javascript:alert("XSS")';
-    const clean = sanitizeUrl(dirty);
-    expect(clean).toBe("");
+    expect(() => sanitizeURL('javascript:alert("XSS")')).toThrow();
   });
 
   it("should block data: URIs", () => {
-    const dirty = 'data:text/html,<script>alert("XSS")</script>';
-    const clean = sanitizeUrl(dirty);
-    expect(clean).toBe("");
+    expect(() =>
+      sanitizeURL('data:text/html,<script>alert("XSS")</script>'),
+    ).toThrow();
   });
 
   it("should block vbscript: URIs", () => {
-    const dirty = 'vbscript:msgbox("XSS")';
-    const clean = sanitizeUrl(dirty);
-    expect(clean).toBe("");
+    expect(() => sanitizeURL('vbscript:msgbox("XSS")')).toThrow();
   });
 
   it("should allow https URLs", () => {
-    const clean = sanitizeUrl("https://example.com");
-    expect(clean).toBe("https://example.com");
+    expect(sanitizeURL("https://example.com")).toBe("https://example.com/");
   });
 
   it("should allow http URLs", () => {
-    const clean = sanitizeUrl("http://example.com");
-    expect(clean).toBe("http://example.com");
+    expect(sanitizeURL("http://example.com")).toBe("http://example.com/");
   });
 
   it("should handle empty URLs", () => {
-    expect(sanitizeUrl("")).toBe("");
-    expect(sanitizeUrl(null as any)).toBe("");
+    expect(() => sanitizeURL("")).toThrow();
+    expect(() => sanitizeURL(null as any)).toThrow();
   });
 });
 
@@ -153,7 +158,7 @@ describe("XSS Protection - Text", () => {
 describe("XSS Protection - HTML", () => {
   it("should allow safe HTML with links", () => {
     const dirty = '<p>Hello <a href="https://example.com">world</a></p>';
-    const clean = sanitizeHtml(dirty);
+    const clean = sanitizeHTML(dirty);
     expect(clean).toContain("<p>");
     expect(clean).toContain('<a href="https://example.com">');
     expect(clean).toContain("world");
@@ -161,47 +166,24 @@ describe("XSS Protection - HTML", () => {
 
   it("should remove dangerous link attributes", () => {
     const dirty = '<a href="https://example.com" onclick="alert(\'XSS\')">Click</a>';
-    const clean = sanitizeHtml(dirty);
+    const clean = sanitizeHTML(dirty);
     expect(clean).toContain('href="https://example.com"');
     expect(clean).not.toContain("onclick");
   });
 
   it("should block javascript: in links", () => {
     const dirty = "<a href=\"javascript:alert('XSS')\">Click</a>";
-    const clean = sanitizeHtml(dirty);
+    const clean = sanitizeHTML(dirty);
     expect(clean).not.toContain("javascript:");
   });
 });
 
-describe("XSS Protection - Profile Data", () => {
-  it("should sanitize full_name", () => {
-    const dirty = {
-      full_name: 'John <script>alert("XSS")</script> Doe',
-      bio: "Hello <b>world</b>",
-    };
-    const clean = sanitizeProfile(dirty);
-    expect(clean.full_name).toBe("John  Doe");
-    expect(clean.full_name).not.toContain("<script>");
-  });
-
-  it("should sanitize bio with allowed formatting", () => {
-    const dirty = {
-      full_name: "John Doe",
-      bio: 'Hello <b>world</b> <script>alert("XSS")</script>',
-    };
-    const clean = sanitizeProfile(dirty);
-    expect(clean.bio).toContain("<b>world</b>");
-    expect(clean.bio).not.toContain("<script>");
-  });
-
-  it("should handle undefined fields", () => {
-    const dirty = { other_field: "test" };
-    const clean = sanitizeProfile(dirty);
-    expect(clean.full_name).toBeUndefined();
-    expect(clean.bio).toBeUndefined();
-    expect(clean.other_field).toBe("test");
-  });
-});
+// APOSENTADO (Onda B4, 95d08cc): o describe "XSS Protection - Profile
+// Data" cobria sanitizeProfile, apagada na B4 sem equivalente vivo — não
+// há sanitização de objeto de perfil no cliente atual. Os campos seguem
+// sanitizados individualmente pelas funções vivas provadas acima e em
+// sanitize.test.ts (sanitizeText para texto puro, sanitizeHTML para bio
+// com formatação).
 
 describe("XSS Protection - Edge Cases", () => {
   it("should handle very long input", () => {

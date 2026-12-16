@@ -79,7 +79,7 @@ function ParallaxGrid({ scrollY }: { scrollY: number }) {
 }
 
 // Preserve the commercial copy outside the public read-only catalog.
-function landingCopyForMode(publicReadOnly: boolean) {
+export function landingCopyForMode(publicReadOnly: boolean) {
   return publicReadOnly
     ? {
         description:

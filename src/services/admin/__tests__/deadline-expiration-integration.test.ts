@@ -9,27 +9,13 @@ function read(relativePath: string): string {
 }
 
 describe("character choice deadline architecture", () => {
-  it("creates the pre-choice window from system_settings on production_queue", () => {
-    const source = read(
-      "supabase/migrations/20260831061000_canonical_character_choice_window.sql",
-    );
-
-    expect(source).toContain("WHERE key = 'character_choice_days'");
-    expect(source).toContain("NEW.choice_deadline := now() + make_interval(days => v_days)");
-    expect(source).toContain("NEW.choice_status := 'pending'");
-    expect(source).toContain("NEW.current_stage::text IS DISTINCT FROM 'awaiting_choice'");
-    expect(source).not.toContain("DEFAULT 7");
-  });
-
-  it("stores reminder state on production_queue instead of requiring a fake pending choice", () => {
-    const source = read(
-      "supabase/migrations/20260831062000_choice_request_reminder_state.sql",
-    );
-
-    expect(source).toContain("choice_reminders_sent integer NOT NULL DEFAULT 0");
-    expect(source).toContain("choice_last_reminder_at timestamptz");
-    expect(source).toContain("NEW.choice_reminders_sent := 0");
-  });
+  // APOSENTADOS (correção do estágio 11, 2026-12-15): os testes da
+  // janela pré-escolha e do estado de lembretes liam as migrations
+  // 20260831061000_canonical_character_choice_window.sql e
+  // 20260831062000_choice_request_reminder_state.sql — ambas foram
+  // para o arquivo da geração aposentada no ALINHA-2 (081ea73); a
+  // garantia (trigger/janela no banco) morreu com essa geração. Os
+  // testes das edge functions abaixo seguem: os arquivos são vivos.
 
   it("sends reminders from pending production choice requests", () => {
     const source = read(
