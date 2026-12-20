@@ -15,18 +15,18 @@ describe("Alert Notification Service", () => {
   beforeEach(() => {
     // Clear localStorage before each test
     localStorage.clear();
-    
+
     // Mock Notification API
     global.Notification = {
       permission: "default",
       requestPermission: vi.fn().mockResolvedValue("granted"),
-    } as any;
+    } as unknown as typeof Notification;
   });
 
   describe("Notification Preferences", () => {
     it("should return default preferences when none are saved", () => {
       const preferences = getNotificationPreferences();
-      
+
       expect(preferences).toEqual({
         browserNotifications: true,
         soundNotifications: false,
@@ -48,10 +48,13 @@ describe("Alert Notification Service", () => {
     });
 
     it("should handle invalid JSON in localStorage gracefully", () => {
-      localStorage.setItem("production_notification_preferences", "invalid json");
-      
+      localStorage.setItem(
+        "production_notification_preferences",
+        "invalid json",
+      );
+
       const preferences = getNotificationPreferences();
-      
+
       // Should return default preferences
       expect(preferences).toEqual({
         browserNotifications: true,
@@ -65,29 +68,29 @@ describe("Alert Notification Service", () => {
     it("should return false when Notification API is not supported", () => {
       // @ts-expect-error - Temporarily remove Notification for testing
       delete global.Notification;
-      
+
       const canShow = canShowNotifications();
-      
+
       expect(canShow).toBe(false);
     });
 
     it("should return true when permission is granted", () => {
       global.Notification = {
         permission: "granted",
-      } as any;
-      
+      } as unknown as typeof Notification;
+
       const canShow = canShowNotifications();
-      
+
       expect(canShow).toBe(true);
     });
 
     it("should return false when permission is denied", () => {
       global.Notification = {
         permission: "denied",
-      } as any;
-      
+      } as unknown as typeof Notification;
+
       const canShow = canShowNotifications();
-      
+
       expect(canShow).toBe(false);
     });
   });
@@ -119,8 +122,10 @@ describe("Alert Notification Service", () => {
       };
 
       // Mock notification functions
-      global.Notification = vi.fn() as any;
-      global.Notification.permission = "granted";
+      global.Notification = vi.fn() as unknown as typeof Notification;
+      (
+        global.Notification as { permission: NotificationPermission }
+      ).permission = "granted";
 
       checkAndNotifyAlerts(currentMetrics, previousMetrics, preferences);
 
@@ -155,8 +160,10 @@ describe("Alert Notification Service", () => {
 
       // Mock Notification constructor
       const mockNotification = vi.fn();
-      global.Notification = mockNotification as any;
-      global.Notification.permission = "granted";
+      global.Notification = mockNotification as unknown as typeof Notification;
+      (
+        global.Notification as { permission: NotificationPermission }
+      ).permission = "granted";
 
       checkAndNotifyAlerts(currentMetrics, previousMetrics, preferences);
 
@@ -165,7 +172,7 @@ describe("Alert Notification Service", () => {
         expect.stringContaining("Alerta Crítico"),
         expect.objectContaining({
           body: expect.stringContaining("6"),
-        })
+        }),
       );
     });
 
@@ -195,8 +202,10 @@ describe("Alert Notification Service", () => {
       };
 
       const mockNotification = vi.fn();
-      global.Notification = mockNotification as any;
-      global.Notification.permission = "granted";
+      global.Notification = mockNotification as unknown as typeof Notification;
+      (
+        global.Notification as { permission: NotificationPermission }
+      ).permission = "granted";
 
       checkAndNotifyAlerts(currentMetrics, previousMetrics, preferences);
 
@@ -243,8 +252,10 @@ describe("Alert Notification Service", () => {
       };
 
       const mockNotification = vi.fn();
-      global.Notification = mockNotification as any;
-      global.Notification.permission = "granted";
+      global.Notification = mockNotification as unknown as typeof Notification;
+      (
+        global.Notification as { permission: NotificationPermission }
+      ).permission = "granted";
 
       checkAndNotifyAlerts(currentMetrics, previousMetrics, preferences);
 
@@ -280,8 +291,10 @@ describe("Alert Notification Service", () => {
       };
 
       const mockNotification = vi.fn();
-      global.Notification = mockNotification as any;
-      global.Notification.permission = "granted";
+      global.Notification = mockNotification as unknown as typeof Notification;
+      (
+        global.Notification as { permission: NotificationPermission }
+      ).permission = "granted";
 
       checkAndNotifyAlerts(currentMetrics, previousMetrics, preferences);
 
@@ -289,7 +302,7 @@ describe("Alert Notification Service", () => {
         expect.any(String),
         expect.objectContaining({
           body: expect.stringContaining("10"),
-        })
+        }),
       );
     });
 
@@ -319,8 +332,10 @@ describe("Alert Notification Service", () => {
       };
 
       const mockNotification = vi.fn();
-      global.Notification = mockNotification as any;
-      global.Notification.permission = "granted";
+      global.Notification = mockNotification as unknown as typeof Notification;
+      (
+        global.Notification as { permission: NotificationPermission }
+      ).permission = "granted";
 
       checkAndNotifyAlerts(currentMetrics, previousMetrics, preferences);
 
@@ -328,7 +343,7 @@ describe("Alert Notification Service", () => {
         expect.any(String),
         expect.objectContaining({
           body: expect.stringContaining("item tem"),
-        })
+        }),
       );
     });
   });

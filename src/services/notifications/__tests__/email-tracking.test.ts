@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, vi, type Mock } from "vitest";
 import { emailService } from "../email-service";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -20,19 +20,28 @@ vi.mock("../notification-preferences-service", () => ({
   },
 }));
 
+// Typed handles for the mocked supabase client (vi.fn() at runtime, see vi.mock above)
+const invokeMock = supabase.functions.invoke as unknown as Mock;
+const rpcMock = supabase.rpc as unknown as Mock;
+
+// Structural view of the service's private config, for test-only tuning
+type EmailServiceInternals = {
+  config: { maxRetries: number; retryDelay: number };
+};
+
 function firstInvokeBody() {
-  return (supabase.functions.invoke as any).mock.calls[0]?.[1]?.body;
+  return invokeMock.mock.calls[0]?.[1]?.body;
 }
 
 describe("Email Tracking", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    (supabase.functions.invoke as any).mockResolvedValue({
+    invokeMock.mockResolvedValue({
       data: { success: true },
       error: null,
     });
-    (emailService as any).config.maxRetries = 3;
-    (emailService as any).config.retryDelay = 1;
+    (emailService as unknown as EmailServiceInternals).config.maxRetries = 3;
+    (emailService as unknown as EmailServiceInternals).config.retryDelay = 1;
   });
 
   it("sends tracking context to the send-email Edge Function", async () => {
@@ -116,8 +125,8 @@ describe("Email Tracking", () => {
   });
 
   it("tracks retry attempts through repeated Edge Function calls", async () => {
-    (emailService as any).config.maxRetries = 1;
-    (supabase.functions.invoke as any)
+    (emailService as unknown as EmailServiceInternals).config.maxRetries = 1;
+    invokeMock
       .mockRejectedValueOnce(new TypeError("Network error"))
       .mockResolvedValueOnce({ data: { success: true }, error: null });
 
@@ -137,7 +146,7 @@ describe("Email Tracking", () => {
   });
 
   it("does not fail email send because browser-side log RPC is unavailable", async () => {
-    (supabase.rpc as any).mockRejectedValue(new Error("Database error"));
+    rpcMock.mockRejectedValue(new Error("Database error"));
 
     await expect(
       emailService.sendEmail(

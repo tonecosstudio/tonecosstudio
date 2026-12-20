@@ -130,7 +130,7 @@ async function createTestProductionData(count: number): Promise<string[]> {
     }
 
     if (data) {
-      productionIds.push(...data.map((item: any) => item.id));
+      productionIds.push(...data.map((item: unknown) => (item as { id: string }).id));
     }
   }
 
