@@ -222,15 +222,10 @@ export async function fetchQuotesPerDay(fromDate: string, toDate: string) {
     from: new Date(fromDate),
     to: new Date(toDate),
   });
-  const [quotesRes, standaloneRes, manualRes] = await Promise.all([
+  const [quotesRes, manualRes] = await Promise.all([
     supabase
       .from('quotes')
       .select('created_at, total_amount')
-      .gte('created_at', fromDate)
-      .lte('created_at', toDate),
-    supabase
-      .from('standalone_purchases')
-      .select('created_at, amount')
       .gte('created_at', fromDate)
       .lte('created_at', toDate),
     supabase
@@ -241,11 +236,9 @@ export async function fetchQuotesPerDay(fromDate: string, toDate: string) {
   ]);
 
   if (quotesRes.error) throw quotesRes.error;
-  if (standaloneRes.error) throw standaloneRes.error;
   if (manualRes.error) throw manualRes.error;
 
   const chartQuotes = quotesRes.data ?? [];
-  const chartStandalonePurchases = standaloneRes.data ?? [];
   const chartManualPayments = manualRes.data ?? [];
 
   const ranges = buildTimelineRanges(dateRange);
@@ -260,9 +253,6 @@ export async function fetchQuotesPerDay(fromDate: string, toDate: string) {
     };
 
     const dayQuotes = chartQuotes.filter((quote) => isWithinSegment(quote.created_at));
-    const dayStandalonePurchases = chartStandalonePurchases.filter((purchase) =>
-      isWithinSegment(purchase.created_at)
-    );
     const dayManualPayments = chartManualPayments.filter((payment) => isWithinSegment(payment.created_at));
 
     return {
@@ -270,7 +260,6 @@ export async function fetchQuotesPerDay(fromDate: string, toDate: string) {
       orcamentos: dayQuotes.length,
       receita:
         dayQuotes.reduce((acc, q) => acc + (q.total_amount || 0), 0) +
-        dayStandalonePurchases.reduce((acc, purchase) => acc + (purchase.amount || 0), 0) +
         dayManualPayments.reduce((acc, payment) => acc + (payment.amount || 0), 0),
     };
   });

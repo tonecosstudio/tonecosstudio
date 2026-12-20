@@ -58,8 +58,6 @@ export const contactFormSchema = z.object({
     }),
 });
 
-// Reminder validation
-
 // Production stage validation
 
 // Search and filter validation

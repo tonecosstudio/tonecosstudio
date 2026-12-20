@@ -4,14 +4,13 @@
  * Mostra cards com estatísticas por tipo
  */
 
-import { Package, ShoppingCart, CreditCard, FileText, TrendingUp } from 'lucide-react';
+import { Package, CreditCard, FileText, TrendingUp } from 'lucide-react';
 import { cn, formatNumber } from '@/lib/utils';
 
 export interface OrdersStatsProps {
   counts?: {
     all: number;
     subscription_delivery: number;
-    standalone_purchase: number;
     manual_payment: number;
     quote: number;
   };
@@ -35,13 +34,6 @@ export function OrdersStats({ counts, isLoading }: OrdersStatsProps) {
       bgColor: 'bg-blue-100',
     },
     {
-      label: 'Avulsos',
-      value: counts?.standalone_purchase ?? 0,
-      icon: ShoppingCart,
-      color: 'text-green-600',
-      bgColor: 'bg-green-100',
-    },
-    {
       label: 'Pagamentos',
       value: counts?.manual_payment ?? 0,
       icon: CreditCard,
@@ -59,8 +51,8 @@ export function OrdersStats({ counts, isLoading }: OrdersStatsProps) {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        {[...Array(5)].map((_, i) => (
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[...Array(4)].map((_, i) => (
           <div key={i} className="bg-white rounded-lg border p-4 animate-pulse">
             <div className="h-4 bg-gray-200 rounded w-20 mb-2" />
             <div className="h-8 bg-gray-200 rounded w-12" />
@@ -71,7 +63,7 @@ export function OrdersStats({ counts, isLoading }: OrdersStatsProps) {
   }
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
         return (

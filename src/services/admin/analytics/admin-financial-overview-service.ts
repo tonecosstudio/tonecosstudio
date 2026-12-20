@@ -4,7 +4,6 @@ import { fetchActiveSubscriptionCount } from "@/services/admin/analytics/admin-s
 export interface AdminFinancialOverview {
   totalRevenue: number;
   activeSubscriptions: number;
-  standaloneSales: number;
   averageTicket: number;
   totalOrders: number;
   daysDiff: number;
@@ -27,7 +26,6 @@ export async function fetchAdminFinancialOverview(dateRange: { from: Date; to: D
   return {
     totalRevenue: orderMetrics.revenue,
     activeSubscriptions,
-    standaloneSales: orderMetrics.standaloneSales,
     averageTicket: orderMetrics.averageTicket,
     totalOrders: orderMetrics.total,
     daysDiff: daysDiff > 0 ? daysDiff : 1,

@@ -68,11 +68,6 @@ const NotificationsArcade = lazy(() => import("./pages/NotificationsArcade"));
 const CustomerOrderProgressPage = lazy(
   () => import("./pages/CustomerOrderProgressPage"),
 );
-const GroupsArcade = lazy(() => import("./pages/GroupsArcade"));
-const MemberGroupDetailsPage = lazy(
-  () => import("./pages/MemberGroupDetailsPage"),
-);
-
 const AdminHome = lazy(() => import("./pages/admin/analytics/AdminHome"));
 const AdminUsers = lazy(() => import("./pages/admin/users/AdminUsers"));
 const AdminUserDetails = lazy(
@@ -105,9 +100,6 @@ const AdminCollectionsHub = lazy(
 );
 const AdminFinancialHub = lazy(
   () => import("./pages/admin/payments/AdminFinancialHub"),
-);
-const AdminGroupDetailsPage = lazy(
-  () => import("./pages/admin/users/AdminGroupDetailsPage"),
 );
 const OrdersPage = lazy(() => import("./pages/admin/production/OrdersPage"));
 const ProductionHub = lazy(
@@ -405,22 +397,6 @@ function AppContent() {
                     }
                   />
                   <Route
-                    path={AUTH_ROUTES.groups}
-                    element={
-                      <RequireAuth>
-                        <GroupsArcade />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
-                    path={AUTH_ROUTES.groupDetails}
-                    element={
-                      <RequireAuth>
-                        <MemberGroupDetailsPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
                     path={AUTH_ROUTES.subscriberDashboard}
                     element={
                       PUBLIC_SUBSCRIPTIONS_ENABLED ? (
@@ -490,23 +466,7 @@ function AppContent() {
                     }
                   />
                   <Route
-                    path={ADMIN_ROUTES.catalogCreditCharacters}
-                    element={
-                      <RequireAdmin>
-                        <AdminCollectionsHub />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
                     path={ADMIN_ROUTES.financialHub}
-                    element={
-                      <RequireAdmin>
-                        <AdminFinancialHub />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.financialCollections}
                     element={
                       <RequireAdmin>
                         <AdminFinancialHub />
@@ -555,14 +515,6 @@ function AppContent() {
                   />
                   <Route
                     path={ADMIN_ROUTES.productionAnalytics}
-                    element={
-                      <RequireAdmin>
-                        <ProductionHub />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.productionChoices}
                     element={
                       <RequireAdmin>
                         <ProductionHub />
@@ -643,14 +595,6 @@ function AppContent() {
                   />
                   <Route
                     path={ADMIN_ROUTES.settingsOperational}
-                    element={
-                      <RequireAdmin>
-                        <AdminSettings />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.settingsHolidays}
                     element={
                       <RequireAdmin>
                         <AdminSettings />
@@ -769,15 +713,6 @@ function AppContent() {
                       </RequireAdmin>
                     }
                   />
-                  <Route
-                    path={ADMIN_ROUTES.groupDetails}
-                    element={
-                      <RequireAdmin>
-                        <AdminGroupDetailsPage />
-                      </RequireAdmin>
-                    }
-                  />
-
                   <Route path="*" element={<NotFoundArcade />} />
                 </Routes>
               </CatalogPublicMvpGate>

@@ -11,7 +11,6 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { normalizeAddressBR, type DeliveryAddress as ProfileDeliveryAddress } from '@/lib/profile';
 import { shippingService, type Address } from '@/services/delivery/shipping-service';
-import { updateStandaloneTrackingCode } from '@/services/payments/standalone-purchase-service';
 import { updateDeliveryStatus } from "@/services/admin/delivery/delivery-detail-service";
 import { validateDeliveryAddress } from "@/services/admin/orders/orders-validator";
 import log from '@/lib/logger';
@@ -289,8 +288,6 @@ async function updateOrderTrackingCode(
         trackingCode,
         notes: 'Etiqueta de envio gerada pelo painel admin',
       });
-    } else if (order.type === 'standalone_purchase') {
-      await updateStandaloneTrackingCode(order.id, trackingCode, { markShipped: true });
     }
   } catch (error) {
     log.error('Erro ao atualizar código de rastreamento', { error, orderId: order.id, trackingCode });
@@ -308,13 +305,6 @@ async function updateOrderTrackingCode(
 export function canGenerateLabel(order: UnifiedOrder): boolean {
   // Pagamentos manuais e orçamentos não têm geração de etiquetas
   if (order.type === 'manual_payment' || order.type === 'quote') {
-    return false;
-  }
-
-  if (
-    order.type === 'standalone_purchase' &&
-    !['balance_paid', 'in_production'].includes(order.status)
-  ) {
     return false;
   }
 

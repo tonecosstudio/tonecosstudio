@@ -48,7 +48,6 @@ import {
 import { getPaymentById } from "@/lib/payment-service";
 import { sanitizeURL } from "@/lib/security/input-sanitizer";
 import type { PaymentFile, PaymentTimelineAction } from "@/types/manual-payment";
-import { PaymentActionButtons } from "./PaymentActionButtons";
 import { getPaymentStatusIcon } from "./payment-status-icons";
 
 interface PaymentDetailsViewProps {
@@ -100,7 +99,7 @@ function timelineIcon(action: PaymentTimelineAction) {
   }
 }
 
-export function PaymentDetailsView({ paymentId, onBack, onStatusChange }: PaymentDetailsViewProps) {
+export function PaymentDetailsView({ paymentId, onBack }: PaymentDetailsViewProps) {
   const [activeTab, setActiveTab] = useState("files");
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
@@ -280,14 +279,6 @@ export function PaymentDetailsView({ paymentId, onBack, onStatusChange }: Paymen
           </div>
         </div>
 
-        <PaymentActionButtons
-          paymentId={paymentId}
-          currentStatus={payment.status}
-          onActionComplete={() => {
-            void refetch();
-            onStatusChange?.();
-          }}
-        />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
