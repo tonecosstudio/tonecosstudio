@@ -466,23 +466,7 @@ function AppContent() {
                     }
                   />
                   <Route
-                    path={ADMIN_ROUTES.catalogCreditCharacters}
-                    element={
-                      <RequireAdmin>
-                        <AdminCollectionsHub />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
                     path={ADMIN_ROUTES.financialHub}
-                    element={
-                      <RequireAdmin>
-                        <AdminFinancialHub />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.financialCollections}
                     element={
                       <RequireAdmin>
                         <AdminFinancialHub />
@@ -531,14 +515,6 @@ function AppContent() {
                   />
                   <Route
                     path={ADMIN_ROUTES.productionAnalytics}
-                    element={
-                      <RequireAdmin>
-                        <ProductionHub />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.productionChoices}
                     element={
                       <RequireAdmin>
                         <ProductionHub />
@@ -619,14 +595,6 @@ function AppContent() {
                   />
                   <Route
                     path={ADMIN_ROUTES.settingsOperational}
-                    element={
-                      <RequireAdmin>
-                        <AdminSettings />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.settingsHolidays}
                     element={
                       <RequireAdmin>
                         <AdminSettings />
