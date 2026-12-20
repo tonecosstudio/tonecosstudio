@@ -24,7 +24,6 @@ import {
   LayoutGrid,
   List,
   Calendar,
-  CheckSquare,
   TrendingUp,
   Activity,
   AlertTriangle,
@@ -51,8 +50,6 @@ import { ProductionListView } from "@/components/production/ProductionListView";
 import { ProductionCalendarView } from "@/components/production/ProductionCalendarView";
 import { BulkActionsToolbar } from "@/components/production/BulkActionsToolbar";
 
-// Character choice components
-import { CharacterChoicesContent } from "@/components/admin/production/CharacterChoicesContent";
 import { useProductionMetrics } from "@/hooks/admin/useProductionMetrics";
 import { useProductionPipelineQueue } from "@/hooks/admin/useProductionPipeline";
 import { exportProductionItemsToCSV } from "@/lib/utils/csvExport";
@@ -63,7 +60,7 @@ import type {
 } from "@/types/production";
 import type { AlertType } from "@/components/production/UrgentAlertsBanner";
 
-type ProductionTab = "pipeline" | "kanban" | "list" | "calendar" | "analytics" | "choices";
+type ProductionTab = "pipeline" | "kanban" | "list" | "calendar" | "analytics";
 
 const PRODUCTION_TAB_PATHS: Record<ProductionTab, string> = {
   pipeline: ADMIN_ROUTES.production,
@@ -71,7 +68,6 @@ const PRODUCTION_TAB_PATHS: Record<ProductionTab, string> = {
   list: ADMIN_ROUTES.productionList,
   calendar: ADMIN_ROUTES.productionCalendar,
   analytics: ADMIN_ROUTES.productionAnalytics,
-  choices: ADMIN_ROUTES.productionChoices,
 };
 
 function isProductionTab(value: string): value is ProductionTab {
@@ -83,7 +79,6 @@ function getCurrentTab(pathname: string): ProductionTab {
   if (pathname === ADMIN_ROUTES.productionList) return "list";
   if (pathname === ADMIN_ROUTES.productionCalendar) return "calendar";
   if (pathname === ADMIN_ROUTES.productionAnalytics) return "analytics";
-  if (pathname === ADMIN_ROUTES.productionChoices) return "choices";
   return "pipeline";
 }
 
@@ -236,7 +231,7 @@ function ProductionHub() {
           </div>
 
           {/* Metrics */}
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
             <MetricCard
               icon={Package}
               label="Total em producao"
@@ -249,13 +244,6 @@ function ProductionHub() {
               label="Alertas criticos"
               value={(metrics?.urgent?.deadlineCritical || 0) + (metrics?.urgent?.blocked || 0)}
               variant="critical"
-              compact
-            />
-            <MetricCard
-              icon={CheckSquare}
-              label="Escolhas pendentes"
-              value={metrics?.choices?.pending || 0}
-              variant="warning"
               compact
             />
             <MetricCard
@@ -277,7 +265,6 @@ function ProductionHub() {
                   { value: "list", label: "Lista", icon: List },
                   { value: "calendar", label: "Calendario", icon: Calendar },
                   { value: "analytics", label: "Analises", icon: BarChart3 },
-                  { value: "choices", label: "Escolhas", icon: CheckSquare },
                 ].map(({ value, label, icon: Icon }) => (
                   <button
                     key={value}
@@ -371,13 +358,6 @@ function ProductionHub() {
                   <BarChart3 className="h-4 w-4" />
                   <span className="hidden sm:inline">Analises</span>
                 </TabsTrigger>
-                <TabsTrigger
-                  value="choices"
-                  className="gap-2 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none bg-transparent"
-                >
-                  <CheckSquare className="h-4 w-4" />
-                  <span className="hidden sm:inline">Escolhas</span>
-                </TabsTrigger>
               </TabsList>
             </div>
 
@@ -447,21 +427,6 @@ function ProductionHub() {
             {/* Analytics */}
             <TabsContent value="analytics" className="mt-0 space-y-0">
               <ProductionAnalytics />
-            </TabsContent>
-
-            {/* Choices */}
-            <TabsContent value="choices" className="mt-0 space-y-0">
-              <div className="rounded-lg border bg-card">
-                <div className="p-6 pb-4">
-                  <h3 className="text-lg font-semibold">Escolhas de personagens</h3>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Gerencie e aprove as escolhas de personagens dos clientes
-                  </p>
-                </div>
-                <div className="px-6 pb-6">
-                  <CharacterChoicesContent />
-                </div>
-              </div>
             </TabsContent>
           </Tabs>
 
