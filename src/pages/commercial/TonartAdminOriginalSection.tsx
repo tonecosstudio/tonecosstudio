@@ -26,7 +26,6 @@ const statusNames: Record<TonartAdminQuote["status"], string> = {
 
 const guidance: Record<string, string> = {
   "catalog-hub": "As coleções e os modelos pertencem ao catálogo Cloudflare existente. Revise as referências no catálogo, sem duplicá-las no Supabase.",
-  "production-dashboard": "Visão preparatória das solicitações recebidas. Um orçamento não representa ordem de fabricação, prazo confirmado nem produção iniciada.",
   "financial-hub": "Valores de propostas comerciais. Não representam recebimentos, faturamento, vendas concluídas ou conciliação financeira.",
   payments: "As chaves PIX configuradas são usadas no checkout de assinaturas. Os comprovantes ficam privados e a equipe revisa a confirmação na fila de assinaturas; esta área mantém as demais ferramentas financeiras originais.",
   communication: "Use as respostas dos orçamentos já registradas. O histórico abaixo não afirma que e-mails ou mensagens externas foram enviados.",
@@ -71,10 +70,9 @@ export default function TonartAdminOriginalSection({
   quotesEnabled: boolean;
   parentPath: string;
 }) {
-  const production = section.parent === "production-dashboard";
   const communication = section.parent === "communication";
   const financial = section.parent === "financial-hub";
-  const hasSnapshot = production || communication || financial;
+  const hasSnapshot = communication || financial;
   const responsesOnly = communication && section.path === ADMIN_ROUTES.communicationHistory;
   const recentQuotes = (overview?.recentQuotes ?? []).filter(
     (quote) =>
@@ -158,8 +156,7 @@ export default function TonartAdminOriginalSection({
               </>
             )}
           </div>
-          {section.path !== ADMIN_ROUTES.productionCalendar && (
-            <div className="mt-6">
+          <div className="mt-6">
               <h4 className="text-sm font-semibold">
                 {responsesOnly
                   ? "Respostas registradas nas solicitações recentes"
@@ -207,12 +204,6 @@ export default function TonartAdminOriginalSection({
                 </div>
               )}
             </div>
-          )}
-          {section.path === ADMIN_ROUTES.productionCalendar && (
-            <p className="mt-6 text-sm text-white/60">
-              Nenhuma data de produção é inferida de solicitações ou de prazos de proposta. A agenda será preenchida somente com eventos efetivamente cadastrados.
-            </p>
-          )}
         </>
       )}
 

@@ -13,7 +13,6 @@ const loadMyCatalogQuotePage = vi.fn();
 const getCustomerDashboardStats = vi.fn();
 const listMyTonartPlanHistory = vi.fn();
 const listSubscriberDeliveries = vi.fn();
-const fetchCustomerOrderProgress = vi.fn();
 const listMyCollectionProgress = vi.fn();
 const createCanonicalPublicCatalogGateway = vi.fn();
 
@@ -44,11 +43,6 @@ vi.mock("@/services/customer/subscriber-dashboard-service", () => ({
     listMyTonartPlanHistory(...args),
   listSubscriberDeliveries: (...args: unknown[]) =>
     listSubscriberDeliveries(...args),
-}));
-
-vi.mock("@/services/customer/order-progress-service", () => ({
-  fetchCustomerOrderProgress: (...args: unknown[]) =>
-    fetchCustomerOrderProgress(...args),
 }));
 
 vi.mock("@/services/catalog/catalog-gateway-provider", () => ({
@@ -113,9 +107,6 @@ function mockLoggedIn() {
   });
   listMyTonartPlanHistory.mockResolvedValue([]);
   listSubscriberDeliveries.mockResolvedValue([]);
-  fetchCustomerOrderProgress.mockResolvedValue({
-    currentStage: "painting",
-  });
   createCanonicalPublicCatalogGateway.mockReturnValue(null);
   listMyCollectionProgress.mockResolvedValue({
     collectionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -202,19 +193,14 @@ describe("loadRealTonecosAccount", () => {
     expect(getMyTonecosProfile).not.toHaveBeenCalled();
   });
 
-  it("carries the shipment tracking from the production queue", async () => {
+  it("keeps stage and tracking unknown without a live production source (E2.1)", async () => {
     mockLoggedIn();
-    fetchCustomerOrderProgress.mockResolvedValue({
-      currentStage: "shipped",
-      trackingCode: "AA123456789BR",
-      trackingCarrier: "Correios",
-    });
     const result = await loadRealTonecosAccount();
     expect(result.status).toBe("real");
     if (result.status !== "real") return;
-    expect(result.account.orders[0].currentStage).toBe("shipped");
-    expect(result.account.orders[0].trackingCode).toBe("AA123456789BR");
-    expect(result.account.orders[0].trackingCarrier).toBe("Correios");
+    expect(result.account.orders[0].currentStage).toBeNull();
+    expect(result.account.orders[0].trackingCode).toBeNull();
+    expect(result.account.orders[0].trackingCarrier).toBeNull();
   });
 
   it("carries the bonus validity from the coin balance", async () => {
@@ -256,19 +242,16 @@ describe("loadRealTonecosAccount", () => {
       quotedAmount: 300,
       depositAmount: 50,
       remainingAmount: 250,
-      currentStage: "painting",
+      currentStage: null,
     });
     expect(loadMyCatalogQuotePage).toHaveBeenCalledWith(USER.id, {
       limit: 10,
     });
   });
 
-  it("keeps the account when pieces and production stage are unknown", async () => {
+  it("keeps the account when pieces are unknown (stage stays unknown too)", async () => {
     mockLoggedIn();
     getCustomerDashboardStats.mockRejectedValue(new Error("offline"));
-    fetchCustomerOrderProgress.mockRejectedValue(
-      new Error("Pedido nao encontrado na fila de producao"),
-    );
     listMyCollectionProgress.mockRejectedValue(new Error("offline"));
     const result = await loadRealTonecosAccount();
     expect(result.status).toBe("real");
@@ -334,14 +317,6 @@ describe("loadRealTonecosAccount", () => {
         collection_characters: { name: "Itachi Uchiha", description: null },
       },
     ]);
-    fetchCustomerOrderProgress.mockImplementation(
-      async (orderId: string, orderType: string) => {
-        if (orderType === "subscription_delivery" && orderId === "del-1") {
-          throw new Error("Pedido nao encontrado na fila de producao");
-        }
-        return { currentStage: "painting" };
-      },
-    );
     const result = await loadRealTonecosAccount();
     expect(result.status).toBe("real");
     if (result.status !== "real") return;
@@ -368,13 +343,9 @@ describe("loadRealTonecosAccount", () => {
       modelSummary: "pain",
       status: "scheduled",
       trackingCode: null,
-      currentStage: "painting",
+      currentStage: null,
       createdAt: "2026-10-01T12:00:00.000Z",
     });
-    expect(fetchCustomerOrderProgress).toHaveBeenCalledWith(
-      "del-1",
-      "subscription_delivery",
-    );
     expect(listSubscriberDeliveries).toHaveBeenCalledWith(["sub-1"]);
   });
 
@@ -497,7 +468,7 @@ describe("loadRealTonecosAccount", () => {
       id: "a0000000-0000-4000-8000-000000000002",
       kind: "quote",
       modelSummary: "Zoro",
-      currentStage: "painting",
+      currentStage: null,
     });
   });
 

@@ -10,9 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import type { UnifiedOrder } from '@/types/admin/orders';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { OrderTypeIndicator } from './OrderTypeIndicator';
-import { ProductionStatusBadge } from './ProductionStatusBadge';
 import { highlightText } from '@/lib/highlight-text';
-import { useProductionInfo } from '@/hooks/admin/useProductionInfo';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
 interface OrderRowProps {
@@ -30,27 +28,6 @@ export function OrderRow({
   onClick,
   searchQuery = ''
 }: OrderRowProps) {
-  // Determinar o ID correto para buscar informações de produção
-  let productionOrderId = order.id;
-
-  // Para assinaturas, usar o ID da próxima entrega (ou última)
-  if (order.type === 'subscription_delivery' && order.subscriptionDelivery?.allDeliveries) {
-    const deliveries = order.subscriptionDelivery.allDeliveries;
-    // Buscar próxima entrega agendada ou a última entrega
-    const nextDelivery = deliveries.find(d => d.status === 'scheduled') || deliveries[deliveries.length - 1];
-    if (nextDelivery) {
-      productionOrderId = nextDelivery.id;
-    }
-  }
-
-  // Buscar informações de produção apenas para pedidos elegíveis
-  const productionOrderType =
-    order.type === 'subscription_delivery' ? order.type : null;
-  const { data: productionInfo } = useProductionInfo(
-    productionOrderType ? productionOrderId : null,
-    productionOrderType
-  );
-
   return (
     <TableRow
       className="cursor-pointer hover:bg-muted/50 transition-colors"
@@ -90,15 +67,6 @@ export function OrderRow({
       {/* Status */}
       <TableCell>
         <OrderStatusBadge status={order.status} />
-      </TableCell>
-
-      {/* Status de Produção */}
-      <TableCell>
-        {productionOrderType && productionInfo ? (
-          <ProductionStatusBadge stage={productionInfo.currentStage} />
-        ) : (
-          <span className="text-xs text-muted-foreground">N/A</span>
-        )}
       </TableCell>
 
       {/* Data de criação */}

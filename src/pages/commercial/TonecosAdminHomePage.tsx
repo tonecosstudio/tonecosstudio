@@ -72,26 +72,6 @@ const originalAdminSubpages = [
     path: ADMIN_ROUTES.catalogCollections,
     label: "Coleções do catálogo",
   },
-  {
-    parent: "production-dashboard",
-    path: ADMIN_ROUTES.productionKanban,
-    label: "Quadro de produção",
-  },
-  {
-    parent: "production-dashboard",
-    path: ADMIN_ROUTES.productionList,
-    label: "Lista de produção",
-  },
-  {
-    parent: "production-dashboard",
-    path: ADMIN_ROUTES.productionCalendar,
-    label: "Calendário de produção",
-  },
-  {
-    parent: "production-dashboard",
-    path: ADMIN_ROUTES.productionAnalytics,
-    label: "Análises de produção",
-  },
   { parent: "payments", path: ADMIN_ROUTES.preorders, label: "Pré-vendas" },
   {
     parent: "payments",
@@ -147,7 +127,6 @@ function moduleState(id: string): "active" | "read-only" | "off" {
     id === "orders" ||
     id === "financial-hub" ||
     id === "communication" ||
-    id === "production-dashboard" ||
     id === "analytics"
   )
     return "read-only";
@@ -239,7 +218,6 @@ export default function TonecosAdminHomePage() {
   const isOrders = sectionId === "orders" && !selectedSubpage;
   const isFinancial = sectionId === "financial-hub" && !selectedSubpage;
   const isCommunication = sectionId === "communication" && !selectedSubpage;
-  const isProduction = sectionId === "production-dashboard" && !selectedSubpage;
   const isAnalytics = sectionId === "analytics" && !selectedSubpage;
   // The catalog has its own Cloudflare authority. Do not fetch account,
   // quote or Coins aggregates when inspecting catalog media.
@@ -249,10 +227,9 @@ export default function TonecosAdminHomePage() {
     isOrders ||
     isFinancial ||
     isCommunication ||
-    isProduction ||
     isAnalytics ||
     (selectedSubpage !== undefined &&
-      ["production-dashboard", "communication", "financial-hub"].includes(
+      ["communication", "financial-hub"].includes(
         selectedSubpage.parent,
       ));
 
@@ -523,14 +500,12 @@ export default function TonecosAdminHomePage() {
                 parentPath={activeItem?.path ?? ADMIN_ROUTES.home}
               />
             ))}
-          {(isProduction || isAnalytics) && (
+          {isAnalytics && (
             <TonartAdminOriginalSection
               section={{
-                parent: isProduction ? "production-dashboard" : "financial-hub",
-                path: isProduction
-                  ? ADMIN_ROUTES.production
-                  : ADMIN_ROUTES.analytics,
-                label: isProduction ? "Produção" : "Análises de orçamentos",
+                parent: "financial-hub",
+                path: ADMIN_ROUTES.analytics,
+                label: "Análises de orçamentos",
               }}
               overview={overview}
               loading={loading}
@@ -1293,7 +1268,6 @@ export default function TonecosAdminHomePage() {
             !isOrders &&
             !isFinancial &&
             !isCommunication &&
-            !isProduction &&
             !isAnalytics &&
             sectionId !== "unknown" &&
             sectionId !== "credits-hub" && (

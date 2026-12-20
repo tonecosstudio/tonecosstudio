@@ -25,9 +25,11 @@
  *   cheio (20) = pode haver mais";
  * - peças recebidas: `getCustomerDashboardStats` (`profiles.pieces_owned`,
  *   opcional — se falhar, o nível fica "a confirmar", nunca inventado);
- * - etapa de produção e rastreio: `fetchCustomerOrderProgress` por
- *   pedido (fila de produção; sem linha na fila, a etapa fica
- *   desconhecida e o rastreio, ausente);
+ * - etapa de produção e rastreio: sem fonte viva — a leitura da fila
+ *   de produção foi excisada (ato E2.1; a tabela `production_queue`
+ *   não existe no banco atual), então a etapa fica desconhecida e o
+ *   rastreio, ausente, até uma fonte nova ser ligada em
+ *   `loadOrderProgress`;
  * - nomes de exibição dos modelos: `getModel` do gateway público do
  *   catálogo (`catalog-gateway-provider`), best-effort por slug —
  *   sem nome resolvido (gateway não configurado, modelo fora do
@@ -64,7 +66,6 @@ import {
   type CustomerCatalogQuote,
 } from "@/services/customer/catalog-quote-service";
 import { getCustomerDashboardStats } from "@/services/customer/customer-dashboard-service";
-import { fetchCustomerOrderProgress } from "@/services/customer/order-progress-service";
 import {
   listMyTonartPlanHistory,
   listSubscriberDeliveries,
@@ -173,21 +174,19 @@ const UNKNOWN_PROGRESS: OrderProgressSnapshot = {
   trackingCarrier: null,
 };
 
-/** Sem linha na fila (ou sem leitura), etapa e rastreio ficam desconhecidos. */
+/**
+ * Etapa e rastreio ficam desconhecidos: a leitura da fila de produção
+ * (`production_queue`) foi excisada no ato E2.1 — a tabela não existe no
+ * banco atual e a leitura só falhava, caindo sempre neste desconhecido.
+ * Quando uma fonte viva de etapa/rastreio existir, ela entra aqui.
+ */
 async function loadOrderProgress(
   orderId: string,
   orderType: "standalone_purchase" | "subscription_delivery",
 ): Promise<OrderProgressSnapshot> {
-  try {
-    const progress = await fetchCustomerOrderProgress(orderId, orderType);
-    return {
-      currentStage: progress.currentStage,
-      trackingCode: progress.trackingCode,
-      trackingCarrier: progress.trackingCarrier,
-    };
-  } catch {
-    return UNKNOWN_PROGRESS;
-  }
+  void orderId;
+  void orderType;
+  return UNKNOWN_PROGRESS;
 }
 
 /**

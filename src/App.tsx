@@ -65,9 +65,6 @@ const SubscribeCollection = lazy(() => import("./pages/SubscribeCollection"));
 const WishlistArcade = lazy(() => import("./pages/WishlistArcade"));
 const DashboardArcade = lazy(() => import("./pages/DashboardArcade"));
 const NotificationsArcade = lazy(() => import("./pages/NotificationsArcade"));
-const CustomerOrderProgressPage = lazy(
-  () => import("./pages/CustomerOrderProgressPage"),
-);
 const AdminHome = lazy(() => import("./pages/admin/analytics/AdminHome"));
 const AdminUsers = lazy(() => import("./pages/admin/users/AdminUsers"));
 const AdminUserDetails = lazy(
@@ -102,9 +99,6 @@ const AdminFinancialHub = lazy(
   () => import("./pages/admin/payments/AdminFinancialHub"),
 );
 const OrdersPage = lazy(() => import("./pages/admin/production/OrdersPage"));
-const ProductionHub = lazy(
-  () => import("./pages/admin/production/ProductionHub"),
-);
 
 function PageLoader() {
   return (
@@ -389,14 +383,6 @@ function AppContent() {
                     }
                   />
                   <Route
-                    path={AUTH_ROUTES.orderProgress}
-                    element={
-                      <RequireAuth>
-                        <CustomerOrderProgressPage />
-                      </RequireAuth>
-                    }
-                  />
-                  <Route
                     path={AUTH_ROUTES.subscriberDashboard}
                     element={
                       PUBLIC_SUBSCRIPTIONS_ENABLED ? (
@@ -478,46 +464,6 @@ function AppContent() {
                     element={
                       <RequireAdmin>
                         <OrdersPage />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.production}
-                    element={
-                      <RequireAdmin>
-                        <ProductionHub />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.productionKanban}
-                    element={
-                      <RequireAdmin>
-                        <ProductionHub />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.productionList}
-                    element={
-                      <RequireAdmin>
-                        <ProductionHub />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.productionCalendar}
-                    element={
-                      <RequireAdmin>
-                        <ProductionHub />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.productionAnalytics}
-                    element={
-                      <RequireAdmin>
-                        <ProductionHub />
                       </RequireAdmin>
                     }
                   />

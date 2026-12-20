@@ -112,19 +112,6 @@ export const adminNavigationConfig: NavigationSection[] = [
     ],
   },
   {
-    id: "production",
-    title: "Produção",
-    items: [
-      {
-        id: "production-dashboard",
-        label: "Produção",
-        path: ADMIN_ROUTES.production,
-        icon: "Grid",
-        badge: "Central",
-      },
-    ],
-  },
-  {
     id: "financial",
     title: "Financeiro",
     items: [
