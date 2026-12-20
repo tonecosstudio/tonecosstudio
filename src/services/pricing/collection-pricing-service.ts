@@ -1,6 +1,22 @@
 import { supabase } from "@/integrations/supabase/client";
 import { fetchPricingSettings } from "@/services/pricing/pricing-settings-service";
 
+/**
+ * A coleção tem preço customizado e, por desenho, nenhum preço público
+ * canônico: não é uma falha de leitura — é um estado comercial válido,
+ * que a fronteira pública trata como "preço sob consulta" em vez de
+ * erro. Erros de verdade (coleção indisponível, configuração inválida,
+ * leitura falhou) seguem como erros comuns, com retry.
+ */
+export class CollectionCustomPricingError extends Error {
+  constructor() {
+    super(
+      "Preço customizado da coleção não possui uma fronteira pública canônica configurada.",
+    );
+    this.name = "CollectionCustomPricingError";
+  }
+}
+
 export interface CollectionPricing {
   price_full: number;
   price_pix: number;
@@ -53,9 +69,7 @@ export async function getCollectionPricing(
   }
 
   if (collection.is_price_custom) {
-    throw new Error(
-      "Preço customizado da coleção não possui uma fronteira pública canônica configurada.",
-    );
+    throw new CollectionCustomPricingError();
   }
 
   const settings = await getGlobalPricingSettings();

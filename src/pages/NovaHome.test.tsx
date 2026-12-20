@@ -42,6 +42,46 @@ vi.mock("@/hooks/usePricingSettings", () => ({
   }),
 }));
 
+vi.mock("@/hooks/useCollectionPlans", () => ({
+  useCollectionPlans: () => ({
+    data: {
+      plans: [
+        {
+          plan: "avulso",
+          pieces: 1,
+          price: 300,
+          pricePerPiece: 300,
+          bonusCoins: 0,
+        },
+        {
+          plan: "trimestral",
+          pieces: 3,
+          price: 750,
+          pricePerPiece: 250,
+          bonusCoins: 30,
+        },
+        {
+          plan: "semestral",
+          pieces: 6,
+          price: 1350,
+          pricePerPiece: 225,
+          bonusCoins: 60,
+        },
+        {
+          plan: "completa",
+          pieces: 12,
+          price: 2400,
+          pricePerPiece: 200,
+          bonusCoins: 120,
+        },
+      ],
+      source: "local-fallback",
+    },
+    isPending: false,
+    isError: false,
+  }),
+}));
+
 vi.mock("@/hooks/useCoinsRules", () => ({
   useCoinsRules: () => ({
     data: { rules: coinsRules, source: "supabase" },
