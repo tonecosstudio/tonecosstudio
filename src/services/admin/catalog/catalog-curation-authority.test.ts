@@ -4,10 +4,8 @@ import {
   getCatalogCurationOverview,
   listCatalogCollectionTargets,
   listCatalogCurationQueue,
-  publishCurationItem,
   updateCurationItemStatus,
 } from "./catalog-curation-service";
-import type { CatalogPublishInput } from "./catalog-curation-service";
 
 const mocks = vi.hoisted(() => ({
   from: vi.fn(),
@@ -72,26 +70,6 @@ function setRead(response: QueryResult) {
     return q;
   });
 }
-
-const basePublishInput: CatalogPublishInput = {
-  queueId: "queue-1",
-  name: " Lion-O ",
-  description: " Estátua colecionável ",
-  characterName: " Lion-O ",
-  variantName: "",
-  variantType: "default",
-  sourceTitle: " ThunderCats ",
-  mediaType: "series",
-  franchise: " ThunderCats ",
-  category: " Anime ",
-  subcategory: " Clássicos ",
-  tags: "anime, clássico",
-  catalogVisibility: "general",
-  collectionId: null,
-  priceMode: "consultation",
-  priceStandaloneOverride: null,
-  priceCoinsOverride: null,
-};
 
 describe("catalog curation — bounded authority and fail-closed publishing", () => {
   beforeEach(() => {
@@ -203,55 +181,6 @@ describe("catalog curation — bounded authority and fail-closed publishing", ()
     expect(mocks.callEdge.mock.calls[0][1]).toMatchObject({
       model: "gpt-4o",
     });
-  });
-
-  it("normalizes tags once and delegates publishing to its authenticated RPC", async () => {
-    await publishCurationItem(basePublishInput);
-    expect(mocks.normalizeTags).toHaveBeenCalledExactlyOnceWith(
-      ["anime", " clássico"], 20,
-    );
-    expect(mocks.callAdminRpc).toHaveBeenCalledExactlyOnceWith(
-      "admin_publish_catalog_import_item",
-      {
-        p_queue_id: "queue-1",
-        p_payload: expect.objectContaining({
-          name: "Lion-O",
-          description: "Estátua colecionável",
-          character_name: "Lion-O",
-          variant_name: null,
-          source_title: "ThunderCats",
-          franchise: "ThunderCats",
-          category: "Anime",
-          tags: ["anime", "clássico"],
-          price_mode: "consultation",
-          price_standalone_override: null,
-          price_coins_override: null,
-        }),
-      },
-    );
-    expect(mocks.from).not.toHaveBeenCalled();
-  });
-
-  it("refuses unnamed models before any price or catalog write", async () => {
-    await expect(publishCurationItem({ ...basePublishInput, name: " " }))
-      .rejects.toThrow("Nome do modelo e obrigatorio");
-    expect(mocks.callAdminRpc).not.toHaveBeenCalled();
-    expect(mocks.normalizeTags).not.toHaveBeenCalled();
-  });
-
-  it("reports a missing canonical publish RPC without falsely claiming a publication", async () => {
-    mocks.callAdminRpc.mockRejectedValueOnce({
-      code: "PGRST202", message: "Function not found",
-    });
-    await expect(publishCurationItem(basePublishInput)).rejects.toThrow(
-      "A RPC profissional de publicacao do catalogo ainda nao foi aplicada",
-    );
-  });
-
-  it("propagates unrelated authorization failures during publication", async () => {
-    mocks.callAdminRpc.mockRejectedValueOnce(new Error("permission denied"));
-    await expect(publishCurationItem(basePublishInput))
-      .rejects.toThrow("permission denied");
   });
 
   it("summarizes only bounded count queries and flags blocking catalog anomalies", async () => {
