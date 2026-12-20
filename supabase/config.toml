@@ -370,3 +370,12 @@ verify_jwt = false
 
 [functions.tonart-quotes]
 verify_jwt = true
+
+# Stripe Checkout creation is called with the customer's JWT.
+[functions.stripe-create-checkout]
+verify_jwt = true
+
+# Stripe webhooks carry no Supabase JWT; access is the Stripe signature,
+# verified inside the function against STRIPE_WEBHOOK_SECRET.
+[functions.stripe-webhook]
+verify_jwt = false

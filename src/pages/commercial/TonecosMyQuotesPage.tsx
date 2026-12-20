@@ -20,6 +20,8 @@ import {
 } from "@/services/payments/payment-voucher-storage-service";
 import { submitCatalogPreorderVoucher } from "@/services/customer/catalog-quote-service";
 import { cancelTonartExtraOrder } from "@/services/commercial/tonart-extra-order-service";
+import { stripePaymentDueForQuote } from "@/services/payments/stripe-checkout-service";
+import { StripeCheckoutButton } from "@/components/customer/StripeCheckoutButton";
 
 const labels: Record<string, string> = {
   pending: "Recebido",
@@ -71,6 +73,7 @@ function QuotePaymentPanel({
       ? "final"
       : "deposit"
     : "full";
+  const stripeDue = stripePaymentDueForQuote(row);
   const amountDue = row.remainingAmount ?? row.quotedAmount;
   const amount = row.isPreorder
     ? finalPayment
@@ -471,6 +474,13 @@ function QuotePaymentPanel({
             )}
           </div>
         )}
+      {stripeDue && (
+        <StripeCheckoutButton
+          quoteId={row.id}
+          paymentType={stripeDue.paymentType}
+          amount={stripeDue.amount}
+        />
+      )}
       {canCancelExtraOrder ? (
         <div className="mt-5 border-t border-white/10 pt-4">
           {!cancelConfirmation ? (
