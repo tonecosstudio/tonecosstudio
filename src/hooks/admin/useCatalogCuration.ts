@@ -5,16 +5,11 @@ import {
   listCatalogImportBatches,
   listCatalogCollectionTargets,
   listCatalogCurationQueue,
-  publishCurationItem,
   updateCurationItemStatus,
   type CatalogImportBatchesResult,
   type CatalogCurationOverview,
   type CatalogCurationItem,
   type CatalogCurationStatus,
-  type CatalogMediaType,
-  type CatalogPriceMode,
-  type CatalogPublishInput,
-  type CatalogVariantType,
   type CatalogVisibility,
 } from "@/services/admin/catalog/catalog-curation-service";
 
@@ -23,10 +18,6 @@ export type {
   CatalogCurationOverview,
   CatalogCurationItem,
   CatalogCurationStatus,
-  CatalogMediaType,
-  CatalogPriceMode,
-  CatalogPublishInput,
-  CatalogVariantType,
   CatalogVisibility,
 };
 
@@ -35,7 +26,6 @@ const CATALOG_CURATION_OVERVIEW_QUERY_KEY = "admin-catalog-curation-overview";
 const CATALOG_CURATION_COLLECTIONS_QUERY_KEY =
   "admin-catalog-curation-collections";
 const CATALOG_IMPORT_BATCHES_QUERY_KEY = "admin-catalog-import-batches";
-const MODELS_QUERY_KEY = "models";
 
 export function useCatalogCurationQueue(status: string) {
   return useQuery({
@@ -105,26 +95,6 @@ export function useUpdateCatalogCurationStatus() {
       queryClient.invalidateQueries({
         queryKey: [CATALOG_IMPORT_BATCHES_QUERY_KEY],
       });
-    },
-  });
-}
-
-export function usePublishCatalogCurationItem() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (input: CatalogPublishInput) => publishCurationItem(input),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: [CATALOG_CURATION_QUEUE_QUERY_KEY],
-      });
-      queryClient.invalidateQueries({
-        queryKey: [CATALOG_CURATION_OVERVIEW_QUERY_KEY],
-      });
-      queryClient.invalidateQueries({
-        queryKey: [CATALOG_IMPORT_BATCHES_QUERY_KEY],
-      });
-      queryClient.invalidateQueries({ queryKey: [MODELS_QUERY_KEY] });
     },
   });
 }
