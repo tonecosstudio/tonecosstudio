@@ -1,32 +1,19 @@
 /**
- * ProductionPipelineView - Visual Pipeline Layout with Drag & Drop
- * 
+ * ProductionPipelineView - Visual Pipeline Layout
+ *
  * Layout visual com:
  * - Cada estagio como uma linha horizontal
  * - Imagens de personagens agrupadas com badge de quantidade
- * - Drag & drop de cards entre estagios para mover rapidamente
  * - Modal com lista de clientes ao clicar na imagem
  */
 
-import { useMemo, useState, type MouseEvent } from "react";
-import {
-  DndContext,
-  DragOverlay,
-  useDraggable,
-  useDroppable,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragStartEvent,
-  type DragEndEvent,
-} from "@dnd-kit/core";
+import { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Package, User, Calendar, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
 import type {
   Priority,
   ProductionFilters,
@@ -35,7 +22,6 @@ import type {
 } from "@/types/production";
 import {
   STAGE_LABELS,
-  useMoveProductionPipelineItems,
   useProductionPipelineQueue,
 } from "@/hooks/admin/useProductionPipeline";
 import { useProductionCharacterImages } from "@/hooks/admin/useProductionCharacterImages";
@@ -99,33 +85,8 @@ const STAGE_BG_COLORS: Record<ProductionStage, string> = {
   delivered: "bg-muted/30",
 };
 
-const STAGE_DROP_HIGHLIGHT: Record<ProductionStage, string> = {
-  awaiting_payment: "ring-muted-foreground/50",
-  payment_confirmed: "ring-muted-foreground/50",
-  awaiting_choice: "ring-amber-500",
-  model_preparation: "ring-blue-500",
-  printing: "ring-purple-500",
-  post_processing: "ring-cyan-500",
-  painting: "ring-pink-500",
-  quality_check: "ring-orange-500",
-  packaging: "ring-emerald-500",
-  ready_to_ship: "ring-green-500",
-  shipped: "ring-muted-foreground/50",
-  delivered: "ring-muted-foreground/50",
-};
-
 export function ProductionPipelineView({ filters }: ProductionPipelineViewProps) {
   const [selectedGroup, setSelectedGroup] = useState<GroupedCharacter | null>(null);
-  const [activeGroup, setActiveGroup] = useState<GroupedCharacter | null>(null);
-  const [movingItems, setMovingItems] = useState<Set<string>>(new Set());
-  const { toast } = useToast();
-  const moveItemsMutation = useMoveProductionPipelineItems();
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 8 },
-    })
-  );
 
   const { data: queueData, isLoading } = useProductionPipelineQueue(filters);
 
@@ -191,50 +152,6 @@ export function ProductionPipelineView({ filters }: ProductionPipelineViewProps)
     return result;
   }, [queueData, characterImages]);
 
-  const handleDragStart = (event: DragStartEvent) => {
-    const group = event.active.data.current?.group as GroupedCharacter | undefined;
-    if (group) {
-      setActiveGroup(group);
-    }
-  };
-
-  const handleDragEnd = async (event: DragEndEvent) => {
-    setActiveGroup(null);
-
-    const { active, over } = event;
-    if (!over) return;
-
-    const group = active.data.current?.group as GroupedCharacter | undefined;
-    const targetStage = over.id as ProductionStage;
-
-    if (!group || !PIPELINE_STAGES.includes(targetStage)) return;
-
-    // Get source stage from the groupKey
-    const sourceStage = group.groupKey.split("__")[0] as ProductionStage;
-    if (sourceStage === targetStage) return;
-
-    const itemIds = group.items.map((i) => i.id);
-    setMovingItems(new Set(itemIds));
-
-    try {
-      await moveItemsMutation.mutateAsync({ itemIds, targetStage });
-
-      toast({
-        title: "Estagio atualizado",
-        description: `${group.count}x${group.count === 1 ? "item movido" : "itens movidos"} para ${STAGE_LABELS[targetStage]}`,
-      });
-
-    } catch {
-      toast({
-        title: "Erro",
-        description: "Nao foi possivel mover os itens. Tente novamente.",
-        variant: "destructive",
-      });
-    } finally {
-      setMovingItems(new Set());
-    }
-  };
-
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -253,11 +170,7 @@ export function ProductionPipelineView({ filters }: ProductionPipelineViewProps)
   }
 
   return (
-    <DndContext
-      sensors={sensors}
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-    >
+    <>
       <div className="space-y-4">
         {PIPELINE_STAGES.map((stage) => {
           const characters = stageGroups.get(stage) || [];
@@ -270,60 +183,38 @@ export function ProductionPipelineView({ filters }: ProductionPipelineViewProps)
               characters={characters}
               totalItems={totalItems}
               onCardClick={setSelectedGroup}
-              isDragging={!!activeGroup}
-              movingItems={movingItems}
             />
           );
         })}
       </div>
-
-      {/* Drag Overlay */}
-      <DragOverlay dropAnimation={null}>
-        {activeGroup && (
-          <div className="opacity-90 scale-105">
-            <CharacterCardStatic group={activeGroup} />
-          </div>
-        )}
-      </DragOverlay>
 
       {/* Modal de detalhes */}
       <CustomerListModal
         group={selectedGroup}
         onClose={() => setSelectedGroup(null)}
       />
-    </DndContext>
+    </>
   );
 }
 
-// Droppable stage row
+// Stage row
 function StageRow({
   stage,
   characters,
   totalItems,
   onCardClick,
-  isDragging,
-  movingItems,
 }: {
   stage: ProductionStage;
   characters: GroupedCharacter[];
   totalItems: number;
   onCardClick: (g: GroupedCharacter) => void;
-  isDragging: boolean;
-  movingItems: Set<string>;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: stage });
-
   return (
     <div
-      ref={setNodeRef}
       className={cn(
         "rounded-lg border-2 p-4 transition-all duration-200",
         STAGE_COLORS[stage],
-        STAGE_BG_COLORS[stage],
-        isDragging && "ring-2 ring-offset-2 ring-offset-background ring-dashed",
-        isDragging && STAGE_DROP_HIGHLIGHT[stage],
-        isOver && "ring-4 scale-[1.01] shadow-lg",
-        isOver && "bg-opacity-30"
+        STAGE_BG_COLORS[stage]
       )}
     >
       {/* Header do estagio */}
@@ -336,11 +227,6 @@ function StageRow({
             {totalItems} {totalItems === 1 ? "item" : "itens"}
           </Badge>
         </div>
-        {isOver && (
-          <Badge className="bg-primary text-primary-foreground text-xs animate-pulse">
-            Soltar aqui
-          </Badge>
-        )}
       </div>
 
       {/* Grid de personagens */}
@@ -348,57 +234,21 @@ function StageRow({
         <ScrollArea className="w-full">
           <div className="flex gap-3 pb-2">
             {characters.map((group, idx) => (
-              <DraggableCharacterCard
+              <CharacterCardInteractive
                 key={`${group.groupKey}-${idx}`}
                 group={group}
                 onClick={() => onCardClick(group)}
-                isMoving={group.items.some((i) => movingItems.has(i.id))}
               />
             ))}
           </div>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
       ) : (
-        <div className={cn(
-          "flex items-center justify-center h-16 text-muted-foreground text-sm rounded-md transition-colors",
-          isOver && "bg-primary/10 border-2 border-dashed border-primary/30"
-        )}>
+        <div className="flex items-center justify-center h-16 text-muted-foreground text-sm rounded-md">
           <Package className="h-4 w-4 mr-2 opacity-50" />
-          {isOver ? "Solte para mover para este estagio" : "Nenhum item neste estagio"}
+          Nenhum item neste estagio
         </div>
       )}
-    </div>
-  );
-}
-
-// Draggable character card wrapper
-function DraggableCharacterCard({
-  group,
-  onClick,
-  isMoving,
-}: {
-  group: GroupedCharacter;
-  onClick: () => void;
-  isMoving: boolean;
-}) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
-    id: group.groupKey,
-    data: { group },
-  });
-
-  return (
-    <div
-      ref={setNodeRef}
-      {...listeners}
-      {...attributes}
-      className={cn(
-        "relative cursor-grab active:cursor-grabbing touch-none",
-        isDragging && "opacity-30 scale-105",
-        isMoving && "opacity-50 pointer-events-none animate-pulse"
-      )}
-      style={{ touchAction: "none" }}
-    >
-      <CharacterCardInteractive group={group} onClick={onClick} isDragging={isDragging} />
     </div>
   );
 }
@@ -407,44 +257,17 @@ function DraggableCharacterCard({
 function CharacterCardInteractive({
   group,
   onClick,
-  isDragging,
 }: {
   group: GroupedCharacter;
   onClick: () => void;
-  isDragging?: boolean;
 }) {
-  const handleClick = (e: MouseEvent<HTMLDivElement>) => {
-    // Prevent click when dragging
-    if (isDragging) {
-      e.preventDefault();
-      e.stopPropagation();
-      return;
-    }
-    onClick();
-  };
-
   return (
     <div
-      onClick={handleClick}
+      onClick={() => onClick()}
       className={cn(
         "group/card relative flex-shrink-0 w-20 h-24 rounded-lg border-2 overflow-hidden",
         "transition-all hover:scale-105 hover:shadow-lg select-none",
         "bg-card hover:border-primary/50",
-        group.hasCritical && "ring-2 ring-red-500 ring-offset-2 ring-offset-background"
-      )}
-    >
-      <CardContent group={group} />
-    </div>
-  );
-}
-
-// Static card for DragOverlay
-function CharacterCardStatic({ group }: { group: GroupedCharacter }) {
-  return (
-    <div
-      className={cn(
-        "relative flex-shrink-0 w-20 h-24 rounded-lg border-2 overflow-hidden shadow-2xl",
-        "bg-card border-primary",
         group.hasCritical && "ring-2 ring-red-500 ring-offset-2 ring-offset-background"
       )}
     >

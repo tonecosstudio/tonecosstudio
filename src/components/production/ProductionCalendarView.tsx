@@ -14,7 +14,6 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import { Calendar, dateFnsLocalizer, View, EventWrapperProps } from 'react-big-calendar';
-import withDragAndDrop, { EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop';
 import { format, parse, startOfWeek, getDay, isSameDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calendar as CalendarIcon, Package, User, Tag, Clock } from 'lucide-react';
@@ -35,14 +34,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import type { ProductionQueueItem } from '@/types/production';
-import { useToast } from '@/hooks/use-toast';
-import { useRescheduleProduction } from '@/hooks/admin/useProductionActions';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
-import 'react-big-calendar/lib/addons/dragAndDrop/styles.css';
 import './ProductionCalendarView.css';
-
-// Create DnD Calendar with proper typing
-const DnDCalendar = withDragAndDrop<CalendarEvent, object>(Calendar);
 
 // Configure date-fns localizer for react-big-calendar
 const locales = {
@@ -106,9 +99,6 @@ export function ProductionCalendarView({
   const [currentView, setCurrentView] = useState<View>('month');
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [isDayModalOpen, setIsDayModalOpen] = useState(false);
-  const [isRescheduling, setIsRescheduling] = useState(false);
-  const { toast } = useToast();
-  const rescheduleProductionMutation = useRescheduleProduction();
 
   // Transform production items into calendar events
   const events = useMemo<CalendarEvent[]>(() => {
@@ -148,33 +138,6 @@ export function ProductionCalendarView({
     setIsDayModalOpen(true);
   }, []);
 
-  // Handle event drop (drag and drop to reschedule)
-  const handleEventDrop = useCallback(async (args: EventInteractionArgs<CalendarEvent>) => {
-    const { event, start } = args;
-    setIsRescheduling(true);
-    
-    try {
-      // Update the scheduled production date
-      await rescheduleProductionMutation.mutateAsync({
-        itemId: event.id,
-        date: format(start, 'yyyy-MM-dd'),
-      });
-      
-      toast({
-        title: 'Item reagendado',
-        description: `${event.resource.customerName} foi reagendado para ${format(start, 'dd/MM/yyyy', { locale: ptBR })}`,
-      });
-    } catch (error) {
-      toast({
-        title: 'Erro ao reagendar',
-        description: error instanceof Error ? error.message : 'Não foi possível reagendar o item',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsRescheduling(false);
-    }
-  }, [rescheduleProductionMutation, toast]);
-
   // Handle view change
   const handleViewChange = (view: View) => {
     setCurrentView(view);
@@ -200,7 +163,7 @@ export function ProductionCalendarView({
         padding: '2px 4px',
         fontSize: '0.875rem',
         fontWeight: '500',
-        cursor: isRescheduling ? 'wait' : 'pointer',
+        cursor: 'pointer',
       },
     };
   };
@@ -413,7 +376,7 @@ export function ProductionCalendarView({
       <Card className="border border-border bg-card shadow-sm">
         <CardContent className="p-6">
           <div className="production-calendar-container">
-            <DnDCalendar
+            <Calendar
               localizer={localizer}
               events={events}
               startAccessor="start"
@@ -425,10 +388,8 @@ export function ProductionCalendarView({
               onView={handleViewChange}
               onSelectEvent={handleSelectEvent}
               onSelectSlot={handleSelectSlot}
-              onEventDrop={handleEventDrop}
               eventPropGetter={eventStyleGetter}
               selectable
-              draggableAccessor={() => !isRescheduling}
               components={{
                 toolbar: CustomToolbar,
                 eventWrapper: EventWrapper,

@@ -13,7 +13,6 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { fileUploadService } from "@/services/payments/payment-file-upload-service";
 import { getPaymentById } from "@/services/payments/payment-service";
-import { updateManualPaymentStatus } from "@/services/admin/orders/admin-order-status-service";
 
 const isPerformanceTestEnv = process.env.VITEST_PERFORMANCE === "true";
 const describePerformance = isPerformanceTestEnv ? describe : describe.skip;
@@ -31,7 +30,6 @@ const PERFORMANCE_THRESHOLDS = {
 
 const PAYMENT_PROOF_BUCKET = "payment-proofs";
 const MAX_CANONICAL_CONCURRENT_UPLOADS = 5;
-const MAX_CANONICAL_CONCURRENT_ADMIN_MUTATIONS = 10;
 
 let fixtureClient: SupabaseClient<Database> | null = null;
 const uploadedStoragePaths = new Set<string>();
@@ -333,28 +331,5 @@ describePerformance("Performance: canonical payment-proof upload", () => {
 
     expect(result).toHaveLength(MAX_CANONICAL_CONCURRENT_UPLOADS);
     expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.CONCURRENT_UPLOADS);
-  });
-});
-
-describePerformance("Performance: canonical admin payment mutation", () => {
-  let paymentIds: string[] = [];
-
-  beforeAll(async () => {
-    await requirePerformanceUser({ admin: true });
-    paymentIds = await createTestPaymentData(MAX_CANONICAL_CONCURRENT_ADMIN_MUTATIONS);
-  });
-
-  afterAll(async () => {
-    await cleanupTestPayments(paymentIds);
-  });
-
-  it("handles concurrent status mutations through admin-rpc", async () => {
-    const { duration } = await measureTime(async () => {
-      await Promise.all(
-        paymentIds.map((paymentId) => updateManualPaymentStatus(paymentId, "under_review")),
-      );
-    });
-
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.CONCURRENT_ADMIN_MUTATIONS);
   });
 });

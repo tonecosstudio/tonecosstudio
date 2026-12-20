@@ -1,6 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
 import { log } from "@/lib/logger";
-import { callAdminRpc } from "@/services/admin/rpc/admin-rpc-gateway";
 import {
   assertCurrentUserId,
   requireAuthenticatedUserId,
@@ -18,18 +17,12 @@ import type {
   SendMessageData,
 } from "@/types/support";
 import type {
-  GroupMessage,
   GroupAttachment,
   Pagination,
   EnrichedGroupMessage,
 } from "@/types/groups";
 import { fileUploadService } from "@/services/support/file-upload-service";
-import { sanitizeGroupMessage } from "@/lib/utils/sanitize";
 import { createGroupAttachmentSignedUrl } from "@/services/groups/group-attachment-storage-service";
-import {
-  removeStorageFiles,
-  uploadStorageFile,
-} from "@/services/supabase/storage-client";
 import { callAuthenticatedEdgeFunction } from "@/services/supabase/edge-function-client";
 
 interface SupportMessageRpcError {
@@ -51,18 +44,6 @@ interface SupportMessageRpcClient {
     args: { p_message_id: string; p_message: string },
   ): Promise<{ data: Message | null; error: SupportMessageRpcError | null }>;
   rpc(
-    name: "admin_edit_internal_support_note",
-    args: { p_message_id: string; p_message: string },
-  ): Promise<{ data: Message | null; error: SupportMessageRpcError | null }>;
-  rpc(
-    name: "admin_delete_support_message",
-    args: { p_message_id: string },
-  ): Promise<{ data: string | null; error: SupportMessageRpcError | null }>;
-  rpc(
-    name: "admin_delete_internal_support_note",
-    args: { p_message_id: string },
-  ): Promise<{ data: string | null; error: SupportMessageRpcError | null }>;
-  rpc(
     name: "mark_support_messages_read",
     args: { p_message_ids: string[]; p_reader_type: "admin" | "customer" },
   ): Promise<{ data: number | null; error: SupportMessageRpcError | null }>;
@@ -79,46 +60,7 @@ interface SupportMessageRpcClient {
       p_public_url?: string | null;
     },
   ): Promise<{ data: Attachment | null; error: SupportMessageRpcError | null }>;
-  rpc(
-    name: "admin_send_chat_group_message",
-    args: {
-      p_group_id: string;
-      p_message: string;
-      p_action_button_text?: string | null;
-      p_action_button_url?: string | null;
-      p_link_text?: string | null;
-      p_link_url?: string | null;
-    },
-  ): Promise<{
-    data: GroupMessage | null;
-    error: SupportMessageRpcError | null;
-  }>;
-  rpc(
-    name: "admin_register_chat_group_attachment",
-    args: {
-      p_message_id: string;
-      p_uploaded_by: string;
-      p_file_name: string;
-      p_file_path: string;
-      p_file_size: number;
-      p_file_type: string;
-      p_thumbnail_path?: string | null;
-    },
-  ): Promise<{
-    data: GroupAttachment | null;
-    error: SupportMessageRpcError | null;
-  }>;
-  rpc(
-    name: "admin_edit_chat_group_message",
-    args: { p_message_id: string; p_message: string },
-  ): Promise<{
-    data: GroupMessage | null;
-    error: SupportMessageRpcError | null;
-  }>;
-  rpc(
-    name: "admin_delete_chat_group_message",
-    args: { p_message_id: string },
-  ): Promise<{ data: string | null; error: SupportMessageRpcError | null }>;
+
 }
 
 const supportMessageRpc = supabase as unknown as SupportMessageRpcClient;
@@ -322,50 +264,6 @@ class MessageService {
   }
 
   /**
-   * Edita uma nota interna
-   */
-  async editInternalNote(
-    messageId: string,
-    newMessage: string,
-  ): Promise<Message> {
-    await requireCurrentUserAdminAccess();
-
-    const data = await callAdminRpc<Message | null>(
-      "admin_edit_internal_support_note",
-      {
-        p_message_id: messageId,
-        p_message: newMessage,
-      },
-    );
-
-    if (!data) {
-      log.error("Failed to edit internal support note", { messageId });
-      throw new Error("Erro ao editar nota interna");
-    }
-
-    return normalizeSupportMessageResult(data);
-  }
-
-  /**
-   * Deleta uma nota interna
-   */
-  async deleteInternalNote(messageId: string): Promise<void> {
-    await requireCurrentUserAdminAccess();
-
-    try {
-      await callAdminRpc(
-        "admin_delete_internal_support_note",
-        {
-        p_message_id: messageId,
-        },
-      );
-    } catch (error) {
-      log.error("Failed to delete internal support note", { error, messageId });
-      throw new Error("Erro ao deletar nota interna");
-    }
-  }
-
-  /**
    * Marca mensagens como lidas
    */
   async markAsRead(
@@ -424,25 +322,6 @@ class MessageService {
   }
 
   /**
-   * Deleta uma mensagem
-   */
-  async deleteMessage(messageId: string): Promise<void> {
-    await requireCurrentUserAdminAccess();
-
-    try {
-      await callAdminRpc(
-        "admin_delete_support_message",
-        {
-        p_message_id: messageId,
-        },
-      );
-    } catch (error) {
-      log.error("Failed to delete support message", { error, messageId });
-      throw new Error("Erro ao deletar mensagem");
-    }
-  }
-
-  /**
    * Edita uma mensagem
    */
   async editMessage(messageId: string, newMessage: string): Promise<Message> {
@@ -481,186 +360,6 @@ class MessageService {
         uploadedBy,
       );
     }
-  }
-
-  // =====================================================
-  // GROUP BROADCAST METHODS
-  // =====================================================
-
-  /**
-   * Sends a broadcast message to a group
-   */
-  async sendBroadcastMessage(
-    groupId: string,
-    senderId: string,
-    message: string,
-    richFields?: {
-      action_button_text?: string;
-      action_button_url?: string;
-      link_text?: string;
-      link_url?: string;
-    },
-    attachmentFiles?: File[],
-  ): Promise<GroupMessage & { attachments: GroupAttachment[] }> {
-    const adminId = await requireCurrentUserAdminAccess();
-    if (senderId !== adminId) {
-      throw new Error("Acesso negado ao administrador informado");
-    }
-
-    if (!message || message.trim().length < 1) {
-      throw new Error("Mensagem não pode estar vazia");
-    }
-    if (message.length > 5000) {
-      throw new Error("Mensagem não pode ter mais de 5000 caracteres");
-    }
-
-    const sanitizedMessage = sanitizeGroupMessage(message.trim());
-
-    const messageData = await callAdminRpc<GroupMessage | null>("admin_send_chat_group_message", {
-        p_group_id: groupId,
-        p_message: sanitizedMessage,
-        p_action_button_text: richFields?.action_button_text || null,
-        p_action_button_url: richFields?.action_button_url || null,
-        p_link_text: richFields?.link_text || null,
-        p_link_url: richFields?.link_url || null,
-      });
-
-    if (!messageData) {
-      log.error("Failed to create group broadcast message", {
-        groupId,
-        senderId,
-      });
-      throw new Error("Erro ao enviar mensagem");
-    }
-
-    let attachments: GroupAttachment[] = [];
-    if (attachmentFiles && attachmentFiles.length > 0) {
-      attachments = await this.uploadGroupAttachments(
-        messageData.id,
-        groupId,
-        attachmentFiles,
-        senderId,
-      );
-    }
-
-    return {
-      ...messageData,
-      attachments,
-    };
-  }
-
-  async sendCurrentAdminBroadcastMessage(
-    groupId: string,
-    message: string,
-    attachmentFiles?: File[],
-  ): Promise<EnrichedGroupMessage> {
-    const userId = await requireCurrentUserAdminAccess();
-
-    const result = await this.sendBroadcastMessage(
-      groupId,
-      userId,
-      message,
-      undefined,
-      attachmentFiles,
-    );
-
-    const { data: senderProfile } = await supabase
-      .from("profiles")
-      .select("full_name, email, avatar_url")
-      .eq("id", userId)
-      .single();
-
-    const enrichedMessage: EnrichedGroupMessage = {
-      ...result,
-      sender_name: senderProfile?.full_name || senderProfile?.email || "Admin",
-      sender_avatar: senderProfile?.avatar_url || null,
-    };
-
-    const { broadcastGroupMessage } =
-      await import("@/services/groups/group-broadcast-service");
-    await broadcastGroupMessage(groupId, enrichedMessage);
-
-    return enrichedMessage;
-  }
-
-  /**
-   * Uploads attachments for a group message
-   */
-  private async uploadGroupAttachments(
-    messageId: string,
-    groupId: string,
-    files: File[],
-    uploadedBy: string,
-  ): Promise<GroupAttachment[]> {
-    const attachments: GroupAttachment[] = [];
-
-    for (const file of files) {
-      try {
-        const validation = fileUploadService.validateFile(file);
-        if (!validation.valid) {
-          log.warn("Invalid group attachment skipped", {
-            fileName: file.name,
-            error: validation.error,
-          });
-          continue;
-        }
-
-        const timestamp = Date.now();
-        const sanitizedFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-        const filePath = `${groupId}/${timestamp}_${sanitizedFileName}`;
-
-        const { error: uploadError } = await uploadStorageFile(
-          "group-attachments",
-          filePath,
-          file,
-          {
-            contentType: file.type,
-            upsert: false,
-          },
-        );
-
-        if (uploadError) {
-          log.error("Failed to upload group attachment", {
-            error: uploadError,
-            fileName: file.name,
-            groupId,
-          });
-          continue;
-        }
-
-        const thumbnailPath: string | null = null;
-
-        const attachmentData =
-          await callAdminRpc<GroupAttachment | null>("admin_register_chat_group_attachment", {
-            p_message_id: messageId,
-            p_uploaded_by: uploadedBy,
-            p_file_name: file.name,
-            p_file_path: filePath,
-            p_file_size: file.size,
-            p_file_type: file.type,
-            p_thumbnail_path: thumbnailPath,
-          });
-
-        if (!attachmentData) {
-          await removeStorageFiles("group-attachments", [filePath]);
-          log.error("Failed to register group attachment", {
-            fileName: file.name,
-            messageId,
-          });
-          continue;
-        }
-
-        attachments.push(await this.attachGroupAccessUrl(attachmentData));
-      } catch (error) {
-        log.error("Failed to process group attachment", {
-          error,
-          fileName: file.name,
-          messageId,
-        });
-      }
-    }
-
-    return attachments;
   }
 
   /**
@@ -816,58 +515,7 @@ class MessageService {
     return userId;
   }
 
-  /**
-   * Deletes a group message (admin only)
-   */
-  async deleteGroupMessage(messageId: string): Promise<void> {
-    await requireCurrentUserAdminAccess();
 
-    try {
-      await callAdminRpc(
-        "admin_delete_chat_group_message",
-        {
-        p_message_id: messageId,
-        },
-      );
-    } catch (error) {
-      log.error("Failed to delete group message", { error, messageId });
-      throw new Error("Erro ao deletar mensagem");
-    }
-  }
-
-  /**
-   * Edits a group message
-   */
-  async editGroupMessage(
-    messageId: string,
-    newMessage: string,
-  ): Promise<GroupMessage> {
-    await requireCurrentUserAdminAccess();
-
-    if (!newMessage || newMessage.trim().length < 1) {
-      throw new Error("Mensagem não pode estar vazia");
-    }
-    if (newMessage.length > 5000) {
-      throw new Error("Mensagem não pode ter mais de 5000 caracteres");
-    }
-
-    const sanitizedMessage = sanitizeGroupMessage(newMessage.trim());
-
-    const data = await callAdminRpc<GroupMessage | null>(
-      "admin_edit_chat_group_message",
-      {
-        p_message_id: messageId,
-        p_message: sanitizedMessage,
-      },
-    );
-
-    if (!data) {
-      log.error("Failed to edit group message", { messageId });
-      throw new Error("Erro ao editar mensagem");
-    }
-
-    return data;
-  }
 }
 
 export const messageService = new MessageService();

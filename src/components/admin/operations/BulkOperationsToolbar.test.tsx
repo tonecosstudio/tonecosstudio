@@ -22,7 +22,6 @@ vi.mock("@/lib/auth", () => ({
 
 // Mock dos serviços
 vi.mock("@/lib/admin-payment-service", () => ({
-  bulkApprovePayments: vi.fn(),
   exportPaymentsToCSV: vi.fn(),
   bulkSendMessage: vi.fn(),
   startAsyncBulkApprove: vi.fn(),
@@ -124,7 +123,6 @@ describe("BulkOperationsToolbar", () => {
     expect(screen.getByText("1 Em Revisão")).toBeInTheDocument();
     expect(screen.getByText("1 Pendente")).toBeInTheDocument();
 
-    expect(screen.getByText("Aprovar Selecionados")).toBeInTheDocument();
     expect(screen.getByText("Exportar CSV")).toBeInTheDocument();
     expect(screen.getByText("Enviar Mensagem")).toBeInTheDocument();
     expect(screen.getByText("Limpar")).toBeInTheDocument();
@@ -166,23 +164,6 @@ describe("BulkOperationsToolbar", () => {
     expect(mockOnClearSelection).toHaveBeenCalled();
   });
 
-  it("mostra diálogo de confirmação para aprovação em lote", () => {
-    renderWithProviders(
-      <BulkOperationsToolbar
-        selectedPayments={["payment-1"]}
-        payments={mockPayments}
-        onSelectAll={() => {}}
-        onClearSelection={() => {}}
-      />
-    );
-
-    const approveButton = screen.getByText("Aprovar Selecionados");
-    fireEvent.click(approveButton);
-
-    expect(screen.getByText("Confirmar Aprovação em Lote")).toBeInTheDocument();
-    expect(screen.getByText("Você está prestes a aprovar 1 pagamento(s).")).toBeInTheDocument();
-  });
-
   it("abre o sheet para enviar mensagem em lote", () => {
     renderWithProviders(
       <BulkOperationsToolbar
@@ -200,26 +181,6 @@ describe("BulkOperationsToolbar", () => {
     expect(
       screen.getByText("Envie uma mensagem para 1 cliente(s) selecionado(s).")
     ).toBeInTheDocument();
-  });
-
-  it("desabilita botão de aprovação quando não há pagamentos em revisão", () => {
-    // Criar pagamentos sem status 'under_review'
-    const paymentsWithoutReview = mockPayments.map((p) => ({
-      ...p,
-      status: "pending" as const,
-    }));
-
-    renderWithProviders(
-      <BulkOperationsToolbar
-        selectedPayments={["payment-1", "payment-2"]}
-        payments={paymentsWithoutReview}
-        onSelectAll={() => {}}
-        onClearSelection={() => {}}
-      />
-    );
-
-    const approveButton = screen.getByText("Aprovar Selecionados");
-    expect(approveButton).toBeDisabled();
   });
 
   it("mostra contagem de status corretamente", () => {

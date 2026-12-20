@@ -1,5 +1,4 @@
 export {
-  bulkApprovePayments,
   bulkSendMessage,
   exportPaymentsToCSV,
   getPaymentStats,
