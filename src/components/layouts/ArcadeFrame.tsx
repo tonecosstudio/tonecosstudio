@@ -26,10 +26,16 @@ export function ArcadeFrame({ children, nav, footer }: PropsWithChildren<{ nav: 
 
   return (
     <div className="min-h-screen bg-[hsl(0,0%,5%)] text-[hsl(0,0%,98%)] relative overflow-x-hidden">
+      <a
+        href="#conteudo-principal"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:border focus:border-[hsl(var(--gold-accent))] focus:bg-[hsl(0,0%,5%)] focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-wider focus:text-[hsl(var(--gold-accent))]"
+      >
+        Ir para o conteúdo
+      </a>
       <ScanlineOverlay />
       <AnimatedGridBg scrollY={scrollY} />
       {nav}
-      <main className="relative z-10">
+      <main id="conteudo-principal" tabIndex={-1} className="relative z-10 outline-none">
         {children}
       </main>
       {footer}
