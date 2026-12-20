@@ -28,6 +28,12 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
+// Typed mock handles: vi.mocked keeps the real service signatures, so
+// mockResolvedValue/mockRejectedValue stay type-checked without casts.
+const listByPaymentMock = vi.mocked(fileUploadService.listByPayment);
+const getSignedUrlMock = vi.mocked(fileUploadService.getSignedUrl);
+const deleteFileMock = vi.mocked(fileUploadService.delete);
+
 describe("UploadedFilesList", () => {
   const mockPaymentId = "payment-123";
   const mockFiles: PaymentFile[] = [
@@ -62,8 +68,8 @@ describe("UploadedFilesList", () => {
     vi.clearAllMocks();
 
     // Keep the default mock inside the real service contract: listByPayment always returns an array.
-    (fileUploadService.listByPayment as any).mockResolvedValue([]);
-    (fileUploadService.getSignedUrl as any).mockResolvedValue(mockSignedUrl);
+    listByPaymentMock.mockResolvedValue([]);
+    getSignedUrlMock.mockResolvedValue(mockSignedUrl);
   });
 
   afterEach(() => {
@@ -83,21 +89,23 @@ describe("UploadedFilesList", () => {
   });
 
   it("should render empty state when no files are uploaded", async () => {
-    (fileUploadService.listByPayment as any).mockResolvedValue([]);
+    listByPaymentMock.mockResolvedValue([]);
 
     render(<UploadedFilesList paymentId={mockPaymentId} />);
 
     await waitFor(() => {
       expect(screen.getByText("Comprovantes enviados")).toBeInTheDocument();
-      expect(screen.getByText("Nenhum arquivo enviado ainda")).toBeInTheDocument();
       expect(
-        screen.getByText("Nenhum comprovante foi enviado para este pagamento.")
+        screen.getByText("Nenhum arquivo enviado ainda"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Nenhum comprovante foi enviado para este pagamento."),
       ).toBeInTheDocument();
     });
   });
 
   it("should load and display files from payment ID", async () => {
-    (fileUploadService.listByPayment as any).mockResolvedValue(mockFiles);
+    listByPaymentMock.mockResolvedValue(mockFiles);
 
     render(<UploadedFilesList paymentId={mockPaymentId} />);
 
@@ -127,8 +135,8 @@ describe("UploadedFilesList", () => {
   });
 
   it("should show image thumbnail when available", async () => {
-    (fileUploadService.listByPayment as any).mockResolvedValue([mockFiles[0]]);
-    (fileUploadService.getSignedUrl as any)
+    listByPaymentMock.mockResolvedValue([mockFiles[0]]);
+    getSignedUrlMock
       .mockResolvedValueOnce(mockSignedUrl) // For main file
       .mockResolvedValueOnce(mockThumbnailUrl); // For thumbnail
 
@@ -142,7 +150,7 @@ describe("UploadedFilesList", () => {
   });
 
   it("should show file icon for PDF files", async () => {
-    (fileUploadService.listByPayment as any).mockResolvedValue([mockFiles[1]]);
+    listByPaymentMock.mockResolvedValue([mockFiles[1]]);
 
     render(<UploadedFilesList paymentId={mockPaymentId} />);
 
@@ -155,7 +163,7 @@ describe("UploadedFilesList", () => {
   });
 
   it("should show view button for images", async () => {
-    (fileUploadService.listByPayment as any).mockResolvedValue([mockFiles[0]]);
+    listByPaymentMock.mockResolvedValue([mockFiles[0]]);
 
     render(<UploadedFilesList paymentId={mockPaymentId} />);
 
@@ -167,22 +175,29 @@ describe("UploadedFilesList", () => {
   });
 
   it("should show download button for PDFs", async () => {
-    (fileUploadService.listByPayment as any).mockResolvedValue([mockFiles[1]]);
+    listByPaymentMock.mockResolvedValue([mockFiles[1]]);
 
     render(<UploadedFilesList paymentId={mockPaymentId} />);
 
     await waitFor(() => {
       const downloadButton = screen.getByTitle("Baixar PDF");
       expect(downloadButton).toBeInTheDocument();
-      expect(downloadButton.querySelector("svg")).toHaveClass("lucide-download");
+      expect(downloadButton.querySelector("svg")).toHaveClass(
+        "lucide-download",
+      );
     });
   });
 
   it("should handle file click when onFileClick is provided", async () => {
-    (fileUploadService.listByPayment as any).mockResolvedValue([mockFiles[0]]);
+    listByPaymentMock.mockResolvedValue([mockFiles[0]]);
     const mockOnFileClick = vi.fn();
 
-    render(<UploadedFilesList paymentId={mockPaymentId} onFileClick={mockOnFileClick} />);
+    render(
+      <UploadedFilesList
+        paymentId={mockPaymentId}
+        onFileClick={mockOnFileClick}
+      />,
+    );
 
     await waitFor(() => {
       const fileElement = screen
@@ -196,14 +211,14 @@ describe("UploadedFilesList", () => {
           expect.objectContaining({
             id: "file-1",
             file_name: "payment-proof.jpg",
-          })
+          }),
         );
       }
     });
   });
 
   it("should show delete button when showDelete is true", async () => {
-    (fileUploadService.listByPayment as any).mockResolvedValue([mockFiles[0]]);
+    listByPaymentMock.mockResolvedValue([mockFiles[0]]);
     const mockOnFileDelete = vi.fn();
 
     render(
@@ -211,7 +226,7 @@ describe("UploadedFilesList", () => {
         paymentId={mockPaymentId}
         showDelete={true}
         onFileDelete={mockOnFileDelete}
-      />
+      />,
     );
 
     await waitFor(() => {
@@ -222,8 +237,8 @@ describe("UploadedFilesList", () => {
   });
 
   it("should handle file deletion", async () => {
-    (fileUploadService.listByPayment as any).mockResolvedValue([mockFiles[0]]);
-    (fileUploadService.delete as any).mockResolvedValue(undefined);
+    listByPaymentMock.mockResolvedValue([mockFiles[0]]);
+    deleteFileMock.mockResolvedValue(undefined);
     const mockOnFileDelete = vi.fn();
 
     render(
@@ -231,7 +246,7 @@ describe("UploadedFilesList", () => {
         paymentId={mockPaymentId}
         showDelete={true}
         onFileDelete={mockOnFileDelete}
-      />
+      />,
     );
 
     await waitFor(() => {
@@ -247,7 +262,7 @@ describe("UploadedFilesList", () => {
 
   it("should show error state when file loading fails", async () => {
     const mockError = new Error("Failed to load files");
-    (fileUploadService.listByPayment as any).mockRejectedValue(mockError);
+    listByPaymentMock.mockRejectedValue(mockError);
 
     render(<UploadedFilesList paymentId={mockPaymentId} />);
 
@@ -273,7 +288,7 @@ describe("UploadedFilesList", () => {
       file_name: "large.jpg",
     };
 
-    (fileUploadService.listByPayment as any).mockResolvedValue([smallFile, largeFile]);
+    listByPaymentMock.mockResolvedValue([smallFile, largeFile]);
 
     render(<UploadedFilesList paymentId={mockPaymentId} />);
 
@@ -286,7 +301,7 @@ describe("UploadedFilesList", () => {
   });
 
   it("should format dates correctly", async () => {
-    (fileUploadService.listByPayment as any).mockResolvedValue([mockFiles[0]]);
+    listByPaymentMock.mockResolvedValue([mockFiles[0]]);
 
     render(<UploadedFilesList paymentId={mockPaymentId} />);
 
@@ -300,7 +315,7 @@ describe("UploadedFilesList", () => {
   });
 
   it("should show appropriate status badges", async () => {
-    (fileUploadService.listByPayment as any).mockResolvedValue(mockFiles);
+    listByPaymentMock.mockResolvedValue(mockFiles);
 
     render(<UploadedFilesList paymentId={mockPaymentId} />);
 
@@ -312,8 +327,8 @@ describe("UploadedFilesList", () => {
   });
 
   it("should show unavailable status when signed URL fails", async () => {
-    (fileUploadService.listByPayment as any).mockResolvedValue([mockFiles[0]]);
-    (fileUploadService.getSignedUrl as any).mockRejectedValue(new Error("URL generation failed"));
+    listByPaymentMock.mockResolvedValue([mockFiles[0]]);
+    getSignedUrlMock.mockRejectedValue(new Error("URL generation failed"));
 
     render(<UploadedFilesList paymentId={mockPaymentId} />);
 
