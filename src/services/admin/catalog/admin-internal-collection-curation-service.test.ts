@@ -115,14 +115,13 @@ describe("internal catalog curation service", () => {
     expect(new Set(userContext).size).toBe(userContext.length);
     for (const name of userContext) expect(allowed).toContain(name);
 
-    // The 15 user-JWT RPCs are the full verified commercial contract from PR #27.
+    // The 14 user-JWT RPCs are the full verified commercial contract from PR #27.
     for (const name of [
       "admin_get_or_create_delivery_cycle",
       "admin_process_subscription_payment",
       "admin_save_tonart_commercial_offer",
       "tonart_admin_commercial_offers_directory",
       "admin_save_subscription_plan_configuration",
-      "admin_set_subscription_collection_models",
       "admin_schedule_subscription_deliveries",
       "admin_update_payment_setting",
       "admin_update_production_setting",

@@ -1,6 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
 import { log } from "@/lib/logger";
-import { transitionStandalonePurchaseStatus } from "@/services/payments/standalone-purchase-service";
 import { fetchOrdersByUserId } from "@/services/admin/orders/orders-service";
 import { updateDeliveryStatus } from "@/services/admin/delivery/delivery-detail-service";
 import {
@@ -11,26 +10,9 @@ import {
   fetchCustomerProfile,
   type CustomerProfileData,
 } from "@/services/admin/customers/customer-profile-service";
-import { updateManualPaymentStatus as updateManualPaymentStatusRpc } from "@/services/admin/orders/admin-order-status-service";
-import type { ManualPaymentStatus, UnifiedOrder, OrderStatus } from "@/types/admin/orders";
+import type { UnifiedOrder, OrderStatus } from "@/types/admin/orders";
 
 export type CustomerProfile = CustomerProfileData;
-
-const MANUAL_PAYMENT_STATUS_VALUES: readonly ManualPaymentStatus[] = [
-  "pending",
-  "under_review",
-  "requires_info",
-  "approved",
-  "rejected",
-];
-
-function assertManualPaymentStatus(status: string): ManualPaymentStatus {
-  if (MANUAL_PAYMENT_STATUS_VALUES.includes(status as ManualPaymentStatus)) {
-    return status as ManualPaymentStatus;
-  }
-
-  throw new Error("Status invalido para pagamento manual");
-}
 
 export interface OrderProductionStage {
   id: string;
@@ -259,12 +241,6 @@ export async function updateOrderStatus(
     });
     return;
   }
-
-  await transitionStandalonePurchaseStatus(orderId, status);
-}
-
-export async function updatePaymentStatus(paymentId: string, status: string): Promise<void> {
-  await updateManualPaymentStatusRpc(paymentId, assertManualPaymentStatus(status));
 }
 
 async function hydrateOrderProductionStages(

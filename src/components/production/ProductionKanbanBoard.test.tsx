@@ -7,8 +7,6 @@ import { PRODUCTION_STAGE_ORDER } from "@/config/production-stages";
 
 const hookMocks = vi.hoisted(() => ({
   useProductionPipelineQueue: vi.fn(),
-  useMoveProductionKanbanItem: vi.fn(),
-  mutate: vi.fn(),
 }));
 
 vi.mock("@/hooks/admin/useProductionPipeline", async (importOriginal) => {
@@ -17,13 +15,8 @@ vi.mock("@/hooks/admin/useProductionPipeline", async (importOriginal) => {
   return {
     ...actual,
     useProductionPipelineQueue: hookMocks.useProductionPipelineQueue,
-    useMoveProductionKanbanItem: hookMocks.useMoveProductionKanbanItem,
   };
 });
-
-vi.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: vi.fn() }),
-}));
 
 const mockItems: ProductionQueueItem[] = [
   {
@@ -107,10 +100,6 @@ describe("ProductionKanbanBoard", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     hookMocks.useProductionPipelineQueue.mockReturnValue(queueResult());
-    hookMocks.useMoveProductionKanbanItem.mockReturnValue({
-      mutate: hookMocks.mutate,
-      isPending: false,
-    });
   });
 
   it("renders loading state from the pipeline hook", () => {
@@ -163,7 +152,7 @@ describe("ProductionKanbanBoard", () => {
     expect(screen.getByText(/h restantes/)).toBeInTheDocument();
   });
 
-  it("passes filters to the canonical pipeline hooks", () => {
+  it("passes filters to the canonical pipeline hook", () => {
     const filters = {
       priorities: ["high" as const],
       stages: ["model_preparation" as const],
@@ -172,7 +161,6 @@ describe("ProductionKanbanBoard", () => {
     render(<ProductionKanbanBoard filters={filters} />);
 
     expect(hookMocks.useProductionPipelineQueue).toHaveBeenCalledWith(filters);
-    expect(hookMocks.useMoveProductionKanbanItem).toHaveBeenCalledWith(filters);
   });
 
   it("renders order identifiers", () => {
