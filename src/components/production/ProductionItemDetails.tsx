@@ -5,14 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { getProductionStageLabel } from "@/config/production-stages";
 import type { Priority, ProductionQueueItem } from "@/types/production";
-import { BlockProductionModal } from "./BlockProductionModal";
-import { EditProductionModal } from "./EditProductionModal";
 import { ProductionHistoryModal } from "./ProductionHistoryModal";
-import { UnblockProductionModal } from "./UnblockProductionModal";
 
 interface ProductionItemDetailsProps {
   item: ProductionQueueItem | null;
-  onUpdate?: () => void;
 }
 
 const PRIORITY_CLASSES: Record<Priority, string> = {
@@ -22,11 +18,8 @@ const PRIORITY_CLASSES: Record<Priority, string> = {
   low: "bg-green-500",
 };
 
-export function ProductionItemDetails({ item, onUpdate }: ProductionItemDetailsProps) {
-  const [showEditModal, setShowEditModal] = useState(false);
+export function ProductionItemDetails({ item }: ProductionItemDetailsProps) {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
-  const [showBlockModal, setShowBlockModal] = useState(false);
-  const [showUnblockModal, setShowUnblockModal] = useState(false);
 
   if (!item) {
     return (
@@ -129,52 +122,15 @@ export function ProductionItemDetails({ item, onUpdate }: ProductionItemDetailsP
       )}
 
       <div className="space-y-2">
-        <Button className="w-full" variant="default" onClick={() => setShowEditModal(true)}>
-          Editar Item
-        </Button>
         <Button className="w-full" variant="outline" onClick={() => setShowHistoryModal(true)}>
           Ver Historico
         </Button>
-        {isBlocked ? (
-          <Button
-            className="w-full"
-            variant="destructive"
-            onClick={() => setShowUnblockModal(true)}
-          >
-            Desbloquear
-          </Button>
-        ) : (
-          <Button className="w-full" variant="secondary" onClick={() => setShowBlockModal(true)}>
-            Bloquear
-          </Button>
-        )}
       </div>
-
-      <EditProductionModal
-        isOpen={showEditModal}
-        onOpenChange={setShowEditModal}
-        item={item}
-        onSuccess={onUpdate}
-      />
 
       <ProductionHistoryModal
         isOpen={showHistoryModal}
         onOpenChange={setShowHistoryModal}
         productionQueueId={item.id}
-      />
-
-      <BlockProductionModal
-        isOpen={showBlockModal}
-        onOpenChange={setShowBlockModal}
-        productionQueueId={item.id}
-        onBlock={onUpdate}
-      />
-
-      <UnblockProductionModal
-        isOpen={showUnblockModal}
-        onOpenChange={setShowUnblockModal}
-        productionQueueId={item.id}
-        onUnblock={onUpdate}
       />
     </div>
   );

@@ -50,27 +50,16 @@ import { ProductionPipelineView } from "@/components/production/ProductionPipeli
 import { ProductionListView } from "@/components/production/ProductionListView";
 import { ProductionCalendarView } from "@/components/production/ProductionCalendarView";
 import { BulkActionsToolbar } from "@/components/production/BulkActionsToolbar";
-import { BulkAssignModal } from "@/components/production/BulkAssignModal";
-import { BulkStageUpdateModal } from "@/components/production/BulkStageUpdateModal";
-import { BulkProgressModal } from "@/components/production/BulkProgressModal";
 
 // Character choice components
 import { CharacterChoicesContent } from "@/components/admin/production/CharacterChoicesContent";
 import { useProductionMetrics } from "@/hooks/admin/useProductionMetrics";
-import {
-  useBulkAssignProductionItems,
-  useBulkUpdateProductionStages,
-} from "@/hooks/admin/useProductionBulkActions";
-import {
-  useInvalidateProductionQueries,
-  useProductionPipelineQueue,
-} from "@/hooks/admin/useProductionPipeline";
+import { useProductionPipelineQueue } from "@/hooks/admin/useProductionPipeline";
 import { exportProductionItemsToCSV } from "@/lib/utils/csvExport";
 import { useToast } from "@/hooks/use-toast";
 import type {
   ProductionFilters as ProductionFiltersType,
   ProductionQueueItem,
-  ProductionStage,
 } from "@/types/production";
 import type { AlertType } from "@/components/production/UrgentAlertsBanner";
 
@@ -110,23 +99,6 @@ function ProductionHub() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectedItem, setSelectedItem] = useState<ProductionQueueItem | null>(null);
 
-  // Bulk action modals state
-  const [showAssignModal, setShowAssignModal] = useState(false);
-  const [showStageModal, setShowStageModal] = useState(false);
-  const [showProgressModal, setShowProgressModal] = useState(false);
-  const [progressState, setProgressState] = useState({
-    title: '',
-    total: 0,
-    processed: 0,
-    successful: 0,
-    failed: 0,
-    isComplete: false,
-    errors: [] as string[],
-  });
-
-  const bulkAssignMutation = useBulkAssignProductionItems();
-  const bulkStageUpdateMutation = useBulkUpdateProductionStages();
-  const invalidateProductionQueries = useInvalidateProductionQueries();
   const { toast } = useToast();
 
   const handleTabChange = (value: string) => {
@@ -179,107 +151,6 @@ function ProductionHub() {
   const isAllSelected = queueData?.data
     ? selectedIds.size === queueData.data.length && queueData.data.length > 0
     : false;
-
-  // Bulk action handlers
-  const handleBulkAssign = async (userId: string) => {
-    const itemIds = Array.from(selectedIds);
-
-    setProgressState({
-      title: 'Atribuindo itens',
-      total: itemIds.length,
-      processed: 0,
-      successful: 0,
-      failed: 0,
-      isComplete: false,
-      errors: [],
-    });
-    setShowProgressModal(true);
-
-    try {
-      const result = await bulkAssignMutation.mutateAsync({ itemIds, userId });
-
-      setProgressState({
-        title: 'Atribuindo itens',
-        total: itemIds.length,
-        processed: itemIds.length,
-        successful: result.successful,
-        failed: result.failed,
-        isComplete: true,
-        errors: result.errors,
-      });
-
-      setSelectedIds(new Set());
-
-      if (result.failed === 0) {
-        toast({
-          title: 'Sucesso',
-          description: `${result.successful} ${result.successful === 1 ? 'item atribuido' : 'itens atribuidos'} com sucesso.`,
-        });
-      } else {
-        toast({
-          title: 'Concluido com erros',
-          description: `${result.successful} sucesso, ${result.failed} falhas.`,
-          variant: 'destructive',
-        });
-      }
-    } catch {
-      toast({
-        title: 'Erro',
-        description: 'Ocorreu um erro ao atribuir os itens.',
-        variant: 'destructive',
-      });
-    }
-  };
-
-  const handleBulkStageUpdate = async (newStage: ProductionStage) => {
-    const itemIds = Array.from(selectedIds);
-
-    setProgressState({
-      title: 'Atualizando estagios',
-      total: itemIds.length,
-      processed: 0,
-      successful: 0,
-      failed: 0,
-      isComplete: false,
-      errors: [],
-    });
-    setShowProgressModal(true);
-
-    try {
-      const result = await bulkStageUpdateMutation.mutateAsync({ itemIds, newStage });
-
-      setProgressState({
-        title: 'Atualizando estagios',
-        total: itemIds.length,
-        processed: itemIds.length,
-        successful: result.successful,
-        failed: result.failed,
-        isComplete: true,
-        errors: result.errors,
-      });
-
-      setSelectedIds(new Set());
-
-      if (result.failed === 0) {
-        toast({
-          title: 'Sucesso',
-          description: `${result.successful} ${result.successful === 1 ? 'item atualizado' : 'itens atualizados'} com sucesso.`,
-        });
-      } else {
-        toast({
-          title: 'Concluido com erros',
-          description: `${result.successful} sucesso, ${result.failed} falhas.`,
-          variant: 'destructive',
-        });
-      }
-    } catch {
-      toast({
-        title: 'Erro',
-        description: 'Ocorreu um erro ao atualizar os estagios.',
-        variant: 'destructive',
-      });
-    }
-  };
 
   const handleBulkExport = () => {
     if (!queueData?.data) return;
@@ -515,8 +386,6 @@ function ProductionHub() {
               <div className="sticky top-0 z-40 -mx-6 px-6 py-3 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
                 <BulkActionsToolbar
                   selectedCount={selectedIds.size}
-                  onAssign={() => setShowAssignModal(true)}
-                  onUpdateStage={() => setShowStageModal(true)}
                   onExportCSV={handleBulkExport}
                   onClearSelection={handleClearSelection}
                 />
@@ -596,27 +465,6 @@ function ProductionHub() {
             </TabsContent>
           </Tabs>
 
-          {/* Modals */}
-          <BulkAssignModal
-            open={showAssignModal}
-            onOpenChange={setShowAssignModal}
-            onConfirm={handleBulkAssign}
-            selectedCount={selectedIds.size}
-          />
-
-          <BulkStageUpdateModal
-            open={showStageModal}
-            onOpenChange={setShowStageModal}
-            onConfirm={handleBulkStageUpdate}
-            selectedCount={selectedIds.size}
-          />
-
-          <BulkProgressModal
-            open={showProgressModal}
-            onOpenChange={setShowProgressModal}
-            {...progressState}
-          />
-
           {/* Detail sheet */}
           <Sheet open={!!selectedItem} onOpenChange={() => setSelectedItem(null)}>
             <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
@@ -626,7 +474,6 @@ function ProductionHub() {
               <div className="mt-6">
                 <ProductionItemDetails
                   item={selectedItem}
-                  onUpdate={invalidateProductionQueries}
                 />
               </div>
             </SheetContent>
