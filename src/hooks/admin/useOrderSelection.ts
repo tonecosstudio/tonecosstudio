@@ -218,7 +218,7 @@ export function useOrderSelectionWithLimit(
  */
 export function useOrderSelectionByType(
   orders: UnifiedOrder[],
-  allowedType?: 'subscription_delivery' | 'standalone_purchase'
+  allowedType?: 'subscription_delivery'
 ) {
   const selection = useOrderSelection(orders);
 
@@ -273,14 +273,10 @@ export function useOrderSelectionByType(
  */
 export function groupSelectedOrdersByType(selectedOrders: UnifiedOrder[]): {
   subscriptionDeliveries: UnifiedOrder[];
-  standalonePurchases: UnifiedOrder[];
 } {
   return {
     subscriptionDeliveries: selectedOrders.filter(
       order => order.type === 'subscription_delivery'
-    ),
-    standalonePurchases: selectedOrders.filter(
-      order => order.type === 'standalone_purchase'
     )
   };
 }

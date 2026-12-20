@@ -1,15 +1,15 @@
 /**
  * Indicador de Tipo de Pedido
  * 
- * Exibe o tipo do pedido (Assinatura, Avulsa ou Pagamento Manual) com ícone e cor
+ * Exibe o tipo do pedido (Assinatura, Pagamento Manual ou Orçamento) com ícone e cor
  */
 
 import { Badge } from '@/components/ui/badge';
-import { Package, ShoppingCart, CreditCard, FileText } from 'lucide-react';
+import { Package, CreditCard, FileText } from 'lucide-react';
 import { getOrderTypeLabel, getShortOrderTypeLabel } from '@/config/admin-order-status';
 
 interface OrderTypeIndicatorProps {
-  type: 'subscription_delivery' | 'standalone_purchase' | 'manual_payment' | 'quote';
+  type: 'subscription_delivery' | 'manual_payment' | 'quote';
   showIcon?: boolean;
   className?: string;
 }
@@ -26,12 +26,6 @@ export function OrderTypeIndicator({
           label: getShortOrderTypeLabel(type),
           icon: Package,
           colorClass: 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-50'
-        };
-      case 'standalone_purchase':
-        return {
-          label: getShortOrderTypeLabel(type),
-          icon: ShoppingCart,
-          colorClass: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-50'
         };
       case 'manual_payment':
         return {
@@ -64,19 +58,13 @@ export function OrderTypeIndicator({
 /**
  * Versão compacta do indicador (apenas ícone)
  */
-export function OrderTypeIcon({ type }: { type: 'subscription_delivery' | 'standalone_purchase' | 'manual_payment' | 'quote' }) {
+export function OrderTypeIcon({ type }: { type: 'subscription_delivery' | 'manual_payment' | 'quote' }) {
   const getTypeInfo = () => {
     switch (type) {
       case 'subscription_delivery':
         return {
           icon: Package,
           colorClass: 'bg-purple-100 text-purple-700',
-          title: getOrderTypeLabel(type)
-        };
-      case 'standalone_purchase':
-        return {
-          icon: ShoppingCart,
-          colorClass: 'bg-blue-100 text-blue-700',
           title: getOrderTypeLabel(type)
         };
       case 'manual_payment':
@@ -109,7 +97,7 @@ export function OrderTypeIcon({ type }: { type: 'subscription_delivery' | 'stand
 /**
  * Hook para obter informações de tipo
  */
-export function useTypeInfo(type: 'subscription_delivery' | 'standalone_purchase' | 'manual_payment' | 'quote') {
+export function useTypeInfo(type: 'subscription_delivery' | 'manual_payment' | 'quote') {
   switch (type) {
     case 'subscription_delivery':
       return {
@@ -117,13 +105,6 @@ export function useTypeInfo(type: 'subscription_delivery' | 'standalone_purchase
         fullLabel: getOrderTypeLabel(type),
         icon: Package,
         colorClass: 'bg-purple-50 text-purple-700 border-purple-200'
-      };
-    case 'standalone_purchase':
-      return {
-        label: getShortOrderTypeLabel(type),
-        fullLabel: getOrderTypeLabel(type),
-        icon: ShoppingCart,
-        colorClass: 'bg-blue-50 text-blue-700 border-blue-200'
       };
     case 'manual_payment':
       return {

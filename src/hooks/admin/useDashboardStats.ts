@@ -24,7 +24,6 @@ export interface DashboardStats {
     previous: number;
     byType: {
       subscriptionDeliveries: number;
-      standalonePurchases: number;
       manualPayments: number;
       quotes: number;
     };

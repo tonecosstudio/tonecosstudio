@@ -3,7 +3,6 @@ import type {
   OrderFilters,
   OrderStatus,
   QuoteStatus,
-  StandalonePurchaseStatus,
   SubscriptionDeliveryStatus,
 } from "@/types/admin/orders";
 
@@ -18,14 +17,12 @@ interface OrderStatusOption<TStatus extends OrderStatus = OrderStatus> {
 export const ORDER_TYPE_LABELS: Record<AdminOrderTypeFilter, string> = {
   all: "Todos os Pedidos",
   subscription_delivery: "Entrega de Assinatura",
-  standalone_purchase: "Compra Avulsa",
   manual_payment: "Pagamento Manual",
   quote: "Orçamento",
 };
 
 const ORDER_TYPE_SHORT_LABELS: Record<AdminOrderType, string> = {
   subscription_delivery: "Assinatura",
-  standalone_purchase: "Avulsa",
   manual_payment: ORDER_TYPE_LABELS.manual_payment,
   quote: ORDER_TYPE_LABELS.quote,
 };
@@ -33,7 +30,6 @@ const ORDER_TYPE_SHORT_LABELS: Record<AdminOrderType, string> = {
 export const ORDER_TYPE_OPTIONS: Array<{ value: AdminOrderTypeFilter; label: string }> = [
   { value: "all", label: ORDER_TYPE_LABELS.all },
   { value: "subscription_delivery", label: ORDER_TYPE_LABELS.subscription_delivery },
-  { value: "standalone_purchase", label: ORDER_TYPE_LABELS.standalone_purchase },
   { value: "manual_payment", label: ORDER_TYPE_LABELS.manual_payment },
   { value: "quote", label: ORDER_TYPE_LABELS.quote },
 ];
@@ -46,11 +42,6 @@ const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   shipped: "Enviada",
   delivered: "Entregue",
   revealed: "Revelada",
-  awaiting_deposit: "Aguardando Depósito",
-  deposit_paid: "Depósito Pago",
-  awaiting_balance: "Aguardando Saldo",
-  balance_paid: "Saldo Pago",
-  completed: "Completa",
   pending: "Pendente",
   under_review: "Em Análise",
   requires_info: "Requer Informações",
@@ -75,20 +66,6 @@ export const SUBSCRIPTION_DELIVERY_STATUS_OPTIONS: Array<
   { value: "cancelled", label: ORDER_STATUS_LABELS.cancelled },
 ];
 
-export const STANDALONE_PURCHASE_STATUS_OPTIONS: Array<
-  OrderStatusOption<StandalonePurchaseStatus>
-> = [
-  { value: "awaiting_deposit", label: ORDER_STATUS_LABELS.awaiting_deposit },
-  { value: "deposit_paid", label: ORDER_STATUS_LABELS.deposit_paid },
-  { value: "awaiting_balance", label: ORDER_STATUS_LABELS.awaiting_balance },
-  { value: "balance_paid", label: ORDER_STATUS_LABELS.balance_paid },
-  { value: "in_production", label: ORDER_STATUS_LABELS.in_production },
-  { value: "shipped", label: ORDER_STATUS_LABELS.shipped },
-  { value: "delivered", label: ORDER_STATUS_LABELS.delivered },
-  { value: "completed", label: ORDER_STATUS_LABELS.completed },
-  { value: "cancelled", label: ORDER_STATUS_LABELS.cancelled },
-];
-
 export const MANUAL_PAYMENT_STATUS_OPTIONS: Array<OrderStatusOption<ManualPaymentStatus>> = [
   { value: "pending", label: ORDER_STATUS_LABELS.pending },
   { value: "under_review", label: ORDER_STATUS_LABELS.under_review },
@@ -110,7 +87,6 @@ function uniqueStatusOptions(options: OrderStatusOption[]): OrderStatusOption[] 
 
 export const ALL_ORDER_STATUS_OPTIONS = uniqueStatusOptions([
   ...SUBSCRIPTION_DELIVERY_STATUS_OPTIONS,
-  ...STANDALONE_PURCHASE_STATUS_OPTIONS,
   ...MANUAL_PAYMENT_STATUS_OPTIONS,
   ...QUOTE_STATUS_OPTIONS,
 ]);
@@ -119,8 +95,6 @@ export function getOrderStatusOptionsForType(type: AdminOrderTypeFilter): OrderS
   switch (type) {
     case "subscription_delivery":
       return SUBSCRIPTION_DELIVERY_STATUS_OPTIONS;
-    case "standalone_purchase":
-      return STANDALONE_PURCHASE_STATUS_OPTIONS;
     case "manual_payment":
       return MANUAL_PAYMENT_STATUS_OPTIONS;
     case "quote":

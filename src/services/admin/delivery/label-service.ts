@@ -308,13 +308,6 @@ export function canGenerateLabel(order: UnifiedOrder): boolean {
     return false;
   }
 
-  if (
-    order.type === 'standalone_purchase' &&
-    !['balance_paid', 'in_production'].includes(order.status)
-  ) {
-    return false;
-  }
-
   if (order.type === 'subscription_delivery' && order.status !== 'in_production') {
     return false;
   }
