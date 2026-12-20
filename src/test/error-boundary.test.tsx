@@ -27,7 +27,7 @@ describe("ErrorBoundary", () => {
     render(
       <ErrorBoundary>
         <WorkingComponent />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     expect(screen.getByText("Working Component")).toBeInTheDocument();
@@ -37,7 +37,7 @@ describe("ErrorBoundary", () => {
     render(
       <ErrorBoundary>
         <ThrowError />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     expect(screen.getByText("Algo deu errado")).toBeInTheDocument();
@@ -48,7 +48,7 @@ describe("ErrorBoundary", () => {
     render(
       <ErrorBoundary>
         <ThrowError />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     expect(screen.getByText("Tentar Novamente")).toBeInTheDocument();
@@ -62,13 +62,13 @@ describe("ErrorBoundary", () => {
     render(
       <ErrorBoundary onError={onError}>
         <ThrowError message="Custom error" />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     expect(onError).toHaveBeenCalled();
     expect(onError).toHaveBeenCalledWith(
       expect.objectContaining({ message: "Custom error" }),
-      expect.any(Object)
+      expect.any(Object),
     );
   });
 
@@ -78,7 +78,7 @@ describe("ErrorBoundary", () => {
     render(
       <ErrorBoundary fallback={customFallback}>
         <ThrowError />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     expect(screen.getByText("Custom Fallback UI")).toBeInTheDocument();
@@ -88,12 +88,12 @@ describe("ErrorBoundary", () => {
   it("should show error details in development mode", () => {
     // Simular modo de desenvolvimento
     const originalEnv = import.meta.env.DEV;
-    (import.meta.env as any).DEV = true;
+    (import.meta.env as { DEV: boolean }).DEV = true;
 
     render(
       <ErrorBoundary>
         <ThrowError message="Detailed error message" />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     // Verificar que existe um elemento details (pode estar fechado)
@@ -101,7 +101,7 @@ describe("ErrorBoundary", () => {
     expect(details).toBeInTheDocument();
 
     // Restaurar ambiente
-    (import.meta.env as any).DEV = originalEnv;
+    (import.meta.env as { DEV: boolean }).DEV = originalEnv;
   });
 });
 
@@ -131,7 +131,7 @@ describe("Error Boundary Integration", () => {
     render(
       <ErrorBoundary>
         <DeepComponent />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     expect(screen.getByText("Algo deu errado")).toBeInTheDocument();
@@ -171,7 +171,7 @@ describe("Error Boundary Integration", () => {
     render(
       <ErrorBoundary>
         <AsyncComponent />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     // Componente renderiza normalmente
@@ -213,7 +213,7 @@ describe("Error Boundary Edge Cases", () => {
         <div>Child 1</div>
         <div>Child 2</div>
         <div>Child 3</div>
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     expect(screen.getByText("Child 1")).toBeInTheDocument();
@@ -227,7 +227,7 @@ describe("Error Boundary Edge Cases", () => {
         <div>Child 1</div>
         <ThrowError />
         <div>Child 3</div>
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
 
     // Error boundary captura o erro

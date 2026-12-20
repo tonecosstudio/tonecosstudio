@@ -48,7 +48,9 @@ const PERFORMANCE_THRESHOLDS = {
 /**
  * Measure execution time of an async function
  */
-async function measureTime<T>(fn: () => Promise<T>): Promise<{ result: T; duration: number }> {
+async function measureTime<T>(
+  fn: () => Promise<T>,
+): Promise<{ result: T; duration: number }> {
   const startTime = performance.now();
   const result = await fn();
   const endTime = performance.now();
@@ -58,7 +60,7 @@ async function measureTime<T>(fn: () => Promise<T>): Promise<{ result: T; durati
 
 /**
  * Create test production queue data
- * 
+ *
  * Note: Uses type assertions to bypass TypeScript errors for production_queue table
  * which may not be in generated types yet. Works at runtime with proper migrations.
  */
@@ -105,15 +107,21 @@ async function createTestProductionData(count: number): Promise<string[]> {
       customer_email: `test${i + j}@example.com`,
       collection_id: collection!.id,
       collection_name: "Performance Test Collection",
-      production_status: ["awaiting_choice", "ready_for_production", "in_production"][
-        (i + j) % 3
-      ],
-      current_stage: ["awaiting_choice", "design", "production", "quality_check", "packaging"][
-        (i + j) % 5
-      ],
+      production_status: [
+        "awaiting_choice",
+        "ready_for_production",
+        "in_production",
+      ][(i + j) % 3],
+      current_stage: [
+        "awaiting_choice",
+        "design",
+        "production",
+        "quality_check",
+        "packaging",
+      ][(i + j) % 5],
       choice_status: ["pending", "submitted", "approved"][(i + j) % 3],
       priority: ["critical", "high", "normal", "low"][(i + j) % 4],
-      priority_score: 100 - (i + j) % 100,
+      priority_score: 100 - ((i + j) % 100),
     }));
 
     // @ts-expect-error - production_queue table exists at runtime
@@ -128,7 +136,9 @@ async function createTestProductionData(count: number): Promise<string[]> {
     }
 
     if (data) {
-      productionIds.push(...data.map((item: any) => item.id));
+      productionIds.push(
+        ...data.map((item: unknown) => (item as { id: string }).id),
+      );
     }
   }
 
@@ -179,13 +189,17 @@ describePerformance("Performance: Dashboard Load with 1000 Items", () => {
     });
 
     console.log(`Dashboard load time (1000 items): ${duration.toFixed(2)}ms`);
-    console.log(`Loaded ${result.data.length} items (page 1 of ${result.totalPages})`);
+    console.log(
+      `Loaded ${result.data.length} items (page 1 of ${result.totalPages})`,
+    );
     console.log(`Total items: ${result.total}`);
 
     expect(result).toBeDefined();
     expect(result.data.length).toBeGreaterThan(0);
     expect(result.total).toBeGreaterThanOrEqual(1000);
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.DASHBOARD_LOAD_1000);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.DASHBOARD_LOAD_1000,
+    );
   });
 
   it("should apply filters efficiently", async () => {
@@ -202,7 +216,9 @@ describePerformance("Performance: Dashboard Load with 1000 Items", () => {
     console.log(`Filtered query time: ${duration.toFixed(2)}ms`);
     console.log(`Filtered results: ${result.data.length} items`);
 
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE,
+    );
   });
 
   it("should search by customer name efficiently", async () => {
@@ -218,7 +234,9 @@ describePerformance("Performance: Dashboard Load with 1000 Items", () => {
     console.log(`Search query time: ${duration.toFixed(2)}ms`);
     console.log(`Search results: ${result.data.length} items`);
 
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE,
+    );
   });
 
   it("should load metrics efficiently", async () => {
@@ -245,7 +263,9 @@ describePerformance("Performance: Dashboard Load with 1000 Items", () => {
     console.log(`Pagination query time (page 5): ${duration.toFixed(2)}ms`);
 
     expect(result.data.length).toBeGreaterThan(0);
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE,
+    );
   });
 });
 
@@ -273,7 +293,7 @@ describePerformance("Performance: Concurrent Updates from 100 Users", () => {
 
     const { duration } = await measureTime(async () => {
       const queries = Array.from({ length: queryCount }, () =>
-        fetchProductionQueue({}, { page: 1, pageSize: 25 })
+        fetchProductionQueue({}, { page: 1, pageSize: 25 }),
       );
 
       const results = await Promise.all(queries);
@@ -287,10 +307,16 @@ describePerformance("Performance: Concurrent Updates from 100 Users", () => {
       return results;
     });
 
-    console.log(`${queryCount} concurrent queries completed in: ${duration.toFixed(2)}ms`);
-    console.log(`Average time per query: ${(duration / queryCount).toFixed(2)}ms`);
+    console.log(
+      `${queryCount} concurrent queries completed in: ${duration.toFixed(2)}ms`,
+    );
+    console.log(
+      `Average time per query: ${(duration / queryCount).toFixed(2)}ms`,
+    );
 
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.CONCURRENT_UPDATES);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.CONCURRENT_UPDATES,
+    );
   });
 });
 
@@ -332,7 +358,7 @@ describePerformance("Performance: Real-Time Update Latency", () => {
           updateReceived = true;
           latency = performance.now() - updateStartTime;
           console.log(`Real-time update received in: ${latency.toFixed(2)}ms`);
-        }
+        },
       )
       .subscribe();
 
@@ -363,7 +389,9 @@ describePerformance("Performance: Real-Time Update Latency", () => {
     console.log(`Latency: ${latency.toFixed(2)}ms`);
 
     expect(updateReceived).toBe(true);
-    expect(latency).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.REALTIME_LATENCY);
+    expect(latency).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.REALTIME_LATENCY,
+    );
   });
 });
 
@@ -422,9 +450,13 @@ describePerformance("Performance: Database Queries with 50k Records", () => {
       return data;
     });
 
-    console.log(`Query by priority with large dataset: ${duration.toFixed(2)}ms`);
+    console.log(
+      `Query by priority with large dataset: ${duration.toFixed(2)}ms`,
+    );
 
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE,
+    );
   });
 
   it("should query by stage efficiently with large dataset", async () => {
@@ -442,7 +474,9 @@ describePerformance("Performance: Database Queries with 50k Records", () => {
 
     console.log(`Query by stage with large dataset: ${duration.toFixed(2)}ms`);
 
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE,
+    );
   });
 
   it("should count total items efficiently with large dataset", async () => {
@@ -458,7 +492,9 @@ describePerformance("Performance: Database Queries with 50k Records", () => {
 
     console.log(`Count query with large dataset: ${duration.toFixed(2)}ms`);
 
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE,
+    );
   });
 
   it("should perform complex filtered query efficiently", async () => {
@@ -477,9 +513,13 @@ describePerformance("Performance: Database Queries with 50k Records", () => {
       return data;
     });
 
-    console.log(`Complex filtered query with large dataset: ${duration.toFixed(2)}ms`);
+    console.log(
+      `Complex filtered query with large dataset: ${duration.toFixed(2)}ms`,
+    );
 
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE,
+    );
   });
 
   it("should load dashboard with large dataset in acceptable time", async () => {
@@ -493,7 +533,9 @@ describePerformance("Performance: Database Queries with 50k Records", () => {
     console.log(`Dashboard load with large dataset: ${duration.toFixed(2)}ms`);
     console.log(`Total items in database: ${result.total}`);
 
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.DASHBOARD_LOAD_50K);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.DASHBOARD_LOAD_50K,
+    );
   });
 });
 
@@ -543,7 +585,9 @@ describePerformance("Performance: Bulk Operations", () => {
       return data;
     });
 
-    console.log(`Bulk query of ${testProductionIds.length} items: ${duration.toFixed(2)}ms`);
+    console.log(
+      `Bulk query of ${testProductionIds.length} items: ${duration.toFixed(2)}ms`,
+    );
     console.log(`Retrieved ${result?.length || 0} items`);
 
     expect(result).toBeDefined();
@@ -557,7 +601,10 @@ describePerformance("Performance: Bulk Operations", () => {
 
     const { duration } = await measureTime(async () => {
       // @ts-expect-error - production_queue table exists at runtime
-      const { error } = await supabase.from("production_queue").delete().in("id", tempIds);
+      const { error } = await supabase
+        .from("production_queue")
+        .delete()
+        .in("id", tempIds);
 
       if (error) throw error;
     });
@@ -606,7 +653,9 @@ describePerformance("Performance: Database Indexes", () => {
 
     console.log(`Query by customer_id: ${duration.toFixed(2)}ms`);
 
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE,
+    );
   });
 
   it("should query by collection_id efficiently (indexed)", async () => {
@@ -635,7 +684,9 @@ describePerformance("Performance: Database Indexes", () => {
 
     console.log(`Query by collection_id: ${duration.toFixed(2)}ms`);
 
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE,
+    );
   });
 
   it("should query by priority_score efficiently (indexed)", async () => {
@@ -654,7 +705,9 @@ describePerformance("Performance: Database Indexes", () => {
 
     console.log(`Query by priority_score with order: ${duration.toFixed(2)}ms`);
 
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE,
+    );
   });
 
   it("should query by created_at efficiently (indexed)", async () => {
@@ -663,7 +716,10 @@ describePerformance("Performance: Database Indexes", () => {
       const { data, error } = await supabase
         .from("production_queue")
         .select("*")
-        .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+        .gte(
+          "created_at",
+          new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        )
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -672,7 +728,9 @@ describePerformance("Performance: Database Indexes", () => {
 
     console.log(`Query by created_at with order: ${duration.toFixed(2)}ms`);
 
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE);
+    expect(duration).toBeLessThanOrEqual(
+      PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE,
+    );
   });
 });
 
@@ -683,12 +741,24 @@ describePerformance("Performance: Database Indexes", () => {
 describePerformance("Performance: Summary Report", () => {
   it("should generate performance summary", () => {
     console.log("\n=== PRODUCTION MANAGEMENT PERFORMANCE TEST SUMMARY ===");
-    console.log(`Dashboard Load (1000 items) Threshold: ${PERFORMANCE_THRESHOLDS.DASHBOARD_LOAD_1000}ms`);
-    console.log(`Dashboard Load (50k items) Threshold: ${PERFORMANCE_THRESHOLDS.DASHBOARD_LOAD_50K}ms`);
-    console.log(`Metrics Load Threshold: ${PERFORMANCE_THRESHOLDS.METRICS_LOAD}ms`);
-    console.log(`Concurrent Updates (100 users) Threshold: ${PERFORMANCE_THRESHOLDS.CONCURRENT_UPDATES}ms`);
-    console.log(`Real-Time Update Latency Threshold: ${PERFORMANCE_THRESHOLDS.REALTIME_LATENCY}ms`);
-    console.log(`Individual Query Threshold: ${PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE}ms`);
+    console.log(
+      `Dashboard Load (1000 items) Threshold: ${PERFORMANCE_THRESHOLDS.DASHBOARD_LOAD_1000}ms`,
+    );
+    console.log(
+      `Dashboard Load (50k items) Threshold: ${PERFORMANCE_THRESHOLDS.DASHBOARD_LOAD_50K}ms`,
+    );
+    console.log(
+      `Metrics Load Threshold: ${PERFORMANCE_THRESHOLDS.METRICS_LOAD}ms`,
+    );
+    console.log(
+      `Concurrent Updates (100 users) Threshold: ${PERFORMANCE_THRESHOLDS.CONCURRENT_UPDATES}ms`,
+    );
+    console.log(
+      `Real-Time Update Latency Threshold: ${PERFORMANCE_THRESHOLDS.REALTIME_LATENCY}ms`,
+    );
+    console.log(
+      `Individual Query Threshold: ${PERFORMANCE_THRESHOLDS.QUERY_PERFORMANCE}ms`,
+    );
     console.log("======================================================\n");
 
     expect(true).toBe(true);
