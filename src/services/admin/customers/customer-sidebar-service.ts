@@ -1,6 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
 import { log } from "@/lib/logger";
-import { transitionStandalonePurchaseStatus } from "@/services/payments/standalone-purchase-service";
 import { fetchOrdersByUserId } from "@/services/admin/orders/orders-service";
 import { updateDeliveryStatus } from "@/services/admin/delivery/delivery-detail-service";
 import {
@@ -242,8 +241,6 @@ export async function updateOrderStatus(
     });
     return;
   }
-
-  await transitionStandalonePurchaseStatus(orderId, status);
 }
 
 async function hydrateOrderProductionStages(
