@@ -1,6 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { callAdminRpc } from "@/services/admin/rpc/admin-rpc-gateway";
 import {
   requireAdminRpcRecord,
   requireAdminRpcRecordMatchingId,
@@ -12,12 +11,6 @@ import type {
   ConversationTag,
   RiskFlag,
 } from "@/types/support";
-
-type JsonValue = string | number | boolean | null | JsonObject | JsonValue[];
-
-interface JsonObject {
-  [key: string]: JsonValue | undefined;
-}
 
 type SupportConversationMutationRow =
   Database["public"]["Tables"]["support_conversations"]["Row"] & {
@@ -163,35 +156,3 @@ export async function createSupportConversationRpc(input: {
   return record as unknown as SupportConversationMutationRow;
 }
 
-export async function updateSupportConversationRpc(
-  conversationId: string,
-  updates: {
-    status?: ConversationStatus | "open";
-    priority?: ConversationPriority | "medium";
-    tags?: ConversationTag[];
-    risk_flags?: RiskFlag[];
-    promised_date?: string | null;
-    assigned_to?: string | null;
-  }
-): Promise<SupportConversationMutationRow> {
-  const data = await callAdminRpc<unknown>("admin_update_support_conversation", {
-    p_conversation_id: conversationId,
-    p_updates: updates as JsonObject,
-  });
-  const operation = "Support conversation update";
-  const record = requireConversationBase(data, operation, conversationId);
-
-  if (
-    (updates.status !== undefined && record.status !== normalizeLower(updates.status)) ||
-    (updates.priority !== undefined && record.priority !== normalizeLower(updates.priority)) ||
-    (updates.tags !== undefined && !sameStringSet(record.tags, updates.tags)) ||
-    (updates.risk_flags !== undefined && !sameStringSet(record.risk_flags, updates.risk_flags)) ||
-    ("promised_date" in updates &&
-      !sameNullableTimestamp(record.promised_date, updates.promised_date ?? null)) ||
-    ("assigned_to" in updates && record.assigned_to !== (updates.assigned_to ?? null))
-  ) {
-    throw new Error(`${operation} returned inconsistent conversation data`);
-  }
-
-  return record as unknown as SupportConversationMutationRow;
-}

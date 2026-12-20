@@ -7,18 +7,12 @@ import {
   hydrateSupportConversations,
   type SupportConversationRow,
 } from "@/services/support/support-conversation-hydration-service";
-import {
-  createSupportConversationRpc,
-  updateSupportConversationRpc,
-} from "@/services/support/support-conversation-mutations-service";
+import { createSupportConversationRpc } from "@/services/support/support-conversation-mutations-service";
 import type {
   Conversation,
   ConversationFilters,
-  ConversationStatus,
-  ConversationTag,
   CreateConversationData,
   PaginationOptions,
-  RiskFlag,
 } from "@/types/support";
 export class ConversationService {
   /**
@@ -115,66 +109,6 @@ export class ConversationService {
     } catch (error) {
       log.error("Erro ao criar conversa", { error, conversationData });
       throw new Error("Erro ao criar conversa");
-    }
-  }
-
-  /**
-   * Atualiza o status de uma conversa
-   */
-  async updateStatus(id: string, status: ConversationStatus): Promise<Conversation> {
-    try {
-      const conversation = await updateSupportConversationRpc(id, { status });
-      return hydrateSupportConversation(conversation as SupportConversationRow, "admin");
-    } catch (error) {
-      log.error("Erro ao atualizar status", { error, conversationId: id, status });
-      throw new Error("Erro ao atualizar status");
-    }
-  }
-
-  /**
-   * Atualiza as tags de uma conversa
-   */
-  async updateTags(id: string, tags: ConversationTag[]): Promise<Conversation> {
-    try {
-      const conversation = await updateSupportConversationRpc(id, { tags });
-      return hydrateSupportConversation(conversation as SupportConversationRow, "admin");
-    } catch (error) {
-      log.error("Erro ao atualizar tags", { error, conversationId: id, tags });
-      throw new Error("Erro ao atualizar tags");
-    }
-  }
-
-  /**
-   * Atualiza as flags de risco de uma conversa
-   */
-  async updateRiskFlags(id: string, risk_flags: RiskFlag[]): Promise<Conversation> {
-    try {
-      const conversation = await updateSupportConversationRpc(id, { risk_flags });
-      return hydrateSupportConversation(conversation as SupportConversationRow, "admin");
-    } catch (error) {
-      log.error("Erro ao atualizar flags de risco", {
-        error,
-        conversationId: id,
-        risk_flags,
-      });
-      throw new Error("Erro ao atualizar flags de risco");
-    }
-  }
-
-  /**
-   * Atualiza a data prometida de uma conversa
-   */
-  async updatePromisedDate(id: string, promised_date: string | null): Promise<Conversation> {
-    try {
-      const conversation = await updateSupportConversationRpc(id, { promised_date });
-      return hydrateSupportConversation(conversation as SupportConversationRow, "admin");
-    } catch (error) {
-      log.error("Erro ao atualizar data prometida", {
-        error,
-        conversationId: id,
-        promised_date,
-      });
-      throw new Error("Erro ao atualizar data prometida");
     }
   }
 
