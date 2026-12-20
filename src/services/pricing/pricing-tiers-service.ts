@@ -1,14 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
 import { inferPixDiscountPercentage } from "@/lib/validations/pricing-tiers";
-import { savePricingTierPlanRpc } from "@/services/admin/config/admin-config-mutations-service";
 import { callAuthenticatedEdgeFunction } from "@/services/supabase/edge-function-client";
 import type {
-  CreatePricingTierInput,
   PricingTier,
   PricingTierWithStats,
   PropagateTierPricingResponse,
   PropagationResult,
-  UpdatePricingTierInput,
 } from "@/types/pricing-tiers";
 
 type PricingTierRow = {
@@ -212,49 +209,6 @@ export async function getDefaultPricingTier(): Promise<PricingTier | null> {
   }
 
   return data ? toPricingTier(data as unknown as PricingTierRow) : null;
-}
-
-export async function createPricingTier(input: CreatePricingTierInput): Promise<void> {
-  await savePricingTierPlanRpc({
-    data: {
-      name: input.name,
-      description: input.description ?? null,
-      price_full: input.price_full,
-      deposit_amount: input.deposit_amount,
-      pix_discount_percentage: input.pix_discount_percentage ?? 5,
-      is_default: input.is_default ?? false,
-    },
-  });
-}
-
-export async function updatePricingTier(params: {
-  tierId: string;
-  input: UpdatePricingTierInput;
-}): Promise<string> {
-  await savePricingTierPlanRpc({
-    id: params.tierId,
-    data: {
-      name: params.input.name,
-      description: params.input.description,
-      price_full: params.input.price_full,
-      deposit_amount: params.input.deposit_amount,
-      pix_discount_percentage: params.input.pix_discount_percentage,
-      is_active: params.input.is_active,
-      is_default: params.input.is_default,
-      display_order: params.input.display_order,
-    },
-  });
-
-  return params.tierId;
-}
-
-export async function deactivatePricingTier(tierId: string): Promise<string> {
-  await savePricingTierPlanRpc({
-    id: tierId,
-    data: { is_active: false },
-  });
-
-  return tierId;
 }
 
 export async function propagateTierPricing(
