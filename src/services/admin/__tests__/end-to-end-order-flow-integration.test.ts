@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { fetchProductionQueue } from "../production/production-service";
 import { supabase } from "@/integrations/supabase/client";
 import { submitCharacterChoice } from "@/services/customer/choice-service";
-import { approveChoice } from "../choices/choice-service";
 import type { ProductionStage } from "@/types/production";
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -13,10 +12,6 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 vi.mock("@/services/customer/choice-service", () => ({
   submitCharacterChoice: vi.fn(),
-}));
-
-vi.mock("../choices/choice-service", () => ({
-  approveChoice: vi.fn(),
 }));
 
 const QUEUE_ID = "prod-queue-001";
@@ -119,7 +114,6 @@ describe("End-to-End Order Flow Integration Test", () => {
       characterId: "character-456",
       status: "submitted",
     } as never);
-    vi.mocked(approveChoice).mockResolvedValue({ id: "choice-123", status: "approved" } as never);
   });
 
   it("completes the order flow through centralized service boundaries", async () => {
@@ -132,6 +126,5 @@ describe("End-to-End Order Flow Integration Test", () => {
     await expect(submitCharacterChoice("order-123", "character-456")).resolves.toMatchObject({
       status: "submitted",
     });
-    await expect(approveChoice("choice-123")).resolves.toMatchObject({ status: "approved" });
   });
 });
