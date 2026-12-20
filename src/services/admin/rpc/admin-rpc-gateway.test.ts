@@ -17,7 +17,7 @@ describe("admin-rpc-gateway", () => {
     callEdgeFunctionData.mockResolvedValueOnce("result-id");
 
     await expect(
-      callAdminRpc<string>("admin_delete_pricing_tier", {
+      callAdminRpc<string>("admin_upsert_system_settings", {
         p_tier_id: "tier-1",
       }),
     ).resolves.toBe("result-id");
