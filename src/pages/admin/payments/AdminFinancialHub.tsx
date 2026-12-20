@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { CreditCard, DollarSign, Package } from "lucide-react";
 import { PeriodFilter, type DateRange } from "@/components/admin/operations/PeriodFilter";
 import { AdminLayout } from "@/components/admin/shared/AdminLayout";
@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ADMIN_ROUTES } from "@/config/routes";
 import { useAdminFinancialOverview } from "@/hooks/admin/useAdminFinancialOverview";
-import AdminCollectionFinancials from "../collections/AdminCollectionFinancials";
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat("pt-BR", {
@@ -16,26 +15,23 @@ function formatCurrency(value: number) {
   }).format(value);
 }
 
-type FinancialTab = "overview" | "collections";
+type FinancialTab = "overview";
 
 const FINANCIAL_TAB_PATHS: Record<FinancialTab, string> = {
   overview: ADMIN_ROUTES.financialHub,
-  collections: ADMIN_ROUTES.financialCollections,
 };
 
 function isFinancialTab(value: string): value is FinancialTab {
   return value in FINANCIAL_TAB_PATHS;
 }
 
-function getCurrentTab(pathname: string): FinancialTab {
-  if (pathname === ADMIN_ROUTES.financialCollections) return "collections";
+function getCurrentTab(): FinancialTab {
   return "overview";
 }
 
 export default function AdminFinancialHub() {
-  const location = useLocation();
   const navigate = useNavigate();
-  const activeTab = getCurrentTab(location.pathname);
+  const activeTab = getCurrentTab();
   const [dateRange, setDateRange] = useState<DateRange>({
     from: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
     to: new Date(),
@@ -73,14 +69,10 @@ export default function AdminFinancialHub() {
         </div>
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-          <TabsList className="grid w-full max-w-md grid-cols-2">
+          <TabsList className="grid w-full max-w-md grid-cols-1">
             <TabsTrigger value="overview">
               <DollarSign className="mr-2 h-4 w-4" />
               Visao geral
-            </TabsTrigger>
-            <TabsTrigger value="collections">
-              <Package className="mr-2 h-4 w-4" />
-              Por colecao
             </TabsTrigger>
           </TabsList>
 
@@ -168,14 +160,6 @@ export default function AdminFinancialHub() {
                 </Card>
               </>
             )}
-          </TabsContent>
-
-          <TabsContent value="collections" className="space-y-4">
-            <div>
-              <h2 className="mb-2 text-2xl font-bold tracking-tight">Receita por colecao</h2>
-              <p className="text-muted-foreground">Analise financeira detalhada de cada colecao.</p>
-            </div>
-            <AdminCollectionFinancials />
           </TabsContent>
         </Tabs>
       </div>
