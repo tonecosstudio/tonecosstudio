@@ -32,9 +32,7 @@ interface ProductionInfoSectionProps {
 
 export function ProductionInfoSection({ order }: ProductionInfoSectionProps) {
   const productionOrderType =
-    order.type === 'subscription_delivery' || order.type === 'standalone_purchase'
-      ? order.type
-      : null;
+    order.type === 'subscription_delivery' ? order.type : null;
 
   const {
     data: productionInfo,

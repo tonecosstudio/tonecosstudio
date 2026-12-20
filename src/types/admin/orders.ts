@@ -4,7 +4,7 @@ import type { PaymentFile, PaymentMethod } from "@/types/manual-payment";
  * Tipos TypeScript para o Sistema de Pedidos Unificados
  * 
  * Este arquivo define os tipos para a consolidação das páginas de
- * assinaturas, entregas e compras avulsas em uma única interface.
+ * assinaturas, entregas, pagamentos manuais e orçamentos em uma única interface.
  * 
  * IMPORTANTE: Este arquivo não usa @ts-nocheck para garantir segurança de tipos.
  * Todos os tipos são explicitamente definidos e validados pelo TypeScript.
@@ -53,20 +53,6 @@ export type SubscriptionDeliveryStatus =
   | 'cancelled';       // Cancelada
 
 /**
- * Status possíveis para compras avulsas
- */
-export type StandalonePurchaseStatus =
-  | 'awaiting_deposit'  // Aguardando depósito
-  | 'deposit_paid'      // Depósito pago
-  | 'awaiting_balance'  // Aguardando saldo
-  | 'balance_paid'      // Saldo pago
-  | 'in_production'     // Em produção
-  | 'shipped'           // Enviada
-  | 'delivered'         // Entregue
-  | 'completed'         // Completa
-  | 'cancelled';        // Cancelada
-
-/**
  * Status possíveis para pagamentos manuais
  */
 export type ManualPaymentStatus =
@@ -88,7 +74,7 @@ export type QuoteStatus =
 /**
  * União de todos os status possíveis de pedidos
  */
-export type OrderStatus = SubscriptionDeliveryStatus | StandalonePurchaseStatus | ManualPaymentStatus | QuoteStatus;
+export type OrderStatus = SubscriptionDeliveryStatus | ManualPaymentStatus | QuoteStatus;
 
 // ============================================================================
 // Dados Específicos por Tipo de Pedido
@@ -138,36 +124,6 @@ interface SubscriptionDeliveryData {
     trackingCode: string | null;
     revealDate: string | null;
   }>;
-}
-
-/**
- * Dados específicos de uma compra avulsa
- */
-interface StandalonePurchaseData {
-  cycleId: string;
-  characterId: string | null;
-  priceDeposit: number;
-  priceBalance: number;
-  priceFull: number;
-  depositPaidAt: string | null;
-  balancePaidAt: string | null;
-  balanceDueDate: string | null;
-  depositVoucherUrl: string | null;
-  balanceVoucherUrl: string | null;
-  
-  // Dados relacionados (carregados via joins)
-  cycle?: {
-    id: string;
-    cycleNumber: number;
-    month: number;
-    year: number;
-  };
-  
-  character?: {
-    id: string;
-    name: string;
-    imageUrl: string | null;
-  };
 }
 
 /**
@@ -225,7 +181,7 @@ interface QuoteData {
 // ============================================================================
 
 /**
- * Tipo unificado que representa tanto entregas de assinatura quanto compras avulsas
+ * Tipo unificado que representa entregas de assinatura, pagamentos manuais e orçamentos
  * 
  * Este tipo é o núcleo do sistema de pedidos consolidados, permitindo
  * trabalhar com ambos os tipos de pedidos de forma uniforme.
@@ -233,7 +189,7 @@ interface QuoteData {
 export interface UnifiedOrder {
   // Campos comuns a todos os pedidos
   id: string;
-  type: 'subscription_delivery' | 'standalone_purchase' | 'manual_payment' | 'quote';
+  type: 'subscription_delivery' | 'manual_payment' | 'quote';
   status: OrderStatus;
   createdAt: string;
   updatedAt: string;
@@ -266,7 +222,6 @@ export interface UnifiedOrder {
   
   // Dados específicos por tipo (apenas um será preenchido)
   subscriptionDelivery?: SubscriptionDeliveryData;
-  standalonePurchase?: StandalonePurchaseData;
   manualPayment?: ManualPaymentData;
   quote?: QuoteData;
 }
@@ -279,7 +234,7 @@ export interface UnifiedOrder {
  * Filtros disponíveis para busca de pedidos
  */
 export interface OrderFilters {
-  type: 'all' | 'subscription_delivery' | 'standalone_purchase' | 'manual_payment' | 'quote';
+  type: 'all' | 'subscription_delivery' | 'manual_payment' | 'quote';
   status: OrderStatus[];
   dateFrom: string | null;
   dateTo: string | null;
@@ -331,7 +286,7 @@ export interface BulkActionResult {
 export interface StatusHistoryEntry {
   id: string;
   orderId: string;
-  orderType: 'subscription_delivery' | 'standalone_purchase' | 'manual_payment';
+  orderType: 'subscription_delivery' | 'manual_payment';
   oldStatus: OrderStatus;
   newStatus: OrderStatus;
   changedBy: string;
@@ -428,20 +383,3 @@ export function isSubscriptionDelivery(order: UnifiedOrder): order is UnifiedOrd
 } {
   return order.type === 'subscription_delivery' && !!order.subscriptionDelivery;
 }
-
-/**
- * Verifica se um pedido é uma compra avulsa
- */
-export function isStandalonePurchase(order: UnifiedOrder): order is UnifiedOrder & {
-  type: 'standalone_purchase';
-  standalonePurchase: StandalonePurchaseData;
-} {
-  return order.type === 'standalone_purchase' && !!order.standalonePurchase;
-}
-
-
-
-
-
-
-

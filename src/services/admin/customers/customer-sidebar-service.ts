@@ -25,7 +25,7 @@ export interface OrderProductionStage {
 
 export interface CustomerSidebarOrder {
   id: string;
-  type: "subscription_delivery" | "standalone_purchase";
+  type: "subscription_delivery";
   reference_number: string;
   user_id: string;
   amount: number;
@@ -99,7 +99,7 @@ type ProductionStageRow = {
 };
 
 function toSidebarOrder(order: UnifiedOrder): CustomerSidebarOrder | null {
-  if (order.type !== "subscription_delivery" && order.type !== "standalone_purchase") {
+  if (order.type !== "subscription_delivery") {
     return null;
   }
 
@@ -110,7 +110,7 @@ function toSidebarOrder(order: UnifiedOrder): CustomerSidebarOrder | null {
     user_id: order.customer.id,
     amount: order.amount,
     status: order.status,
-    payment_type: order.type === "subscription_delivery" ? "subscription_delivery" : "standalone_purchase",
+    payment_type: "subscription_delivery",
     created_at: order.createdAt,
     tracking_code: order.trackingCode ?? undefined,
   };

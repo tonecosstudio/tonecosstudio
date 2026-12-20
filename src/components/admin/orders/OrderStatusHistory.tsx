@@ -14,7 +14,7 @@ import { formatDate } from '@/lib/utils';
 
 interface OrderStatusHistoryProps {
   orderId: string;
-  orderType: 'subscription_delivery' | 'standalone_purchase' | 'manual_payment';
+  orderType: 'subscription_delivery' | 'manual_payment';
 }
 
 export function OrderStatusHistory({ orderId, orderType }: OrderStatusHistoryProps) {

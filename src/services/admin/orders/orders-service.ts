@@ -521,7 +521,7 @@ export async function fetchOrdersByUserId(userId: string): Promise<UnifiedOrder[
 
 export async function fetchOrderStatusHistory(
   orderId: string,
-  orderType: "subscription_delivery" | "standalone_purchase" | "manual_payment",
+  orderType: "subscription_delivery" | "manual_payment",
 ): Promise<OrderStatusHistoryEntry[]> {
   const { data, error } = await supabase
     .from("order_status_history")

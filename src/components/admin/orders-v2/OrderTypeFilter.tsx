@@ -4,16 +4,15 @@
  * Componente tipo "tabs" para filtrar entre tipos de pedidos
  */
 
-import { Package, ShoppingCart, CreditCard, FileText } from 'lucide-react';
+import { Package, CreditCard, FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface OrderTypeFilterProps {
-  selectedType: 'all' | 'subscription_delivery' | 'standalone_purchase' | 'manual_payment' | 'quote';
-  onTypeChange: (type: 'all' | 'subscription_delivery' | 'standalone_purchase' | 'manual_payment' | 'quote') => void;
+  selectedType: 'all' | 'subscription_delivery' | 'manual_payment' | 'quote';
+  onTypeChange: (type: 'all' | 'subscription_delivery' | 'manual_payment' | 'quote') => void;
   counts?: {
     all: number;
     subscription_delivery: number;
-    standalone_purchase: number;
     manual_payment: number;
     quote: number;
   };
@@ -38,14 +37,6 @@ export function OrderTypeFilter({ selectedType, onTypeChange, counts }: OrderTyp
       activeBgColor: 'bg-blue-600',
     },
     {
-      value: 'standalone_purchase' as const,
-      label: 'Avulsos',
-      icon: ShoppingCart,
-      color: 'text-green-600',
-      bgColor: 'bg-green-100',
-      activeBgColor: 'bg-green-600',
-    },
-    {
       value: 'manual_payment' as const,
       label: 'Pagamentos',
       icon: CreditCard,
@@ -66,7 +57,7 @@ export function OrderTypeFilter({ selectedType, onTypeChange, counts }: OrderTyp
   return (
     <div className="bg-white rounded-lg border p-4">
       <h3 className="text-sm font-medium text-gray-700 mb-3">Tipo de Pedido</h3>
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {types.map((type) => {
           const Icon = type.icon;
           const isActive = selectedType === type.value;
