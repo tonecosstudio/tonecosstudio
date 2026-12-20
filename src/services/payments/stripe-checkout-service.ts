@@ -9,8 +9,8 @@
  * returning from the hosted checkout page never marks anything paid.
  */
 
-import { supabase } from "@/integrations/supabase/client";
 import { assertTonecosQuotesEnabled } from "@/config/tonecos-commercial-authority";
+import { callAuthenticatedEdgeFunction } from "@/services/supabase/edge-function-client";
 import type { CustomerCatalogQuote } from "@/services/customer/catalog-quote-service";
 
 export type StripeQuotePaymentType = "deposit" | "final" | "full";
@@ -92,13 +92,19 @@ export async function createStripeCheckoutSession(input: {
     throw new Error("stripe_checkout_input_invalid");
   }
 
-  const { data, error } = await supabase.functions.invoke(
-    "stripe-create-checkout",
-    {
-      body: { quoteId: input.quoteId, paymentType: input.paymentType },
-    },
-  );
-  if (error) {
+  let data: unknown;
+  try {
+    data = await callAuthenticatedEdgeFunction<
+      { url?: unknown } | null,
+      { quoteId: string; paymentType: StripeQuotePaymentType }
+    >(
+      "stripe-create-checkout",
+      { quoteId: input.quoteId, paymentType: input.paymentType },
+      "stripe_checkout_unavailable",
+    );
+  } catch {
+    // Closed error contract: any transport or Edge failure surfaces to the
+    // caller as the same code, exactly as the direct invoke did.
     throw new Error("stripe_checkout_unavailable");
   }
   const url =
