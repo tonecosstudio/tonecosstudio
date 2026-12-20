@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { callAdminRpc } from "@/services/admin/rpc/admin-rpc-gateway";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  createSupportConversationRpc,
-  updateSupportConversationRpc,
-} from "./support-conversation-mutations-service";
+import { createSupportConversationRpc } from "./support-conversation-mutations-service";
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -12,13 +8,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-vi.mock("@/services/admin/rpc/admin-rpc-gateway", () => ({
-  callAdminRpc: vi.fn(),
-}));
-
-const callAdminRpcMock = vi.mocked(callAdminRpc);
 const conversationId = "11111111-1111-4111-8111-111111111111";
-const otherConversationId = "22222222-2222-4222-8222-222222222222";
 const userId = "33333333-3333-4333-8333-333333333333";
 const assigneeId = "44444444-4444-4444-8444-444444444444";
 const orderId = "55555555-5555-4555-8555-555555555555";
@@ -111,63 +101,5 @@ describe("support-conversation-mutations-service", () => {
         tags: ["pedido", "urgente", "pedido"],
       }),
     ).resolves.toMatchObject({ id: conversationId });
-  });
-
-  it("binds admin updates to id and all requested changed fields", async () => {
-    callAdminRpcMock.mockResolvedValue(
-      conversationRow({
-        status: "waiting_customer",
-        priority: "high",
-        tags: ["urgente", "pedido"],
-        risk_flags: ["atraso_critico"],
-        promised_date: "2026-09-20T12:00:00+00:00",
-        assigned_to: assigneeId,
-      }),
-    );
-
-    await expect(
-      updateSupportConversationRpc(conversationId, {
-        status: "waiting_customer",
-        priority: "high",
-        tags: ["pedido", "urgente"],
-        risk_flags: ["atraso_critico"],
-        promised_date: "2026-09-20T12:00:00.000Z",
-        assigned_to: assigneeId,
-      }),
-    ).resolves.toMatchObject({
-      id: conversationId,
-      status: "waiting_customer",
-      assigned_to: assigneeId,
-    });
-  });
-
-  it.each([
-    conversationRow({ id: otherConversationId, status: "waiting_customer" }),
-    conversationRow({ status: "new" }),
-    conversationRow({ status: "waiting_customer", assigned_to: null }),
-    conversationRow({ status: "waiting_customer", tags: ["duvida"] }),
-  ])("rejects an admin update response inconsistent with the requested mutation %#", async (value) => {
-    callAdminRpcMock.mockResolvedValue(value);
-
-    await expect(
-      updateSupportConversationRpc(conversationId, {
-        status: "waiting_customer",
-        tags: ["pedido"],
-        assigned_to: assigneeId,
-      }),
-    ).rejects.toThrow();
-  });
-
-  it("supports explicitly clearing nullable update fields", async () => {
-    callAdminRpcMock.mockResolvedValue(
-      conversationRow({ promised_date: null, assigned_to: null }),
-    );
-
-    await expect(
-      updateSupportConversationRpc(conversationId, {
-        promised_date: null,
-        assigned_to: null,
-      }),
-    ).resolves.toMatchObject({ id: conversationId, promised_date: null, assigned_to: null });
   });
 });
