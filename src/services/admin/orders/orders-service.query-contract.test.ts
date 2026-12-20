@@ -60,12 +60,6 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 vi.mock("@/lib/logger", () => ({ default: loggerMock }));
 
-vi.mock("@/services/admin/orders/admin-order-status-service", () => ({
-  approveManualPaymentWithNotification: vi.fn(),
-  rejectManualPaymentWithNotification: vi.fn(),
-  requestManualPaymentInfoRpc: vi.fn(),
-}));
-
 const baseFilters: OrderFilters = {
   type: "subscription_delivery",
   status: [],
@@ -190,62 +184,6 @@ describe("orders-service query contract", () => {
       { collection: "Collection Beta", customer: "Bruno Costa", id: "delivery-b" },
       { collection: "Collection Alpha", customer: "Alice Silva", id: "delivery-a" },
     ]);
-  });
-
-  it("hydrates standalone purchase customers without embedded profile joins", async () => {
-    supabaseMock.results.set("standalone_purchases", {
-      count: 1,
-      error: null,
-      data: [
-        {
-          id: "purchase-a",
-          status: "awaiting_deposit",
-          created_at: "2026-01-01T00:00:00.000Z",
-          updated_at: "2026-01-01T00:00:00.000Z",
-          user_id: "user-a",
-          collection_id: "collection-a",
-          cycle_id: "cycle-a",
-          character_id: "character-a",
-          amount: 120,
-          paid_amount: 0,
-          balance_amount: 120,
-          price_deposit: 20,
-          price_balance: 100,
-          price_full: 120,
-          deposit_paid_at: null,
-          balance_paid_at: null,
-          balance_due_date: null,
-          payment_voucher_deposit_url: null,
-          payment_voucher_balance_url: null,
-          tracking_code: null,
-          expected_delivery_date: null,
-          actual_delivery_date: null,
-          collections: { id: "collection-a", name: "Collection Alpha", slug: "alpha" },
-          collection_characters: null,
-        },
-      ],
-    });
-    supabaseMock.results.set("profiles", {
-      count: 1,
-      error: null,
-      data: [{ id: "user-a", full_name: "Alice Silva", email: "alice@example.com" }],
-    });
-
-    const { fetchUnifiedOrders } = await import("./orders-service");
-    const result = await fetchUnifiedOrders(
-      { ...baseFilters, type: "standalone_purchase" },
-      pagination,
-    );
-
-    expect(supabaseMock.from.mock.calls.map(([table]) => table)).toEqual([
-      "standalone_purchases",
-      "profiles",
-    ]);
-    expect(result.data[0]?.customer).toEqual({
-      email: "alice@example.com",
-      id: "user-a",
-      name: "Alice Silva",
-    });
   });
 
   it("filters search locally without calling the retired full-text RPC", async () => {

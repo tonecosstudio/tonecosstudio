@@ -1,13 +1,12 @@
 import { AdminLayout } from "@/components/admin/shared/AdminLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, DollarSign, Gauge, Scale, ExternalLink, Clock, Calendar } from "lucide-react";
+import { Settings, DollarSign, Gauge, Scale, ExternalLink, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocation, useNavigate } from "react-router-dom";
 import AdminSystemSettings from "./AdminSystemSettings";
 import AdminProductionLimit from "../production/AdminProductionLimit";
 import AdminDeadlinesSettings from "../production/AdminDeadlinesSettings";
 import LegalCompliance from "./LegalCompliance";
-import AdminHolidayManager from "../production/AdminHolidayManager";
 import { ADMIN_ROUTES } from "@/config/routes";
 
 /**
@@ -18,12 +17,11 @@ import { ADMIN_ROUTES } from "@/config/routes";
  * - Operacional: Prazos, capacidade e limites de produção (SSOT)
  * - Legal: Conformidade e políticas
  */
-type SettingsTab = "general" | "operational" | "holidays" | "legal";
+type SettingsTab = "general" | "operational" | "legal";
 
 const SETTINGS_TAB_PATHS: Record<SettingsTab, string> = {
   general: ADMIN_ROUTES.settings,
   operational: ADMIN_ROUTES.settingsOperational,
-  holidays: ADMIN_ROUTES.settingsHolidays,
   legal: ADMIN_ROUTES.settingsLegal,
 };
 
@@ -33,7 +31,6 @@ function isSettingsTab(value: string): value is SettingsTab {
 
 function getCurrentTab(pathname: string): SettingsTab {
   if (pathname === ADMIN_ROUTES.settingsOperational) return "operational";
-  if (pathname === ADMIN_ROUTES.settingsHolidays) return "holidays";
   if (pathname === ADMIN_ROUTES.settingsLegal) return "legal";
   return "general";
 }
@@ -67,7 +64,7 @@ export default function AdminSettings() {
 
         {/* Tabs Unificadas */}
         <Tabs value={currentTab} onValueChange={handleTabChange} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="general">
               <Settings className="h-4 w-4 mr-2" />
               Geral
@@ -75,10 +72,6 @@ export default function AdminSettings() {
             <TabsTrigger value="operational">
               <Gauge className="h-4 w-4 mr-2" />
               Operacional
-            </TabsTrigger>
-            <TabsTrigger value="holidays">
-              <Calendar className="h-4 w-4 mr-2" />
-              Feriados
             </TabsTrigger>
             <TabsTrigger value="legal">
               <Scale className="h-4 w-4 mr-2" />
@@ -123,13 +116,6 @@ export default function AdminSettings() {
                 </div>
                 <AdminProductionLimit />
               </div>
-            </div>
-          </TabsContent>
-
-          {/* Feriados - AdminHolidayManager sem AdminLayout */}
-          <TabsContent value="holidays" className="space-y-4">
-            <div className="rounded-lg border p-6">
-              <AdminHolidayManager />
             </div>
           </TabsContent>
 

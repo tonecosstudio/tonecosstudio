@@ -114,22 +114,4 @@ describe("manual payment security invariants", () => {
     });
   });
 
-  describe("chat group membership boundary", () => {
-    // APOSENTADO (correção do estágio 11, 2026-12-15): o teste da
-    // policy chat_groups_select_member_or_admin lia a migration
-    // 20260916152937, arquivada pelo ALINHA-2 (081ea73) — a policy era
-    // da geração aposentada. O teste do serviço de grupos abaixo
-    // (arquivo vivo) segue provando o consumo via tabelas com RLS.
-    const groupService = source("src/services/groups/group-service.ts");
-
-    it("builds member group summaries from RLS-protected tables instead of a phantom RPC", () => {
-      expect(groupService).toContain('.from("chat_group_members")');
-      expect(groupService).toContain('.from("chat_groups")');
-      expect(groupService).toContain('.from("chat_group_messages")');
-      expect(groupService).toContain('count: "exact", head: true');
-      expect(groupService).not.toContain("get_member_groups_optimized");
-      expect(groupService).not.toContain("GroupAdminRpcClient");
-      expect(groupService).not.toMatch(/supabase\s+as\s+unknown\s+as/i);
-    });
-  });
 });

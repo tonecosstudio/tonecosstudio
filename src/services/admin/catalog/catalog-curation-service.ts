@@ -1,21 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getCatalogStoragePublicUrl } from "@/lib/catalog-assets";
-import { normalizeCatalogTags } from "@/lib/catalog-utils";
 import catalogTagPolicy from "@/config/catalog-tag-policy.json";
 import {
   PUBLIC_CATALOG_VISIBILITIES,
   type CatalogVisibility,
 } from "@/config/catalog";
-import { callAdminRpc } from "@/services/admin/rpc/admin-rpc-gateway";
 import { callAuthenticatedEdgeFunction } from "@/services/supabase/edge-function-client";
 
 export type { CatalogVisibility };
-
-type JsonValue = string | number | boolean | null | JsonObject | JsonValue[];
-
-interface JsonObject {
-  [key: string]: JsonValue | undefined;
-}
 
 interface CatalogCurationRpcError {
   code?: string;
@@ -32,7 +24,6 @@ export type CatalogCurationStatus =
   | "rejected"
   | "hidden";
 
-export type CatalogPriceMode = "consultation" | "category" | "fixed";
 export type CatalogVariantType =
   | "default"
   | "form"
@@ -102,26 +93,6 @@ export type CatalogCurationItem = {
   reviewed_at: string | null;
   published_at: string | null;
   image_url: string | null;
-};
-
-export type CatalogPublishInput = {
-  queueId: string;
-  name: string;
-  description: string;
-  characterName: string;
-  variantName: string;
-  variantType: CatalogVariantType;
-  sourceTitle: string;
-  mediaType: CatalogMediaType;
-  franchise: string;
-  category: string;
-  subcategory: string;
-  tags: string;
-  catalogVisibility: CatalogVisibility;
-  collectionId: string | null;
-  priceMode: CatalogPriceMode;
-  priceStandaloneOverride: number | null;
-  priceCoinsOverride: number | null;
 };
 
 export type CatalogCollectionTarget = {
@@ -266,10 +237,6 @@ const catalogCountGateway = supabase as unknown as CatalogCountGateway;
 const PUBLIC_TAG_BLOCKLIST = catalogTagPolicy.publicTagBlocklist;
 const INTERNAL_TAGS = catalogTagPolicy.internalTags;
 
-function normalizeTags(tags: string) {
-  return normalizeCatalogTags(tags.split(","), 20);
-}
-
 function getQueueImageUrl(row: {
   storage_bucket: string | null;
   storage_path: string | null;
@@ -294,17 +261,6 @@ function isMissingImportTableError(error: unknown) {
     code === "42P01" ||
     code === "PGRST205" ||
     message.includes("catalog_import_items")
-  );
-}
-
-function isMissingPublishRpcError(error: unknown) {
-  if (!error || typeof error !== "object") return false;
-  const message = "message" in error ? String(error.message) : "";
-  const code = "code" in error ? String(error.code) : "";
-  return (
-    code === "PGRST202" ||
-    code === "42883" ||
-    message.includes("admin_publish_catalog_import_item")
   );
 }
 
@@ -583,43 +539,4 @@ export async function classifyCurationImage(
     { catalog_import_item_id: queueId, model },
     "Erro ao classificar imagem",
   );
-}
-
-export async function publishCurationItem(input: CatalogPublishInput) {
-  const name = input.name.trim();
-  if (!name) throw new Error("Nome do modelo e obrigatorio");
-
-  const tags = normalizeTags(input.tags);
-  const rpcPayload: JsonObject = {
-    name,
-    description: input.description.trim() || null,
-    character_name: input.characterName.trim() || name,
-    variant_name: input.variantName.trim() || null,
-    variant_type: input.variantType,
-    source_title: input.sourceTitle.trim() || null,
-    source_type: input.mediaType,
-    franchise: input.franchise.trim() || null,
-    category: input.category.trim() || null,
-    subcategory: input.subcategory.trim() || null,
-    tags,
-    catalog_visibility: input.catalogVisibility,
-    collection_id: input.collectionId,
-    price_mode: input.priceMode,
-    price_standalone_override: input.priceStandaloneOverride,
-    price_coins_override: input.priceCoinsOverride,
-  };
-
-  try {
-    await callAdminRpc("admin_publish_catalog_import_item", {
-      p_queue_id: input.queueId,
-      p_payload: rpcPayload,
-    });
-  } catch (error) {
-    if (isMissingPublishRpcError(error)) {
-      throw new Error(
-        "A RPC profissional de publicacao do catalogo ainda nao foi aplicada no Supabase.",
-      );
-    }
-    throw error;
-  }
 }

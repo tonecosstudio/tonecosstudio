@@ -158,8 +158,6 @@ export const AUTH_ROUTES = {
   dashboard: "/dashboard",
   notifications: "/notificacoes",
   orderProgress: "/pedido/:orderType/:orderId/progresso",
-  groups: "/grupos",
-  groupDetails: "/grupos/:groupId",
   subscriberDashboard: "/painel-assinante",
 } as const;
 
@@ -188,16 +186,13 @@ export const ADMIN_ROUTES = {
   catalog: "/admin/catalogo",
   telegramCollector: "/admin/telegram-collector",
   catalogCollections: "/admin/catalogo/colecoes",
-  catalogCreditCharacters: "/admin/catalogo/personagens-coins",
   financialHub: "/admin/financeiro",
-  financialCollections: "/admin/financeiro/colecoes",
   orders: "/admin/pedidos",
   production: "/admin/producao",
   productionKanban: "/admin/producao/kanban",
   productionList: "/admin/producao/lista",
   productionCalendar: "/admin/producao/calendario",
   productionAnalytics: "/admin/producao/analises",
-  productionChoices: "/admin/producao/escolhas",
   credits: "/admin/creditos",
   creditsCoins: "/admin/creditos/moedas",
   creditsCycles: "/admin/creditos/ciclos",
@@ -208,7 +203,6 @@ export const ADMIN_ROUTES = {
   analytics: "/admin/analytics",
   settings: "/admin/configuracoes",
   settingsOperational: "/admin/configuracoes/operacional",
-  settingsHolidays: "/admin/configuracoes/feriados",
   settingsLegal: "/admin/configuracoes/legal",
   payments: "/admin/pagamentos",
   paymentMethods: "/admin/pagamentos/metodos",
@@ -223,7 +217,6 @@ export const ADMIN_ROUTES = {
   communicationNotifications: "/admin/comunicacao/notificacoes",
   communicationHistory: "/admin/comunicacao/historico",
   communicationConversation: "/admin/comunicacao/conversas/:conversationId",
-  groupDetails: "/admin/grupos/:groupId",
 } as const;
 
 export const APP_ROUTES = {
@@ -381,11 +374,4 @@ export function adminUserDetailsSectionPath(userId: string, section: string) {
   return ADMIN_ROUTES.userDetailsSection
     .replace(":userId", encodeURIComponent(userId))
     .replace(":section", encodeURIComponent(section));
-}
-
-export function adminGroupDetailsPath(groupId: string) {
-  return ADMIN_ROUTES.groupDetails.replace(
-    ":groupId",
-    encodeURIComponent(groupId),
-  );
 }

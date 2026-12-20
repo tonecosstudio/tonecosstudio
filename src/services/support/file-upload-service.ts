@@ -1,17 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import { log } from "@/lib/logger";
-import { callAdminRpc } from "@/services/admin/rpc/admin-rpc-gateway";
-import {
-  requireAuthenticatedUserId,
-  requireCurrentUserAdminAccess,
-} from "@/services/auth/current-user";
+import { requireAuthenticatedUserId } from "@/services/auth/current-user";
 import { callAuthenticatedEdgeFunction } from "@/services/supabase/edge-function-client";
-import { removeStorageFiles } from "@/services/supabase/storage-client";
 import { getSupportAttachmentSignedUrl } from "@/services/support/support-attachment-url-service";
 import { validateFile } from "@/lib/validations/support";
 import type { FileMetadata, ValidationResult } from "@/types/support";
-
-const BUCKET_NAME = "support-attachments";
 
 interface SupportAttachmentRecord {
   id: string;
@@ -116,50 +109,6 @@ export class FileUploadService {
       // signed URL, never a public Storage URL.
       public_url: accessUrl ?? "",
     };
-  }
-
-  /**
-   * Deletes an attachment as admin. Storage RLS independently enforces the
-   * admin-only delete boundary.
-   */
-  async deleteAttachment(attachmentId: string): Promise<void> {
-    await requireCurrentUserAdminAccess();
-
-    const { data: attachment, error: fetchError } = await supabase
-      .from("support_attachments")
-      .select("file_path, thumbnail_path")
-      .eq("id", attachmentId)
-      .single();
-
-    if (fetchError || !attachment) {
-      throw new Error("Anexo não encontrado");
-    }
-
-    const filesToDelete = [attachment.file_path];
-    if (attachment.thumbnail_path) {
-      filesToDelete.push(attachment.thumbnail_path);
-    }
-
-    const { error: storageError } = await removeStorageFiles(BUCKET_NAME, filesToDelete);
-    if (storageError) {
-      log.error("Erro ao deletar arquivos do storage", {
-        error: storageError,
-        attachmentId,
-        filesToDelete,
-      });
-      throw new Error("Erro ao deletar arquivo do anexo");
-    }
-
-    try {
-      await callAdminRpc("admin_delete_support_attachment_record", {
-        p_attachment_id: attachmentId,
-        p_file_path: attachment.file_path,
-        p_thumbnail_path: attachment.thumbnail_path ?? null,
-      });
-    } catch (error) {
-      log.error("Erro ao deletar metadata do anexo", { error, attachmentId });
-      throw new Error("Arquivo removido, mas houve erro ao remover o registro do anexo");
-    }
   }
 
   /**

@@ -10,7 +10,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type {
   ManualPayment,
-  PaymentStatus,
   PaymentFilters,
   PaymentDetails,
   PaymentTimelineAction,
@@ -254,100 +253,4 @@ export async function listPaymentsByUser(
   }
 
   return payments as ManualPayment[];
-}
-
-/**
- * Update payment status through the canonical admin RPC boundary.
- */
-export async function updatePaymentStatus(
-  id: string,
-  newStatus: PaymentStatus,
-  notes?: string,
-  adminId?: string,
-): Promise<void> {
-  const { data: currentPayment, error: fetchError } = await supabase
-    .from("manual_payments")
-    .select("status")
-    .eq("id", id)
-    .single();
-
-  if (fetchError) {
-    throw new Error(`Failed to fetch payment: ${fetchError.message}`);
-  }
-
-  const currentStatus = currentPayment.status as PaymentStatus;
-
-  const [{ validateStatusTransition }, { updateManualPaymentStatus }] =
-    await Promise.all([
-      import("@/services/admin/orders/orders-validator"),
-      import("@/services/admin/orders/admin-order-status-service"),
-    ]);
-
-  const validationError = validateStatusTransition(
-    currentStatus,
-    newStatus,
-    "manual_payment",
-  );
-  if (validationError) {
-    throw new Error(validationError.message);
-  }
-
-  void adminId;
-  await updateManualPaymentStatus(
-    id,
-    newStatus,
-    newStatus === "rejected" ? notes?.trim() || null : null,
-  );
-}
-
-/**
- * Approve a payment through the canonical admin notification boundary.
- */
-export async function approvePayment(
-  id: string,
-  adminId: string,
-): Promise<void> {
-  void adminId;
-  const { approveManualPaymentWithNotification } = await import(
-    "@/services/admin/orders/admin-order-status-service"
-  );
-  await approveManualPaymentWithNotification(id);
-}
-
-/**
- * Reject a payment through the canonical admin notification boundary.
- */
-export async function rejectPayment(
-  id: string,
-  adminId: string,
-  reason: string,
-): Promise<void> {
-  if (!reason || reason.trim().length === 0) {
-    throw new Error("Rejection reason is required");
-  }
-
-  void adminId;
-  const { rejectManualPaymentWithNotification } = await import(
-    "@/services/admin/orders/admin-order-status-service"
-  );
-  await rejectManualPaymentWithNotification(id, reason.trim());
-}
-
-/**
- * Request more information from the customer through the canonical admin RPC boundary.
- */
-export async function requestPaymentInfo(
-  id: string,
-  adminId: string,
-  message: string,
-): Promise<void> {
-  if (!message || message.trim().length === 0) {
-    throw new Error("Message is required when requesting more information");
-  }
-
-  void adminId;
-  const { requestManualPaymentInfoRpc } = await import(
-    "@/services/admin/orders/admin-order-status-service"
-  );
-  await requestManualPaymentInfoRpc(id, message.trim());
 }

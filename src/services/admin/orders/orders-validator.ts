@@ -2,7 +2,7 @@
  * Validador de Transições de Status de Pedidos
  * 
  * Este módulo implementa a lógica de validação de transições de status
- * para entregas de assinatura e compras avulsas, garantindo que apenas
+ * para entregas de assinatura, pagamentos manuais e orçamentos, garantindo que apenas
  * transições válidas sejam permitidas de acordo com as regras de negócio.
  * 
  * Requisitos: 6.2, 6.3
@@ -15,7 +15,7 @@ import {
 } from '@/types/admin/orders';
 import { getOrderStatusLabel } from '@/config/admin-order-status';
 
-type OrderType = 'subscription_delivery' | 'standalone_purchase' | 'manual_payment' | 'quote';
+type OrderType = 'subscription_delivery' | 'manual_payment' | 'quote';
 type StatusTransitionMap = Partial<Record<OrderStatus, OrderStatus[]>>;
 
 // ============================================================================
@@ -49,47 +49,6 @@ const SUBSCRIPTION_DELIVERY_TRANSITIONS: StatusTransitionMap = {
   
   // Revelada é um estado final (sem transições)
   'revealed': [],
-  
-  // Cancelada é um estado final (sem transições)
-  'cancelled': []
-};
-
-/**
- * Matriz de transições válidas para compras avulsas
- * 
- * Define quais status podem ser alcançados a partir de cada status atual.
- * Baseado no fluxo de pagamento em duas etapas (depósito + saldo).
- */
-const STANDALONE_PURCHASE_TRANSITIONS: StatusTransitionMap = {
-  // Status legados do enum original de compras avulsas
-  'pending': ['deposit_paid', 'cancelled'],
-
-  // Status legado ainda existente no banco em compras antigas
-  'confirmed': ['deposit_paid', 'cancelled'],
-
-  // Aguardando depósito pode ter depósito pago ou ser cancelada
-  'awaiting_deposit': ['deposit_paid', 'cancelled'],
-  
-  // Depósito pago pode aguardar saldo ou ser cancelada
-  'deposit_paid': ['awaiting_balance', 'cancelled'],
-  
-  // Aguardando saldo pode ter saldo pago ou ser cancelada
-  'awaiting_balance': ['balance_paid', 'cancelled'],
-  
-  // Saldo pago pode ir para produção ou ser cancelada
-  'balance_paid': ['in_production', 'shipped', 'cancelled'],
-  
-  // Em produção pode ser enviada ou cancelada
-  'in_production': ['shipped', 'cancelled'],
-  
-  // Enviada pode ser entregue (não pode mais ser cancelada após envio)
-  'shipped': ['delivered'],
-  
-  // Entregue pode ser completada
-  'delivered': ['completed'],
-  
-  // Completada é um estado final (sem transições)
-  'completed': [],
   
   // Cancelada é um estado final (sem transições)
   'cancelled': []
@@ -140,14 +99,12 @@ const QUOTE_TRANSITIONS: StatusTransitionMap = {
 
 const ALL_TRANSITION_MATRICES: StatusTransitionMap[] = [
   SUBSCRIPTION_DELIVERY_TRANSITIONS,
-  STANDALONE_PURCHASE_TRANSITIONS,
   MANUAL_PAYMENT_TRANSITIONS,
   QUOTE_TRANSITIONS
 ];
 
 function getTransitionMatrixForOrderType(orderType: OrderType): StatusTransitionMap {
   if (orderType === 'subscription_delivery') return SUBSCRIPTION_DELIVERY_TRANSITIONS;
-  if (orderType === 'standalone_purchase') return STANDALONE_PURCHASE_TRANSITIONS;
   if (orderType === 'manual_payment') return MANUAL_PAYMENT_TRANSITIONS;
   return QUOTE_TRANSITIONS;
 }
@@ -161,7 +118,7 @@ function getTransitionMatrixForOrderType(orderType: OrderType): StatusTransition
  * 
  * @param currentStatus - Status atual do pedido
  * @param newStatus - Novo status desejado
- * @param orderType - Tipo do pedido (subscription_delivery ou standalone_purchase)
+ * @param orderType - Tipo do pedido (subscription_delivery, manual_payment ou quote)
  * @returns null se a transição é válida, ou um objeto de erro se inválida
  * 
  * @example
@@ -195,7 +152,6 @@ export function validateStatusTransition(
   if (!(currentStatus in transitionMatrix)) {
     const orderTypeLabel = 
       orderType === 'subscription_delivery' ? 'entregas de assinatura' :
-      orderType === 'standalone_purchase' ? 'compras avulsas' :
       orderType === 'manual_payment' ? 'pagamentos manuais' :
       'orçamentos';
     

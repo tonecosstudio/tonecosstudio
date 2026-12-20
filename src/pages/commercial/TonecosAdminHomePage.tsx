@@ -92,16 +92,6 @@ const originalAdminSubpages = [
     path: ADMIN_ROUTES.productionAnalytics,
     label: "Análises de produção",
   },
-  {
-    parent: "production-dashboard",
-    path: ADMIN_ROUTES.productionChoices,
-    label: "Escolhas de produção",
-  },
-  {
-    parent: "financial-hub",
-    path: ADMIN_ROUTES.financialCollections,
-    label: "Financeiro de coleções",
-  },
   { parent: "payments", path: ADMIN_ROUTES.preorders, label: "Pré-vendas" },
   {
     parent: "payments",
@@ -143,16 +133,10 @@ const originalAdminSubpages = [
     path: ADMIN_ROUTES.settingsOperational,
     label: "Configuração operacional",
   },
-  { parent: "system", path: ADMIN_ROUTES.settingsHolidays, label: "Feriados" },
   {
     parent: "system",
     path: ADMIN_ROUTES.settingsLegal,
     label: "Conformidade legal",
-  },
-  {
-    parent: "users",
-    path: ADMIN_ROUTES.groupDetails,
-    label: "Grupos de usuários",
   },
 ].filter((section) => !section.path.includes(":"));
 
