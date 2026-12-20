@@ -58,8 +58,10 @@ export async function scheduleGroupMessage(input: ScheduleGroupMessageInput): Pr
 }
 
 export async function listGroupMessageTemplates(): Promise<GroupMessageTemplate[]> {
+  // Relacao fora do schema gerado: sem overload tipado em from(); a
+  // fronteira e o contrato GroupMessageTemplate declarado acima.
   const { data, error } = await supabase
-    .from("message_templates")
+    .from("message_templates" as never)
     .select("*")
     .order("created_at", { ascending: false });
 

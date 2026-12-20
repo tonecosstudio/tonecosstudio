@@ -49,6 +49,19 @@ export interface AdminCatalogCharacterPriceCategory {
   price_standalone: number;
 }
 
+// Contrato da linha lida de `price_categories` (tambem fora do schema
+// gerado): os campos que fetchPriceCategories le, com a nulidade da origem.
+interface PriceCategoryRow {
+  id: string;
+  name: string;
+  display_name: string;
+  price_coins: number;
+  coin_value_in_cents: number | null;
+  price_standalone: number;
+  display_order: number | null;
+  is_active: boolean | null;
+}
+
 export interface AdminCatalogCharacter {
   id: string;
   name: string;
@@ -135,8 +148,10 @@ function sanitizePriceCategoryInput(input: PriceCategoryInput) {
 }
 
 export async function fetchCatalogCharacters(): Promise<AdminCatalogCharacter[]> {
+  // Relacao fora do schema gerado: sem overload tipado em from(); a
+  // fronteira e o contrato AdminCatalogCharacter declarado acima.
   const { data, error } = await supabase
-    .from("collection_characters")
+    .from("collection_characters" as never)
     .select(`
       *,
       price_categories (
@@ -155,7 +170,7 @@ export async function fetchCatalogCharacters(): Promise<AdminCatalogCharacter[]>
   // Fronteira tipada da leitura: sem a tabela no schema gerado, o resultado
   // do PostgREST nao carrega o contrato; a projecao acima e o invariante do
   // nome (validado aqui) sustentam a declaracao AdminCatalogCharacter.
-  return (data || []).map((character) => {
+  return ((data || []) as AdminCatalogCharacter[]).map((character) => {
     if (!character.name) {
       throw new Error(`Personagem ${character.id} possui nome ausente`);
     }
@@ -170,13 +185,13 @@ export async function fetchCatalogCharacters(): Promise<AdminCatalogCharacter[]>
 
 export async function fetchPriceCategories(): Promise<AdminPriceCategory[]> {
   const { data, error } = await supabase
-    .from("price_categories")
+    .from("price_categories" as never)
     .select("*")
     .order("display_order");
 
   if (error) throw error;
 
-  return (data || []).map((category) => ({
+  return ((data || []) as PriceCategoryRow[]).map((category) => ({
     id: category.id,
     name: category.name,
     display_name: category.display_name,
@@ -197,24 +212,26 @@ export async function deleteCatalogCharacterById(id: string) {
 
 export async function fetchUniqueThemeCategories(): Promise<string[]> {
   const { data, error } = await supabase
-    .from("collection_characters")
+    .from("collection_characters" as never)
     .select("theme_category")
     .not("theme_category", "is", null)
     .order("theme_category");
 
   if (error) throw error;
-  return [...new Set((data || []).map((row) => row.theme_category).filter(Boolean))] as string[];
+  const rows = (data || []) as { theme_category: string | null }[];
+  return [...new Set(rows.map((row) => row.theme_category).filter(Boolean))] as string[];
 }
 
 export async function fetchUniqueProductLines(): Promise<string[]> {
   const { data, error } = await supabase
-    .from("collection_characters")
+    .from("collection_characters" as never)
     .select("product_line")
     .not("product_line", "is", null)
     .order("product_line");
 
   if (error) throw error;
-  return [...new Set((data || []).map((row) => row.product_line).filter(Boolean))] as string[];
+  const rows = (data || []) as { product_line: string | null }[];
+  return [...new Set(rows.map((row) => row.product_line).filter(Boolean))] as string[];
 }
 
 export async function saveCatalogCharacter(characterId: string | null, input: CatalogCharacterInput): Promise<void> {
@@ -239,7 +256,7 @@ export async function countCharactersByPriceCategory(categoryId: string): Promis
   if (!UUID_PATTERN.test(categoryId)) throw new Error("Categoria invalida");
 
   const { count, error } = await supabase
-    .from("collection_characters")
+    .from("collection_characters" as never)
     .select("id", { count: "exact", head: true })
     .eq("price_category_id", categoryId);
 
