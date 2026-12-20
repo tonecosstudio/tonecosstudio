@@ -4,10 +4,8 @@ import {
   fetchProductionQueue,
   type Priority,
   type ProductionStage,
-  unblockProduction,
 } from "@/services/admin/production/production-service";
 import { calculateEstimatedCompletion } from "@/services/admin/production/stage-service";
-import { updateProductionStageNotesRpc } from "@/services/admin/production/admin-production-mutations-service";
 
 export interface BlockedProductionItem {
   id: string;
@@ -27,11 +25,6 @@ export interface ProductionBlockInfo {
   blockReason: string;
   blockedAt: string;
   currentStage: ProductionStage;
-}
-
-export interface UnblockBlockedProductionItemInput {
-  productionQueueId: string;
-  resolutionNotes?: string;
 }
 
 function parseProductionStage(value: unknown, queueId: string): ProductionStage {
@@ -128,22 +121,4 @@ export async function fetchProductionBlockInfo(
 
 export async function fetchEstimatedProductionCompletion(productionQueueId: string): Promise<Date> {
   return calculateEstimatedCompletion(productionQueueId);
-}
-
-export async function unblockBlockedProductionItem({
-  productionQueueId,
-  resolutionNotes,
-}: UnblockBlockedProductionItemInput) {
-  const blockInfo = await fetchProductionBlockInfo(productionQueueId);
-  const notes = resolutionNotes?.trim();
-
-  if (notes) {
-    await updateProductionStageNotesRpc({
-      queueId: productionQueueId,
-      stage: blockInfo.currentStage,
-      notes,
-    });
-  }
-
-  return unblockProduction(productionQueueId);
 }

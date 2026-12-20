@@ -1,7 +1,7 @@
 /**
  * Production management service.
  *
- * Handles production queue reads, aggregate metrics, and operational updates
+ * Handles production queue reads and aggregate metrics
  * for the backoffice production flow.
  */
 import { supabase } from "@/integrations/supabase/client";
@@ -12,15 +12,6 @@ import {
   createRealtimeChannel,
   removeRealtimeChannel,
 } from "@/services/supabase/realtime-client";
-import {
-  
-  blockProductionRpc,
-  unblockProductionRpc,
-  updateProductionEstimatedCompletionRpc,
-  updateProductionNotesRpc,
-  updateProductionScheduleRpc,
-  updateProductionStageRpc,
-} from "@/services/admin/production/admin-production-mutations-service";
 import { getProductionPriorityFromScore } from "@/types/production";
 import type {
   ChoiceStatus,
@@ -30,7 +21,6 @@ import type {
   ProductionStage,
   ProductionStatus,
 } from "@/types/production";
-import { calculateEstimatedCompletion } from "./stage-service";
 import {
   getNextStage as getNextProductionStage,
   getPreviousStage as getPreviousProductionStage,
@@ -245,25 +235,6 @@ async function hydrateProductionRows(
       updatedAt: row.updated_at,
     } satisfies ProductionQueueItem;
   });
-}
-
-async function fetchHydratedProductionItemById(id: string): Promise<ProductionQueueItem> {
-  const { data, error } = await supabase
-    .from("production_queue")
-    .select("*")
-    .eq("id", id)
-    .single();
-
-  if (error || !data) {
-    throw new Error(`Item nao encontrado: ${error?.message || "ID invalido"}`);
-  }
-
-  const [item] = await hydrateProductionRows([data]);
-  if (!item) {
-    throw new Error(`Item nao encontrado: ${id}`);
-  }
-
-  return item;
 }
 
 async function fetchHydratedProductionItems(
@@ -543,92 +514,4 @@ export function subscribeToProductionMetricsChanges(onChange: () => void): () =>
   return () => {
     void removeRealtimeChannel(channel);
   };
-}
-
-/**
- * Updates a production stage.
- */
-export async function updateProductionStage(
-  id: string,
-  newStage: ProductionStage
-): Promise<ProductionQueueItem> {
-  await updateProductionStageRpc(id, newStage);
-  return fetchHydratedProductionItemById(id);
-}
-
-
-/**
- * Blocks a production item.
- */
-export async function blockProduction(id: string, reason: string): Promise<ProductionQueueItem> {
-  await fetchHydratedProductionItemById(id);
-  await blockProductionRpc(id, reason);
-
-  try {
-    const newEstimatedDate = await calculateEstimatedCompletion(id);
-    await updateProductionEstimatedCompletionRpc(id, newEstimatedDate.toISOString());
-  } catch (calcError) {
-    log.error("Erro ao recalcular data estimada", { calcError });
-  }
-
-  try {
-    const { productionNotificationService } = await import(
-      "@/services/notifications/production-notification-service"
-    );
-    await productionNotificationService.sendDelayNotification(id, reason);
-  } catch (notifError) {
-    log.error("Erro ao enviar notificacao de atraso", { notifError });
-  }
-
-  return fetchHydratedProductionItemById(id);
-}
-
-/**
- * Unblocks a production item.
- */
-export async function unblockProduction(id: string): Promise<ProductionQueueItem> {
-  const currentItem = await fetchHydratedProductionItemById(id);
-  const currentStageName = currentItem.currentStage;
-
-  await unblockProductionRpc(id);
-
-  try {
-    const { productionNotificationService } = await import(
-      "@/services/notifications/production-notification-service"
-    );
-    await productionNotificationService.sendStageUpdate(id, currentStageName);
-  } catch (notifError) {
-    log.error("Erro ao enviar notificacao de desbloqueio", { notifError });
-  }
-
-  return fetchHydratedProductionItemById(id);
-}
-
-/**
- * Updates the scheduled production date for an item.
- */
-export async function updateProductionSchedule(
-  id: string,
-  newDate: string
-): Promise<ProductionQueueItem> {
-  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-  if (!dateRegex.test(newDate)) {
-    throw new Error("Formato de data invalido. Use YYYY-MM-DD");
-  }
-
-  await updateProductionScheduleRpc(id, newDate);
-  return fetchHydratedProductionItemById(id);
-}
-
-/**
- * Updates production notes for a queue item.
- */
-export async function updateProductionNotes(
-  id: string,
-  notes: string | null
-): Promise<ProductionQueueItem> {
-  const normalizedNotes = notes?.trim() || null;
-
-  await updateProductionNotesRpc(id, normalizedNotes);
-  return fetchHydratedProductionItemById(id);
 }

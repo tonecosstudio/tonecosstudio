@@ -23,8 +23,6 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   fetchProductionQueue,
   fetchProductionMetrics,
-  updateProductionStage,
-  assignProduction,
   type ProductionFilters,
   type PaginationParams,
 } from "@/services/admin/production/production-service";
@@ -267,62 +265,6 @@ describePerformance("Performance: Concurrent Updates from 100 Users", () => {
   afterAll(async () => {
     console.log("Cleaning up test production data...");
     await cleanupTestProduction(testProductionIds);
-  });
-
-  it("should handle 100 concurrent stage updates", async () => {
-    // Requirement 3.1.3: System must support 100 concurrent admin users without degradation
-
-    const updateCount = Math.min(100, testProductionIds.length);
-    console.log(`Testing ${updateCount} concurrent stage updates...`);
-
-    const { duration } = await measureTime(async () => {
-      const updatePromises = testProductionIds.slice(0, updateCount).map(async (id, index) => {
-        const newStage = ["design", "production", "quality_check"][index % 3] as any;
-        try {
-          await updateProductionStage(id, newStage);
-        } catch (error) {
-          // Some updates may fail due to validation, that's ok for this test
-          console.log(`Update ${index} failed (expected for some):`, error);
-        }
-      });
-
-      await Promise.all(updatePromises);
-    });
-
-    console.log(`${updateCount} concurrent updates completed in: ${duration.toFixed(2)}ms`);
-    console.log(`Average time per update: ${(duration / updateCount).toFixed(2)}ms`);
-
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.CONCURRENT_UPDATES);
-  });
-
-  it("should handle 100 concurrent assignment updates", async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      console.log("No authenticated user, skipping concurrent assignment test");
-      return;
-    }
-
-    const updateCount = Math.min(100, testProductionIds.length);
-    console.log(`Testing ${updateCount} concurrent assignment updates...`);
-
-    const { duration } = await measureTime(async () => {
-      const updatePromises = testProductionIds.slice(0, updateCount).map(async (id) => {
-        try {
-          await assignProduction(id, user.id);
-        } catch (error) {
-          console.log("Assignment failed:", error);
-        }
-      });
-
-      await Promise.all(updatePromises);
-    });
-
-    console.log(`${updateCount} concurrent assignments completed in: ${duration.toFixed(2)}ms`);
-
-    expect(duration).toBeLessThanOrEqual(PERFORMANCE_THRESHOLDS.CONCURRENT_UPDATES);
   });
 
   it("should handle 100 concurrent dashboard queries", async () => {
