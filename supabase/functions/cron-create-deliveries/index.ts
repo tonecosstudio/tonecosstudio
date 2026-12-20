@@ -75,7 +75,7 @@ function firstMissingDeliveryNumber(deliveries: Delivery[], total: number): numb
   return null;
 }
 
-async function getShippingBusinessDay(supabase: any): Promise<number> {
+async function getShippingBusinessDay(supabase: ReturnType<typeof getServiceClient>): Promise<number> {
   const { data, error } = await supabase
     .from("system_settings")
     .select("value")

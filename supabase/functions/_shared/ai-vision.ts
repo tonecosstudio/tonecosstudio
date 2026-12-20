@@ -186,7 +186,7 @@ function parseVisionResult(
       subcategory,
       tags: Array.isArray(parsed.tags)
         ? parsed.tags
-            .map((t: any) => String(t).trim().toLowerCase())
+            .map((t: unknown) => String(t).trim().toLowerCase())
             .filter(Boolean)
             .slice(0, 12)
         : [],

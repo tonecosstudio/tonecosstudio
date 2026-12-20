@@ -116,7 +116,7 @@ async function getTrackingStatus(trackingCode: string): Promise<TrackingStatus> 
   );
 }
 
-async function updateTrackingStatuses(supabase: any): Promise<{
+async function updateTrackingStatuses(supabase: ReturnType<typeof getServiceClient>): Promise<{
   updatedCount: number;
   errors: Array<{ deliveryId: string; error: string }>;
 }> {

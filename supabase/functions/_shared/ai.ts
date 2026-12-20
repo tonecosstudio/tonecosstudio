@@ -81,6 +81,13 @@ function normalizeCategoryPTBR(rawCategory: string | null): CanonicalCategory | 
   return "outros";
 }
 
+type ClassificationToolArgs = {
+  franchise?: unknown;
+  category?: unknown;
+  subcategory?: unknown;
+  tags?: unknown;
+};
+
 export async function classifyNameWithAI(name: string): Promise<Classification> {
   const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
   if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is not configured");
@@ -154,7 +161,7 @@ export async function classifyNameWithAI(name: string): Promise<Classification> 
     const args = call?.function?.arguments;
     if (!args) throw new Error("AI: missing tool call arguments");
 
-    let parsed: any;
+    let parsed: ClassificationToolArgs;
     try {
       parsed = typeof args === "string" ? JSON.parse(args) : args;
     } catch {
@@ -174,7 +181,7 @@ export async function classifyNameWithAI(name: string): Promise<Classification> 
       return null;
     })();
 
-    const tags = Array.isArray(parsed.tags) ? parsed.tags.map((t: any) => String(t)).slice(0, 12) : [];
+    const tags = Array.isArray(parsed.tags) ? parsed.tags.map((t: unknown) => String(t)).slice(0, 12) : [];
 
     const out: Classification = {
       franchise: rawFranchise,

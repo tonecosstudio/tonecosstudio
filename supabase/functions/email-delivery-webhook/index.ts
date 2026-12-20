@@ -70,7 +70,7 @@ function requireIsoDate(value: string | undefined): string {
 }
 
 async function findDeliveryLogByProviderMessageId(
-  supabase: any,
+  supabase: ReturnType<typeof getServiceClient>,
   messageId: string,
 ): Promise<{ id: string; status: string } | null> {
   const { data, error } = await supabase
@@ -88,7 +88,7 @@ async function findDeliveryLogByProviderMessageId(
 }
 
 async function updateEmailDeliveryLog(
-  supabase: any,
+  supabase: ReturnType<typeof getServiceClient>,
   logId: string,
   updates: EmailDeliveryLogUpdate,
 ): Promise<void> {
@@ -102,7 +102,7 @@ async function updateEmailDeliveryLog(
 }
 
 async function handleSendGridWebhook(
-  supabase: any,
+  supabase: ReturnType<typeof getServiceClient>,
   events: SendGridEvent[],
 ): Promise<{ processed: number; ignored: number }> {
   let processed = 0;
@@ -188,7 +188,7 @@ function unwrapSesEvent(notification: unknown): SESEvent {
 }
 
 async function handleSESWebhook(
-  supabase: any,
+  supabase: ReturnType<typeof getServiceClient>,
   notification: unknown,
 ): Promise<{ processed: number; ignored: number }> {
   const event = unwrapSesEvent(notification);

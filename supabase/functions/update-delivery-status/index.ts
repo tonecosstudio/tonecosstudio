@@ -84,7 +84,7 @@ function parseDeliveryStatusRpcResult(
 }
 
 async function shouldSendShippingEmail(
-  service: any,
+  service: ReturnType<typeof getServiceClient>,
   userId: string,
 ): Promise<boolean> {
   const { data, error } = await service
@@ -102,7 +102,7 @@ async function shouldSendShippingEmail(
 }
 
 async function createUserNotification(
-  service: any,
+  service: ReturnType<typeof getServiceClient>,
   userId: string,
   deliveryId: string,
   title: string,
@@ -139,7 +139,7 @@ async function sendNotificationEmail(
 }
 
 async function notifySubscriber(
-  service: any,
+  service: ReturnType<typeof getServiceClient>,
   deliveryId: string,
   newStatus: string,
   trackingCode?: string,
@@ -250,7 +250,7 @@ async function notifySubscriber(
 }
 
 async function updateDeliveryStatus(
-  service: any,
+  service: ReturnType<typeof getServiceClient>,
   deliveryId: string,
   newStatus: DeliveryStatus,
   adminUserId: string,

@@ -99,7 +99,7 @@ serve(async (req) => {
       );
     }
 
-    const collection_ids = body.collection_ids.map((id: any) =>
+    const collection_ids = body.collection_ids.map((id: unknown) =>
       String(id).trim(),
     );
 

@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
         }
 
         const subscriptionIds = [
-          ...new Set((deliveries || []).map((delivery: any) => delivery.subscription_id).filter(Boolean)),
+          ...new Set((deliveries || []).map((delivery: { subscription_id: string | null }) => delivery.subscription_id).filter(Boolean)),
         ];
         if (subscriptionIds.length === 0) continue;
 
@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
         }
 
         const userIds = [
-          ...new Set((subscriptions || []).map((subscription: any) => subscription.user_id).filter(Boolean)),
+          ...new Set((subscriptions || []).map((subscription: { user_id: string | null }) => subscription.user_id).filter(Boolean)),
         ];
         if (userIds.length === 0) continue;
 
