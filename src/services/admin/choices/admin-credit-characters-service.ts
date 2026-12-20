@@ -36,6 +36,33 @@ export interface AdminPriceCategory {
   is_active?: boolean;
 }
 
+// A tabela `collection_characters` nao faz parte do schema tipado gerado
+// (src/integrations/supabase/types.ts), entao a leitura via PostgREST chega
+// sem tipo util e o consumidor recebia um resultado incompativel com o
+// contrato da tela. AdminCatalogCharacter e o contrato explicito da leitura
+// de fetchCatalogCharacters (campos da projecao `*` + price_categories).
+export interface AdminCatalogCharacterPriceCategory {
+  id: string;
+  name: string;
+  display_name: string;
+  price_coins: number;
+  price_standalone: number;
+}
+
+export interface AdminCatalogCharacter {
+  id: string;
+  name: string;
+  description: string | null;
+  price_category_id: string | null;
+  image_url: string | null;
+  is_catalog: boolean;
+  status: string | null;
+  theme_category: string | null;
+  product_line: string | null;
+  release_order: number | null;
+  price_categories: AdminCatalogCharacterPriceCategory | null;
+}
+
 function requiredText(value: string, field: string, maxLength: number): string {
   const trimmed = value.trim();
   if (!trimmed) throw new Error(`${field} e obrigatorio`);
@@ -107,7 +134,7 @@ function sanitizePriceCategoryInput(input: PriceCategoryInput) {
   };
 }
 
-export async function fetchCatalogCharacters() {
+export async function fetchCatalogCharacters(): Promise<AdminCatalogCharacter[]> {
   const { data, error } = await supabase
     .from("collection_characters")
     .select(`
@@ -125,6 +152,9 @@ export async function fetchCatalogCharacters() {
 
   if (error) throw error;
 
+  // Fronteira tipada da leitura: sem a tabela no schema gerado, o resultado
+  // do PostgREST nao carrega o contrato; a projecao acima e o invariante do
+  // nome (validado aqui) sustentam a declaracao AdminCatalogCharacter.
   return (data || []).map((character) => {
     if (!character.name) {
       throw new Error(`Personagem ${character.id} possui nome ausente`);
@@ -135,7 +165,7 @@ export async function fetchCatalogCharacters() {
       name: character.name,
       is_catalog: character.is_catalog === true,
     };
-  });
+  }) as AdminCatalogCharacter[];
 }
 
 export async function fetchPriceCategories(): Promise<AdminPriceCategory[]> {

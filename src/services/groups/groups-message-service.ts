@@ -1,5 +1,4 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
 import { callAdminRpc } from "@/services/admin/rpc/admin-rpc-gateway";
 import {
   requireAdminRpcMatchingId,
@@ -8,7 +7,20 @@ import {
   requireAdminRpcUuid,
 } from "@/services/admin/rpc/admin-rpc-results";
 
-export type GroupMessageTemplate = Tables<"message_templates">;
+// A tabela `message_templates` nao faz parte do schema tipado gerado
+// (src/integrations/supabase/types.ts), entao `Tables<"message_templates">`
+// resolvia para `never` e quebrava todos os acessos no consumidor.
+// O contrato da linha e declarado aqui, com os campos que a aplicacao le
+// e escreve (o retorno das RPCs admin_* de template e validado campo a
+// campo em saveGroupMessageTemplate).
+export interface GroupMessageTemplate {
+  id: string;
+  name: string;
+  content: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
 
 interface ScheduleGroupMessageInput {
   groupId: string;
