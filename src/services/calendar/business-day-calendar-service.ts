@@ -7,11 +7,6 @@
  * @module businessDayService
  */
 
-import {
-  addHolidayRpc,
-  deleteHolidayRpc,
-  updateHolidayRpc,
-} from '@/services/calendar/holiday-mutations-service';
 import { timezoneService } from "@/services/system/timezone-service";
 
 /**
@@ -253,93 +248,11 @@ class BusinessDayService {
   }
 
   /**
-   * Adiciona um novo feriado
-   * 
-   * @param holiday - Dados do feriado
-   * @returns Feriado criado
-   * 
-   * @example
-   * const holiday = await businessDayService.addHoliday({
-   *   holiday_date: '2026-12-31',
-   *   name: 'Véspera de Ano Novo',
-   *   type: 'national'
-   * });
-   */
-  async addHoliday(holiday: HolidayInput): Promise<Holiday> {
-    const data = await addHolidayRpc<Holiday>({
-      holiday_date: holiday.holiday_date,
-      name: holiday.name,
-      description: holiday.description ?? null,
-      type: holiday.type,
-      state_code: holiday.state_code ?? null,
-      is_recurring: holiday.is_recurring ?? false,
-    });
-
-    // Limpar cache do ano afetado
-    const year = new Date(holiday.holiday_date).getFullYear();
-    this.clearCacheForYear(year);
-
-    return data;
-  }
-
-  /**
-   * Atualiza um feriado existente
-   * 
-   * @param id - ID do feriado
-   * @param holiday - Dados atualizados
-   * @returns Feriado atualizado
-   */
-  async updateHoliday(id: string, holiday: Partial<HolidayInput>): Promise<Holiday> {
-    const data = await updateHolidayRpc<Holiday>(id, {
-      holiday_date: holiday.holiday_date,
-      name: holiday.name,
-      description: holiday.description ?? null,
-      type: holiday.type,
-      state_code: holiday.state_code ?? null,
-      is_recurring: holiday.is_recurring,
-    });
-
-    // Limpar cache do ano afetado
-    if (data.holiday_date) {
-      const year = new Date(data.holiday_date).getFullYear();
-      this.clearCacheForYear(year);
-    }
-
-    return data;
-  }
-
-  /**
-   * Remove um feriado
-   * 
-   * @param id - ID do feriado
-   */
-  async deleteHoliday(id: string): Promise<void> {
-    const holiday = await deleteHolidayRpc<Holiday>(id);
-
-    // Limpar cache do ano afetado
-    if (holiday) {
-      const year = new Date(holiday.holiday_date).getFullYear();
-      this.clearCacheForYear(year);
-    }
-  }
-
-  /**
    * Limpa todo o cache de feriados
    */
   clearHolidayCache(): void {
     this.holidayCache.clear();
     this.cacheExpiry.clear();
-  }
-
-  /**
-   * Limpa o cache de um ano específico
-   * 
-   * @param year - Ano
-   * @private
-   */
-  private clearCacheForYear(year: number): void {
-    this.holidayCache.delete(year);
-    this.cacheExpiry.delete(year);
   }
 
   /**
