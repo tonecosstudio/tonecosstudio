@@ -6,6 +6,11 @@
   "installCommand": "npm ci --onnxruntime-node-install-cuda=skip",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/modelo-shell.js": {
+      "includeFiles": "dist/index.html"
+    }
+  },
   "rewrites": [
     {
       "source": "/:blocked(login|cadastro|registrar|minha-conta|conta|solicitar-orcamento|orcamentos|carrinho|checkout|admin)",
@@ -20,6 +25,14 @@
     {
       "source": "/catalogo-api/:path*",
       "destination": "/api/catalogo-proxy?path=:path*"
+    },
+    {
+      "source": "/modelos/:slug",
+      "destination": "/api/modelo-shell?slug=:slug"
+    },
+    {
+      "source": "/modelos/:slug/",
+      "destination": "/api/modelo-shell?slug=:slug"
     },
     {
       "source": "/((?!.*\\.).*)",

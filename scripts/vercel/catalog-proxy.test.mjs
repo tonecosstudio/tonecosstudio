@@ -650,9 +650,17 @@ test("Vercel private Telegram WebP response remains non-cacheable and strips ups
 
 test("the Telegram-only Vercel host rejects commercial browser routes without changing the commercial site", async () => {
   const config = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"));
-  assert.equal(config.rewrites.length, 3);
-  const [rule, apiRewrite, spaFallback] = config.rewrites;
+  assert.equal(config.rewrites.length, 5);
+  const [rule, apiRewrite, modelRewrite, modelRewriteSlash, spaFallback] = config.rewrites;
   assert.equal(apiRewrite.source, "/catalogo-api/:path*");
+  assert.deepEqual(modelRewrite, {
+    source: "/modelos/:slug",
+    destination: "/api/modelo-shell?slug=:slug",
+  });
+  assert.deepEqual(modelRewriteSlash, {
+    source: "/modelos/:slug/",
+    destination: "/api/modelo-shell?slug=:slug",
+  });
   assert.equal(spaFallback.destination, "/index.html");
   assert.equal(rule.destination, "/api/catalogo-proxy?path=api/catalog");
   const pathMatch = rule.source.match(/^\/:blocked\(([^)]+)\)$/);
