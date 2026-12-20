@@ -23,17 +23,18 @@ describe("admin-rpc-gateway", () => {
     ).resolves.toBe("result-id");
   });
 
-  it("accepts confirmed standalone admin mutations", async () => {
+  it("accepts confirmed admin coin mutations", async () => {
     const response = {
       success: true,
-      purchaseId: "purchase-1",
-      newStatus: "cancelled",
+      userId: "user-1",
+      newBalance: 500,
     };
     callEdgeFunctionData.mockResolvedValueOnce(response);
 
     await expect(
-      callAdminRpc("admin_cancel_standalone_purchase", {
-        p_purchase_id: "purchase-1",
+      callAdminRpc("admin_add_coins_to_user", {
+        p_user_id: "user-1",
+        p_amount: 100,
       }),
     ).resolves.toEqual(response);
   });
@@ -61,8 +62,9 @@ describe("admin-rpc-gateway", () => {
       callEdgeFunctionData.mockResolvedValueOnce(response as never);
 
       await expect(
-        callAdminRpc("admin_mark_standalone_production_complete", {
-          p_purchase_id: "purchase-1",
+        callAdminRpc("admin_add_coins_to_user", {
+          p_user_id: "user-1",
+          p_amount: 100,
         }),
       ).rejects.toThrow("Admin operation failed");
     },
@@ -87,29 +89,28 @@ describe("admin-rpc-gateway", () => {
   it("surfaces an explicit business error from an unconfirmed mutation", async () => {
     callEdgeFunctionData.mockResolvedValueOnce({
       success: false,
-      error: "INVALID_STATUS:pending",
+      error: "INVALID_AMOUNT:negative",
     });
 
     await expect(
-      callAdminRpc("admin_approve_standalone_payment_voucher", {
-        p_purchase_id: "purchase-1",
-        p_voucher_type: "balance",
+      callAdminRpc("admin_add_coins_to_user", {
+        p_user_id: "user-1",
+        p_amount: -100,
       }),
-    ).rejects.toThrow("INVALID_STATUS:pending");
+    ).rejects.toThrow("INVALID_AMOUNT:negative");
   });
 
   it("surfaces a message field when the mutation uses it for rejection details", async () => {
     callEdgeFunctionData.mockResolvedValueOnce({
       success: false,
-      message: "Voucher cannot be rejected",
+      message: "Coin adjustment cannot be applied",
     });
 
     await expect(
-      callAdminRpc("admin_reject_standalone_payment_voucher", {
-        p_purchase_id: "purchase-1",
-        p_voucher_type: "deposit",
-        p_reason: "invalid",
+      callAdminRpc("admin_add_coins_to_user", {
+        p_user_id: "user-1",
+        p_amount: 100,
       }),
-    ).rejects.toThrow("Voucher cannot be rejected");
+    ).rejects.toThrow("Coin adjustment cannot be applied");
   });
 });
