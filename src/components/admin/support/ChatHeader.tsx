@@ -1,8 +1,6 @@
-import { useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { AlertTriangle, Bell, Clock3, MessageSquare, PanelRightOpen, User } from "lucide-react";
-import type { ConversationReminder } from "@/lib/reminder-service";
+import { AlertTriangle, Clock3, MessageSquare, PanelRightOpen, User } from "lucide-react";
 import type { Conversation } from "@/types/support";
 import { getStatusLabel } from "@/types/support";
 import { log } from "@/lib/logger";
@@ -10,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PromisedDatePicker } from "../delivery/PromisedDatePicker";
 import { RiskFlagManager } from "../notifications/RiskFlagManager";
-import { ReminderScheduler } from "./ReminderScheduler";
 import { ConversationStatusSelector } from "./ConversationStatusSelector";
 import { ConversationTagsSelector } from "./ConversationTagsSelector";
 
@@ -18,7 +15,6 @@ interface ChatHeaderProps {
   conversationId: string;
   conversation?: Conversation;
   onUserClick?: (userId: string) => void;
-  onReminderCreated?: (reminder: ConversationReminder) => void;
   onConversationUpdate?: () => void;
   onToggleSidebar?: () => void;
 }
@@ -27,12 +23,9 @@ export function ChatHeader({
   conversationId,
   conversation,
   onUserClick,
-  onReminderCreated,
   onConversationUpdate,
   onToggleSidebar,
 }: ChatHeaderProps) {
-  const [reminderModalOpen, setReminderModalOpen] = useState(false);
-
   const handleUserClick = () => {
     if (conversation?.user_id && onUserClick) {
       onUserClick(conversation.user_id);
@@ -132,16 +125,6 @@ export function ChatHeader({
               </Button>
             )}
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setReminderModalOpen(true)}
-              className="gap-2"
-            >
-              <Bell className="h-4 w-4" />
-              Agendar lembrete
-            </Button>
-
             {onToggleSidebar && (
               <Button
                 variant="outline"
@@ -185,13 +168,6 @@ export function ChatHeader({
           )}
         </div>
       </div>
-
-      <ReminderScheduler
-        conversationId={conversationId}
-        open={reminderModalOpen}
-        onOpenChange={setReminderModalOpen}
-        onReminderCreated={onReminderCreated}
-      />
     </>
   );
 }
