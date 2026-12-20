@@ -11,26 +11,9 @@ import {
   fetchCustomerProfile,
   type CustomerProfileData,
 } from "@/services/admin/customers/customer-profile-service";
-import { updateManualPaymentStatus as updateManualPaymentStatusRpc } from "@/services/admin/orders/admin-order-status-service";
-import type { ManualPaymentStatus, UnifiedOrder, OrderStatus } from "@/types/admin/orders";
+import type { UnifiedOrder, OrderStatus } from "@/types/admin/orders";
 
 export type CustomerProfile = CustomerProfileData;
-
-const MANUAL_PAYMENT_STATUS_VALUES: readonly ManualPaymentStatus[] = [
-  "pending",
-  "under_review",
-  "requires_info",
-  "approved",
-  "rejected",
-];
-
-function assertManualPaymentStatus(status: string): ManualPaymentStatus {
-  if (MANUAL_PAYMENT_STATUS_VALUES.includes(status as ManualPaymentStatus)) {
-    return status as ManualPaymentStatus;
-  }
-
-  throw new Error("Status invalido para pagamento manual");
-}
 
 export interface OrderProductionStage {
   id: string;
@@ -261,10 +244,6 @@ export async function updateOrderStatus(
   }
 
   await transitionStandalonePurchaseStatus(orderId, status);
-}
-
-export async function updatePaymentStatus(paymentId: string, status: string): Promise<void> {
-  await updateManualPaymentStatusRpc(paymentId, assertManualPaymentStatus(status));
 }
 
 async function hydrateOrderProductionStages(
