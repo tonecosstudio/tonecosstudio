@@ -49,10 +49,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ImageUpload from "../shared/ImageUpload";
-import { CollectionTierAssignment } from "../pricing-tiers/CollectionTierAssignment";
 import { CollectionCharactersManager, type CharacterData } from "./CollectionCharactersManager";
 import { useCollectionFormPricingTiers } from "@/hooks/admin/useCollectionFormPricingTiers";
-import { useCollectionTierAssignment } from "@/hooks/useCollectionTierAssignment";
 
 // Zod validation schema
 const collectionSchema = z.object({
@@ -112,8 +110,6 @@ export function CollectionForm({
 
   // Pricing tiers
   const { data: pricingTiers = [] } = useCollectionFormPricingTiers(open);
-  const { data: currentTierAssignment, isLoading: isTierAssignmentLoading } =
-    useCollectionTierAssignment(open && collection?.id ? collection.id : null);
 
   // Validation state
   const [validationWarnings, setValidationWarnings] = useState<string[]>([]);
@@ -145,23 +141,9 @@ export function CollectionForm({
   useEffect(() => {
     if (!open || selectedTierId || pricingTiers.length === 0) return;
 
-    if (collection && currentTierAssignment?.tier_id) {
-      setSelectedTierId(currentTierAssignment.tier_id);
-      return;
-    }
-
-    if (!collection || !isTierAssignmentLoading) {
-      const defaultTier = pricingTiers.find((tier) => tier.is_default) || pricingTiers[0];
-      setSelectedTierId(defaultTier.id);
-    }
-  }, [
-    collection,
-    currentTierAssignment,
-    isTierAssignmentLoading,
-    open,
-    pricingTiers,
-    selectedTierId,
-  ]);
+    const defaultTier = pricingTiers.find((tier) => tier.is_default) || pricingTiers[0];
+    setSelectedTierId(defaultTier.id);
+  }, [open, pricingTiers, selectedTierId]);
 
   // Validate characters for conflicts
   useEffect(() => {
@@ -655,16 +637,6 @@ export function CollectionForm({
                   </AlertDescription>
                 </Alert>
 
-                {/* Pricing Tier Assignment - Only show when editing */}
-                {isEditing && collection && (
-                  <>
-                    <Separator />
-                    <CollectionTierAssignment
-                      collectionId={collection.id}
-                      isCustomPricing={collection.is_price_custom || false}
-                    />
-                  </>
-                )}
               </TabsContent>
             </div>
           </Tabs>
