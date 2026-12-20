@@ -35,7 +35,7 @@ beforeEach(() => {
   vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
   vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
   vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
-  vi.stubEnv("VITE_SUPABASE_URL", "https://icmtmaakjucmuzxnofkd.supabase.co");
+  vi.stubEnv("VITE_SUPABASE_URL", "https://rgsgxrkesreefxttwzlx.supabase.co");
   mocks.user.mockResolvedValue({ id: USER, email: "cliente@example.test" });
   mocks.isLocalPreviewActive.mockReturnValue(false);
   mocks.assertCommercialEnabled.mockReset();

@@ -202,7 +202,7 @@ describe("Cloudflare Pages canonical public catalog", () => {
       .flatMap((rule) => rule.headers)
       .find((header) => header.key === "Content-Security-Policy")?.value;
     expect(csp).toContain(
-      "connect-src 'self' https://icmtmaakjucmuzxnofkd.supabase.co https://tonecos-catalogo-api.tonecosstudio.workers.dev;",
+      "connect-src 'self' https://rgsgxrkesreefxttwzlx.supabase.co https://tonecos-catalogo-api.tonecosstudio.workers.dev;",
     );
     expect(csp).not.toContain("*.supabase.co");
     expect(csp).not.toContain("ordax");

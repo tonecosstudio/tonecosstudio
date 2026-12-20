@@ -55,7 +55,7 @@ function tableRowBlock(tableName) {
   );
 }
 
-// Canonical signals generated from Supabase project icmtmaakjucmuzxnofkd on 2026-12-15.
+// Canonical signals generated from Supabase project rgsgxrkesreefxttwzlx on 2026-12-15.
 // This is deliberately a contract guard, not a hand-maintained replacement for `supabase gen types`.
 // Re-anchored 2026-12-15: the previous anchor (retired project pdytjhtjlxvbbeuxgnms,
 // PostgREST 14.5, signals dated 2026-09-16) protected a types file generated from a
@@ -145,7 +145,7 @@ if (failures.length > 0) {
   console.error("Supabase generated types SSOT audit failed:");
   for (const failure of failures) console.error(`- ${failure}`);
   console.error(
-    "Regenerate src/integrations/supabase/types.ts from canonical Supabase project icmtmaakjucmuzxnofkd (supabase gen types typescript --project-id icmtmaakjucmuzxnofkd --schema public); do not patch generated types or add schema casts to bypass this gate.",
+    "Regenerate src/integrations/supabase/types.ts from canonical Supabase project rgsgxrkesreefxttwzlx (supabase gen types typescript --project-id rgsgxrkesreefxttwzlx --schema public); do not patch generated types or add schema casts to bypass this gate.",
   );
   process.exit(1);
 }

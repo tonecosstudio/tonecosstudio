@@ -18,7 +18,7 @@ after(() => {
 function request(origin, method = "OPTIONS") {
   const headers = {};
   if (origin !== undefined) headers.Origin = origin;
-  return new Request("https://icmtmaakjucmuzxnofkd.supabase.co/functions/v1/admin-rpc", {
+  return new Request("https://rgsgxrkesreefxttwzlx.supabase.co/functions/v1/admin-rpc", {
     method,
     headers,
   });

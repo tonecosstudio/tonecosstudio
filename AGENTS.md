@@ -4,7 +4,7 @@ Leia primeiro o [README.md](README.md) (estado atual e como publicar) e o docume
 
 ## Autoridades vigentes (divisão do dono, 13/12/2026)
 
-- **Dados** (catálogo, contas, orçamentos): Supabase, projeto `icmtmaakjucmuzxnofkd`.
+- **Dados** (catálogo, contas, orçamentos): Supabase, projeto `rgsgxrkesreefxttwzlx`.
 - **Imagens/mídia:** Cloudflare — Worker `tonecos-catalogo-api` + R2. **Masters do acervo: só no PC do dono.**
 - **Hospedagem:** Vercel `tonart-studio-public`, deploy **manual via CLI**. O projeto não tem conexão com o GitHub e religar é estruturalmente impossível — não tentar.
 - **Coletor:** repo e app próprios no PC do dono, acessados pelo **Meu PC MCP**. A integração dele com este repo é governada por [docs/TONART-TELEGRAM-COLLECTOR-INTEGRATION.md](docs/TONART-TELEGRAM-COLLECTOR-INTEGRATION.md). A pasta `apps/` deste repo **não** é a casa do coletor.

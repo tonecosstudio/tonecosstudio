@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { clearAllRateLimits, RATE_LIMITS } from "@/lib/security/rate-limiter";
 import { TONART_LEGAL_DOCUMENT_VERSIONS } from "@/config/legal-document-versions";
 vi.mock("@/config/supabase-environment", () => ({
-  SUPABASE_URL: "https://icmtmaakjucmuzxnofkd.supabase.co",
+  SUPABASE_URL: "https://rgsgxrkesreefxttwzlx.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "public-key-for-tests",
 }));
 
@@ -320,7 +320,7 @@ describe("Supabase Auth signup availability is canonical and fail-closed", () =>
     vi.stubGlobal("fetch", request);
     await expect(getTonecosPublicSignupEnabled()).resolves.toBe(true);
     expect(request).toHaveBeenCalledWith(
-      new URL("https://icmtmaakjucmuzxnofkd.supabase.co/auth/v1/settings"),
+      new URL("https://rgsgxrkesreefxttwzlx.supabase.co/auth/v1/settings"),
       expect.objectContaining({
         headers: { apikey: "public-key-for-tests" },
         cache: "no-store",

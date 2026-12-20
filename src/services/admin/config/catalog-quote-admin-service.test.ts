@@ -33,7 +33,7 @@ vi.mock("@/config/supabase-environment", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.stubEnv("VITE_SUPABASE_URL", "https://icmtmaakjucmuzxnofkd.supabase.co");
+  vi.stubEnv("VITE_SUPABASE_URL", "https://rgsgxrkesreefxttwzlx.supabase.co");
   vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
   vi.stubEnv("VITE_PUBLIC_CATALOG_MVP", "false");
   vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");

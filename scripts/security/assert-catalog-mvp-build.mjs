@@ -21,7 +21,7 @@ if (process.env.VITE_PUBLIC_CATALOG_MVP === "true" &&
 if (process.env.VITE_TONECOS_COMMERCIAL_MVP === "true" &&
     (process.env.VITE_PUBLIC_CATALOG_MVP === "true" ||
      process.env.VITE_PREVIEW_READ_ONLY !== "false" ||
-     process.env.VITE_SUPABASE_URL !== "https://icmtmaakjucmuzxnofkd.supabase.co" ||
+     process.env.VITE_SUPABASE_URL !== "https://rgsgxrkesreefxttwzlx.supabase.co" ||
      !process.env.VITE_SUPABASE_PUBLISHABLE_KEY)) {
   console.error("MVP comercial bloqueado: configuração explícita Tonecos requerida.");
   process.exit(1);

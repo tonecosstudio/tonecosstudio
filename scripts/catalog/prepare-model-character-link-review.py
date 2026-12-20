@@ -17,7 +17,7 @@ import unicodedata
 from datetime import datetime, timezone
 
 SNAPSHOT_SCHEMA = "tonart.curation.verified-identities-page/1"
-AUTHORITY = "supabase:icmtmaakjucmuzxnofkd.public.catalog_character_identities"
+AUTHORITY = "supabase:rgsgxrkesreefxttwzlx.public.catalog_character_identities"
 FRANCHISE_ALIASES = {
     "marvel": "marvel-comics",
     "dragon-ball-z": "dragon-ball",
