@@ -16,13 +16,7 @@ import type {
   PaginationOptions,
   SendMessageData,
 } from "@/types/support";
-import type {
-  GroupAttachment,
-  Pagination,
-  EnrichedGroupMessage,
-} from "@/types/groups";
 import { fileUploadService } from "@/services/support/file-upload-service";
-import { createGroupAttachmentSignedUrl } from "@/services/groups/group-attachment-storage-service";
 import { callAuthenticatedEdgeFunction } from "@/services/supabase/edge-function-client";
 
 interface SupportMessageRpcError {
@@ -66,35 +60,6 @@ interface SupportMessageRpcClient {
 const supportMessageRpc = supabase as unknown as SupportMessageRpcClient;
 
 class MessageService {
-  private async attachGroupAccessUrl(
-    attachment: GroupAttachment,
-  ): Promise<GroupAttachment> {
-    try {
-      return {
-        ...attachment,
-        access_url: await createGroupAttachmentSignedUrl(attachment.file_path),
-      };
-    } catch (error) {
-      log.warn("Failed to create signed group attachment URL", {
-        error,
-        attachmentId: attachment.id,
-      });
-
-      return {
-        ...attachment,
-        access_url: null,
-      };
-    }
-  }
-
-  private async attachGroupAccessUrls(
-    attachments: GroupAttachment[],
-  ): Promise<GroupAttachment[]> {
-    return Promise.all(
-      attachments.map((attachment) => this.attachGroupAccessUrl(attachment)),
-    );
-  }
-
   /**
    * Lista mensagens de uma conversa
    */
@@ -361,160 +326,6 @@ class MessageService {
       );
     }
   }
-
-  /**
-   * Lists messages for a group with pagination
-   */
-  async listGroupMessages(
-    groupId: string,
-    userIdOrPagination?: string | Pagination,
-    paginationArg?: Pagination,
-  ): Promise<{
-    messages: EnrichedGroupMessage[];
-    hasMore: boolean;
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      total_pages: number;
-    };
-  }> {
-    if (typeof userIdOrPagination === "string") {
-      await assertCurrentUserId(userIdOrPagination);
-    } else {
-      await requireAuthenticatedUserId();
-    }
-
-    const pagination =
-      typeof userIdOrPagination === "object"
-        ? userIdOrPagination
-        : paginationArg;
-    const page = pagination?.page || 1;
-    const limit = pagination?.limit || 50;
-    const offset = (page - 1) * limit;
-
-    const { data, error, count } = await supabase
-      .from("chat_group_messages")
-      .select("*", { count: "exact" })
-      .eq("group_id", groupId)
-      .order("created_at", { ascending: false })
-      .range(offset, offset + limit - 1);
-
-    if (error) {
-      log.error("Failed to list group messages", { error, groupId });
-      throw new Error("Erro ao carregar mensagens do grupo");
-    }
-
-    const messages = data || [];
-    const total = count ?? messages.length;
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-    const messageIds = messages.map((message) => message.id);
-    const senderIds = [
-      ...new Set(messages.map((message) => message.sender_id)),
-    ];
-
-    let allAttachments: GroupAttachment[] = [];
-    if (messageIds.length > 0) {
-      const { data: attachments } = await supabase
-        .from("chat_group_attachments")
-        .select("*")
-        .in("message_id", messageIds);
-
-      allAttachments = await this.attachGroupAccessUrls(attachments || []);
-    }
-
-    const attachmentsByMessage = new Map<string, GroupAttachment[]>();
-    for (const attachment of allAttachments) {
-      const existing = attachmentsByMessage.get(attachment.message_id) || [];
-      existing.push(attachment);
-      attachmentsByMessage.set(attachment.message_id, existing);
-    }
-
-    const profilesById = new Map<
-      string,
-      { name: string; avatar: string | null }
-    >();
-    if (senderIds.length > 0) {
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, full_name, email, avatar_url")
-        .in("id", senderIds);
-
-      for (const profile of profiles || []) {
-        profilesById.set(profile.id, {
-          name: profile.full_name || profile.email || "Usuario",
-          avatar: profile.avatar_url || null,
-        });
-      }
-    }
-
-    const messagesWithAttachments: EnrichedGroupMessage[] = messages.map(
-      (message) => {
-        const senderProfile = profilesById.get(message.sender_id);
-
-        return {
-          ...message,
-          attachments: attachmentsByMessage.get(message.id) || [],
-          sender_name: senderProfile?.name || "Admin",
-          sender_avatar: senderProfile?.avatar ?? null,
-        };
-      },
-    );
-
-    return {
-      messages: messagesWithAttachments.reverse(),
-      hasMore: page < totalPages,
-      pagination: {
-        page,
-        limit,
-        total,
-        total_pages: totalPages,
-      },
-    };
-  }
-
-  async listCurrentUserGroupMessages(
-    groupId: string,
-    pagination?: Pagination,
-  ): Promise<{
-    messages: EnrichedGroupMessage[];
-    hasMore: boolean;
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      total_pages: number;
-    };
-  }> {
-    const userId = await requireAuthenticatedUserId();
-    return this.listGroupMessages(groupId, userId, pagination);
-  }
-
-  async updateLastViewed(groupId: string, userId: string): Promise<void> {
-    await assertCurrentUserId(userId);
-
-    const { error } = await supabase
-      .from("chat_group_members")
-      .update({ last_viewed_at: new Date().toISOString() })
-      .eq("group_id", groupId)
-      .eq("user_id", userId);
-
-    if (error) {
-      log.error("Failed to update group last viewed timestamp", {
-        error,
-        groupId,
-        userId,
-      });
-      throw new Error("Erro ao atualizar visualizacao do grupo");
-    }
-  }
-
-  async updateCurrentUserLastViewed(groupId: string): Promise<string> {
-    const userId = await requireAuthenticatedUserId();
-    await this.updateLastViewed(groupId, userId);
-    return userId;
-  }
-
 
 }
 
