@@ -89,7 +89,7 @@ describe("ErrorBoundary", () => {
   it("should show error details in development mode", () => {
     // Simular modo de desenvolvimento
     const originalEnv = import.meta.env.DEV;
-    (import.meta.env as { DEV: boolean }).DEV = true;
+    (import.meta.env as any).DEV = true;
 
     render(
       <ErrorBoundary>
@@ -102,7 +102,7 @@ describe("ErrorBoundary", () => {
     expect(details).toBeInTheDocument();
 
     // Restaurar ambiente
-    (import.meta.env as { DEV: boolean }).DEV = originalEnv;
+    (import.meta.env as any).DEV = originalEnv;
   });
 });
 
