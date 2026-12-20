@@ -3,7 +3,6 @@ import { supabase } from "@/integrations/supabase/client";
 export interface AdminOrderMetrics {
   byType: {
     subscriptionDeliveries: number;
-    standalonePurchases: number;
     manualPayments: number;
     quotes: number;
   };
@@ -18,7 +17,6 @@ export interface AdminOrderMetrics {
   total: number;
   revenue: number;
   averageTicket: number;
-  standaloneSales: number;
   quotes: {
     total: number;
     uniqueUsers: number;
@@ -47,11 +45,6 @@ interface QuoteMetricRow {
   payment_status: string | null;
   deposit_amount: number | null;
   remaining_amount: number | null;
-}
-
-interface StandalonePurchaseMetricRow {
-  status: string | null;
-  amount: number | null;
 }
 
 interface ManualPaymentMetricRow {
@@ -116,36 +109,6 @@ function mapQuoteStatusToBucket(
   }
 }
 
-function mapStandaloneStatusToBucket(
-  status: string | null,
-  buckets: AdminOrderMetrics["byStatus"],
-): void {
-  switch (status) {
-    case "awaiting_deposit":
-    case "awaiting_balance":
-      incrementStatusBucket(buckets, "pending");
-      break;
-    case "deposit_paid":
-    case "balance_paid":
-      incrementStatusBucket(buckets, "confirmed");
-      break;
-    case "in_production":
-      incrementStatusBucket(buckets, "inProduction");
-      break;
-    case "shipped":
-      incrementStatusBucket(buckets, "shipped");
-      break;
-    case "delivered":
-      incrementStatusBucket(buckets, "delivered");
-      break;
-    case "completed":
-      incrementStatusBucket(buckets, "completed");
-      break;
-    default:
-      break;
-  }
-}
-
 function mapManualPaymentStatusToBucket(
   status: string | null,
   buckets: AdminOrderMetrics["byStatus"],
@@ -194,25 +157,22 @@ function mapDeliveryStatusToBucket(
 export async function fetchAdminOrderMetrics(
   range: OrderMetricsDateRange = {},
 ): Promise<AdminOrderMetrics> {
-  const [quotesRes, standaloneRes, manualRes, deliveriesRes] = await Promise.all([
+  const [quotesRes, manualRes, deliveriesRes] = await Promise.all([
     applyDateRange(
       supabase
         .from("quotes")
         .select("user_id, status, total_amount, is_preorder, payment_status, deposit_amount, remaining_amount"),
       range,
     ),
-    applyDateRange(supabase.from("standalone_purchases").select("status, amount"), range),
     applyDateRange(supabase.from("manual_payments").select("status, amount"), range),
     applyDateRange(supabase.from("subscription_deliveries").select("status"), range),
   ]);
 
   if (quotesRes.error) throw quotesRes.error;
-  if (standaloneRes.error) throw standaloneRes.error;
   if (manualRes.error) throw manualRes.error;
   if (deliveriesRes.error) throw deliveriesRes.error;
 
   const quotes = (quotesRes.data ?? []) as QuoteMetricRow[];
-  const standalonePurchases = (standaloneRes.data ?? []) as StandalonePurchaseMetricRow[];
   const manualPayments = (manualRes.data ?? []) as ManualPaymentMetricRow[];
   const subscriptionDeliveries = (deliveriesRes.data ?? []) as SubscriptionDeliveryMetricRow[];
 
@@ -235,10 +195,6 @@ export async function fetchAdminOrderMetrics(
     mapQuoteStatusToBucket(quote.status, byStatus, quoteCounters);
   }
 
-  for (const purchase of standalonePurchases) {
-    mapStandaloneStatusToBucket(purchase.status, byStatus);
-  }
-
   for (const payment of manualPayments) {
     mapManualPaymentStatusToBucket(payment.status, byStatus);
   }
@@ -248,21 +204,19 @@ export async function fetchAdminOrderMetrics(
   }
 
   const quotesRevenue = quotes.reduce((acc, quote) => acc + (quote.total_amount ?? 0), 0);
-  const standaloneRevenue = standalonePurchases.reduce((acc, purchase) => acc + (purchase.amount ?? 0), 0);
   const manualRevenue = manualPayments.reduce((acc, payment) => acc + (payment.amount ?? 0), 0);
-  const totalRevenue = quotesRevenue + standaloneRevenue + manualRevenue;
+  const totalRevenue = quotesRevenue + manualRevenue;
 
   const totalOrders =
-    quotes.length + standalonePurchases.length + manualPayments.length + subscriptionDeliveries.length;
+    quotes.length + manualPayments.length + subscriptionDeliveries.length;
 
-  const ordersWithValue = quotes.length + standalonePurchases.length + manualPayments.length;
+  const ordersWithValue = quotes.length + manualPayments.length;
   const preorders = quotes.filter((quote) => quote.is_preorder);
   const uniqueQuoteUsers = new Set(quotes.map((quote) => quote.user_id).filter(Boolean)).size;
 
   return {
     byType: {
       subscriptionDeliveries: subscriptionDeliveries.length,
-      standalonePurchases: standalonePurchases.length,
       manualPayments: manualPayments.length,
       quotes: quotes.length,
     },
@@ -270,7 +224,6 @@ export async function fetchAdminOrderMetrics(
     total: totalOrders,
     revenue: totalRevenue,
     averageTicket: ordersWithValue > 0 ? totalRevenue / ordersWithValue : 0,
-    standaloneSales: standalonePurchases.length,
     quotes: {
       total: quotes.length,
       uniqueUsers: uniqueQuoteUsers,

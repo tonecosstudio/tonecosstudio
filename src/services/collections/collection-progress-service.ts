@@ -3,9 +3,7 @@
  *
  * Soma, só das próprias linhas do cliente, os
  * `collection_character_id` distintos com `status = 'delivered'` em
- * `subscription_deliveries` (plano/assinatura) E em
- * `standalone_purchases` (avulso). Contar só o plano subcontaria quem
- * comprou avulso; contar só o avulso subcontaria quem é assinante.
+ * `subscription_deliveries` (plano/assinatura).
  *
  * Fontes (nada novo no banco, nenhum SQL aplicado aqui):
  * - coleção: `collections` por `slug` — visível ao cliente só quando
@@ -16,9 +14,7 @@
  *   catalog items"); o total vem daqui, não da coluna
  *   `collections.total_characters`, que pode estar desatualizada;
  * - plano: `subscriptions` do próprio usuário + `subscription_deliveries`
- *   (RLS `subscription_deliveries_select_own`, via `subscriptions`);
- * - avulso: `standalone_purchases` do próprio usuário (RLS
- *   `standalone_purchases_select_own`).
+ *   (RLS `subscription_deliveries_select_own`, via `subscriptions`).
  *
  * Falha fechada para `null` (o chamador mostra "a confirmar", nunca um
  * número inventado):
@@ -69,7 +65,7 @@ type TonartCollectionProgress = {
   collectionName: string;
   /** Personagens cadastrados na coleção (fonte do total). */
   total: number;
-  /** Personagens distintos com entrega confirmada (plano + avulso). */
+  /** Personagens distintos com entrega confirmada (plano). */
   owned: number;
   ownedCharacterIds: string[];
 };
@@ -186,15 +182,6 @@ export async function listMyCollectionProgress(
     if (error) throw error;
     delivered.push(...collectCharacterIds(data));
   }
-  const { data: standaloneData, error: standaloneError } = await tonart
-    .from("standalone_purchases")
-    .select("collection_character_id")
-    .eq("user_id", userId)
-    .eq("collection_id", collection.id)
-    .eq("status", "delivered")
-    .limit(500);
-  if (standaloneError) throw standaloneError;
-  delivered.push(...collectCharacterIds(standaloneData));
 
   const owned = new Set<string>();
   for (const characterId of delivered) {
