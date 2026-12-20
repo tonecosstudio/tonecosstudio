@@ -11,11 +11,12 @@ import { supabase } from "@/integrations/supabase/client";
 //   campos que o cálculo consome (status, estimatedDuration).
 // - APOSENTADOS (Onda B4): os describes de completeStage e uploadStagePhoto
 //   cobriam funções apagadas na B4, sem chamador de produção. Completar
-//   estágio hoje é updateProductionStage/updateProductionStageRpc
-//   (provados em production-service.test.ts e
-//   admin-production-mutations-service.test.ts); upload de foto de estágio
-//   não tem equivalente vivo (o bucket production-photos não é referenciado
-//   por nenhum código de produção atual).
+//   estágio era updateProductionStage/updateProductionStageRpc —
+//   aposentados na Tranche 2 do gateway admin-rpc (patch T2-P5,
+//   2026-12-16), junto das RPCs fósseis admin_update_production_stage*;
+//   upload de foto de estágio não tem equivalente vivo (o bucket
+//   production-photos não é referenciado por nenhum código de produção
+//   atual).
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
