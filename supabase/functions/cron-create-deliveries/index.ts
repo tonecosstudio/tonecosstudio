@@ -10,7 +10,7 @@ import {
   logCronStart,
   logCronSuccess,
 } from "../_shared/cron-logger.ts";
-import { ADMIN_ACCESS_ROLES } from "../_shared/roles.ts";
+import { getAdminAlertRecipients } from "../_shared/admin-recipients.ts";
 import { requireRateLimitedSharedSecret } from "../_shared/secret-rate-limit.ts";
 import { getServiceClient } from "../_shared/supabase.ts";
 import { EmailService, escapeHtml, getEmailConfig, sanitizeEmailSubject } from "../_shared/email.ts";
@@ -98,13 +98,9 @@ async function sendPartialFailureAlert(params: {
   deliveriesCreated: number;
 }): Promise<void> {
   const supabase = getServiceClient();
-  const { data: admins, error } = await supabase
-    .from("profiles")
-    .select("email, full_name")
-    .in("role", ADMIN_ACCESS_ROLES);
+  const admins = await getAdminAlertRecipients(supabase);
 
-  if (error) throw new Error(`Failed to load admins: ${error.message}`);
-  if (!admins?.length) return;
+  if (!admins.length) return;
 
   const rows = params.errors
     .map(

@@ -9,9 +9,12 @@
  * - 34.8: Send alert notifications for critical errors
  */
 
+import {
+  type AdminAlertRecipient,
+  getAdminAlertRecipients,
+} from "./admin-recipients.ts";
 import { EmailService, getEmailConfig } from "./email.ts";
 import { createEdgeLogger } from "./edge-logger.ts";
-import { ADMIN_ACCESS_ROLES } from "./roles.ts";
 import { getServiceClient } from "./supabase.ts";
 
 const log = createEdgeLogger("cron-logger");
@@ -183,14 +186,17 @@ async function sendCronErrorAlert(
     timeZone: "America/Bahia",
   });
 
-  // Get admin profiles for alerts
-  const { data: adminProfiles, error: profileError } = await supabase
-    .from("profiles")
-    .select("email, full_name")
-    .in("role", ADMIN_ACCESS_ROLES);
+  // Get admin alert recipients from the canonical admin authority
+  let adminProfiles: AdminAlertRecipient[] = [];
+  let recipientsError: unknown = null;
+  try {
+    adminProfiles = await getAdminAlertRecipients(supabase);
+  } catch (error) {
+    recipientsError = error;
+  }
 
-  if (profileError || !adminProfiles || adminProfiles.length === 0) {
-    log.warn("cron_alert_recipients_missing", { error: profileError, logId });
+  if (recipientsError || adminProfiles.length === 0) {
+    log.warn("cron_alert_recipients_missing", { error: recipientsError, logId });
     return;
   }
 
