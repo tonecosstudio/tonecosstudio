@@ -154,7 +154,6 @@ export const AUTH_ROUTES = {
   payments: "/perfil/pagamentos",
   paymentDetails: "/perfil/pagamentos/:paymentId",
   subscribeCollection: "/colecoes/:slug/assinar",
-  wishlist: "/wishlist",
   dashboard: "/dashboard",
   notifications: "/notificacoes",
   orderProgress: "/pedido/:orderType/:orderId/progresso",
