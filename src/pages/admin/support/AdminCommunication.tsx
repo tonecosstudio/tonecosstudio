@@ -4,9 +4,7 @@ import {
   FileText,
   HeadphonesIcon,
   History,
-  Megaphone,
 } from "lucide-react";
-import { GroupsContent } from "@/components/groups/GroupsContent";
 import { AdminLayout } from "@/components/admin/shared/AdminLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ADMIN_ROUTES } from "@/config/routes";
@@ -17,14 +15,12 @@ import CommunicationTemplates from "./CommunicationTemplates";
 
 type CommunicationTab =
   | "support"
-  | "groups"
   | "templates"
   | "notifications"
   | "history";
 
 const COMMUNICATION_TAB_PATHS: Record<CommunicationTab, string> = {
   support: ADMIN_ROUTES.communication,
-  groups: ADMIN_ROUTES.communicationGroups,
   templates: ADMIN_ROUTES.communicationTemplates,
   notifications: ADMIN_ROUTES.communicationNotifications,
   history: ADMIN_ROUTES.communicationHistory,
@@ -35,7 +31,6 @@ function isCommunicationTab(value: string): value is CommunicationTab {
 }
 
 function getCurrentTab(pathname: string): CommunicationTab {
-  if (pathname === ADMIN_ROUTES.communicationGroups) return "groups";
   if (pathname === ADMIN_ROUTES.communicationTemplates) return "templates";
   if (pathname === ADMIN_ROUTES.communicationNotifications) return "notifications";
   if (pathname === ADMIN_ROUTES.communicationHistory) return "history";
@@ -68,19 +63,15 @@ export default function AdminCommunication() {
             Central de comunicacao
           </h1>
           <p className="mt-1 text-xs uppercase tracking-wider text-[hsl(0,0%,45%)]">
-            Suporte, grupos e notificacoes administrativas
+            Suporte e notificacoes administrativas
           </p>
         </div>
 
         <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-          <TabsList className="grid h-auto w-full grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
             <TabsTrigger value="support">
               <HeadphonesIcon className="mr-2 h-4 w-4" />
               Suporte
-            </TabsTrigger>
-            <TabsTrigger value="groups">
-              <Megaphone className="mr-2 h-4 w-4" />
-              Grupos
             </TabsTrigger>
             <TabsTrigger value="templates">
               <FileText className="mr-2 h-4 w-4" />
@@ -98,10 +89,6 @@ export default function AdminCommunication() {
 
           <TabsContent value="support" className="space-y-4">
             <AdminSupport />
-          </TabsContent>
-
-          <TabsContent value="groups" className="space-y-4">
-            <GroupsContent showHeader={false} />
           </TabsContent>
 
           <TabsContent value="templates" className="space-y-4">
