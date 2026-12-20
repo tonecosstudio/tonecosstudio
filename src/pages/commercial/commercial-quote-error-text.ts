@@ -21,6 +21,14 @@ const exact: Record<string, string> = {
     "Não foi possível validar o comprovante vinculado a esta pré-venda.",
   catalog_preorder_voucher_response_invalid:
     "O servidor não confirmou o envio do comprovante. Atualize o histórico para conferir o status.",
+  stripe_payments_disabled:
+    "O pagamento com Pix ou cartão ainda não está disponível. A equipe enviará as instruções de pagamento.",
+  stripe_checkout_input_invalid:
+    "Não foi possível abrir o pagamento deste orçamento. Atualize a página e tente novamente.",
+  stripe_checkout_unavailable:
+    "Não foi possível abrir o pagamento agora. Tente novamente em alguns instantes.",
+  stripe_checkout_response_invalid:
+    "O servidor retornou uma resposta inesperada ao abrir o pagamento. Tente novamente.",
   catalog_quote_list_query_invalid:
     "Não foi possível carregar esta página de orçamentos.",
   catalog_quote_count_invalid:
