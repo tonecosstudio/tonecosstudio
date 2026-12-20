@@ -1,20 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import {
-  createPricingTierSchema,
-  updatePricingTierSchema,
-} from "@/lib/validations/pricing-tiers";
-import {
-  createPricingTier,
-  deactivatePricingTier,
   fetchPricingTiersWithStats,
   getDefaultPricingTier,
   getPricingTier,
   listActivePricingTiers,
   propagateTierPricing,
-  updatePricingTier,
 } from "@/services/pricing/pricing-tiers-service";
-import type { CreatePricingTierInput, UpdatePricingTierInput } from "@/types/pricing-tiers";
 
 export { fetchPricingTiersWithStats } from "@/services/pricing/pricing-tiers-service";
 
@@ -61,92 +53,6 @@ export function useDefaultPricingTier() {
     queryKey: [...pricingTiersKeys.all, "default"],
     queryFn: getDefaultPricingTier,
     staleTime: 5 * 60 * 1000,
-  });
-}
-
-export function useCreatePricingTier() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
-    mutationFn: async (input: CreatePricingTierInput) => {
-      const validated = createPricingTierSchema.parse(input);
-      return createPricingTier(validated);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: pricingTiersKeys.all });
-
-      toast({
-        title: "Nivel criado",
-        description: "O nivel de preco foi criado com sucesso.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Erro ao criar nivel",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-}
-
-export function useUpdatePricingTier() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
-    mutationFn: async ({
-      tierId,
-      input,
-    }: {
-      tierId: string;
-      input: UpdatePricingTierInput;
-    }) => {
-      const validated = updatePricingTierSchema.parse(input);
-      return updatePricingTier({ tierId, input: validated });
-    },
-    onSuccess: (tierId) => {
-      queryClient.invalidateQueries({ queryKey: pricingTiersKeys.all });
-      queryClient.invalidateQueries({ queryKey: pricingTiersKeys.detail(tierId) });
-
-      toast({
-        title: "Nivel atualizado",
-        description: "O nivel de preco foi atualizado com sucesso.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Erro ao atualizar nivel",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-}
-
-export function useDeactivatePricingTier() {
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  return useMutation({
-    mutationFn: deactivatePricingTier,
-    onSuccess: (tierId) => {
-      queryClient.invalidateQueries({ queryKey: pricingTiersKeys.all });
-      queryClient.invalidateQueries({ queryKey: pricingTiersKeys.detail(tierId) });
-
-      toast({
-        title: "Nivel desativado",
-        description: "O nivel de preco foi desativado com sucesso.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Erro ao desativar nivel",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
   });
 }
 
