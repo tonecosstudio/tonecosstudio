@@ -339,26 +339,6 @@ describe("EmailService", () => {
     });
   });
 
-  describe("Production Started Email", () => {
-    it("should have sendProductionStarted method", () => {
-      expect(emailService.sendProductionStarted).toBeDefined();
-      expect(typeof emailService.sendProductionStarted).toBe("function");
-    });
-
-    it("should throw error for invalid delivery ID", async () => {
-      await expect(
-        emailService.sendProductionStarted("invalid-id"),
-      ).rejects.toThrow();
-    });
-
-    it("should throw error for non-existent delivery", async () => {
-      const nonExistentId = "00000000-0000-0000-0000-000000000000";
-      await expect(
-        emailService.sendProductionStarted(nonExistentId),
-      ).rejects.toThrow();
-    });
-  });
-
   describe("Shipping Notification Email", () => {
     it("should have sendShippingNotification method", () => {
       expect(emailService.sendShippingNotification).toBeDefined();

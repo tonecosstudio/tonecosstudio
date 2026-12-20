@@ -3,7 +3,6 @@ import {
   ALL_ORDER_STATUS_OPTIONS,
   MANUAL_PAYMENT_STATUS_OPTIONS,
   QUOTE_STATUS_OPTIONS,
-  STANDALONE_PURCHASE_STATUS_OPTIONS,
   SUBSCRIPTION_DELIVERY_STATUS_OPTIONS,
   isOrderStatus,
 } from "@/config/admin-order-status";
@@ -15,7 +14,6 @@ import type {
   PaginatedResponse,
   PaginationParams,
   QuoteStatus,
-  StandalonePurchaseStatus,
   StatusHistoryEntry,
   SubscriptionDeliveryStatus,
   UnifiedOrder,
@@ -39,9 +37,6 @@ export type OrderStatusHistoryEntry = Omit<StatusHistoryEntry, "oldStatus"> & {
 
 const SUBSCRIPTION_STATUS_SET = new Set<SubscriptionDeliveryStatus>(
   SUBSCRIPTION_DELIVERY_STATUS_OPTIONS.map((option) => option.value),
-);
-const STANDALONE_STATUS_SET = new Set<StandalonePurchaseStatus>(
-  STANDALONE_PURCHASE_STATUS_OPTIONS.map((option) => option.value),
 );
 const MANUAL_PAYMENT_STATUS_SET = new Set<ManualPaymentStatus>(
   MANUAL_PAYMENT_STATUS_OPTIONS.map((option) => option.value),
@@ -71,15 +66,6 @@ function filterSubscriptionStatuses(
   return statuses.filter(
     (status): status is SubscriptionDeliveryStatus =>
       SUBSCRIPTION_STATUS_SET.has(status as SubscriptionDeliveryStatus),
-  );
-}
-
-function filterStandaloneStatuses(
-  statuses: OrderStatus[],
-): StandalonePurchaseStatus[] {
-  return statuses.filter(
-    (status): status is StandalonePurchaseStatus =>
-      STANDALONE_STATUS_SET.has(status as StandalonePurchaseStatus),
   );
 }
 
@@ -256,111 +242,6 @@ async function fetchSubscriptionOrders(
   });
 }
 
-async function fetchStandaloneOrders(
-  filters: OrderFilters,
-  options: { userId?: string; orderId?: string } = {},
-): Promise<UnifiedOrder[]> {
-  const statuses = filterStandaloneStatuses(filters.status);
-  if (filters.status.length > 0 && statuses.length === 0) return [];
-
-  let query = supabase.from("standalone_purchases").select(`
-    id,
-    status,
-    user_id,
-    collection_id,
-    cycle_id,
-    character_id,
-    amount,
-    paid_amount,
-    balance_amount,
-    price_deposit,
-    price_balance,
-    price_full,
-    deposit_paid_at,
-    balance_paid_at,
-    balance_due_date,
-    payment_voucher_deposit_url,
-    payment_voucher_balance_url,
-    tracking_code,
-    expected_delivery_date,
-    actual_delivery_date,
-    created_at,
-    updated_at,
-    collections (
-      id,
-      name,
-      slug
-    ),
-    collection_characters (
-      id,
-      name,
-      image_url
-    )
-  `);
-
-  if (statuses.length > 0) query = query.in("status", statuses);
-  if (filters.dateFrom) query = query.gte("created_at", filters.dateFrom);
-  if (filters.dateTo) query = query.lte("created_at", filters.dateTo);
-  if (options.userId) query = query.eq("user_id", options.userId);
-  if (options.orderId) query = query.eq("id", options.orderId);
-
-  const { data, error } = await query;
-  if (error) throw new Error(`Erro ao buscar compras avulsas: ${error.message}`);
-
-  const rows = data ?? [];
-  const profiles = await fetchProfilesMap(uniqueStrings(rows.map((row) => row.user_id)));
-
-  return rows.map((row): UnifiedOrder => {
-    const status = requireOrderStatus(row.status, `standalone_purchases:${row.id}`);
-    const profile = profiles.get(row.user_id);
-    const collection = row.collections;
-    const character = row.collection_characters;
-
-    return {
-      id: row.id,
-      type: "standalone_purchase",
-      status,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
-      customer: {
-        id: row.user_id,
-        name: profile?.full_name || "Nome não disponível",
-        email: profile?.email || "Email não disponível",
-      },
-      collection: collection
-        ? {
-            id: collection.id,
-            name: collection.name,
-            slug: collection.slug || "",
-          }
-        : null,
-      amount: row.amount,
-      trackingCode: row.tracking_code,
-      expectedDeliveryDate: row.expected_delivery_date,
-      actualDeliveryDate: row.actual_delivery_date,
-      standalonePurchase: {
-        cycleId: row.cycle_id,
-        characterId: row.character_id,
-        priceDeposit: row.price_deposit ?? 0,
-        priceBalance: row.price_balance ?? row.balance_amount ?? 0,
-        priceFull: row.price_full ?? row.amount,
-        depositPaidAt: row.deposit_paid_at,
-        balancePaidAt: row.balance_paid_at,
-        balanceDueDate: row.balance_due_date,
-        depositVoucherUrl: row.payment_voucher_deposit_url,
-        balanceVoucherUrl: row.payment_voucher_balance_url,
-        character: character
-          ? {
-              id: character.id,
-              name: character.name ?? "Personagem sem nome",
-              imageUrl: character.image_url,
-            }
-          : undefined,
-      },
-    };
-  });
-}
-
 async function fetchManualPaymentOrders(
   filters: OrderFilters,
   options: { userId?: string } = {},
@@ -521,9 +402,6 @@ export async function fetchUnifiedOrders(
   if (filters.type === "all" || filters.type === "subscription_delivery") {
     requests.push(fetchSubscriptionOrders(filters));
   }
-  if (filters.type === "all" || filters.type === "standalone_purchase") {
-    requests.push(fetchStandaloneOrders(filters));
-  }
   if (filters.type === "all" || filters.type === "manual_payment") {
     requests.push(fetchManualPaymentOrders(filters));
   }
@@ -560,17 +438,6 @@ export async function countOrdersByStatus(
     sources.push(
       supabase
         .from("subscription_deliveries")
-        .select("status")
-        .then(({ data, error }) => {
-          if (error) throw error;
-          return data ?? [];
-        }),
-    );
-  }
-  if (type === "all" || type === "standalone_purchase") {
-    sources.push(
-      supabase
-        .from("standalone_purchases")
         .select("status")
         .then(({ data, error }) => {
           if (error) throw error;
@@ -626,30 +493,20 @@ const EMPTY_FILTERS: OrderFilters = {
 
 export async function fetchOrderById(
   orderId: string,
-  orderType: "subscription_delivery" | "standalone_purchase",
+  orderType: "subscription_delivery",
 ): Promise<UnifiedOrder | null> {
-  const orders =
-    orderType === "subscription_delivery"
-      ? await fetchSubscriptionOrders(
-          { ...EMPTY_FILTERS, type: "subscription_delivery" },
-          { orderId },
-        )
-      : await fetchStandaloneOrders(
-          { ...EMPTY_FILTERS, type: "standalone_purchase" },
-          { orderId },
-        );
+  const orders = await fetchSubscriptionOrders(
+    { ...EMPTY_FILTERS, type: orderType },
+    { orderId },
+  );
 
   return orders[0] ?? null;
 }
 
 export async function fetchOrdersByUserId(userId: string): Promise<UnifiedOrder[]> {
-  const [deliveries, purchases, payments, quotes] = await Promise.all([
+  const [deliveries, payments, quotes] = await Promise.all([
     fetchSubscriptionOrders(
       { ...EMPTY_FILTERS, type: "subscription_delivery" },
-      { userId },
-    ),
-    fetchStandaloneOrders(
-      { ...EMPTY_FILTERS, type: "standalone_purchase" },
       { userId },
     ),
     fetchManualPaymentOrders(
@@ -659,7 +516,7 @@ export async function fetchOrdersByUserId(userId: string): Promise<UnifiedOrder[
     fetchQuoteOrders({ ...EMPTY_FILTERS, type: "quote" }, { userId }),
   ]);
 
-  return sortNewestFirst([...deliveries, ...purchases, ...payments, ...quotes]);
+  return sortNewestFirst([...deliveries, ...payments, ...quotes]);
 }
 
 export async function fetchOrderStatusHistory(

@@ -6,7 +6,6 @@
  * payloads through the authenticated `send-email` Edge Function.
  */
 
-import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { CONTACT } from "@/config/constants";
 import { logInfo, logWarn } from "@/lib/logger";
@@ -39,22 +38,6 @@ class EmailServiceError extends Error {
     super(message);
     this.name = "EmailServiceError";
   }
-}
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => {
-    const entities: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
-    return entities[char] ?? char;
-  });
 }
 
 function legacyFlowRetired(flow: string): never {
@@ -215,89 +198,6 @@ class EmailService {
 
   isConfigured(): boolean {
     return Boolean(this.config.from && this.config.fromName);
-  }
-
-  /**
-   * The only remaining domain helper with an active browser caller.
-   * `markProductionComplete()` calls this with a standalone purchase id, so resolve exactly
-   * that resource instead of pretending it is a subscription delivery.
-   */
-  async sendProductionStarted(purchaseId: string): Promise<void> {
-    if (!UUID_PATTERN.test(purchaseId)) {
-      throw new EmailServiceError(
-        "Invalid standalone purchase id",
-        "PURCHASE_NOT_FOUND",
-        false,
-      );
-    }
-
-    const { data: purchase, error: purchaseError } = await supabase
-      .from("standalone_purchases")
-      .select("id, user_id, collection_id, status")
-      .eq("id", purchaseId)
-      .maybeSingle();
-
-    if (purchaseError || !purchase) {
-      throw new EmailServiceError(
-        `Standalone purchase not found: ${purchaseError?.message || purchaseId}`,
-        "PURCHASE_NOT_FOUND",
-        false,
-      );
-    }
-
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("email, full_name, display_name")
-      .eq("id", purchase.user_id)
-      .maybeSingle();
-
-    if (profileError || !profile?.email) {
-      throw new EmailServiceError(
-        `User email not found: ${profileError?.message || purchase.user_id}`,
-        "USER_EMAIL_NOT_FOUND",
-        false,
-      );
-    }
-
-    let collectionName = "sua coleção";
-    if (purchase.collection_id) {
-      const { data: collection, error: collectionError } = await supabase
-        .from("collections")
-        .select("name")
-        .eq("id", purchase.collection_id)
-        .maybeSingle();
-
-      if (collectionError) {
-        throw new EmailServiceError(
-          `Collection lookup failed: ${collectionError.message}`,
-          "COLLECTION_NOT_FOUND",
-          false,
-        );
-      }
-      if (collection?.name) collectionName = collection.name;
-    }
-
-    const userName =
-      profile.full_name || profile.display_name || profile.email.split("@")[0];
-    const safeUserName = escapeHtml(userName);
-    const safeCollection = escapeHtml(collectionName);
-    const dashboardUrl = `${window.location.origin}/my-orders`;
-
-    const html = `
-      <p>Olá, ${safeUserName}.</p>
-      <p>Há uma atualização de produção para ${safeCollection}.</p>
-      <p>Status atual do pedido: <strong>${escapeHtml(purchase.status)}</strong>.</p>
-      <p><a href="${escapeHtml(dashboardUrl)}">Acompanhar pedido</a></p>
-    `.trim();
-
-    await this.sendEmail(
-      profile.email,
-      `Atualização de produção do seu pedido ${CONTACT.COMPANY_NAME}`,
-      html,
-      "production_update",
-      purchase.user_id,
-      { purchase_id: purchase.id, status: purchase.status },
-    );
   }
 
   // The methods below remain as an explicit compatibility surface for old callers/tests.
