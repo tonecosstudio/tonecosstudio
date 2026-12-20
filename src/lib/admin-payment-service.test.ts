@@ -1,14 +1,13 @@
 /**
  * Unit tests for AdminPaymentService
  *
- * Tests bulk operations: bulkApprovePayments, exportPaymentsToCSV, bulkSendMessage
+ * Tests bulk operations: exportPaymentsToCSV, bulkSendMessage
  * Requirements: 12.1-12.15
  */
 
 import { describe, test, expect, vi, beforeEach, type Mock } from "vitest";
 import {
   listPendingPayments,
-  bulkApprovePayments,
   exportPaymentsToCSV,
   bulkSendMessage,
 } from "./admin-payment-service";
@@ -34,10 +33,6 @@ vi.mock("@/integrations/supabase/client", () => ({
       })),
     })),
   },
-}));
-
-vi.mock("@/services/payments/payment-service", () => ({
-  approvePayment: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock("@/services/support/message-service", () => ({
@@ -163,89 +158,6 @@ describe("AdminPaymentService", () => {
         }),
       ]);
       expect(supabaseFromMock).toHaveBeenCalledTimes(5);
-    });
-  });
-
-  describe("bulkApprovePayments", () => {
-    test("should approve only payments with status under_review", async () => {
-      const paymentIds = ["payment-1", "payment-2", "payment-3"];
-      const adminId = "admin-1";
-
-      supabaseFromMock
-        .mockReturnValueOnce({
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              single: vi.fn().mockResolvedValue({
-                data: { status: "under_review" },
-                error: null,
-              }),
-            }),
-          }),
-        })
-        .mockReturnValueOnce({
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              single: vi.fn().mockResolvedValue({
-                data: { status: "pending" },
-                error: null,
-              }),
-            }),
-          }),
-        })
-        .mockReturnValueOnce({
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              single: vi.fn().mockResolvedValue({
-                data: { status: "under_review" },
-                error: null,
-              }),
-            }),
-          }),
-        });
-
-      const result = await bulkApprovePayments(paymentIds, adminId);
-
-      expect(result.success_count).toBe(2);
-      expect(result.failure_count).toBe(1);
-      expect(result.errors[0].payment_id).toBe("payment-2");
-      expect(result.errors[0].error).toContain("must be 'under_review'");
-    });
-
-    test("should call progress callback when provided", async () => {
-      const paymentIds = ["payment-1", "payment-2"];
-      const adminId = "admin-1";
-      const progressCallback = vi.fn();
-
-      supabaseFromMock
-        .mockReturnValueOnce({
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              single: vi.fn().mockResolvedValue({
-                data: { status: "under_review" },
-                error: null,
-              }),
-            }),
-          }),
-        })
-        .mockReturnValueOnce({
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              single: vi.fn().mockResolvedValue({
-                data: { status: "under_review" },
-                error: null,
-              }),
-            }),
-          }),
-        });
-
-      const result = await bulkApprovePayments(
-        paymentIds,
-        adminId,
-        progressCallback,
-      );
-
-      expect(progressCallback).toHaveBeenCalled();
-      expect(result.success_count).toBe(2);
     });
   });
 

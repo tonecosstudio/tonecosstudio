@@ -1,53 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  blockProduction,
   fetchProductionMetrics,
   fetchProductionQueue,
-  unblockProduction,
-  updateProductionStage,
   type PaginationParams,
   type ProductionFilters,
 } from "./production-service";
-import { assignProductionRpc } from "./admin-production-mutations-service";
-
-const mutationMocks = vi.hoisted(() => ({
-  assignProductionRpc: vi.fn(),
-  blockProductionRpc: vi.fn(),
-  unblockProductionRpc: vi.fn(),
-  updateProductionEstimatedCompletionRpc: vi.fn(),
-  updateProductionNotesRpc: vi.fn(),
-  updateProductionScheduleRpc: vi.fn(),
-  updateProductionStageRpc: vi.fn(),
-}));
-
-const productionNotificationMocks = vi.hoisted(() => ({
-  sendAssignmentNotification: vi.fn().mockResolvedValue(undefined),
-  sendDelayNotification: vi.fn().mockResolvedValue(undefined),
-  sendStageUpdate: vi.fn().mockResolvedValue(undefined),
-}));
-
-const stageServiceMocks = vi.hoisted(() => ({
-  calculateEstimatedCompletion: vi.fn(),
-}));
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: vi.fn(),
-  },
-}));
-
-vi.mock("./admin-production-mutations-service", () => mutationMocks);
-
-vi.mock("./stage-service", () => ({
-  calculateEstimatedCompletion: stageServiceMocks.calculateEstimatedCompletion,
-}));
-
-vi.mock("@/services/notifications/production-notification-service", () => ({
-  productionNotificationService: {
-    sendAssignmentNotification: productionNotificationMocks.sendAssignmentNotification,
-    sendDelayNotification: productionNotificationMocks.sendDelayNotification,
-    sendStageUpdate: productionNotificationMocks.sendStageUpdate,
   },
 }));
 
@@ -165,33 +127,6 @@ describe("Production Service", () => {
     stageRows = [makeStageRow()];
     profileRows = [makeProfile()];
     installReadMocks();
-
-    stageServiceMocks.calculateEstimatedCompletion.mockResolvedValue(
-      new Date("2026-03-10T12:00:00Z"),
-    );
-
-    mutationMocks.updateProductionStageRpc.mockImplementation(
-      async (_queueId: string, stage: string) => {
-        stageRows[0] = { ...stageRows[0], stage_name: stage };
-      },
-    );
-    mutationMocks.assignProductionRpc.mockImplementation(
-      async ({ userId }: { userId: string }) => {
-        stageRows[0] = {
-          ...stageRows[0],
-          assigned_to: userId,
-          assigned_to_name: "Maria Santos",
-          assigned_at: "2026-03-02T10:00:00Z",
-        };
-      },
-    );
-    mutationMocks.blockProductionRpc.mockImplementation(async (_queueId: string, reason: string) => {
-      queueRows[0] = { ...queueRows[0], status: "on_hold", admin_notes: reason };
-    });
-    mutationMocks.unblockProductionRpc.mockImplementation(async () => {
-      queueRows[0] = { ...queueRows[0], status: "in_progress", admin_notes: null };
-    });
-    mutationMocks.updateProductionEstimatedCompletionRpc.mockResolvedValue(undefined);
   });
 
   describe("fetchProductionQueue", () => {
@@ -265,58 +200,6 @@ describe("Production Service", () => {
       expect(result.statuses.completed).toBe(1);
       expect(result.priorities.critical).toBe(1);
       expect(result.urgent.deadlineCritical).toBe(1);
-    });
-  });
-
-  describe("mutations", () => {
-    it("updates the stage through the mutation authority and rehydrates", async () => {
-      const result = await updateProductionStage("1", "printing");
-
-      expect(mutationMocks.updateProductionStageRpc).toHaveBeenCalledWith("1", "printing");
-      expect(result.currentStage).toBe("printing");
-      expect(result.productionStatus).toBe("in_production");
-    });
-
-    it("assigns production through the centralized admin RPC", async () => {
-      // O wrapper assignProduction (reidratação + notificação de
-      // atribuição) foi apagado na Onda B4 (95d08cc); a atribuição viva é
-      // assignProductionRpc direto — o comportamento dela (confirmação do
-      // atribuído) é provado em admin-production-mutations-service.test.ts
-      // e o mapeamento de argumentos em production-assignment.test.ts.
-      await assignProductionRpc({ queueId: "1", userId: "user-2" });
-
-      expect(mutationMocks.assignProductionRpc).toHaveBeenCalledWith({
-        queueId: "1",
-        userId: "user-2",
-        reason: undefined,
-      });
-    });
-
-    it("blocks production, recalculates the estimate, and notifies", async () => {
-      const result = await blockProduction("1", "Falta de material");
-
-      expect(mutationMocks.blockProductionRpc).toHaveBeenCalledWith("1", "Falta de material");
-      expect(mutationMocks.updateProductionEstimatedCompletionRpc).toHaveBeenCalledWith(
-        "1",
-        "2026-03-10T12:00:00.000Z",
-      );
-      expect(productionNotificationMocks.sendDelayNotification).toHaveBeenCalledWith(
-        "1",
-        "Falta de material",
-      );
-      expect(result.productionStatus).toBe("on_hold");
-      expect(result.productionNotes).toBe("Falta de material");
-    });
-
-    it("unblocks production and reports the current stage", async () => {
-      queueRows[0] = { ...queueRows[0], status: "on_hold" };
-      stageRows[0] = { ...stageRows[0], stage_name: "printing" };
-
-      const result = await unblockProduction("1");
-
-      expect(mutationMocks.unblockProductionRpc).toHaveBeenCalledWith("1");
-      expect(productionNotificationMocks.sendStageUpdate).toHaveBeenCalledWith("1", "printing");
-      expect(result.productionStatus).toBe("in_production");
     });
   });
 });

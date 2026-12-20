@@ -7,7 +7,6 @@ import { Send, Lock, FileText, Download, Trash2, Edit2, Check, X } from "lucide-
 import { useMessages } from "@/hooks/useMessages";
 import { useTypingIndicator } from "@/hooks/useTypingIndicator";
 import { TypingIndicator } from "@/components/chat/TypingIndicator";
-import { QuickRepliesSelector } from "@/components/admin/support/QuickRepliesSelector";
 import { ChatHeader } from "@/components/admin/support/ChatHeader";
 import { AttachmentUpload } from "@/components/chat/AttachmentUpload";
 import { toast } from "sonner";
@@ -233,10 +232,6 @@ export function ChatInterface({ conversationId, onOpenUserSidebar }: ChatInterfa
     }
   };
 
-  const handleQuickReplySelect = (message: string) => {
-    setNewMessageRaw(message);
-  };
-
   const handleFilesSelected = (files: File[]) => {
     setSelectedFiles(files);
   };
@@ -360,10 +355,6 @@ export function ChatInterface({ conversationId, onOpenUserSidebar }: ChatInterfa
                 <Lock className="h-4 w-4 mr-2" />
                 Nota Interna
               </Button>
-              <QuickRepliesSelector
-                onSelect={handleQuickReplySelect}
-                userId={conversation?.user_id}
-              />
             </div>
 
             <AttachmentUpload

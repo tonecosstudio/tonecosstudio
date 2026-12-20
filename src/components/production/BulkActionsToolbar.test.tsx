@@ -9,8 +9,6 @@ import { BulkActionsToolbar } from './BulkActionsToolbar';
 describe('BulkActionsToolbar', () => {
   const defaultProps = {
     selectedCount: 3,
-    onAssign: vi.fn(),
-    onUpdateStage: vi.fn(),
     onExportCSV: vi.fn(),
     onClearSelection: vi.fn(),
   };
@@ -32,29 +30,11 @@ describe('BulkActionsToolbar', () => {
     expect(screen.getByText('5 itens selecionados')).toBeInTheDocument();
   });
 
-  it('renders all action buttons', () => {
+  it('renders the remaining action buttons', () => {
     render(<BulkActionsToolbar {...defaultProps} />);
-    
-    expect(screen.getByText('Atribuir')).toBeInTheDocument();
-    expect(screen.getByText('Atualizar Estágio')).toBeInTheDocument();
+
     expect(screen.getByText('Exportar CSV')).toBeInTheDocument();
     expect(screen.getByText('Limpar Seleção')).toBeInTheDocument();
-  });
-
-  it('calls onAssign when Atribuir button is clicked', () => {
-    const onAssign = vi.fn();
-    render(<BulkActionsToolbar {...defaultProps} onAssign={onAssign} />);
-    
-    fireEvent.click(screen.getByText('Atribuir'));
-    expect(onAssign).toHaveBeenCalledTimes(1);
-  });
-
-  it('calls onUpdateStage when Atualizar Estágio button is clicked', () => {
-    const onUpdateStage = vi.fn();
-    render(<BulkActionsToolbar {...defaultProps} onUpdateStage={onUpdateStage} />);
-    
-    fireEvent.click(screen.getByText('Atualizar Estágio'));
-    expect(onUpdateStage).toHaveBeenCalledTimes(1);
   });
 
   it('calls onExportCSV when Exportar CSV button is clicked', () => {

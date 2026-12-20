@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   Bot,
@@ -22,7 +22,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -30,44 +29,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  useCatalogCurationCollections,
   useCatalogCurationOverview,
   useCatalogCurationQueue,
   useCatalogImportBatches,
   useClassifyCatalogCurationImage,
-  usePublishCatalogCurationItem,
   useUpdateCatalogCurationStatus,
   type CatalogCurationItem,
   type CatalogCurationStatus,
-  type CatalogMediaType,
-  type CatalogPriceMode,
-  type CatalogVariantType,
   type CatalogVisibility,
 } from "@/hooks/admin/useCatalogCuration";
 import { useToast } from "@/hooks/use-toast";
 import { getCatalogPublicTags } from "@/lib/catalog-utils";
 import { PUBLIC_ROUTES } from "@/config/routes";
-
-type PublishForm = {
-  name: string;
-  description: string;
-  characterName: string;
-  variantName: string;
-  variantType: CatalogVariantType;
-  sourceTitle: string;
-  mediaType: CatalogMediaType;
-  franchise: string;
-  category: string;
-  subcategory: string;
-  tags: string;
-  catalogVisibility: CatalogVisibility;
-  collectionId: string;
-  priceMode: CatalogPriceMode;
-  priceStandaloneOverride: string;
-  priceCoinsOverride: string;
-};
 
 type ReviewQuickFilter = "all" | "generic" | "visual" | "duplicate" | "ready";
 
@@ -137,25 +111,6 @@ function formatDateTime(value: string | null | undefined) {
     timeStyle: "short",
   }).format(new Date(value));
 }
-
-const EMPTY_FORM: PublishForm = {
-  name: "",
-  description: "",
-  characterName: "",
-  variantName: "",
-  variantType: "default",
-  sourceTitle: "",
-  mediaType: "other",
-  franchise: "",
-  category: "",
-  subcategory: "",
-  tags: "",
-  catalogVisibility: "hidden",
-  collectionId: "none",
-  priceMode: "consultation",
-  priceStandaloneOverride: "",
-  priceCoinsOverride: "",
-};
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Erro inesperado";
@@ -244,53 +199,12 @@ function getPublicTagLabels(item: CatalogCurationItem) {
   );
 }
 
-function buildInitialForm(item: CatalogCurationItem | null): PublishForm {
-  if (!item) return EMPTY_FORM;
-
-  const name = item.proposed_name || cleanFileName(item.file_name);
-  return {
-    ...EMPTY_FORM,
-    name,
-    characterName: item.character_name || name.replace(/\s+\([^)]+\)$/, ""),
-    variantName: item.variant_name || "",
-    variantType: (item.variant_type as CatalogVariantType) || "default",
-    sourceTitle: item.source_title || item.source_folder_name || "",
-    mediaType: (item.media_type as CatalogMediaType) || "other",
-    franchise: item.source_title || item.source_folder_name || "",
-    category: item.category || "",
-    subcategory: item.subcategory || "",
-    tags: getPublicTagLabels(item).join(", "),
-    catalogVisibility:
-      (item.catalog_visibility as CatalogVisibility) || "hidden",
-    collectionId: item.collection_id || "none",
-  };
-}
-
-function parseOptionalMoney(value: string) {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const parsed = Number(trimmed.replace(",", "."));
-  if (!Number.isFinite(parsed) || parsed < 0) throw new Error("Preco invalido");
-  return Math.round(parsed * 100);
-}
-
-function parseOptionalInteger(value: string) {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const parsed = Number(trimmed);
-  if (!Number.isInteger(parsed) || parsed < 0)
-    throw new Error("Coins invalidos");
-  return parsed;
-}
-
 export function CatalogCurationContent() {
   const { toast } = useToast();
   const [status, setStatus] = useState("all");
   const [quickFilter, setQuickFilter] = useState<ReviewQuickFilter>("all");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<CatalogCurationItem | null>(null);
-  const [form, setForm] = useState<PublishForm>(EMPTY_FORM);
-
   const overviewQuery = useCatalogCurationOverview();
   const queueQuery = useCatalogCurationQueue(status);
   const collectionsQuery = useCatalogCurationCollections();
@@ -404,14 +318,8 @@ export function CatalogCurationContent() {
   const importBatches = batchesQuery.data?.batches ?? [];
   const importBatchSchemaReady = batchesQuery.data?.schemaReady ?? false;
 
-  useEffect(() => {
-    setForm(buildInitialForm(selected));
-  }, [selected]);
-
   const classifyMutation = useClassifyCatalogCurationImage();
   const statusMutation = useUpdateCatalogCurationStatus();
-  const publishMutation = usePublishCatalogCurationItem();
-
   const handleClassifySuccess = (result: {
     character_name?: string;
     name?: string;
@@ -445,58 +353,6 @@ export function CatalogCurationContent() {
         onError: (error) => {
           toast({
             title: "Erro ao atualizar status",
-            description: getErrorMessage(error),
-            variant: "destructive",
-          });
-        },
-      },
-    );
-  };
-
-  const publishSelectedItem = () => {
-    if (!selected) {
-      toast({
-        title: "Erro ao publicar",
-        description: "Selecione um item",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    publishMutation.mutate(
-      {
-        queueId: selected.id,
-        name: form.name,
-        description: form.description,
-        characterName: form.characterName,
-        variantName: form.variantName,
-        variantType: form.variantType,
-        sourceTitle: form.sourceTitle,
-        mediaType: form.mediaType,
-        franchise: form.franchise,
-        category: form.category,
-        subcategory: form.subcategory,
-        tags: form.tags,
-        catalogVisibility: form.catalogVisibility,
-        collectionId: form.collectionId === "none" ? null : form.collectionId,
-        priceMode: form.priceMode,
-        priceStandaloneOverride:
-          form.priceMode === "fixed"
-            ? parseOptionalMoney(form.priceStandaloneOverride)
-            : null,
-        priceCoinsOverride:
-          form.priceMode === "fixed"
-            ? parseOptionalInteger(form.priceCoinsOverride)
-            : null,
-      },
-      {
-        onSuccess: () => {
-          toast({ title: "Modelo publicado" });
-          setSelected(null);
-        },
-        onError: (error) => {
-          toast({
-            title: "Erro ao publicar",
             description: getErrorMessage(error),
             variant: "destructive",
           });
@@ -1037,7 +893,7 @@ export function CatalogCurationContent() {
                           }}
                         >
                           <Eye className="mr-1 h-3 w-3" />
-                          Editar e publicar
+                          Revisar item
                         </Button>
                       </div>
                     </div>
@@ -1081,15 +937,15 @@ export function CatalogCurationContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <PackagePlus className="h-5 w-5" />
-              Publicar modelo
+              Revisar modelo
             </CardTitle>
           </CardHeader>
           <CardContent>
             {!selected ? (
               <div className="space-y-4">
                 <div className="rounded-md border border-dashed p-5 text-sm text-muted-foreground">
-                  Selecione um modelo da fila para revisar nome, imagem, tags,
-                  destino e preco.
+                  Selecione um modelo da fila para revisar os metadados
+                  e atualizar o status.
                 </div>
                 <div className="rounded-md bg-muted/40 p-3 text-xs text-muted-foreground">
                   <strong className="font-medium text-foreground">
@@ -1143,13 +999,7 @@ export function CatalogCurationContent() {
                 </div>
               </div>
             ) : (
-              <form
-                className="space-y-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  publishSelectedItem();
-                }}
-              >
+              <div className="space-y-4">
                 {selected.image_url && (
                   <img
                     src={selected.image_url}
@@ -1235,245 +1085,6 @@ export function CatalogCurationContent() {
                   )}
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>Nome publicado</Label>
-                    <Input
-                      value={form.name}
-                      onChange={(event) =>
-                        setForm({ ...form, name: event.target.value })
-                      }
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Personagem</Label>
-                    <Input
-                      value={form.characterName}
-                      onChange={(event) =>
-                        setForm({ ...form, characterName: event.target.value })
-                      }
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Versao</Label>
-                    <Input
-                      value={form.variantName}
-                      onChange={(event) =>
-                        setForm({ ...form, variantName: event.target.value })
-                      }
-                      placeholder="Ex: Super Saiyan 3"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Tipo de versao</Label>
-                    <Select
-                      value={form.variantType}
-                      onValueChange={(value) =>
-                        setForm({
-                          ...form,
-                          variantType: value as CatalogVariantType,
-                        })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="default">Padrao</SelectItem>
-                        <SelectItem value="form">Forma</SelectItem>
-                        <SelectItem value="costume">Roupa</SelectItem>
-                        <SelectItem value="pose">Pose</SelectItem>
-                        <SelectItem value="scale">Escala</SelectItem>
-                        <SelectItem value="edition">Edicao</SelectItem>
-                        <SelectItem value="variant">Variante</SelectItem>
-                        <SelectItem value="other">Outro</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Obra/franquia</Label>
-                    <Input
-                      value={form.sourceTitle}
-                      onChange={(event) =>
-                        setForm({ ...form, sourceTitle: event.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Tipo de midia</Label>
-                    <Select
-                      value={form.mediaType}
-                      onValueChange={(value) =>
-                        setForm({
-                          ...form,
-                          mediaType: value as CatalogMediaType,
-                        })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="anime">Anime</SelectItem>
-                        <SelectItem value="manga">Manga</SelectItem>
-                        <SelectItem value="movie">Filme</SelectItem>
-                        <SelectItem value="series">Serie</SelectItem>
-                        <SelectItem value="game">Game</SelectItem>
-                        <SelectItem value="comic">Comic</SelectItem>
-                        <SelectItem value="tokusatsu">Tokusatsu</SelectItem>
-                        <SelectItem value="original">Original</SelectItem>
-                        <SelectItem value="other">Outro</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Destino</Label>
-                    <Select
-                      value={form.catalogVisibility}
-                      onValueChange={(value) =>
-                        setForm({
-                          ...form,
-                          catalogVisibility: value as CatalogVisibility,
-                        })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="general">Catalogo geral</SelectItem>
-                        <SelectItem value="collection">
-                          Somente colecao
-                        </SelectItem>
-                        <SelectItem value="both">Catalogo e colecao</SelectItem>
-                        <SelectItem value="hidden">Oculto</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Colecao</Label>
-                    <Select
-                      value={form.collectionId}
-                      onValueChange={(value) =>
-                        setForm({ ...form, collectionId: value })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Sem colecao</SelectItem>
-                        {(collectionsQuery.data ?? []).map((collection) => (
-                          <SelectItem key={collection.id} value={collection.id}>
-                            {collection.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Categoria</Label>
-                    <Input
-                      value={form.category}
-                      onChange={(event) =>
-                        setForm({ ...form, category: event.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Subcategoria</Label>
-                    <Input
-                      value={form.subcategory}
-                      onChange={(event) =>
-                        setForm({ ...form, subcategory: event.target.value })
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>Tags publicas</Label>
-                    <Input
-                      value={form.tags}
-                      onChange={(event) =>
-                        setForm({ ...form, tags: event.target.value })
-                      }
-                      placeholder="dragon ball z, zarbon, anime"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Use somente tags que devem aparecer no site e servir para
-                      filtro. Metadados internos nao entram aqui.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Descricao</Label>
-                  <Textarea
-                    value={form.description}
-                    onChange={(event) =>
-                      setForm({ ...form, description: event.target.value })
-                    }
-                    rows={3}
-                  />
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="space-y-2">
-                    <Label>Preco</Label>
-                    <Select
-                      value={form.priceMode}
-                      onValueChange={(value) =>
-                        setForm({
-                          ...form,
-                          priceMode: value as CatalogPriceMode,
-                        })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="consultation">
-                          Sob consulta
-                        </SelectItem>
-                        <SelectItem value="category">Por categoria</SelectItem>
-                        <SelectItem value="fixed">Fixo</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Avulso R$</Label>
-                    <Input
-                      value={form.priceStandaloneOverride}
-                      onChange={(event) =>
-                        setForm({
-                          ...form,
-                          priceStandaloneOverride: event.target.value,
-                        })
-                      }
-                      disabled={form.priceMode !== "fixed"}
-                      placeholder="350,00"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Coins</Label>
-                    <Input
-                      type="number"
-                      min="0"
-                      value={form.priceCoinsOverride}
-                      onChange={(event) =>
-                        setForm({
-                          ...form,
-                          priceCoinsOverride: event.target.value,
-                        })
-                      }
-                      disabled={form.priceMode !== "fixed"}
-                      placeholder="300"
-                    />
-                  </div>
-                </div>
-
                 <div className="flex flex-wrap justify-between gap-2 pt-2">
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -1499,12 +1110,8 @@ export function CatalogCurationContent() {
                       Rejeitar
                     </Button>
                   </div>
-                  <Button type="submit" disabled={publishMutation.isPending}>
-                    <CheckCircle2 className="mr-2 h-4 w-4" />
-                    Publicar
-                  </Button>
                 </div>
-              </form>
+              </div>
             )}
           </CardContent>
         </Card>
