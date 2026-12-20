@@ -1,24 +1,22 @@
 /**
  * AdminCollectionsHub - Catalogo & Produtos (hub unificado)
  *
- * Consolida gerenciamento de modelos, colecoes e personagens de credito.
+ * Consolida gerenciamento de modelos e colecoes.
  */
 
 import { useLocation, useNavigate } from "react-router-dom";
 import { AdminLayout } from "@/components/admin/shared/AdminLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Coins, Layers3, Package } from "lucide-react";
+import { Layers3, Package } from "lucide-react";
 import { ADMIN_ROUTES } from "@/config/routes";
-import { CreditCharactersContent } from "@/components/admin/catalog/CreditCharactersContent";
 import { CatalogCurationContent } from "@/components/admin/catalog/CatalogCurationContent";
 import { InternalCollectionCuration } from "@/components/admin/collections/InternalCollectionCuration";
 
-type AdminCatalogTab = "models" | "collections" | "credit-characters";
+type AdminCatalogTab = "models" | "collections";
 
 const CATALOG_TAB_PATHS: Record<AdminCatalogTab, string> = {
   models: ADMIN_ROUTES.catalog,
   collections: ADMIN_ROUTES.catalogCollections,
-  "credit-characters": ADMIN_ROUTES.catalogCreditCharacters,
 };
 
 function isCatalogTab(value: string): value is AdminCatalogTab {
@@ -27,7 +25,6 @@ function isCatalogTab(value: string): value is AdminCatalogTab {
 
 function getCurrentTab(pathname: string): AdminCatalogTab {
   if (pathname === ADMIN_ROUTES.catalogCollections) return "collections";
-  if (pathname === ADMIN_ROUTES.catalogCreditCharacters) return "credit-characters";
   return "models";
 }
 
@@ -56,7 +53,7 @@ export default function AdminCollectionsHub() {
             Catalogo & Produtos
           </h1>
           <p className="mt-1 font-mono text-xs uppercase tracking-wider text-[hsl(0,0%,45%)]">
-            Modelos, colecoes e personagens de credito em um fluxo unico
+            Modelos e colecoes em um fluxo unico
           </p>
         </div>
 
@@ -65,7 +62,7 @@ export default function AdminCollectionsHub() {
           onValueChange={handleTabChange}
           className="space-y-6"
         >
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="models">
               <Package className="mr-2 h-4 w-4" />
               Modelos
@@ -73,10 +70,6 @@ export default function AdminCollectionsHub() {
             <TabsTrigger value="collections">
               <Layers3 className="mr-2 h-4 w-4" />
               Colecoes
-            </TabsTrigger>
-            <TabsTrigger value="credit-characters">
-              <Coins className="mr-2 h-4 w-4" />
-              Personagens (Coins)
             </TabsTrigger>
           </TabsList>
 
@@ -95,10 +88,6 @@ export default function AdminCollectionsHub() {
               </p>
             </div>
             <InternalCollectionCuration />
-          </TabsContent>
-
-          <TabsContent value="credit-characters" className="space-y-4">
-            <CreditCharactersContent />
           </TabsContent>
         </Tabs>
       </div>
