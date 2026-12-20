@@ -21,20 +21,7 @@ import type { ProductionQueueItem } from '@/types/production';
 
 // Mock CSS import
 vi.mock('react-big-calendar/lib/css/react-big-calendar.css', () => ({}));
-vi.mock('react-big-calendar/lib/addons/dragAndDrop/styles.css', () => ({}));
 vi.mock('./ProductionCalendarView.css', () => ({}));
-
-// Mock toast hook
-vi.mock('@/hooks/use-toast', () => ({
-  useToast: () => ({
-    toast: vi.fn(),
-  }),
-}));
-
-// Mock production service
-vi.mock('@/services/admin/production/production-service', () => ({
-  updateProductionSchedule: vi.fn().mockResolvedValue({}),
-}));
 
 function renderCalendar(ui: React.ReactElement) {
   const queryClient = new QueryClient({

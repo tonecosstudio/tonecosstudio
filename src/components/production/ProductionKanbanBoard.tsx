@@ -2,36 +2,21 @@
  * ProductionKanbanBoard Component
  *
  * Provides a visual kanban board with columns for each production stage:
- * - Drag-and-drop support using @dnd-kit
  * - Column collapse/expand functionality
  * - Item count per column
  *
  * Features:
  * - Visual organization by production stage
- * - Drag items between stages to update status
  * - Collapsible columns to save space
  * - Real-time updates
  */
 
 import { useMemo, useState } from "react";
-import {
-  DndContext,
-  DragOverlay,
-  PointerSensor,
-  closestCorners,
-  useDraggable,
-  useDroppable,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type DragStartEvent,
-} from "@dnd-kit/core";
 import { AlertCircle, ChevronDown, ChevronRight, Package } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useToast } from "@/hooks/use-toast";
 import type {
   Priority,
   ProductionFilters,
@@ -41,7 +26,6 @@ import type {
 import {
   STAGE_LABELS,
   STAGE_ORDER,
-  useMoveProductionKanbanItem,
   useProductionPipelineQueue,
 } from "@/hooks/admin/useProductionPipeline";
 
@@ -73,20 +57,9 @@ const STAGE_CONFIG: Array<{ key: ProductionStage; label: string; color: string }
 );
 
 export function ProductionKanbanBoard({ filters }: ProductionKanbanBoardProps) {
-  const { toast } = useToast();
   const [collapsedColumns, setCollapsedColumns] = useState<Set<ProductionStage>>(new Set());
-  const [activeItem, setActiveItem] = useState<ProductionQueueItem | null>(null);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    })
-  );
 
   const { data: queueData, isLoading } = useProductionPipelineQueue(filters);
-  const updateStageMutation = useMoveProductionKanbanItem(filters);
 
   const itemsByStage = useMemo(() => {
     const grouped = new Map<ProductionStage, ProductionQueueItem[]>();
@@ -116,89 +89,6 @@ export function ProductionKanbanBoard({ filters }: ProductionKanbanBoardProps) {
     });
   };
 
-  const handleDragStart = (event: DragStartEvent) => {
-    const item = queueData?.data.find((candidate) => candidate.id === event.active.id);
-    setActiveItem(item || null);
-  };
-
-  const validateStageTransition = (
-    item: ProductionQueueItem,
-    newStage: ProductionStage
-  ): { valid: boolean; error?: string } => {
-    const currentIndex = STAGE_ORDER.indexOf(item.currentStage);
-    const newIndex = STAGE_ORDER.indexOf(newStage);
-
-    if (currentIndex === newIndex) {
-      return { valid: false, error: "O item já está neste estágio." };
-    }
-
-    if (newIndex > currentIndex + 1) {
-      return {
-        valid: false,
-        error: "Não é possível pular estágios. Complete o estágio atual primeiro.",
-      };
-    }
-
-    if (
-      item.currentStage === "awaiting_choice" &&
-      newIndex > currentIndex &&
-      item.choiceStatus === "pending"
-    ) {
-      return {
-        valid: false,
-        error: "Aguardando escolha do personagem pelo cliente. Não é possível avançar.",
-      };
-    }
-
-    return { valid: true };
-  };
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    setActiveItem(null);
-
-    if (!over || active.id === over.id) {
-      return;
-    }
-
-    const newStage = over.id.toString().replace("stage-", "") as ProductionStage;
-    const itemId = active.id.toString();
-    const item = queueData?.data.find((candidate) => candidate.id === itemId);
-    if (!item || item.currentStage === newStage) return;
-
-    const validation = validateStageTransition(item, newStage);
-    if (!validation.valid) {
-      toast({
-        title: "Transição inválida",
-        description: validation.error,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    updateStageMutation.mutate(
-      { itemId, newStage },
-      {
-        onError: (error) => {
-          toast({
-            title: "Erro ao atualizar estágio",
-            description:
-              error instanceof Error
-                ? error.message
-                : "Não foi possível mover o item. Tente novamente.",
-            variant: "destructive",
-          });
-        },
-        onSuccess: () => {
-          toast({
-            title: "Estágio atualizado com sucesso",
-            description: `O item foi movido para "${STAGE_CONFIG.find((stage) => stage.key === newStage)?.label}".`,
-          });
-        },
-      }
-    );
-  };
-
   if (isLoading) {
     return (
       <Card className="border border-border bg-card shadow-sm">
@@ -210,39 +100,28 @@ export function ProductionKanbanBoard({ filters }: ProductionKanbanBoardProps) {
   }
 
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCorners}
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-    >
-      <div className="flex gap-4 overflow-x-auto pb-4">
-        {STAGE_CONFIG.map((stage) => {
-          const items = itemsByStage.get(stage.key) || [];
-          const isCollapsed = collapsedColumns.has(stage.key);
+    <div className="flex gap-4 overflow-x-auto pb-4">
+      {STAGE_CONFIG.map((stage) => {
+        const items = itemsByStage.get(stage.key) || [];
+        const isCollapsed = collapsedColumns.has(stage.key);
 
-          return (
-            <KanbanColumn
-              key={stage.key}
-              stage={stage.key}
-              label={stage.label}
-              color={stage.color}
-              items={items}
-              itemCount={items.length}
-              isCollapsed={isCollapsed}
-              onToggleCollapse={() => toggleColumn(stage.key)}
-            />
-          );
-        })}
-      </div>
-
-      <DragOverlay>{activeItem ? <KanbanCard item={activeItem} isDragging /> : null}</DragOverlay>
-    </DndContext>
+        return (
+          <KanbanColumn
+            key={stage.key}
+            label={stage.label}
+            color={stage.color}
+            items={items}
+            itemCount={items.length}
+            isCollapsed={isCollapsed}
+            onToggleCollapse={() => toggleColumn(stage.key)}
+          />
+        );
+      })}
+    </div>
   );
 }
 
 interface KanbanColumnProps {
-  stage: ProductionStage;
   label: string;
   color: string;
   items: ProductionQueueItem[];
@@ -252,7 +131,6 @@ interface KanbanColumnProps {
 }
 
 function KanbanColumn({
-  stage,
   label,
   color,
   items,
@@ -260,13 +138,9 @@ function KanbanColumn({
   isCollapsed,
   onToggleCollapse,
 }: KanbanColumnProps) {
-  const { setNodeRef, isOver } = useDroppable({
-    id: `stage-${stage}`,
-  });
-
   return (
     <div className={`flex-shrink-0 ${isCollapsed ? "w-16" : "w-80"} transition-all duration-200`}>
-      <Card className={`border-2 ${color} shadow-sm h-full ${isOver ? "ring-2 ring-primary" : ""}`}>
+      <Card className={`border-2 ${color} shadow-sm h-full`}>
         <CardHeader className="p-4 border-b border-border">
           <div className="flex items-center justify-between gap-2">
             {isCollapsed ? (
@@ -301,7 +175,6 @@ function KanbanColumn({
 
         {!isCollapsed && (
           <CardContent
-            ref={setNodeRef}
             className="p-2 space-y-2 overflow-y-auto"
             style={{ maxHeight: "calc(100vh - 300px)", minHeight: "200px" }}
           >
@@ -321,20 +194,9 @@ function KanbanColumn({
 
 interface KanbanCardProps {
   item: ProductionQueueItem;
-  isDragging?: boolean;
 }
 
-function KanbanCard({ item, isDragging = false }: KanbanCardProps) {
-  const { attributes, listeners, setNodeRef, transform, isDragging: isBeingDragged } = useDraggable({
-    id: item.id,
-  });
-
-  const style = transform
-    ? {
-        transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
-      }
-    : undefined;
-
+function KanbanCard({ item }: KanbanCardProps) {
   const priorityColors: Record<Priority, string> = {
     critical: "bg-red-500 text-white",
     high: "bg-orange-500 text-white",
@@ -381,15 +243,7 @@ function KanbanCard({ item, isDragging = false }: KanbanCardProps) {
       .slice(0, 2);
 
   return (
-    <Card
-      ref={setNodeRef}
-      style={style}
-      {...listeners}
-      {...attributes}
-      className={`cursor-move hover:shadow-md transition-shadow ${
-        isBeingDragged || isDragging ? "opacity-50" : ""
-      }`}
-    >
+    <Card className="hover:shadow-md transition-shadow">
       <CardContent className="p-3 space-y-2">
         <div className="flex-1 min-w-0">
           <div className="font-medium text-sm truncate" title={item.customerName}>
