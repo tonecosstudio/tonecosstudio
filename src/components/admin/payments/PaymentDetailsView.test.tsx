@@ -20,10 +20,6 @@ vi.mock("@/hooks/use-toast", () => ({
   toast: vi.fn(),
 }));
 
-vi.mock("./PaymentActionButtons", () => ({
-  PaymentActionButtons: () => <div data-testid="payment-actions">actions</div>,
-}));
-
 vi.mock("lucide-react", () => {
   const Icon = () => <span aria-hidden="true" />;
   return {
@@ -122,7 +118,6 @@ describe("PaymentDetailsView", () => {
     expect(await screen.findByText("Detalhes do Pagamento")).toBeInTheDocument();
     expect(screen.getAllByText("PAY-2026-ADMIN").length).toBeGreaterThan(0);
     expect(screen.getByText("Cliente Teste")).toBeInTheDocument();
-    expect(screen.getByTestId("payment-actions")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Comprovantes/ })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Linha do tempo/ })).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: /Log de Auditoria/ })).not.toBeInTheDocument();

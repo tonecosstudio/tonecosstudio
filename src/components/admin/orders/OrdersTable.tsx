@@ -20,7 +20,7 @@ interface OrdersTableProps {
   selectedIds: Set<string>;
   onSelectAll: (checked: boolean) => void;
   onSelectOrder: (orderId: string, checked: boolean) => void;
-  onOrderClick: (order: UnifiedOrder) => void;
+  onOrderClick?: (order: UnifiedOrder) => void;
   isAllSelected: boolean;
   searchQuery?: string;
 }
@@ -83,7 +83,7 @@ export function OrdersTable({
                 order={order}
                 isSelected={selectedIds.has(order.id)}
                 onSelect={(checked) => onSelectOrder(order.id, checked)}
-                onClick={() => onOrderClick(order)}
+                onClick={() => onOrderClick?.(order)}
                 searchQuery={searchQuery}
               />
             ))}
