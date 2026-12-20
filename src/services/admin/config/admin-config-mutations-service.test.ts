@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  assignCollectionToTierRpc,
-  bulkAssignCollectionsToTierRpc,
-  savePricingTierPlanRpc,
   saveSubscriptionPlanConfigurationRpc,
-  unassignCollectionFromTierRpc,
   updateAdminPaymentSetting,
   updateAdminProductionSetting,
   upsertAdminSystemSettings,
@@ -19,9 +15,6 @@ vi.mock("@/services/admin/rpc/admin-rpc-gateway", () => ({
 }));
 
 const planId = "11111111-1111-4111-8111-111111111111";
-const tierId = "22222222-2222-4222-8222-222222222222";
-const collectionId = "44444444-4444-4444-8444-444444444444";
-const collectionId2 = "55555555-5555-4555-8555-555555555555";
 const otherId = "77777777-7777-4777-8777-777777777777";
 
 describe("admin-config-mutations-service", () => {
@@ -206,59 +199,6 @@ describe("admin-config-mutations-service", () => {
     );
   });
 
-  it("vincula save de pricing tier ao id persistido", async () => {
-    mocks.callAdminRpc.mockResolvedValue(tierId);
-    await expect(savePricingTierPlanRpc({ id: tierId, data: { name: "Premium" } })).resolves.toBeUndefined();
-
-    mocks.callAdminRpc.mockResolvedValue(otherId);
-    await expect(savePricingTierPlanRpc({ id: tierId, data: { name: "Premium" } })).rejects.toThrow(
-      "Pricing tier plan save returned an unexpected resource id",
-    );
-  });
-
-  it("vincula atribuicao individual ao collection id solicitado", async () => {
-    mocks.callAdminRpc.mockResolvedValue(collectionId);
-    await expect(assignCollectionToTierRpc({ collectionId, tierId })).resolves.toBeUndefined();
-
-    mocks.callAdminRpc.mockResolvedValue(otherId);
-    await expect(assignCollectionToTierRpc({ collectionId, tierId })).rejects.toThrow(
-      "Collection tier assignment returned an unexpected resource id",
-    );
-  });
-
-  it("exige ids exatos e zero falhas na atribuicao em massa", async () => {
-    mocks.callAdminRpc.mockResolvedValue({
-      ok: true,
-      success: [collectionId, collectionId2],
-      failed: [],
-    });
-
-    await expect(
-      bulkAssignCollectionsToTierRpc<{ ok: boolean; success: string[]; failed: unknown[] }>({
-        tierId,
-        collectionIds: [collectionId, collectionId2],
-      }),
-    ).resolves.toMatchObject({ ok: true, success: [collectionId, collectionId2], failed: [] });
-
-    mocks.callAdminRpc.mockResolvedValue({
-      ok: true,
-      success: [collectionId2, collectionId],
-      failed: [],
-    });
-    await expect(
-      bulkAssignCollectionsToTierRpc({ tierId, collectionIds: [collectionId, collectionId2] }),
-    ).rejects.toThrow("Bulk collection tier assignment returned an unexpected resource id");
-  });
-
-  it("vincula remocao de atribuicao ao collection id solicitado", async () => {
-    mocks.callAdminRpc.mockResolvedValue(collectionId);
-    await expect(unassignCollectionFromTierRpc(collectionId)).resolves.toBeUndefined();
-
-    mocks.callAdminRpc.mockResolvedValue(otherId);
-    await expect(unassignCollectionFromTierRpc(collectionId)).rejects.toThrow(
-      "Collection tier removal returned an unexpected resource id",
-    );
-  });
 });
 
 // APOSENTADOS na correção do estágio 11 (arbitragem
@@ -273,8 +213,8 @@ describe("admin-config-mutations-service", () => {
 //   não há mutação client-side viva de pricing avulso/contextual.
 // - deletePricingTierRpc: não há mutação viva de exclusão de tier.
 // - assignCollectionsToTierRpc (substituir-todas): substituída por
-//   assignCollectionToTierRpc + bulkAssignCollectionsToTierRpc,
-//   ambas provadas acima.
+//   assignCollectionToTierRpc + bulkAssignCollectionsToTierRpc
+//   (ambas aposentadas depois, na Tranche 2 do gateway admin-rpc).
 // - updatePurchaseModeRpc: purchase_modes é da geração comercial
 //   aposentada (arbitragem do estágio 10).
 // - saveCollectionTypeRpc, updateCharacterPriceMultiplierRpc e
