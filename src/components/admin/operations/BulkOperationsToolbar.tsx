@@ -8,7 +8,7 @@
  */
 
 import { useState, useEffect } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -19,7 +19,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Sheet,
@@ -46,7 +45,6 @@ import {
 } from "lucide-react";
 import type { PaymentListItem, BulkOperationResult } from "@/types/manual-payment";
 import {
-  bulkApprovePayments,
   exportPaymentsToCSV,
   bulkSendMessage,
 } from "@/lib/admin-payment-service";
@@ -60,7 +58,7 @@ interface BulkOperationsToolbarProps {
   onSelectionChange?: (selectedIds: string[]) => void;
 }
 
-type BulkOperationType = "approve" | "export" | "message";
+type BulkOperationType = "export" | "message";
 
 interface OperationProgress {
   processed: number;
@@ -76,7 +74,6 @@ export function BulkOperationsToolbar({
   onClearSelection,
   onSelectionChange,
 }: BulkOperationsToolbarProps) {
-  const queryClient = useQueryClient();
   const { user } = useAuth();
   const [isSelectAll, setIsSelectAll] = useState(false);
   const [messageText, setMessageText] = useState("");
@@ -128,45 +125,6 @@ export function BulkOperationsToolbar({
 
   // Get total amount for selected payments
   const totalAmount = selectedPaymentDetails.reduce((sum, payment) => sum + payment.amount, 0);
-
-  // Check if bulk approve is valid (only payments with status 'under_review' can be approved)
-  const canBulkApprove = selectedPaymentDetails.some((p) => p.status === "under_review");
-
-  // Bulk approve mutation
-  const bulkApproveMutation = useMutation({
-    mutationFn: ({ paymentIds, adminId }: { paymentIds: string[]; adminId: string }) =>
-      bulkApprovePayments(paymentIds, adminId, (processed, total) => {
-        setOperationProgress({ processed, total, isComplete: false });
-      }),
-    onMutate: () => {
-      setActiveOperation("approve");
-      setOperationProgress({ processed: 0, total: selectedPayments.length, isComplete: false });
-    },
-    onSuccess: (result) => {
-      setOperationProgress((prev) => (prev ? { ...prev, isComplete: true, result } : null));
-      setShowSummary(true);
-
-      toast({
-        title: "Aprovação em lote concluída",
-        description: `${result.success_count} pagamento(s) aprovado(s) com sucesso.`,
-      });
-
-      // Invalidate queries to refresh data
-      queryClient.invalidateQueries({ queryKey: ["pending-payments"] });
-      queryClient.invalidateQueries({ queryKey: ["payment-stats"] });
-    },
-    onError: (error) => {
-      toast({
-        title: "Erro na aprovação em lote",
-        description: error.message,
-        variant: "destructive",
-      });
-      setOperationProgress(null);
-    },
-    onSettled: () => {
-      setActiveOperation(null);
-    },
-  });
 
   // Bulk export mutation
   const bulkExportMutation = useMutation({
@@ -246,13 +204,6 @@ export function BulkOperationsToolbar({
       setActiveOperation(null);
     },
   });
-
-  // Handle bulk approve
-  const handleBulkApprove = () => {
-    if (!user?.id) return;
-
-    bulkApproveMutation.mutate({ paymentIds: selectedPayments, adminId: user.id });
-  };
 
   // Handle bulk export
   const handleBulkExport = () => {
@@ -359,56 +310,6 @@ export function BulkOperationsToolbar({
               Limpar
             </Button>
 
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  variant="default"
-                  size="sm"
-                  disabled={!canBulkApprove || activeOperation !== null}
-                >
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  Aprovar Selecionados
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Confirmar Aprovação em Lote</DialogTitle>
-                  <DialogDescription>
-                    Você está prestes a aprovar {selectedPayments.length} pagamento(s).
-                    {!canBulkApprove && (
-                      <div className="mt-2 text-amber-600 text-sm">
-                        Apenas pagamentos com status "Em Revisão" serão aprovados. Os demais serão
-                        ignorados.
-                      </div>
-                    )}
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="py-4">
-                  <div className="text-sm text-gray-600">
-                    <p>Esta ação não pode ser desfeita.</p>
-                    {selectedPayments.length > 10 && (
-                      <p className="mt-2 text-amber-600">
-                        Como há mais de 10 pagamentos selecionados, o progresso será exibido aqui
-                        durante o processamento.
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => {}}>
-                    Cancelar
-                  </Button>
-                  <Button
-                    variant="default"
-                    onClick={handleBulkApprove}
-                    disabled={activeOperation !== null}
-                  >
-                    Confirmar Aprovação
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-
             <Button
               variant="outline"
               size="sm"
@@ -480,7 +381,6 @@ export function BulkOperationsToolbar({
           <div className="mt-4">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-medium">
-                {activeOperation === "approve" && "Aprovando pagamentos..."}
                 {activeOperation === "export" && "Exportando pagamentos..."}
                 {activeOperation === "message" && "Enviando mensagens..."}
               </span>
