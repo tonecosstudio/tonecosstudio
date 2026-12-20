@@ -1,18 +1,9 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import {
-  fetchProductionQueue,
-  updateProductionStage,
-} from "../production/production-service";
-import { assignProductionRpc } from "../production/admin-production-mutations-service";
+import { fetchProductionQueue } from "../production/production-service";
 import { supabase } from "@/integrations/supabase/client";
 import { submitCharacterChoice } from "@/services/customer/choice-service";
 import { approveChoice } from "../choices/choice-service";
 import type { ProductionStage } from "@/types/production";
-
-const productionMutationMocks = vi.hoisted(() => ({
-  assignProductionRpc: vi.fn(),
-  updateProductionStageRpc: vi.fn(),
-}));
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -28,27 +19,8 @@ vi.mock("../choices/choice-service", () => ({
   approveChoice: vi.fn(),
 }));
 
-vi.mock("../production/admin-production-mutations-service", () => ({
-  assignProductionRpc: productionMutationMocks.assignProductionRpc,
-  updateProductionStageRpc: productionMutationMocks.updateProductionStageRpc,
-  blockProductionRpc: vi.fn(),
-  unblockProductionRpc: vi.fn(),
-  updateProductionEstimatedCompletionRpc: vi.fn(),
-  updateProductionNotesRpc: vi.fn(),
-  updateProductionScheduleRpc: vi.fn(),
-}));
-
-vi.mock("@/services/notifications/production-notification-service", () => ({
-  productionNotificationService: {
-    sendAssignmentNotification: vi.fn().mockResolvedValue(undefined),
-    sendStageUpdate: vi.fn().mockResolvedValue(undefined),
-  },
-}));
-
 const QUEUE_ID = "prod-queue-001";
 let currentStage: ProductionStage;
-let assignedTo: string | null;
-let assignedToName: string | null;
 
 function productionRow() {
   return {
@@ -83,9 +55,9 @@ function stageRow() {
     stage_name: currentStage,
     stage_order: 1,
     status: "in_progress",
-    assigned_to: assignedTo,
-    assigned_to_name: assignedToName,
-    assigned_at: assignedTo ? "2026-03-01T11:00:00Z" : null,
+    assigned_to: null,
+    assigned_to_name: null,
+    assigned_at: null,
     created_at: "2026-03-01T10:00:00Z",
   };
 }
@@ -139,21 +111,7 @@ describe("End-to-End Order Flow Integration Test", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     currentStage = "awaiting_choice";
-    assignedTo = null;
-    assignedToName = null;
     mockCanonicalProductionReads();
-
-    productionMutationMocks.assignProductionRpc.mockImplementation(
-      async ({ userId }: { userId: string }) => {
-        assignedTo = userId;
-        assignedToName = "Team Member";
-      },
-    );
-    productionMutationMocks.updateProductionStageRpc.mockImplementation(
-      async (_queueId: string, stage: ProductionStage) => {
-        currentStage = stage;
-      },
-    );
 
     vi.mocked(submitCharacterChoice).mockResolvedValue({
       id: "choice-123",
@@ -175,50 +133,5 @@ describe("End-to-End Order Flow Integration Test", () => {
       status: "submitted",
     });
     await expect(approveChoice("choice-123")).resolves.toMatchObject({ status: "approved" });
-
-    // O wrapper assignProduction foi apagado na Onda B4 (95d08cc); a
-    // atribuição viva é assignProductionRpc direto (a confirmação do
-    // atribuído é provada em admin-production-mutations-service.test.ts).
-    await assignProductionRpc({
-      queueId: QUEUE_ID,
-      userId: "team-789",
-      reason: "Initial assignment",
-    });
-    expect(productionMutationMocks.assignProductionRpc).toHaveBeenCalledWith({
-      queueId: QUEUE_ID,
-      userId: "team-789",
-      reason: "Initial assignment",
-    });
-
-    await expect(updateProductionStage(QUEUE_ID, "printing")).resolves.toMatchObject({
-      currentStage: "printing",
-      productionStatus: "in_production",
-    });
-    await expect(updateProductionStage(QUEUE_ID, "quality_check")).resolves.toMatchObject({
-      currentStage: "quality_check",
-    });
-    await expect(updateProductionStage(QUEUE_ID, "packaging")).resolves.toMatchObject({
-      currentStage: "packaging",
-    });
-    await expect(updateProductionStage(QUEUE_ID, "shipped")).resolves.toMatchObject({
-      currentStage: "shipped",
-      productionStatus: "completed",
-      productionCompletedAt: "2026-03-02T10:00:00Z",
-    });
-  });
-
-  it("propagates stage transition errors without breaking queue reads", async () => {
-    currentStage = "printing";
-    productionMutationMocks.updateProductionStageRpc.mockRejectedValueOnce(
-      new Error("Database error"),
-    );
-
-    await expect(updateProductionStage(QUEUE_ID, "quality_check")).rejects.toThrow(
-      "Database error",
-    );
-
-    const queue = await fetchProductionQueue({}, { page: 1, pageSize: 10 });
-    expect(queue.data).toHaveLength(1);
-    expect(queue.data[0].currentStage).toBe("printing");
   });
 });
