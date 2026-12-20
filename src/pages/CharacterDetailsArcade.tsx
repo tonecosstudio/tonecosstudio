@@ -17,6 +17,10 @@ import {
   useRelatedCharacters,
 } from "@/hooks/collections/usePublicCollections";
 import { Page } from "@/components/layouts/Page";
+import {
+  catalogImageSaveGuardClassName,
+  catalogImageSaveGuardProps,
+} from "@/components/catalog/catalog-image-save-guard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -170,9 +174,10 @@ function GalleryStrip({
               <img
                 src={image}
                 alt={`${characterName} - foto ${index + 1}`}
-                className="h-full w-full object-cover"
+                className={`h-full w-full object-cover ${catalogImageSaveGuardClassName}`}
                 loading="lazy"
                 decoding="async"
+                {...catalogImageSaveGuardProps}
               />
             </button>
           );
@@ -199,9 +204,10 @@ function RelatedCharacterCard({
           <img
             src={character.image_url}
             alt={character.name}
-            className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
+            className={`h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-105 ${catalogImageSaveGuardClassName}`}
             loading="lazy"
             decoding="async"
+            {...catalogImageSaveGuardProps}
           />
         ) : (
           <div className="flex h-full items-center justify-center">
@@ -384,9 +390,10 @@ export default function CharacterDetailsArcade() {
                 <img
                   src={activeImage}
                   alt={character.name}
-                  className="max-h-[64svh] w-full max-w-[760px] object-contain drop-shadow-[0_28px_80px_hsl(0,0%,0%/0.72)] lg:max-h-[78svh]"
+                  className={`max-h-[64svh] w-full max-w-[760px] object-contain drop-shadow-[0_28px_80px_hsl(0,0%,0%/0.72)] lg:max-h-[78svh] ${catalogImageSaveGuardClassName}`}
                   loading="eager"
                   decoding="async"
+                  {...catalogImageSaveGuardProps}
                 />
               ) : (
                 <div className="flex aspect-[4/5] w-full max-w-md items-center justify-center border border-[hsl(var(--gold-accent)/0.14)] bg-black/45">

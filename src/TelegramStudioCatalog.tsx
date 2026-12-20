@@ -1,6 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowUpRight, Search } from "lucide-react";
 import TelegramModelGallery from "./TelegramModelGallery";
+import {
+  catalogImageSaveGuardClassName,
+  catalogImageSaveGuardProps,
+} from "./components/catalog/catalog-image-save-guard";
 import { PUBLIC_CATALOG_LABELS, PUBLIC_ROUTES } from "@/config/routes";
 import {
   CatalogExplorerHeader,
@@ -1018,7 +1022,8 @@ export default function TelegramStudioCatalog({
                               src={imageUrl(model.cover)}
                               alt=""
                               loading="lazy"
-                              className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none sm:p-3"
+                              {...catalogImageSaveGuardProps}
+                              className={`h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none sm:p-3 ${catalogImageSaveGuardClassName}`}
                             />
                           ) : (
                             <span className="p-3 text-center text-sm text-[#b6a496]">

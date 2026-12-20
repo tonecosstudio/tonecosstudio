@@ -6,6 +6,10 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Link } from "react-router-dom";
+import {
+  catalogImageSaveGuardClassName,
+  catalogImageSaveGuardProps,
+} from "@/components/catalog/catalog-image-save-guard";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDown,
@@ -60,10 +64,11 @@ function FighterArt({
   }
   return fighter.image && !failed ? (
     <img
-      className={`al-real-art ${className}`}
+      className={`al-real-art ${className} ${catalogImageSaveGuardClassName}`}
       src={fighter.image}
       alt={fighter.name}
       onError={() => setFailed(true)}
+      {...catalogImageSaveGuardProps}
     />
   ) : (
     <div

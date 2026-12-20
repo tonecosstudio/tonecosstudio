@@ -3,6 +3,10 @@ import { useCoinsBalance } from "@/hooks/coins/useCoinsBalance";
 import { useShowcaseCollections } from "@/hooks/collections/usePublicCollections";
 import { Page } from "@/components/layouts/Page";
 import {
+  catalogImageSaveGuardClassName,
+  catalogImageSaveGuardProps,
+} from "@/components/catalog/catalog-image-save-guard";
+import {
   ArrowRight,
   ArrowLeft,
   Shield,
@@ -276,9 +280,10 @@ export default function CollectionsShowcase() {
                       <img
                         src={collection.cover_image_url}
                         alt={collection.name}
-                        className="w-full h-full object-cover opacity-70 group-hover:opacity-100 group-hover:scale-110 transition-all duration-700 ease-out"
+                        className={`w-full h-full object-cover opacity-70 group-hover:opacity-100 group-hover:scale-110 transition-all duration-700 ease-out ${catalogImageSaveGuardClassName}`}
                         loading="lazy"
                         decoding="async"
+                        {...catalogImageSaveGuardProps}
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center relative">

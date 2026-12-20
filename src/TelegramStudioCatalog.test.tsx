@@ -109,6 +109,37 @@ describe("Telegram-only public studio gallery", () => {
     expect(screen.getByRole("button", { name: "Anime" })).toBeInTheDocument();
   });
 
+  it("guards card covers and gallery photos against the save menu and drag", async () => {
+    mockCatalog();
+    render(<TelegramStudioCatalog />);
+    const opener = await screen.findByRole("button", {
+      name: /abrir galeria de aang/i,
+    });
+    const cover = opener.querySelector("img");
+    expect(cover).not.toBeNull();
+    expect(cover).toHaveAttribute("draggable", "false");
+    expect(cover!.className).toContain("[-webkit-user-drag:none]");
+    // fireEvent returns false when the handler prevents the default.
+    expect(fireEvent.contextMenu(cover!)).toBe(false);
+    expect(fireEvent.dragStart(cover!)).toBe(false);
+
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole("dialog");
+    const photo = within(dialog).getByRole("img", {
+      name: "Aang, imagem 1 de 2",
+    });
+    expect(photo).toHaveAttribute("draggable", "false");
+    expect(photo.className).toContain("[-webkit-user-drag:none]");
+    expect(fireEvent.contextMenu(photo)).toBe(false);
+    expect(fireEvent.dragStart(photo)).toBe(false);
+    const thumb = within(dialog)
+      .getByRole("button", { name: "Mostrar imagem 1" })
+      .querySelector("img");
+    expect(thumb).not.toBeNull();
+    expect(thumb).toHaveAttribute("draggable", "false");
+    expect(fireEvent.contextMenu(thumb!)).toBe(false);
+  });
+
   it("requests unidentified previews in the dedicated route using the shared catalog", async () => {
     window.history.replaceState(null, "", "/catalogo/a-identificar");
     const fetcher = mockCatalog();

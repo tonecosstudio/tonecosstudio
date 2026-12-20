@@ -4,6 +4,10 @@ import {
   type ApprovedTestimonial,
 } from "@/services/content/approved-testimonials";
 import type { useArcadeSounds } from "./useArcadeSounds";
+import {
+  catalogImageSaveGuardClassName,
+  catalogImageSaveGuardProps,
+} from "../catalog/catalog-image-save-guard";
 import { Gold, NovaHomeSectionTitle } from "./NovaHomeSectionTitle";
 
 const HIGHLIGHTS_URL =
@@ -216,7 +220,8 @@ export function NovaHomeDeliveries({
                   src={card.image}
                   alt={card.alt}
                   loading="lazy"
-                  className="absolute inset-0 h-full w-full object-cover object-[center_22%]"
+                  className={`absolute inset-0 h-full w-full object-cover object-[center_22%] ${catalogImageSaveGuardClassName}`}
+                  {...catalogImageSaveGuardProps}
                 />
                 <span
                   className={`absolute left-[10px] top-[10px] z-[2] border px-2 py-1 text-[11px] font-bold uppercase tracking-[0.1em] ${

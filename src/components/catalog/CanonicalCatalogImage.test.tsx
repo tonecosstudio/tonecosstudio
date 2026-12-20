@@ -132,4 +132,36 @@ describe("CanonicalCatalogImage", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getByText("Sem prévia")).toBeInTheDocument();
   });
+
+  it("guards public renders against the save menu and drag", () => {
+    render(
+      <CanonicalCatalogImage
+        src="/catalogo-api/media/model-one/card.webp"
+        alt="Escultura protegida"
+      />,
+    );
+    const image = screen.getByRole("img", { name: "Escultura protegida" });
+    expect(image).toHaveAttribute("draggable", "false");
+    expect(image.className).toContain("[-webkit-user-drag:none]");
+    // fireEvent returns false when the handler prevents the default.
+    expect(fireEvent.contextMenu(image)).toBe(false);
+    expect(fireEvent.dragStart(image)).toBe(false);
+  });
+
+  it("leaves the image unguarded when a work surface disables the guard", () => {
+    render(
+      <CanonicalCatalogImage
+        src="/catalogo-api/media/model-one/card.webp"
+        alt="Escultura em revisão interna"
+        disableSaveGuard
+      />,
+    );
+    const image = screen.getByRole("img", {
+      name: "Escultura em revisão interna",
+    });
+    expect(image).not.toHaveAttribute("draggable", "false");
+    expect(image.className).not.toContain("[-webkit-user-drag:none]");
+    expect(fireEvent.contextMenu(image)).toBe(true);
+    expect(fireEvent.dragStart(image)).toBe(true);
+  });
 });

@@ -1,5 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { ImageOff } from "lucide-react";
+import {
+  catalogImageSaveGuardClassName,
+  catalogImageSaveGuardProps,
+} from "./catalog-image-save-guard";
 
 type CanonicalCatalogImageProps = {
   src: string | null;
@@ -12,12 +16,21 @@ type CanonicalCatalogImageProps = {
   fallbackIcon?: ReactNode;
   loading?: "eager" | "lazy";
   fetchPriority?: "high" | "low" | "auto";
+  /**
+   * Opt out of the public save/drag guard. Only for signed-in work
+   * surfaces (e.g. the admin catalog review) where the owner legitimately
+   * saves the files; public surfaces must leave the guard on.
+   */
+  disableSaveGuard?: boolean;
 };
 
 /**
  * Reusable, read-only image presentation for the published catalog.
  * A missing or broken media asset must never leave a broken-image icon in
  * the Home, model list, Universe, or detail/gallery. No secondary source.
+ * Public renders carry the catalog save/drag guard (see
+ * catalog-image-save-guard); it blocks the casual save gesture only and
+ * is not access control over the file.
  */
 /**
  * Key the failure state by the current source. A gallery visit A -> B -> A
@@ -47,6 +60,7 @@ function CatalogImageSource({
   fallbackIcon,
   loading = "lazy",
   fetchPriority,
+  disableSaveGuard = false,
   mediaUnderReview,
 }: CanonicalCatalogImageProps & { mediaUnderReview: boolean }) {
   const [failedVariant, setFailedVariant] = useState<"primary" | "fallback" | null>(null);
@@ -66,7 +80,12 @@ function CatalogImageSource({
         loading={loading}
         decoding="async"
         {...(fetchPriority ? { fetchpriority: fetchPriority } : {})}
-        className={imageClassName}
+        {...(disableSaveGuard ? {} : catalogImageSaveGuardProps)}
+        className={
+          disableSaveGuard
+            ? imageClassName
+            : `${imageClassName} ${catalogImageSaveGuardClassName}`
+        }
         onError={() => setFailedVariant((current) => current === null ? "primary" : "fallback")}
       />
     );

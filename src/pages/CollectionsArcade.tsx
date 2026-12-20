@@ -14,6 +14,10 @@ import {
   useReleasedCatalogCharacterGroups,
 } from "@/hooks/collections/usePublicCollections";
 import { Page } from "@/components/layouts/Page";
+import {
+  catalogImageSaveGuardClassName,
+  catalogImageSaveGuardProps,
+} from "@/components/catalog/catalog-image-save-guard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -72,9 +76,10 @@ function CollectionCard({ collection, index }: { collection: Collection; index: 
                 isHovered
                   ? "scale-110 grayscale-0"
                   : "scale-100 grayscale"
-              }`}
+              } ${catalogImageSaveGuardClassName}`}
               loading="lazy"
               decoding="async"
+              {...catalogImageSaveGuardProps}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--muted))] to-[hsl(var(--muted)/0.5)]">
@@ -262,9 +267,10 @@ function CatalogCharacterCard({ character, index }: { character: CatalogCharacte
                 isHovered
                   ? "scale-110 grayscale-0"
                   : "scale-100 grayscale"
-              }`}
+              } ${catalogImageSaveGuardClassName}`}
               loading="lazy"
               decoding="async"
+              {...catalogImageSaveGuardProps}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[hsl(var(--muted))] to-[hsl(var(--muted)/0.5)]">
