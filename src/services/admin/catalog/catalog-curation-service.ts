@@ -24,7 +24,6 @@ export type CatalogCurationStatus =
   | "rejected"
   | "hidden";
 
-export type CatalogPriceMode = "consultation" | "category" | "fixed";
 export type CatalogVariantType =
   | "default"
   | "form"

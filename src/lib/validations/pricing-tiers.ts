@@ -122,61 +122,6 @@ export const pixDiscountPercentageSchema = z
   })
   .default(DEFAULT_PIX_DISCOUNT);
 
-export const createPricingTierSchema = z
-  .object({
-    name: tierNameSchema,
-    description: tierDescriptionSchema,
-    price_full: priceFullSchema,
-    deposit_amount: depositAmountSchema,
-    pix_discount_percentage: pixDiscountPercentageSchema,
-    is_default: z.boolean().default(false),
-  })
-  .refine((data) => data.deposit_amount < data.price_full, {
-    message: "Valor de entrada deve ser menor que o preço cheio",
-    path: ["deposit_amount"],
-  });
-
-export const updatePricingTierSchema = z
-  .object({
-    name: tierNameSchema.optional(),
-    description: tierDescriptionSchema,
-    price_full: priceFullSchema.optional(),
-    deposit_amount: depositAmountSchema.optional(),
-    pix_discount_percentage: pixDiscountPercentageSchema.optional(),
-    is_active: z.boolean().optional(),
-    is_default: z.boolean().optional(),
-    display_order: z.number().int().nonnegative().optional(),
-  })
-  .refine(
-    (data) => {
-      if (data.price_full !== undefined && data.deposit_amount !== undefined) {
-        return data.deposit_amount < data.price_full;
-      }
-      return true;
-    },
-    {
-      message: "Valor de entrada deve ser menor que o preço cheio",
-      path: ["deposit_amount"],
-    },
-  );
-
-export const assignTierSchema = z.object({
-  collection_id: uuidSchema,
-  tier_id: uuidSchema,
-});
-
-export const bulkAssignTierSchema = z.object({
-  collection_ids: z
-    .array(uuidSchema)
-    .min(1, {
-      message: "Deve haver pelo menos uma coleção para atribuir",
-    })
-    .max(100, {
-      message: "Não é possível atribuir mais de 100 coleções de uma vez",
-    }),
-  tier_id: uuidSchema,
-});
-
 export const getPricingReportsSchema = z.object({
   reportType: z.enum(["collections_by_tier", "revenue_by_tier", "conversion_by_tier"], {
     error: (issue) =>
@@ -206,10 +151,6 @@ export const getPricingReportsSchema = z.object({
     ),
 });
 
-export type CreatePricingTierInput = z.infer<typeof createPricingTierSchema>;
-export type UpdatePricingTierInput = z.infer<typeof updatePricingTierSchema>;
-export type AssignTierInput = z.infer<typeof assignTierSchema>;
-export type BulkAssignTierInput = z.infer<typeof bulkAssignTierSchema>;
 export type GetPricingReportsInput = z.infer<typeof getPricingReportsSchema>;
 
 export async function validateTierExists(
