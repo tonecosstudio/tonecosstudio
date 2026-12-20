@@ -21,7 +21,7 @@ class AllCandidateAuditTests(unittest.TestCase):
         self.db=self.root/"editorial.json"
         data={
             "schema":"tonart.private.identity-names-snapshot/1",
-            "source":"supabase:icmtmaakjucmuzxnofkd.public.catalog_character_identities",
+            "source":"supabase:rgsgxrkesreefxttwzlx.public.catalog_character_identities",
             "read_only":True,"reported_total":6,
             "identities":[
                 {"franchise":"One Piece","names":["Portgas D. Ace","Monkey D. Luffy"]},

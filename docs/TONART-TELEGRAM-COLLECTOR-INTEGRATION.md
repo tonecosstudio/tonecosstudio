@@ -4,7 +4,7 @@
 
 - `tonecosstudio/tonecosstudio` owns the TONART Supabase project source: migrations and the `tonart-collector-agent` Edge Function.
 - `tonecosstudio/tonart-telegram-image-collector` owns the local Telegram host, SQLite queue, WebP conversion, download/restore orchestration and its machine-agent client.
-- Supabase project: `icmtmaakjucmuzxnofkd`.
+- Supabase project: `rgsgxrkesreefxttwzlx`.
 - Private Storage bucket: `tonart-collector-assets`. Canonical media is WebP; object identity is SHA-256 and paths are deterministic.
 - The database ledger owns source/post/asset/occurrence identity and provenance. Local SQLite remains the working queue and retry/checkpoint store; it is not a second cloud catalog.
 

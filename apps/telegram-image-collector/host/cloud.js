@@ -7,10 +7,10 @@ import { validateWebp } from "./webp.js";
 import { CollectorAgentClient } from "./collector-agent.js";
 
 const SUPABASE_URL = String(
-  process.env.TG_COLLECTOR_SUPABASE_URL || "https://icmtmaakjucmuzxnofkd.supabase.co"
+  process.env.TG_COLLECTOR_SUPABASE_URL || "https://rgsgxrkesreefxttwzlx.supabase.co"
 ).replace(/\/$/, "");
 const SUPABASE_KEY = String(
-  process.env.TG_COLLECTOR_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_h9x4WUMkP0UbYKobAdEmHQ_addApzP6"
+  process.env.TG_COLLECTOR_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_8cNFJn7CDgGwMClmUVjblg_nkUfwqu5"
 );
 const BUCKET = "tonart-collector-assets";
 const TUS_CHUNK_BYTES = 6 * 1024 * 1024;

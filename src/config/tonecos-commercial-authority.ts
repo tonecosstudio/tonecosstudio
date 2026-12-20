@@ -5,7 +5,7 @@ import {
   SUPABASE_URL,
 } from "@/config/supabase-environment";
 
-const TONECOS_SUPABASE_PROJECT_HOST = "icmtmaakjucmuzxnofkd.supabase.co";
+const TONECOS_SUPABASE_PROJECT_HOST = "rgsgxrkesreefxttwzlx.supabase.co";
 
 export function assertTonecosCommercialEnabled(): void {
   if (import.meta.env.VITE_TONECOS_COMMERCIAL_MVP !== "true" ||

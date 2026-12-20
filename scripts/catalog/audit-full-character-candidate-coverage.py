@@ -70,7 +70,7 @@ def read_identity_snapshot(path: pathlib.Path):
     if document.get("schema") != "tonart.private.identity-names-snapshot/1":
         raise ValueError("incorrect identity snapshot schema")
     if document.get("source") != (
-        "supabase:icmtmaakjucmuzxnofkd.public.catalog_character_identities"
+        "supabase:rgsgxrkesreefxttwzlx.public.catalog_character_identities"
     ) or document.get("read_only") is not True:
         raise ValueError("snapshot authority missing")
     idx={}

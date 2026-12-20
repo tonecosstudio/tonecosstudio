@@ -8,7 +8,7 @@ Identidade e proveniência dos modelos: [IDENTIDADE-E-PROVENIENCIA-CATALOGO.md](
 
 | Função | Onde vive |
 | --- | --- |
-| **Dados** do catálogo (categorias, franquias, pastas, modelos, imagens como linhas) | **Supabase** (projeto `icmtmaakjucmuzxnofkd`), tabelas `public_catalog_*` + RPCs `public_catalog_*` |
+| **Dados** do catálogo (categorias, franquias, pastas, modelos, imagens como linhas) | **Supabase** (projeto `rgsgxrkesreefxttwzlx`), tabelas `public_catalog_*` + RPCs `public_catalog_*` |
 | **Mídia** (capas, galerias, WebPs de exibição) | **Cloudflare**: R2 `tonecos-catalogo-media` servido pelo Worker `tonecos-catalogo-api` |
 | **Masters** do acervo (originais do coletor) | **Somente no PC do dono** — nunca sobem para storage público |
 

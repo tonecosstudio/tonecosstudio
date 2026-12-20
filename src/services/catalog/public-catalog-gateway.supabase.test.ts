@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createSupabasePublicCatalogGateway } from "./public-catalog-gateway";
 
 const CONFIG = {
-  url: "https://icmtmaakjucmuzxnofkd.supabase.co",
+  url: "https://rgsgxrkesreefxttwzlx.supabase.co",
   publishableKey: "sb_publishable_test_key",
   mediaBaseUrl: "https://tonartstudio.com.br/catalogo-api/",
 };
@@ -48,7 +48,7 @@ describe("supabase public catalog transport", () => {
       RequestInit,
     ];
     expect(url).toBe(
-      "https://icmtmaakjucmuzxnofkd.supabase.co/rest/v1/rpc/public_catalog_page",
+      "https://rgsgxrkesreefxttwzlx.supabase.co/rest/v1/rpc/public_catalog_page",
     );
     expect(options.method).toBe("POST");
     expect(options.credentials).toBe("omit");
@@ -97,7 +97,7 @@ describe("supabase public catalog transport", () => {
     const categories = await gateway.listCategories();
     const [url] = io.mock.calls[0] as unknown as [string];
     expect(url).toBe(
-      "https://icmtmaakjucmuzxnofkd.supabase.co/rest/v1/rpc/public_catalog_categories",
+      "https://rgsgxrkesreefxttwzlx.supabase.co/rest/v1/rpc/public_catalog_categories",
     );
     expect(categories.map((category) => category.id)).toEqual([
       "all",

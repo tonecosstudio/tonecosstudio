@@ -15,7 +15,7 @@ Site oficial da Tonecos Studios (estatuetas artesanais sob encomenda): vitrine, 
 
 | Camada | Autoridade vigente |
 | --- | --- |
-| Dados do catálogo, contas e orçamentos | **Supabase** (projeto `icmtmaakjucmuzxnofkd`): tabelas `public_catalog_*` + RPCs; Auth, `profiles`, `quotes` |
+| Dados do catálogo, contas e orçamentos | **Supabase** (projeto `rgsgxrkesreefxttwzlx`): tabelas `public_catalog_*` + RPCs; Auth, `profiles`, `quotes` |
 | Imagens e mídia | **Cloudflare**: Worker `tonecos-catalogo-api` + R2 `tonecos-catalogo-media`, servidos ao site por `/catalogo-api/media/...` |
 | Masters do acervo (coletor) | **Somente no PC do dono** — nunca em storage público |
 

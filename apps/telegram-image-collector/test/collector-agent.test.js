@@ -28,7 +28,7 @@ test("machine token lookup ignores user access tokens and finds collector identi
 test("agent dashboard uses the machine identity header", async () => {
   let request;
   const client = new CollectorAgentClient({
-    supabaseUrl: "https://icmtmaakjucmuzxnofkd.supabase.co/",
+    supabaseUrl: "https://rgsgxrkesreefxttwzlx.supabase.co/",
     publishableKey: "sb_publishable_test",
     bucket: "tonart-collector-assets",
     readSecrets: async () => ({ tonartCollectorMachineToken: machineToken }),
@@ -41,7 +41,7 @@ test("agent dashboard uses the machine identity header", async () => {
 
   const dashboard = await client.dashboard();
   assert.deepEqual(dashboard, { occurrences: 256, stored_assets: 251 });
-  assert.equal(request.url, "https://icmtmaakjucmuzxnofkd.supabase.co/functions/v1/tonart-collector-agent");
+  assert.equal(request.url, "https://rgsgxrkesreefxttwzlx.supabase.co/functions/v1/tonart-collector-agent");
   assert.equal(request.init.headers["x-tonart-collector-token"], machineToken);
   assert.equal(request.init.headers.authorization, undefined);
   assert.equal(JSON.parse(request.init.body).action, "dashboard");
@@ -52,7 +52,7 @@ test("slow machine actions get a 120s client timeout below Supabase Edge request
   const observed = [];
   AbortSignal.timeout = milliseconds => { observed.push(milliseconds); return originalTimeout(milliseconds); };
   const client = new CollectorAgentClient({
-    supabaseUrl: "https://icmtmaakjucmuzxnofkd.supabase.co",
+    supabaseUrl: "https://rgsgxrkesreefxttwzlx.supabase.co",
     publishableKey: "sb_publishable_test",
     bucket: "tonart-collector-assets",
     readSecrets: async () => ({ tonartCollectorMachineToken: machineToken }),
@@ -74,7 +74,7 @@ test("slow machine actions get a 120s client timeout below Supabase Edge request
 test("machine sync prepares and commits a WebP occurrence without user login", async () => {
   const calls = [];
   const client = new CollectorAgentClient({
-    supabaseUrl: "https://icmtmaakjucmuzxnofkd.supabase.co",
+    supabaseUrl: "https://rgsgxrkesreefxttwzlx.supabase.co",
     publishableKey: "sb_publishable_test",
     bucket: "tonart-collector-assets",
     readSecrets: async () => ({ collectorMachineToken: machineToken }),
@@ -176,7 +176,7 @@ test("machine sync prepares and commits a WebP occurrence without user login", a
 
 test("agent refuses requests when no machine identity is configured", async () => {
   const client = new CollectorAgentClient({
-    supabaseUrl: "https://icmtmaakjucmuzxnofkd.supabase.co",
+    supabaseUrl: "https://rgsgxrkesreefxttwzlx.supabase.co",
     publishableKey: "sb_publishable_test",
     bucket: "tonart-collector-assets",
     readSecrets: async () => ({}),
@@ -193,7 +193,7 @@ test("agent refuses requests when no machine identity is configured", async () =
 test("agent taxonomy uses machine identity and sends filter parameters", async () => {
   let request;
   const client = new CollectorAgentClient({
-    supabaseUrl: "https://icmtmaakjucmuzxnofkd.supabase.co",
+    supabaseUrl: "https://rgsgxrkesreefxttwzlx.supabase.co",
     publishableKey: "sb_publishable_test",
     bucket: "tonart-collector-assets",
     readSecrets: async () => ({ tonartCollectorMachineToken: machineToken }),
