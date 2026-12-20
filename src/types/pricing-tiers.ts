@@ -118,16 +118,6 @@ export interface UpdatePricingTierInput {
   display_order?: number;
 }
 
-export interface AssignTierInput {
-  collection_id: string;
-  tier_id: string;
-}
-
-export interface BulkAssignTierInput {
-  collection_ids: string[];
-  tier_id: string;
-}
-
 export interface GetPricingReportsInput {
   reportType: "collections_by_tier" | "revenue_by_tier" | "conversion_by_tier";
   dateRange?: {
@@ -208,14 +198,6 @@ export interface PropagateTierPricingResponse extends ApiSuccessResponse {
   updated_count: number;
   failed_count: number;
   results: PropagationResult[];
-}
-
-export interface BulkAssignTierResponse extends ApiSuccessResponse {
-  success: string[];
-  failed: Array<{
-    id: string;
-    error: string;
-  }>;
 }
 
 export type GetPricingReportsResponse = ApiSuccessResponse<PricingReportResult>;

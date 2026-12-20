@@ -28,7 +28,6 @@ export type ProductionStage =
   | "impressao_iniciada"
   | "pintura_iniciada"
   | "finalizacao";
-export type ReminderType = "quote_followup" | "payment_pending" | "promised_date";
 
 // Main Entities
 export interface Conversation {
@@ -93,34 +92,12 @@ export interface Attachment {
   created_at: string;
 }
 
-export interface QuickReply {
-  id: string;
-  category: string;
-  title: string;
-  message: string;
-  display_order: number;
-  is_active: boolean;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface OrderProductionStage {
   id: string;
   order_id: string;
   stage: ProductionStage;
   notes?: string;
   created_by: string;
-  created_at: string;
-}
-
-export interface ConversationReminder {
-  id: string;
-  conversation_id: string;
-  reminder_type: ReminderType;
-  scheduled_for: string;
-  sent_at?: string;
-  is_active: boolean;
   created_at: string;
 }
 
