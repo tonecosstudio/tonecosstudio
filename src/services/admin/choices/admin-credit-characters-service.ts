@@ -1,8 +1,14 @@
 import { supabase } from "@/integrations/supabase/client";
 import { callAdminRpc } from "@/services/admin/rpc/admin-rpc-gateway";
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const CHARACTER_STATUSES = new Set(["released", "coming_soon", "upcoming", "revealed"]);
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const CHARACTER_STATUSES = new Set([
+  "released",
+  "coming_soon",
+  "upcoming",
+  "revealed",
+]);
 
 export interface CatalogCharacterInput {
   name: string;
@@ -79,16 +85,24 @@ export interface AdminCatalogCharacter {
 function requiredText(value: string, field: string, maxLength: number): string {
   const trimmed = value.trim();
   if (!trimmed) throw new Error(`${field} e obrigatorio`);
-  if (trimmed.length > maxLength) throw new Error(`${field} deve ter no maximo ${maxLength} caracteres`);
-  if (/<[^>]*>/g.test(trimmed)) throw new Error(`${field} nao pode conter HTML`);
+  if (trimmed.length > maxLength)
+    throw new Error(`${field} deve ter no maximo ${maxLength} caracteres`);
+  if (/<[^>]*>/g.test(trimmed))
+    throw new Error(`${field} nao pode conter HTML`);
   return trimmed;
 }
 
-function optionalText(value: string, field: string, maxLength: number): string | null {
+function optionalText(
+  value: string,
+  field: string,
+  maxLength: number,
+): string | null {
   const trimmed = value.trim();
   if (!trimmed) return null;
-  if (trimmed.length > maxLength) throw new Error(`${field} deve ter no maximo ${maxLength} caracteres`);
-  if (/<[^>]*>/g.test(trimmed)) throw new Error(`${field} nao pode conter HTML`);
+  if (trimmed.length > maxLength)
+    throw new Error(`${field} deve ter no maximo ${maxLength} caracteres`);
+  if (/<[^>]*>/g.test(trimmed))
+    throw new Error(`${field} nao pode conter HTML`);
   return trimmed;
 }
 
@@ -112,7 +126,11 @@ function optionalHttpsUrl(value: string, field: string): string | null {
   }
 }
 
-function nonNegativeInteger(value: number, field: string, maxValue: number): number {
+function nonNegativeInteger(
+  value: number,
+  field: string,
+  maxValue: number,
+): number {
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > maxValue) {
     throw new Error(`${field} invalido`);
@@ -121,14 +139,22 @@ function nonNegativeInteger(value: number, field: string, maxValue: number): num
 }
 
 function sanitizeCatalogCharacterInput(input: CatalogCharacterInput) {
-  if (!CHARACTER_STATUSES.has(input.status)) throw new Error("Status do personagem invalido");
+  if (!CHARACTER_STATUSES.has(input.status))
+    throw new Error("Status do personagem invalido");
 
   return {
     name: requiredText(input.name, "Nome do personagem", 120),
     description: optionalText(input.description, "Descricao", 1000),
     status: input.status,
-    price_category_id: optionalUuid(input.price_category_id, "Categoria de preco"),
-    theme_category: optionalText(input.theme_category, "Categoria tematica", 80),
+    price_category_id: optionalUuid(
+      input.price_category_id,
+      "Categoria de preco",
+    ),
+    theme_category: optionalText(
+      input.theme_category,
+      "Categoria tematica",
+      80,
+    ),
     product_line: optionalText(input.product_line, "Linha de produto", 80),
     image_url: optionalHttpsUrl(input.image_url, "Imagem"),
     is_catalog: Boolean(input.is_catalog),
@@ -139,20 +165,35 @@ function sanitizePriceCategoryInput(input: PriceCategoryInput) {
   return {
     name: requiredText(input.name, "Identificador", 80),
     display_name: requiredText(input.display_name, "Nome exibido", 120),
-    price_coins: nonNegativeInteger(input.price_coins, "Preco em coins", 1_000_000),
-    coin_value_in_cents: nonNegativeInteger(input.coin_value_in_cents, "Valor do coin", 1_000_000),
-    price_standalone: nonNegativeInteger(input.price_standalone, "Preco avulso", 100_000_000),
+    price_coins: nonNegativeInteger(
+      input.price_coins,
+      "Preco em coins",
+      1_000_000,
+    ),
+    coin_value_in_cents: nonNegativeInteger(
+      input.coin_value_in_cents,
+      "Valor do coin",
+      1_000_000,
+    ),
+    price_standalone: nonNegativeInteger(
+      input.price_standalone,
+      "Preco avulso",
+      100_000_000,
+    ),
     display_order: nonNegativeInteger(input.display_order, "Ordem", 10_000),
     is_active: Boolean(input.is_active),
   };
 }
 
-export async function fetchCatalogCharacters(): Promise<AdminCatalogCharacter[]> {
+export async function fetchCatalogCharacters(): Promise<
+  AdminCatalogCharacter[]
+> {
   // Relacao fora do schema gerado: sem overload tipado em from(); a
   // fronteira e o contrato AdminCatalogCharacter declarado acima.
   const { data, error } = await supabase
     .from("collection_characters" as never)
-    .select(`
+    .select(
+      `
       *,
       price_categories (
         id,
@@ -161,7 +202,8 @@ export async function fetchCatalogCharacters(): Promise<AdminCatalogCharacter[]>
         price_coins,
         price_standalone
       )
-    `)
+    `,
+    )
     .eq("is_catalog", true)
     .order("name");
 
@@ -219,7 +261,9 @@ export async function fetchUniqueThemeCategories(): Promise<string[]> {
 
   if (error) throw error;
   const rows = (data || []) as { theme_category: string | null }[];
-  return [...new Set(rows.map((row) => row.theme_category).filter(Boolean))] as string[];
+  return [
+    ...new Set(rows.map((row) => row.theme_category).filter(Boolean)),
+  ] as string[];
 }
 
 export async function fetchUniqueProductLines(): Promise<string[]> {
@@ -231,13 +275,19 @@ export async function fetchUniqueProductLines(): Promise<string[]> {
 
   if (error) throw error;
   const rows = (data || []) as { product_line: string | null }[];
-  return [...new Set(rows.map((row) => row.product_line).filter(Boolean))] as string[];
+  return [
+    ...new Set(rows.map((row) => row.product_line).filter(Boolean)),
+  ] as string[];
 }
 
-export async function saveCatalogCharacter(characterId: string | null, input: CatalogCharacterInput): Promise<void> {
+export async function saveCatalogCharacter(
+  characterId: string | null,
+  input: CatalogCharacterInput,
+): Promise<void> {
   const payload = sanitizeCatalogCharacterInput(input);
 
-  if (characterId && !UUID_PATTERN.test(characterId)) throw new Error("Personagem invalido");
+  if (characterId && !UUID_PATTERN.test(characterId))
+    throw new Error("Personagem invalido");
 
   await callAdminRpc("admin_upsert_catalog_character", {
     p_character_id: characterId,
@@ -252,7 +302,9 @@ export async function saveCatalogCharacter(characterId: string | null, input: Ca
   });
 }
 
-export async function countCharactersByPriceCategory(categoryId: string): Promise<number> {
+export async function countCharactersByPriceCategory(
+  categoryId: string,
+): Promise<number> {
   if (!UUID_PATTERN.test(categoryId)) throw new Error("Categoria invalida");
 
   const { count, error } = await supabase
@@ -269,7 +321,9 @@ export async function deletePriceCategory(id: string): Promise<void> {
 
   const characterCount = await countCharactersByPriceCategory(id);
   if (characterCount > 0) {
-    throw new Error("Nao e possivel excluir uma categoria que possui personagens vinculados");
+    throw new Error(
+      "Nao e possivel excluir uma categoria que possui personagens vinculados",
+    );
   }
 
   await callAdminRpc("admin_delete_price_category", {
@@ -277,10 +331,14 @@ export async function deletePriceCategory(id: string): Promise<void> {
   });
 }
 
-export async function savePriceCategory(categoryId: string | null, input: PriceCategoryInput): Promise<void> {
+export async function savePriceCategory(
+  categoryId: string | null,
+  input: PriceCategoryInput,
+): Promise<void> {
   const payload = sanitizePriceCategoryInput(input);
 
-  if (categoryId && !UUID_PATTERN.test(categoryId)) throw new Error("Categoria invalida");
+  if (categoryId && !UUID_PATTERN.test(categoryId))
+    throw new Error("Categoria invalida");
 
   await callAdminRpc("admin_upsert_price_category", {
     p_category_id: categoryId,
