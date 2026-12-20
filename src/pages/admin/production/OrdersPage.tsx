@@ -23,21 +23,16 @@ import { AlertCircle, Package } from 'lucide-react';
 import { OrdersTable } from '@/components/admin/orders/OrdersTable';
 import { OrderFilters } from '@/components/admin/orders/OrderFilters';
 import { OrderSearchBar } from '@/components/admin/orders/OrderSearchBar';
-import { OrderDetailPanel } from '@/components/admin/orders/OrderDetailPanel';
 import { OrdersPagination } from '@/components/admin/orders/OrdersPagination';
 import { BulkActionsBar } from '@/components/admin/orders/BulkActionsBar';
 import { OrderTypeFilter } from '@/components/admin/orders-v2/OrderTypeFilter';
 import { OrdersStats } from '@/components/admin/orders-v2/OrdersStats';
 import { useToast } from '@/hooks/use-toast';
 import { exportOrdersToCSV, triggerDownload } from '@/services/admin/orders/orders-export';
-import type { UnifiedOrder } from '@/types/admin/orders';
 
 export default function OrdersPageV2() {
   const { toast } = useToast();
 
-  // Estado do painel de detalhes
-  const [selectedOrder, setSelectedOrder] = useState<UnifiedOrder | null>(null);
-  const [isDetailPanelOpen, setIsDetailPanelOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
   // Gerenciamento de filtros
@@ -98,16 +93,6 @@ export default function OrdersPageV2() {
 
   const handleSelectOrder = (_orderId: string, _checked: boolean) => {
     toggleSelection(_orderId);
-  };
-
-  const handleOrderClick = (order: UnifiedOrder) => {
-    setSelectedOrder(order);
-    setIsDetailPanelOpen(true);
-  };
-
-  const handleCloseDetailPanel = () => {
-    setIsDetailPanelOpen(false);
-    setTimeout(() => setSelectedOrder(null), 300);
   };
 
   const handleClearSelection = () => {
@@ -256,7 +241,6 @@ export default function OrdersPageV2() {
                   selectedIds={selectedIds}
                   onSelectAll={handleSelectAll}
                   onSelectOrder={handleSelectOrder}
-                  onOrderClick={handleOrderClick}
                   isAllSelected={isAllSelected(orders)}
                   searchQuery={filters.searchQuery}
                 />
@@ -275,12 +259,6 @@ export default function OrdersPageV2() {
             )}
           </div>
         </div>
-
-        <OrderDetailPanel
-          order={selectedOrder}
-          isOpen={isDetailPanelOpen}
-          onClose={handleCloseDetailPanel}
-        />
       </AdminLayout>
     </>
   );
