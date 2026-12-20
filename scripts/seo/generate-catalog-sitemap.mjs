@@ -13,6 +13,17 @@
  *
  *   RPC public_catalog_sitemap_slugs  slug of every published model
  *   public.public_catalog_categories  slug, position (table read)
+ *   public.collections                slug (table read, public rows only)
+ *
+ * Collections are read from the site's own public surface, not from the
+ * catalog tables: the `tonart_collections_public_read` RLS policy is the
+ * visibility predicate (anon reads only `is_active AND status = 'active'`
+ * rows — the same rows the public showcase in
+ * src/services/collections/public-collections-service.ts renders), and
+ * the read repeats both filters explicitly so the emitted URLs never
+ * depend on the policy alone. Owner decision of 2026-12-17: /colecoes is
+ * a public storefront section and is indexable (see the governing doc,
+ * docs/CATALOGO-PUBLICO-ARQUITETURA-E-CARGA.md §7).
  *
  * Model slugs come from the RPC, not the table: since the 2026-12-16
  * hardening migration (20261216193000_public_catalog_preview_leak_hardening)
@@ -33,7 +44,7 @@
  *
  *   sitemap.xml                index of the children below, with
  *                              <lastmod> = the generation date
- *   sitemap-static.xml         the 7 static routes (rendered by
+ *   sitemap-static.xml         the 8 static routes (rendered by
  *                              generate-public-index.mjs, passed in
  *                              verbatim — its tested contract is static
  *                              and stays untouched)
@@ -41,6 +52,9 @@
  *                              categories table in `position` order
  *                              (15 after the 2026-12 catalog load; the
  *                              count is data-driven, never hardcoded)
+ *   sitemap-colecoes.xml       /colecoes/<collection slug>, read from
+ *                              the public collections surface in slug
+ *                              order (data-driven count, never hardcoded)
  *   sitemap-modelos-0001.xml   /modelos/<slug> in chunks of 20,000
  *   sitemap-modelos-0002.xml   (23,318 models => 2 files today)
  *
@@ -237,6 +251,19 @@ export async function generateCatalogSitemap({
   if (categorySlugs.length === 0) {
     throw new Error("Catalog sitemap: the public catalog read returned no categories");
   }
+  // Public collections only, under the exact predicate of the
+  // tonart_collections_public_read policy (is_active AND status =
+  // 'active') — the same rows the public /colecoes showcase renders.
+  const collectionSlugs = await readAllValues(
+    read,
+    fetcher,
+    "collections",
+    { is_active: "eq.true", status: "eq.active" },
+    "slug.asc",
+  );
+  if (collectionSlugs.length === 0) {
+    throw new Error("Catalog sitemap: the public read returned no active collections");
+  }
 
   const children = [];
 
@@ -251,6 +278,15 @@ export async function generateCatalogSitemap({
     "utf8",
   );
   children.push("sitemap-categorias.xml");
+
+  await writeFile(
+    new URL("sitemap-colecoes.xml", dist),
+    renderUrlset(
+      collectionSlugs.map((slug) => origin + "/colecoes/" + encodeURIComponent(slug)),
+    ),
+    "utf8",
+  );
+  children.push("sitemap-colecoes.xml");
 
   for (let start = 0, index = 1; start < modelSlugs.length; start += CHUNK_SIZE, index += 1) {
     const name = "sitemap-modelos-" + String(index).padStart(4, "0") + ".xml";
@@ -275,6 +311,7 @@ export async function generateCatalogSitemap({
   return {
     modelCount: modelSlugs.length,
     categoryCount: categorySlugs.length,
+    collectionCount: collectionSlugs.length,
     files: ["sitemap.xml", ...children],
   };
 }
