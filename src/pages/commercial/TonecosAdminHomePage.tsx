@@ -149,11 +149,6 @@ const originalAdminSubpages = [
     path: ADMIN_ROUTES.settingsLegal,
     label: "Conformidade legal",
   },
-  {
-    parent: "users",
-    path: ADMIN_ROUTES.groupDetails,
-    label: "Grupos de usuários",
-  },
 ].filter((section) => !section.path.includes(":"));
 
 function moduleState(id: string): "active" | "read-only" | "off" {

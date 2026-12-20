@@ -5,7 +5,6 @@ import {
   removeRealtimeChannel,
 } from "@/services/supabase/realtime-client";
 import type { ManualPayment } from "@/types/manual-payment";
-import type { EnrichedGroupMessage } from "@/types/groups";
 
 export type RealtimePostgresEvent = "INSERT" | "UPDATE" | "DELETE" | "*";
 export type PaymentChangeEvent = "INSERT" | "UPDATE" | "DELETE";
@@ -80,14 +79,6 @@ interface SupportMessageThreadPayload {
   old: unknown;
 }
 
-export interface GroupMessagePayload {
-  message: EnrichedGroupMessage;
-}
-
-interface GroupMessageNotificationPayload {
-  sender_id: string;
-  message?: string | null;
-}
 
 export interface RealtimeRecordPayload {
   eventType: "INSERT" | "UPDATE" | "DELETE";
@@ -361,73 +352,6 @@ export function subscribeToSupportMessageThreadChanges(options: {
     void removeRealtimeChannel(attachmentsChannel);
   };
 }
-
-export function subscribeToGroupBroadcastMessages(options: {
-  groupId: string;
-  onNewMessage: (payload: unknown) => void;
-  onStatusChange?: (status: string) => void;
-}): () => void {
-  const { groupId, onNewMessage, onStatusChange } = options;
-
-  const channel = createRealtimeChannel(`group:${groupId}`, {
-    config: {
-      broadcast: {
-        self: false,
-        ack: false,
-      },
-    },
-  });
-
-  channel
-    .on("broadcast", { event: "new_message" }, ({ payload }) => {
-      onNewMessage(payload);
-    })
-    .subscribe((status) => {
-      onStatusChange?.(status);
-    });
-
-  return () => {
-    void removeRealtimeChannel(channel);
-  };
-}
-
-export function subscribeToGroupMessageNotifications(options: {
-  groupId: string;
-  onInsert: (message: GroupMessageNotificationPayload) => void;
-  onUpdate: () => void;
-}): () => void {
-  const { groupId, onInsert, onUpdate } = options;
-
-  const channel = createRealtimeChannel(`group-messages:${groupId}`)
-    .on(
-      "postgres_changes",
-      {
-        event: "INSERT",
-        schema: "public",
-        table: "chat_group_messages",
-        filter: `group_id=eq.${groupId}`,
-      },
-      (payload) => {
-        onInsert(payload.new as GroupMessageNotificationPayload);
-      },
-    )
-    .on(
-      "postgres_changes",
-      {
-        event: "UPDATE",
-        schema: "public",
-        table: "chat_group_messages",
-        filter: `group_id=eq.${groupId}`,
-      },
-      onUpdate,
-    )
-    .subscribe();
-
-  return () => {
-    void removeRealtimeChannel(channel);
-  };
-}
-
 
 export function subscribeToOrderProgressChanges(options: {
   orderId: string;

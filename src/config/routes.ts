@@ -158,8 +158,6 @@ export const AUTH_ROUTES = {
   dashboard: "/dashboard",
   notifications: "/notificacoes",
   orderProgress: "/pedido/:orderType/:orderId/progresso",
-  groups: "/grupos",
-  groupDetails: "/grupos/:groupId",
   subscriberDashboard: "/painel-assinante",
 } as const;
 
@@ -223,7 +221,6 @@ export const ADMIN_ROUTES = {
   communicationNotifications: "/admin/comunicacao/notificacoes",
   communicationHistory: "/admin/comunicacao/historico",
   communicationConversation: "/admin/comunicacao/conversas/:conversationId",
-  groupDetails: "/admin/grupos/:groupId",
 } as const;
 
 export const APP_ROUTES = {
@@ -381,11 +378,4 @@ export function adminUserDetailsSectionPath(userId: string, section: string) {
   return ADMIN_ROUTES.userDetailsSection
     .replace(":userId", encodeURIComponent(userId))
     .replace(":section", encodeURIComponent(section));
-}
-
-export function adminGroupDetailsPath(groupId: string) {
-  return ADMIN_ROUTES.groupDetails.replace(
-    ":groupId",
-    encodeURIComponent(groupId),
-  );
 }
