@@ -10,6 +10,8 @@ vi.mock("@/config/constants", () => ({
     get CONTACT_EMAIL() {
       return contact.email;
     },
+    INSTAGRAM_URL: "https://www.instagram.com/tonecosstudios/",
+    DIRECT_URL: "https://ig.me/m/tonecosstudios",
   },
 }));
 vi.mock("@/components/layouts/Page", () => ({

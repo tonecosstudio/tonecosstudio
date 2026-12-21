@@ -11,10 +11,8 @@ import { PUBLIC_ROUTES } from "@/config/routes";
 import { CONTACT } from "@/config/constants";
 import { buildSafeMailtoHref } from "@/lib/security/safe-open";
 
-// Canais oficiais da loja, os mesmos publicados na home (NovaHome).
-const INSTAGRAM_URL = "https://www.instagram.com/tonecosstudios/";
-const DIRECT_URL = "https://ig.me/m/tonecosstudios";
-
+// Canais oficiais da loja: fonte única em CONTACT (@/config/constants),
+// a mesma consumida pela página de contato do catálogo público.
 export default function ContactArcade() {
   const emailHref = buildSafeMailtoHref(CONTACT.CONTACT_EMAIL);
 
@@ -47,7 +45,7 @@ export default function ContactArcade() {
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <a
-                  href={DIRECT_URL}
+                  href={CONTACT.DIRECT_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-11 items-center justify-center border border-[hsl(var(--gold-accent))] px-5 font-mono text-xs uppercase tracking-[0.1em] text-[hsl(var(--gold-accent))]"
@@ -82,7 +80,7 @@ export default function ContactArcade() {
               </h3>
               <p className="font-mono text-[10px] text-[hsl(0,0%,40%)] tracking-wider">
                 <a
-                  href={INSTAGRAM_URL}
+                  href={CONTACT.INSTAGRAM_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline"
