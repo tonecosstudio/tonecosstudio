@@ -8,7 +8,7 @@ import {
   sanitizeEmailSubject,
 } from "../_shared/email.ts";
 import { getPublicBaseUrl } from "../_shared/public-url.ts";
-import { ADMIN_ACCESS_ROLES } from "../_shared/roles.ts";
+import { getAdminAlertRecipients } from "../_shared/admin-recipients.ts";
 import { requireRateLimitedSharedSecret } from "../_shared/secret-rate-limit.ts";
 import { getServiceClient } from "../_shared/supabase.ts";
 
@@ -243,11 +243,16 @@ serve(async (req) => {
       return json({ success: true, message: "No subscribers found" }, corsHeaders);
     }
 
+    const adminRecipients = await getAdminAlertRecipients(supabase);
+    const adminUserIds = new Set(
+      adminRecipients.map((recipient) => recipient.user_id),
+    );
+    const subscriberIds = userIds.filter((userId) => adminUserIds.has(userId));
+
     const { data: profiles, error: profilesError } = await supabase
       .from("profiles")
       .select("id, email")
-      .in("id", userIds)
-      .in("role", ADMIN_ACCESS_ROLES);
+      .in("id", subscriberIds);
 
     if (profilesError) {
       throw new Error(`Failed to fetch admin emails: ${profilesError.message}`);
