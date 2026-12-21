@@ -399,7 +399,17 @@ describe("Tonecos canonical model discovery UI", () => {
     ).toHaveLength(2);
   });
 
-  it("hides the selection action from historical catalog cards", async () => {
+  // Regression (2026-12-21, post-launch live check): the 2026-12-01 hide
+  // (ed398497, "hide selection action on catalog cards") removed the card
+  // action unconditionally. It was aimed at the public entry, but the
+  // same page serves the commercial entry, so the quote journey died at
+  // step 1 there — the selection could never leave 0 and the drawer's
+  // quote CTA stayed unreachable. Decision: the hide stands outside the
+  // commercial entry (this test), and the action is restored behind the
+  // commercial gate (VITE_TONECOS_COMMERCIAL_MVP === "true" &&
+  // !publicReadOnly), the same gate the drawer uses for its quote CTA
+  // (next test).
+  it("hides the selection action from catalog cards outside the commercial entry", async () => {
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
     const { calls } = setupFetch();
     await renderCatalog();
@@ -425,6 +435,37 @@ describe("Tonecos canonical model discovery UI", () => {
       "Sua sele\u00e7\u00e3o est\u00e1 vazia.",
     );
     expect(calls.every((call) => call.init.method === "GET")).toBe(true);
+  });
+
+  it("restores the selection action on catalog cards in the commercial entry", async () => {
+    vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
+    vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
+    setupFetch();
+    await renderCatalog();
+
+    const firstLink = await screen.findByRole("link", {
+      name: "Ver detalhes de Escultura original",
+    });
+    const card = firstLink.closest("article")!;
+    fireEvent.click(
+      within(card).getByRole("button", { name: "Adicionar à seleção" }),
+    );
+    expect(
+      within(card).getByRole("button", { name: "Remover da seleção" }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Abrir seleção para orçamento com 1 modelo/i,
+      }),
+    );
+    const selection = screen.getByRole("dialog");
+    expect(selection).toHaveTextContent("1 de 50 modelos selecionados.");
+    expect(
+      within(selection).getByRole("link", {
+        name: "Solicitar orçamento dos modelos",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("keeps advanced filters compact on mobile and applies the drafted search with a category", async () => {
