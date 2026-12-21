@@ -33,6 +33,16 @@ vi.mock("@/lib/validations/support", () => ({
   }),
 }));
 
+// FileReader double with only the surface AttachmentUpload consumes:
+// the component assigns onload/onerror and calls readAsDataURL(file),
+// reading the loaded payload from event.target.result.
+interface FileReaderDouble {
+  onload: ((event: { target: { result: string } }) => void) | null;
+  onerror: ((event: Event) => void) | null;
+  result: string | null;
+  readAsDataURL: (this: FileReaderDouble, file: File) => void;
+}
+
 describe("AttachmentUpload", () => {
   const mockOnFilesSelected = vi.fn();
 
@@ -100,8 +110,8 @@ describe("AttachmentUpload", () => {
       );
 
       // Mock FileReader
-      const mockFileReader = {
-        readAsDataURL: vi.fn(function (this: any) {
+      const mockFileReader: FileReaderDouble = {
+        readAsDataURL: vi.fn(function (this: FileReaderDouble) {
           setTimeout(() => {
             if (this.onload) {
               this.onload({
@@ -110,13 +120,13 @@ describe("AttachmentUpload", () => {
             }
           }, 0);
         }),
-        onload: null as any,
-        onerror: null as any,
+        onload: null,
+        onerror: null,
         result: null,
       };
       global.FileReader = vi.fn(function FileReaderMock() {
         return mockFileReader;
-      }) as any;
+      }) as unknown as typeof FileReader;
 
       render(<AttachmentUpload onFilesSelected={mockOnFilesSelected} />);
 
