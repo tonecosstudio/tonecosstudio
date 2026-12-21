@@ -15,13 +15,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableBody,
   TableCell,
@@ -70,7 +63,6 @@ import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { RealtimeIndicator } from "@/components/ui/RealtimeIndicator";
 import type { PaymentFilters, PaymentStatus } from "@/types/manual-payment";
 import { listPendingPayments, getPaymentStats } from "@/lib/admin-payment-service";
-import { listAllPaymentMethods } from "@/lib/payment-method-service";
 import { PaymentListItemCard } from "./PaymentListItem";
 import { getPaymentStatusIcon } from "./payment-status-icons";
 import { BulkOperationsToolbar } from "../operations/BulkOperationsToolbar";
@@ -124,12 +116,6 @@ export function PaymentDashboard({ onViewPayment }: PaymentDashboardProps) {
     error,
     refreshData,
   } = useAdminDashboardRealtime();
-
-  // Fetch payment methods for filter
-  const { data: paymentMethods = [] } = useQuery({
-    queryKey: ["payment-methods", "all"],
-    queryFn: listAllPaymentMethods,
-  });
 
   // Fetch payment stats
   const { data: stats, isLoading: statsLoading } = useQuery({
@@ -185,14 +171,6 @@ export function PaymentDashboard({ onViewPayment }: PaymentDashboardProps) {
     setFilters((prev) => ({
       ...prev,
       status: statuses.length > 0 ? statuses : undefined,
-    }));
-  };
-
-  // Handle payment method filter change
-  const handlePaymentMethodFilter = (methodId: string) => {
-    setFilters((prev) => ({
-      ...prev,
-      payment_method_id: methodId === "all" ? undefined : methodId,
     }));
   };
 
@@ -450,7 +428,7 @@ export function PaymentDashboard({ onViewPayment }: PaymentDashboardProps) {
             <div>
               <CardTitle>Filtros</CardTitle>
               <CardDescription>
-                Filtre os pagamentos por status, método, data ou busca
+                Filtre os pagamentos por status, data ou busca
               </CardDescription>
             </div>
             <Sheet>
@@ -469,10 +447,8 @@ export function PaymentDashboard({ onViewPayment }: PaymentDashboardProps) {
                 </SheetHeader>
                 <div className="py-4 space-y-6">
                   <MobileFilters
-                    paymentMethods={paymentMethods}
                     filters={filters}
                     onStatusFilter={handleStatusFilter}
-                    onPaymentMethodFilter={handlePaymentMethodFilter}
                     dateRange={dateRange}
                     onDateRangeChange={setDateRange}
                   />
@@ -502,7 +478,7 @@ export function PaymentDashboard({ onViewPayment }: PaymentDashboardProps) {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="hidden sm:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="hidden sm:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Status Filter */}
             <div className="space-y-2">
               <label className="text-sm font-medium">Status</label>
@@ -533,26 +509,6 @@ export function PaymentDashboard({ onViewPayment }: PaymentDashboardProps) {
               </div>
             </div>
 
-            {/* Payment Method Filter */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Método de Pagamento</label>
-              <Select
-                value={filters.payment_method_id || ""}
-                onValueChange={handlePaymentMethodFilter}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Todos os métodos" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos os métodos</SelectItem>
-                  {paymentMethods.map((method) => (
-                    <SelectItem key={method.id} value={method.id}>
-                      {method.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
 
             {/* Date Range Filter */}
             <div className="space-y-2">
@@ -957,19 +913,15 @@ export function PaymentDashboard({ onViewPayment }: PaymentDashboardProps) {
 
 // Mobile Filters Component
 interface MobileFiltersProps {
-  paymentMethods: Array<{ id: string; name: string }>;
   filters: PaymentFilters;
   onStatusFilter: (statuses: PaymentStatus[]) => void;
-  onPaymentMethodFilter: (methodId: string) => void;
   dateRange: { from?: Date; to?: Date };
   onDateRangeChange: (range: { from?: Date; to?: Date }) => void;
 }
 
 function MobileFilters({
-  paymentMethods,
   filters,
   onStatusFilter,
-  onPaymentMethodFilter,
   dateRange,
   onDateRangeChange,
 }: MobileFiltersProps) {
@@ -1002,24 +954,6 @@ function MobileFilters({
         </div>
       </div>
 
-      <Separator />
-
-      <div className="space-y-3">
-        <h3 className="text-sm font-medium">Método de Pagamento</h3>
-        <Select value={filters.payment_method_id || ""} onValueChange={onPaymentMethodFilter}>
-          <SelectTrigger>
-            <SelectValue placeholder="Todos os métodos" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os métodos</SelectItem>
-            {paymentMethods.map((method) => (
-              <SelectItem key={method.id} value={method.id}>
-                {method.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
 
       <Separator />
 

@@ -273,6 +273,13 @@ it("keeps the previous brand out of customer-visible pages", () => {
   //   pela Onda A (da947d5d); a sucessora canônica
   //   TonecosAdminQuotesPage.tsx já está nesta lista
   //   (SITE-ENOENT-QUARTETO-DESENHO).
+  // - "src/pages/CollectionsArcade.tsx" removida da lista: a página foi
+  //   removida pelo ato E2.4 do Programa de Excisão 2 (leitura pública
+  //   legada de coleções sobre tabela extinta, atrás de
+  //   PUBLIC_COLLECTIONS_ENABLED=false — a rota viva renderiza
+  //   HiddenCollectionsPage); a superfície pública viva de coleções é a
+  //   do gateway do catálogo, já coberta por outras entradas desta
+  //   lista — nada de cobertura se perde.
   const publicFiles = [
     "index.html",
     "src/pages/LandingPage.tsx",
@@ -283,7 +290,6 @@ it("keeps the previous brand out of customer-visible pages", () => {
     "src/pages/ContactArcade.tsx",
     "src/pages/catalog/CanonicalModelDetails.tsx",
     "src/pages/ArcadeLab.tsx",
-    "src/pages/CollectionsArcade.tsx",
     "src/pages/commercial/TonecosAccountPage.tsx",
     "src/pages/commercial/CommercialPage.tsx",
     "src/pages/commercial/TonecosAdminCoinsPage.tsx",

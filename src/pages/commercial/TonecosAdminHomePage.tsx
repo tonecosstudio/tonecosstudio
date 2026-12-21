@@ -75,11 +75,6 @@ const originalAdminSubpages = [
   { parent: "payments", path: ADMIN_ROUTES.preorders, label: "Pré-vendas" },
   {
     parent: "payments",
-    path: ADMIN_ROUTES.paymentMethods,
-    label: "Métodos de pagamento",
-  },
-  {
-    parent: "payments",
     path: ADMIN_ROUTES.paymentKeys,
     label: "Chaves de pagamento",
   },
