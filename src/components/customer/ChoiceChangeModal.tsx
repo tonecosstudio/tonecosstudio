@@ -270,7 +270,6 @@ export function ChoiceChangeModal({
         description: "Sua nova escolha foi enviada e está aguardando aprovação.",
       });
 
-      queryClient.invalidateQueries({ queryKey: ["customer-order-progress"] });
       queryClient.invalidateQueries({ queryKey: ["character-choice"] });
       onSuccess?.();
       onOpenChange(false);
