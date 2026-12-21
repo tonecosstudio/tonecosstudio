@@ -12,10 +12,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { CollectionForm } from "./CollectionForm";
 
-const { mockToast, mockUseCollectionFormPricingTiers, mockUseCollectionTierAssignment } = vi.hoisted(() => ({
+const { mockToast, mockUseCollectionFormPricingTiers } = vi.hoisted(() => ({
   mockToast: vi.fn(),
   mockUseCollectionFormPricingTiers: vi.fn(),
-  mockUseCollectionTierAssignment: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-toast", () => ({
@@ -25,10 +24,6 @@ vi.mock("@/hooks/use-toast", () => ({
 
 vi.mock("@/hooks/admin/useCollectionFormPricingTiers", () => ({
   useCollectionFormPricingTiers: mockUseCollectionFormPricingTiers,
-}));
-
-vi.mock("@/hooks/useCollectionTierAssignment", () => ({
-  useCollectionTierAssignment: mockUseCollectionTierAssignment,
 }));
 
 vi.mock("../shared/ImageUpload", () => ({
@@ -105,10 +100,6 @@ vi.mock("./CollectionCharactersManager", () => ({
   ),
 }));
 
-vi.mock("../pricing-tiers/CollectionTierAssignment", () => ({
-  CollectionTierAssignment: () => <div data-testid="tier-assignment" />,
-}));
-
 interface Collection {
   id: string;
   name: string;
@@ -145,7 +136,6 @@ describe("CollectionForm", () => {
     });
     vi.clearAllMocks();
     mockUseCollectionFormPricingTiers.mockReturnValue({ data: [defaultTier] });
-    mockUseCollectionTierAssignment.mockReturnValue({ data: null, isLoading: false });
   });
 
   const render = (ui: ReactElement) =>

@@ -8,12 +8,6 @@ const CONFIRMED_SUCCESS_RPCS = new Set([
   "admin_add_coins_to_user",
   "admin_process_subscription_payment",
   "admin_delete_payment_file_record",
-  "admin_cancel_standalone_purchase",
-  "admin_mark_standalone_production_complete",
-  "admin_approve_standalone_payment_voucher",
-  "admin_reject_standalone_payment_voucher",
-  "admin_update_standalone_tracking_code",
-  "admin_update_standalone_fulfillment_status",
 ]);
 
 function assertConfirmedSuccess(functionName: string, value: unknown): void {

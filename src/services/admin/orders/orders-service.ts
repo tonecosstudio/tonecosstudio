@@ -8,12 +8,6 @@ import {
   isOrderStatus,
 } from "@/config/admin-order-status";
 import log from "@/lib/logger";
-import { requireAuthenticatedUserId } from "@/services/auth/current-user";
-import {
-  approveManualPaymentWithNotification,
-  rejectManualPaymentWithNotification,
-  requestManualPaymentInfoRpc,
-} from "@/services/admin/orders/admin-order-status-service";
 import type {
   ManualPaymentStatus,
   OrderFilters,
@@ -700,65 +694,4 @@ export async function fetchOrderStatusHistory(
     changedAt: entry.created_at,
     notes: entry.notes || undefined,
   }));
-}
-
-async function fetchManualPaymentForAction(paymentId: string) {
-  const { data, error } = await supabase
-    .from("manual_payments")
-    .select("id, status")
-    .eq("id", paymentId)
-    .maybeSingle();
-
-  if (error || !data) {
-    throw new Error(`Pagamento não encontrado: ${error?.message || "ID inválido"}`);
-  }
-
-  return data;
-}
-
-export async function requestManualPaymentInfo(
-  paymentId: string,
-  message: string,
-): Promise<void> {
-  const safeMessage = message.trim();
-  if (!safeMessage) throw new Error("A mensagem é obrigatória");
-  if (safeMessage.length > 2000) throw new Error("A mensagem é muito longa");
-
-  await fetchManualPaymentForAction(paymentId);
-  await requireAuthenticatedUserId();
-  await requestManualPaymentInfoRpc(paymentId, safeMessage);
-}
-
-export async function approveManualPayment(paymentId: string): Promise<void> {
-  const payment = await fetchManualPaymentForAction(paymentId);
-
-  if (payment.status === "approved") {
-    throw new Error("Este pagamento já foi aprovado");
-  }
-  if (payment.status === "rejected") {
-    throw new Error("Este pagamento foi rejeitado e não pode ser aprovado");
-  }
-
-  await requireAuthenticatedUserId();
-  await approveManualPaymentWithNotification(paymentId);
-}
-
-export async function rejectManualPayment(
-  paymentId: string,
-  reason: string,
-): Promise<void> {
-  const safeReason = reason.trim();
-  if (!safeReason) throw new Error("O motivo da rejeição é obrigatório");
-  if (safeReason.length > 1000) throw new Error("O motivo da rejeição é muito longo");
-
-  const payment = await fetchManualPaymentForAction(paymentId);
-  if (payment.status === "approved") {
-    throw new Error("Este pagamento já foi aprovado e não pode ser rejeitado");
-  }
-  if (payment.status === "rejected") {
-    throw new Error("Este pagamento já foi rejeitado");
-  }
-
-  await requireAuthenticatedUserId();
-  await rejectManualPaymentWithNotification(paymentId, safeReason);
 }
