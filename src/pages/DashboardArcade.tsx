@@ -31,7 +31,6 @@ export default function DashboardArcade() {
   const hudStats = [
     { value: stats?.totalQuotes || 0, label: "Pedidos", icon: <Package className="w-5 h-5" /> },
     { value: stats?.totalLikes || 0, label: "Favoritos", icon: <Heart className="w-5 h-5" /> },
-    { value: stats?.totalWishlist || 0, label: "Wishlist", icon: <Star className="w-5 h-5" /> },
     { value: collectorLevel, label: "Nível", icon: <Trophy className="w-5 h-5" /> },
   ];
 
