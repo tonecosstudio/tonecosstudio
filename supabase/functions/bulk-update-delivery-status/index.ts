@@ -53,7 +53,7 @@ interface BulkUpdateResult {
  * Atualiza o status de uma única entrega (usado internamente pelo bulk update)
  */
 async function updateSingleDelivery(
-  service: any,
+  service: ReturnType<typeof getServiceClient>,
   deliveryId: string,
   newStatus: DeliveryStatus,
   adminUserId: string,
@@ -95,7 +95,7 @@ async function updateSingleDelivery(
  * Processa atualização em massa de entregas
  */
 async function bulkUpdateDeliveryStatus(
-  service: any,
+  service: ReturnType<typeof getServiceClient>,
   deliveryIds: string[],
   newStatus: DeliveryStatus,
   adminUserId: string,

@@ -85,7 +85,7 @@ function lastDayOfMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-async function getConfiguredCycleSettings(supabase: any): Promise<CycleRuntimeSettings> {
+async function getConfiguredCycleSettings(supabase: ReturnType<typeof getServiceClient>): Promise<CycleRuntimeSettings> {
   const { data, error } = await supabase
     .from("system_settings")
     .select("key, value")
@@ -95,7 +95,7 @@ async function getConfiguredCycleSettings(supabase: any): Promise<CycleRuntimeSe
     throw new Error(`Failed to load cycle settings: ${error.message}`);
   }
 
-  const settings = Object.fromEntries((data || []).map((row: any) => [row.key, row.value]));
+  const settings = Object.fromEntries((data || []).map((row: { key: string; value: unknown }) => [row.key, row.value]));
   const capacity = Number(settings.monthly_production_limit);
   const shippingBusinessDay = Number(settings.shipping_business_days);
 
@@ -110,7 +110,7 @@ async function getConfiguredCycleSettings(supabase: any): Promise<CycleRuntimeSe
 }
 
 async function shippingDateForMonth(
-  supabase: any,
+  supabase: ReturnType<typeof getServiceClient>,
   year: number,
   month: number,
   nthBusinessDay: number,
@@ -122,7 +122,7 @@ async function shippingDateForMonth(
 }
 
 async function createCycleIfNeeded(
-  supabase: any,
+  supabase: ReturnType<typeof getServiceClient>,
   cycleNumber: 1 | 2,
   month: number,
   year: number,

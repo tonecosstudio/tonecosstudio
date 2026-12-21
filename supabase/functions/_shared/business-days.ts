@@ -2,7 +2,7 @@ type HolidaySource = {
   from(table: "holidays"): {
     select(columns: "holiday_date"): {
       gte(column: "holiday_date", value: string): {
-        lte(column: "holiday_date", value: string): Promise<{
+        lte(column: "holiday_date", value: string): PromiseLike<{
           data: Array<{ holiday_date: string }> | null;
           error: { message: string } | null;
         }>;
