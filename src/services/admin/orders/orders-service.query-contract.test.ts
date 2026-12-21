@@ -60,12 +60,6 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 vi.mock("@/lib/logger", () => ({ default: loggerMock }));
 
-vi.mock("@/services/admin/orders/admin-order-status-service", () => ({
-  approveManualPaymentWithNotification: vi.fn(),
-  rejectManualPaymentWithNotification: vi.fn(),
-  requestManualPaymentInfoRpc: vi.fn(),
-}));
-
 const baseFilters: OrderFilters = {
   type: "subscription_delivery",
   status: [],
