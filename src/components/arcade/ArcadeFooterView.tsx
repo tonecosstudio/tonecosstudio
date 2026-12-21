@@ -186,7 +186,7 @@ export function ArcadeFooterView({ settings }: { settings?: SystemSettings }) {
                   <li>
                     <a
                       href={contactEmailHref}
-                      className="flex min-h-11 items-center gap-2 text-xs font-mono text-[hsl(0,0%,45%)] hover:text-[hsl(var(--gold-accent))] transition-colors group"
+                      className="flex min-h-11 items-center gap-2 text-xs font-mono text-[hsl(0,0%,55%)] hover:text-[hsl(var(--gold-accent))] transition-colors group"
                     >
                       <Mail className="w-3.5 h-3.5 text-[hsl(0,0%,30%)] group-hover:text-[hsl(var(--gold-accent))] transition-colors" />
                       <span className="tracking-wider">{contactEmail}</span>
@@ -197,7 +197,7 @@ export function ArcadeFooterView({ settings }: { settings?: SystemSettings }) {
                   <li>
                     <a
                       href={`tel:${settings.phone_primary}`}
-                      className="flex min-h-11 items-center gap-2 text-xs font-mono text-[hsl(0,0%,45%)] hover:text-[hsl(var(--gold-accent))] transition-colors group"
+                      className="flex min-h-11 items-center gap-2 text-xs font-mono text-[hsl(0,0%,55%)] hover:text-[hsl(var(--gold-accent))] transition-colors group"
                     >
                       <Phone className="w-3.5 h-3.5 text-[hsl(0,0%,30%)] group-hover:text-[hsl(var(--gold-accent))] transition-colors" />
                       <span className="tracking-wider">
@@ -212,7 +212,7 @@ export function ArcadeFooterView({ settings }: { settings?: SystemSettings }) {
                       href={whatsAppHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex min-h-11 items-center gap-2 text-xs font-mono text-[hsl(0,0%,45%)] hover:text-[hsl(var(--gold-accent))] transition-colors group"
+                      className="flex min-h-11 items-center gap-2 text-xs font-mono text-[hsl(0,0%,55%)] hover:text-[hsl(var(--gold-accent))] transition-colors group"
                     >
                       <MessageCircle className="w-3.5 h-3.5 text-[hsl(0,0%,30%)] group-hover:text-[hsl(var(--gold-accent))] transition-colors" />
                       <span className="tracking-wider">
@@ -229,7 +229,7 @@ export function ArcadeFooterView({ settings }: { settings?: SystemSettings }) {
 
         {/* Bottom bar */}
         <div className="mt-12 pt-6 border-t border-[hsl(var(--gold-accent)/0.08)] flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-[10px] font-mono text-[hsl(0,0%,30%)] tracking-wider">
+          <p className="text-[10px] font-mono text-[hsl(0,0%,58%)] tracking-wider">
             &copy; {new Date().getFullYear()} {BRAND_NAME} — TODOS OS DIREITOS
             RESERVADOS
           </p>
@@ -237,14 +237,14 @@ export function ArcadeFooterView({ settings }: { settings?: SystemSettings }) {
           <div className="flex items-center gap-4">
             <Link
               to={PUBLIC_ROUTES.terms}
-              className="inline-flex min-h-11 items-center text-[10px] font-mono text-[hsl(0,0%,30%)] hover:text-[hsl(var(--gold-accent))] transition-colors tracking-wider uppercase"
+              className="inline-flex min-h-11 items-center text-[10px] font-mono text-[hsl(0,0%,58%)] hover:text-[hsl(var(--gold-accent))] transition-colors tracking-wider uppercase"
             >
               Termos
             </Link>
             <span className="text-[hsl(0,0%,15%)]">•</span>
             <Link
               to={PUBLIC_ROUTES.privacy}
-              className="inline-flex min-h-11 items-center text-[10px] font-mono text-[hsl(0,0%,30%)] hover:text-[hsl(var(--gold-accent))] transition-colors tracking-wider uppercase"
+              className="inline-flex min-h-11 items-center text-[10px] font-mono text-[hsl(0,0%,58%)] hover:text-[hsl(var(--gold-accent))] transition-colors tracking-wider uppercase"
             >
               Privacidade
             </Link>

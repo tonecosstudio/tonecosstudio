@@ -275,22 +275,6 @@ export default function TonecosQuoteRequestPage() {
       }
     >
       <div className="max-w-3xl">
-        <section className="mb-6 border border-[hsl(var(--gold-accent)/0.25)] bg-white/[0.02] p-4 sm:p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-white">
-            Compartilhe a referência
-          </h2>
-          <div className="mt-4 border-t border-white/10 pt-4">
-            <p className="text-xs leading-relaxed text-white/60">
-              <strong className="text-white/80">
-                Sistema de conta em preparação:
-              </strong>{" "}
-              estamos preparando uma área do cliente para reunir seus dados,
-              solicitações de orçamento e atualizações do atendimento. Em breve,
-              essa experiência estará disponível. Por enquanto, você pode pedir
-              seu orçamento por e-mail sem criar conta.
-            </p>
-          </div>
-        </section>
         {error && (
           <p
             role="alert"
