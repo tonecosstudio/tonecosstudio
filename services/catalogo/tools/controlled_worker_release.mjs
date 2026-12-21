@@ -9,12 +9,32 @@ import { resolve } from 'node:path'
 const manifest = JSON.parse(readFileSync(new URL('../../../config/catalog-code-consolidation.json', import.meta.url)))
 const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url)))
 const schema = JSON.parse(readFileSync(new URL('../config/catalog-schema-contract.json', import.meta.url)))
+const workerSource = readFileSync(new URL('../worker/telegramPublic.ts', import.meta.url), 'utf8')
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
 function validId(value) {
   if (typeof value !== 'string' || !uuid.test(value)) throw Error('Invalid Worker version ID')
   return value
 }
+/**
+ * Expected public surface of the source being released, read from the
+ * close constants in worker/telegramPublic.ts. A constant missing from
+ * an older source means that surface predates its close and is open.
+ * Only the staged/promoted verifications read this: they assert the
+ * state the released source declares. 'before' and the rollback drill
+ * keep asserting the previous (open) version and never read this.
+ */
+export function expectedPublicSurface(source) {
+  const read = (name) => {
+    const match = new RegExp('export const ' + name + '\\s*=\\s*(true|false)').exec(source)
+    return match ? match[1] === 'true' : true
+  }
+  return {
+    showcase: read('TELEGRAM_PUBLIC_SHOWCASE_ENABLED'),
+    globalScope: read('TELEGRAM_GLOBAL_SCOPE_ENABLED'),
+  }
+}
+export const publicSurface = expectedPublicSurface(workerSource)
 export function deploymentVersions(payload) {
   const list = payload?.result?.deployments
   if (!Array.isArray(list) || !list.length) throw Error('No Worker deployment found')
@@ -80,7 +100,7 @@ function canonicalWorkerOrigin(apiUrl) {
   return url.origin
 }
 
-export async function smoke(apiUrl, candidate=null, fetchImpl=fetch) {
+export async function smoke(apiUrl, candidate=null, fetchImpl=fetch, surface=null) {
   const origin=canonicalWorkerOrigin(apiUrl)
   const headers={accept:'application/json','cache-control':'no-cache'}
   if(candidate)headers['Cloudflare-Workers-Version-Overrides']=config.name+'="'+validId(candidate)+'"'
@@ -98,6 +118,24 @@ export async function smoke(apiUrl, candidate=null, fetchImpl=fetch) {
      !Array.isArray(status.missingMigrations)||status.missingMigrations.length||
      !Array.isArray(status.missingStructures)||status.missingStructures.length)
     throw Error('Worker schema not ready for release')
+  if (surface && surface.showcase === false) {
+    // The released source closes the showcase: the candidate must answer
+    // 404 on the whole surface (the kill-switch is the first statement of
+    // the handler, before method and bindings). Anything else — a 200
+    // listing or a 503 — means the close did not ship in this candidate.
+    for (const path of ['/api/telegram-studios?limit=1&offset=0', '/api/telegram-studios/studios']) {
+      const response=await fetchImpl(origin+path,{
+        method:'GET',headers,signal:AbortSignal.timeout(12000)
+      })
+      try {
+        if(response.status!==404)
+          throw Error('Telegram showcase expected closed with 404 at '+path.split('?')[0])
+      } finally {
+        if(response.body?.cancel)await response.body.cancel().catch(()=>undefined)
+      }
+    }
+    return {ok:true,schemaVersion:schema.version,models:0,studios:0,showcaseClosed:true}
+  }
   const catalog=await json('/api/telegram-studios?limit=1&offset=0')
   if(!Number.isSafeInteger(catalog?.total)||catalog.total<1||
      !Array.isArray(catalog.items)||catalog.items.length!==1||
@@ -169,6 +207,28 @@ export async function smokeGlobalSearch(apiUrl, candidate=null, fetchImpl=fetch)
   return {items:data.items.length,telegram:data.items.filter(x=>x.telegram_preview).length}
 }
 
+export async function smokeGlobalSearchClosed(apiUrl, candidate=null, fetchImpl=fetch) {
+  const origin=canonicalWorkerOrigin(apiUrl)
+  const headers={accept:'application/json','cache-control':'no-cache'}
+  if(candidate)headers['Cloudflare-Workers-Version-Overrides']=config.name+'="'+validId(candidate)+'"'
+  async function get(path) {
+    const response=await fetchImpl(origin+path,{method:'GET',headers,signal:AbortSignal.timeout(12000)})
+    if(response.status!==200)throw Error('Closed global search HTTP '+response.status+' '+path.split('?')[0])
+    return response.json()
+  }
+  const scoped=await get('/api/catalog?q=Thanos&scope=all&limit=12')
+  const published=await get('/api/catalog?q=Thanos&limit=12')
+  if(!Array.isArray(scoped?.items)||!Array.isArray(published?.items)||
+     published.items.length<1||published.items.length>12)
+    throw Error('Closed global search baseline invalid')
+  if(scoped.items.length!==published.items.length||
+     scoped.items.some((item,i)=>item.id!==published.items[i].id))
+    throw Error('Closed global search differs from published scope')
+  if(scoped.items.some(item=>item.telegram_preview!==undefined))
+    throw Error('Closed global search leaked a Telegram preview')
+  return {items:scoped.items.length,telegram:0,closed:true}
+}
+
 async function main(){
   const [mode,a,b]=process.argv.slice(2)
   let result
@@ -199,12 +259,16 @@ async function main(){
     result=routine ? await smoke(process.env.CATALOG_API_URL) : await smokePreviousTelegram(process.env.CATALOG_API_URL)
   }else if(mode==='staged'){
     assertTraffic(await readLiveDeployment(),a,b,'staged')
-    result=await smoke(process.env.CATALOG_API_URL,b)
-    if(routine)result.globalSearch=await smokeGlobalSearch(process.env.CATALOG_API_URL,b)
+    result=await smoke(process.env.CATALOG_API_URL,b,fetch,publicSurface)
+    if(routine)result.globalSearch=publicSurface.globalScope
+      ?await smokeGlobalSearch(process.env.CATALOG_API_URL,b)
+      :await smokeGlobalSearchClosed(process.env.CATALOG_API_URL,b)
   }else if(mode==='promoted'){
     assertTraffic(await readLiveDeployment(),a,a,'promoted')
-    result=await smoke(process.env.CATALOG_API_URL)
-    if(routine)result.globalSearch=await smokeGlobalSearch(process.env.CATALOG_API_URL)
+    result=await smoke(process.env.CATALOG_API_URL,null,fetch,publicSurface)
+    if(routine)result.globalSearch=publicSurface.globalScope
+      ?await smokeGlobalSearch(process.env.CATALOG_API_URL)
+      :await smokeGlobalSearchClosed(process.env.CATALOG_API_URL)
   }else throw Error('Unknown M5 read-only release verification')
   process.stdout.write(typeof result==='string'?result+'\n':JSON.stringify(result)+'\n')
 }

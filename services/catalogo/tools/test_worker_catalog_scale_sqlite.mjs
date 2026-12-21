@@ -425,35 +425,23 @@ test("global search combines eligible historical and Telegram rows, preserves ke
     oldOnly.body.items.map((m) => m.id),
     ["historical-thanos"],
   );
-  const first = await requestCatalog(database, {
+  // TELEGRAM_GLOBAL_SCOPE_ENABLED=false (fecho de 21/12/2026): scope=all
+  // degrada pro escopo publicado puro — a fusão com as fichas em revisão
+  // não responde mais nesta rota, e a resposta é idêntica à sem escopo.
+  // As asserções de fusão voltam junto da constante, num ato nomeado de
+  // reabertura.
+  const scoped = await requestCatalog(database, {
     q: "Thanos",
     scope: "all",
     limit: 2,
   });
-  assert.equal(first.response.status, 200);
-  assert.ok(first.body.nextCursor);
-  const second = await requestCatalog(database, {
-    q: "Thanos",
-    scope: "all",
-    limit: 2,
-    cursor: first.body.nextCursor,
-  });
-  assert.equal(second.response.status, 200);
-  assert.equal(second.body.nextCursor, null);
-  const results = [...first.body.items, ...second.body.items];
+  assert.equal(scoped.response.status, 200);
+  assert.equal(scoped.body.nextCursor, null);
   assert.deepEqual(
-    results.map((m) => m.id),
-    [ids[1], "historical-thanos", ids[0]],
+    scoped.body.items.map((m) => m.id),
+    ["historical-thanos"],
   );
-  assert.equal(
-    results.find((m) => m.id === "historical-thanos").telegram_preview,
-    undefined,
-  );
-  assert.deepEqual(results.find((m) => m.id === ids[0]).telegram_preview, {
-    pending: true,
-    cover: "/api/telegram-studios/" + ids[0] + "/media/" + sha + "/thumb",
-  });
-  assert.equal(results.find((m) => m.id === ids[0]).cover_storage_key, null);
+  assert.equal(scoped.body.items[0].telegram_preview, undefined);
   const wildcard = await requestCatalog(database, {
     q: "___",
     scope: "all",
@@ -479,17 +467,9 @@ test("global search combines eligible historical and Telegram rows, preserves ke
     limit: 2,
   });
   assert.equal(browse.response.status, 200);
-  assert.ok(browse.body.nextCursor);
-  const next = await requestCatalog(database, {
-    scope: "all",
-    franchise: "mixed-fixture",
-    limit: 2,
-    cursor: browse.body.nextCursor,
-  });
-  assert.equal(next.response.status, 200);
-  assert.equal(next.body.nextCursor, null);
+  assert.equal(browse.body.nextCursor, null);
   assert.deepEqual(
-    [...browse.body.items, ...next.body.items].map((m) => m.id),
-    [ids[1], "historical-thanos", ids[0]],
+    browse.body.items.map((m) => m.id),
+    ["historical-thanos"],
   );
 });
