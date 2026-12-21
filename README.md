@@ -7,7 +7,8 @@ Site oficial da Tonecos Studios (estatuetas artesanais sob encomenda): vitrine, 
 ## Estado atual
 
 - **Produção:** Vercel, projeto `tonart-studio-public`, domínio **https://tonartstudio.com.br** (apex; o `www` redireciona 308 para o apex). A face no ar é a landing comercial MVP.
-- **Flags de produção:** `VITE_TONECOS_COMMERCIAL_MVP=true` · `VITE_PUBLIC_CATALOG_MVP=false` · `VITE_PREVIEW_READ_ONLY=false` · `VITE_CATALOG_QUOTES_ENABLED=true` · `VITE_CATALOG_SOURCE=supabase`.
+- **Flags de produção:** `VITE_TONECOS_COMMERCIAL_MVP=true` · `VITE_PUBLIC_CATALOG_MVP=false` · `VITE_PREVIEW_READ_ONLY=false` · `VITE_CATALOG_QUOTES_ENABLED=true` · `VITE_CATALOG_SOURCE=worker`.
+- **Fonte do catálogo — virada da Fase 4B (decisão registrada em 20/12/2026, plano Cloudflare):** a produção passa a ler os DADOS do catálogo do Worker/D1 (`VITE_CATALOG_SOURCE=worker`); o Supabase segue como GERAL (contas, pedidos, Coins) e como caminho de volta. O portão `scripts/security/catalog-source-gate.mjs` foi re-apontado pra fonte governante no mesmo ato — a troca silenciosa reprova nos dois sentidos.
 - **Indexação: sem GO.** O site segue com `noindex` e `robots` bloqueado até autorização expressa do dono. Não virar sem essa autorização.
 - **Comércio:** conta e orçamentos ativos; **checkout/pagamento NÃO habilitado** (gates comerciais desligados). As regras de Coins, coleções e entrada são governadas pelo space `sistema-de-coins-tonart`; neste repo fica só o guia de aplicação das settings (ver mapa de documentos).
 

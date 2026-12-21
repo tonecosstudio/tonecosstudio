@@ -14,12 +14,16 @@
  * (CATALOG_SOURCE dobra pra constante), então somem os nomes das RPCs
  * (a da listagem paginada, a de recentes, a da ficha, a da galeria) e o
  * trecho de URL da PostgREST (o caminho rest/v1/rpc entre barras).
- * (Este cabeçalho evita de propósito os literais exatos dos marcadores:
- * se eles aparecessem aqui, a fixture se auto-aprovaria — foi o que a
- * primeira versão deste arquivo fez e o teste pegou.)
+ * (Este cabeçalho evita de propósito os literais exatos dos marcadores
+ * proibidos: se eles aparecessem aqui, a fixture reprovaria a si mesma.)
+ *
+ * Desde a Fase 4B (2026-12-20) o "worker" é a fonte GOVERNANTE e esta
+ * fixture é a amostra POSITIVA do portão re-apontado: ela aprova por
+ * conter as strings do gateway (os caminhos internos e o erro de
+ * requisição) e por NÃO conter o transporte Supabase.
  *
  * Prova esperada: `node catalog-source-gate.mjs bundle fixtures/worker-bundle.fixture.js`
- * deve sair com exit 1.
+ * deve sair com exit 0.
  */
 const CANONICAL_WORKER_ORIGIN = "https://tonecos-catalogo-api.tonecosstudio.workers.dev";
 function createPublicCatalogGateway(base, fetcher, credentials) {
