@@ -1,4 +1,8 @@
 import { Page } from "@/components/layouts/Page";
+import {
+  catalogImageSaveGuardClassName,
+  catalogImageSaveGuardProps,
+} from "@/components/catalog/catalog-image-save-guard";
 import { ArcadeCard, ArcadeSectionTitle, GlitchText } from "@/components/arcade/ArcadeLayout";
 import { FloatingParticles } from "@/components/arcade/ArcadeEffects";
 import { useNavigate } from "react-router-dom";
@@ -160,9 +164,10 @@ export default function PreLaunchArcade() {
                       <img
                         src={collection.cover_image_url}
                         alt={collection.name}
-                        className="h-full w-full object-cover"
+                        className={`h-full w-full object-cover ${catalogImageSaveGuardClassName}`}
                         loading="lazy"
                         decoding="async"
+                        {...catalogImageSaveGuardProps}
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center">

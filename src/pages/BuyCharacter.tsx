@@ -2,6 +2,10 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Check, Info } from "lucide-react";
 import { Page } from "@/components/layouts/Page";
+import {
+  catalogImageSaveGuardClassName,
+  catalogImageSaveGuardProps,
+} from "@/components/catalog/catalog-image-save-guard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -157,9 +161,10 @@ export default function BuyCharacter() {
                       <img
                         src={currentMonthCharacter.image_url}
                         alt={currentMonthCharacter.name}
-                        className="h-full w-full object-cover"
+                        className={`h-full w-full object-cover ${catalogImageSaveGuardClassName}`}
                         loading="eager"
                         {...({ fetchpriority: "high" } as Record<string, string>)}
+                        {...catalogImageSaveGuardProps}
                       />
                     </div>
                   )}

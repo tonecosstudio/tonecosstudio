@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Copy, Images, X } from "lucide-react";
 import type { CatalogTag } from "@/types/catalog-tags";
+import {
+  catalogImageSaveGuardClassName,
+  catalogImageSaveGuardProps,
+} from "./components/catalog/catalog-image-save-guard";
 
 type ModelGalleryFacet = CatalogTag;
 
@@ -207,8 +211,8 @@ export default function TelegramModelGallery({
                       total
                     }
                     onError={() => setFailedMedia(selectedSrc)}
-                    className="h-full max-h-full w-full select-none object-contain"
-                    draggable={false}
+                    className={`h-full max-h-full w-full select-none object-contain ${catalogImageSaveGuardClassName}`}
+                    {...catalogImageSaveGuardProps}
                   />
                 ) : (
                   <p
@@ -291,7 +295,8 @@ export default function TelegramModelGallery({
                           src={imageUrl(item.thumb)}
                           alt=""
                           loading="lazy"
-                          className="h-full w-full object-contain"
+                          {...catalogImageSaveGuardProps}
+                          className={`h-full w-full object-contain ${catalogImageSaveGuardClassName}`}
                         />
                       ) : (
                         <span className="text-xs text-[#b9b6ad]">

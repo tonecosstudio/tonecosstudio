@@ -416,6 +416,7 @@ export default function TonartAdminCatalogReview() {
                       src={coverUrl}
                       alt={"Capa do modelo " + selectedModel.name}
                       loading="eager"
+                      disableSaveGuard
                       imageClassName="block max-h-[420px] w-full object-contain"
                       fallbackClassName="flex min-h-[240px] w-full flex-col items-center justify-center gap-3 text-center text-sm text-white/60"
                       fallbackLabel="Imagem indisponível. Não foi possível carregar a capa."
@@ -545,6 +546,7 @@ export default function TonartAdminCatalogReview() {
                             fallbackSrc={fallbackSrc}
                             alt={`Foto ${review.pageIndex * 6 + index + 1} do modelo ${review.model.name}`}
                             loading="lazy"
+                            disableSaveGuard
                             imageClassName="h-full w-full object-contain"
                             fallbackClassName="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-center text-xs text-white/60"
                             fallbackLabel="Imagem indisponível"

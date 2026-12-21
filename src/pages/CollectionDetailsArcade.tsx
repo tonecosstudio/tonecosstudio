@@ -12,6 +12,10 @@ import {
   useCollectionDetails,
 } from "@/hooks/collections/usePublicCollections";
 import { Page } from "@/components/layouts/Page";
+import {
+  catalogImageSaveGuardClassName,
+  catalogImageSaveGuardProps,
+} from "@/components/catalog/catalog-image-save-guard";
 import { ArcadeCTA } from "@/components/arcade/ArcadeLayout";
 import {
   FloatingParticles,
@@ -190,9 +194,10 @@ function CharacterSlotCard({
             isLocked
               ? "grayscale opacity-55"
               : "grayscale-[0.25] group-hover:scale-110"
-          }`}
+          } ${catalogImageSaveGuardClassName}`}
           loading="lazy"
           decoding="async"
+          {...catalogImageSaveGuardProps}
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center bg-[hsl(0,0%,8%)]">
@@ -504,9 +509,10 @@ export default function CollectionDetailsArcade() {
                           featuredIsLocked
                             ? "grayscale opacity-55"
                             : "collection-featured-figure--unlocked"
-                        }`}
+                        } ${catalogImageSaveGuardClassName}`}
                         loading="eager"
                         decoding="async"
+                        {...catalogImageSaveGuardProps}
                       />
                     ) : (
                       <Package className="h-24 w-24 text-[hsl(0,0%,22%)]" />
