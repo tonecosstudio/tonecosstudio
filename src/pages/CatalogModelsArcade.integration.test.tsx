@@ -165,20 +165,27 @@ afterEach(() => {
 });
 
 describe("Tonecos canonical model discovery UI", () => {
-  it("finds both sources in one search and keeps provisional previews outside commercial selection", async () => {
+  // Decision (owner, 2026-12-21; executed in the front by PR #272,
+  // L-GLOBAL): the "Em revisão" scope is closed to the public — the
+  // canonical page no longer requests the global scope (globalSearch),
+  // so it lists only the published source and no provisional preview
+  // appears on it. The two tests below replace the fused-listing
+  // assertions that governed the old behavior with the live equivalents
+  // of the governed one; the fetch double still offers the fused list
+  // under scope=all, and the page must not ask for it.
+  it("finds the published source in one search and keeps provisional previews off the canonical public page", async () => {
     const { calls } = setupFetch([original, telegram]);
     await renderCatalog("/modelos?q=Thanos");
     const historical = await screen.findByRole("link", {
       name: "Ver detalhes de Escultura original",
     });
-    const preview = await screen.findByRole("link", {
-      name: "Ver detalhes de Thanos provisório",
-    });
     expect(historical).toHaveAttribute("href", "/modelos/escultura-original");
-    expect(preview).toHaveAttribute(
-      "href",
-      "/catalogo/em-revisao?modelo=" + telegramId,
-    );
+    expect(
+      screen.queryByRole("link", {
+        name: "Ver detalhes de Thanos provisório",
+      }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Em revisão")).not.toBeInTheDocument();
     const historicalCard = historical.closest("article")!;
     expect(
       within(historicalCard).getByRole("button", {
@@ -188,16 +195,6 @@ describe("Tonecos canonical model discovery UI", () => {
     expect(
       within(historicalCard).queryByRole("button", { name: /Baixar imagem/ }),
     ).not.toBeInTheDocument();
-    const card = preview.closest("article")!;
-    expect(within(card).getByText("Em revisão")).toBeInTheDocument();
-    expect(
-      within(card).queryByRole("button", { name: "Adicionar à seleção" }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(card).queryByRole("button", {
-        name: "Copiar link para Instagram",
-      }),
-    ).not.toBeInTheDocument();
     expect(
       calls.filter(({ url }) => url.pathname.endsWith("/api/catalog")),
     ).toHaveLength(1);
@@ -205,10 +202,10 @@ describe("Tonecos canonical model discovery UI", () => {
       calls
         .find(({ url }) => url.pathname.endsWith("/api/catalog"))
         ?.url.searchParams.get("scope"),
-    ).toBe("all");
+    ).not.toBe("all");
   });
 
-  it("lists both sources without a search on the canonical public page", async () => {
+  it("lists only the published source without a search on the canonical public page", async () => {
     const { calls } = setupFetch([original, telegram]);
     await renderCatalog();
     expect(
@@ -217,15 +214,16 @@ describe("Tonecos canonical model discovery UI", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByRole("link", {
+      screen.queryByRole("link", {
         name: "Ver detalhes de Thanos provisório",
       }),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Em revisão")).not.toBeInTheDocument();
     const catalogCalls = calls.filter(({ url }) =>
       url.pathname.endsWith("/api/catalog"),
     );
     expect(catalogCalls).toHaveLength(1);
-    expect(catalogCalls[0].url.searchParams.get("scope")).toBe("all");
+    expect(catalogCalls[0].url.searchParams.get("scope")).not.toBe("all");
     expect(catalogCalls[0].url.searchParams.has("q")).toBe(false);
   });
 
