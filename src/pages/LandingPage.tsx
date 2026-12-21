@@ -27,6 +27,7 @@ import {
 } from "@/components/catalog/CatalogTaxonomy";
 import { PUBLIC_ROUTES, catalogModelDetailsPath } from "@/config/routes";
 import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
+import { takeLandingRecentPrefetch } from "@/services/catalog/prefetch-landing-recent";
 import { approvedPublicRenders } from "@/services/catalog/approved-public-renders";
 import { ApprovedHomeHighlights } from "./catalog/ApprovedModelShowcase";
 
@@ -150,7 +151,11 @@ export default function LandingPage() {
   // No full-catalog read, cursor walk or fallback catalog is involved.
   const modelsQuery = useQuery({
     queryKey: ["tonecos-landing-recent-models", 24],
-    queryFn: ({ signal }) => gateway!.listRecent(24, signal),
+    // Consume the identical read the commercial shell may have started
+    // while this chunk was loading (see prefetch-landing-recent); the
+    // fallback is the same direct fetch as before.
+    queryFn: ({ signal }) =>
+      takeLandingRecentPrefetch() ?? gateway!.listRecent(24, signal),
     enabled: gateway !== null && !catalogMediaOnHold,
     retry: false,
     staleTime: 60 * 1000,
@@ -360,7 +365,7 @@ export default function LandingPage() {
               </p>
             ) : (
               <div className="mt-5 grid grid-cols-2 gap-3.5 sm:grid-cols-3">
-                {models.map((model) => {
+                {models.map((model, index) => {
                   const imageUrl =
                     gateway?.mediaUrl(model.coverStorageKey) ?? null;
                   const tagGroups = catalogTagGroupsFromPublicTags(
@@ -383,6 +388,8 @@ export default function LandingPage() {
                           <CanonicalCatalogImage
                             src={imageUrl}
                             alt={"Referência visual de " + model.name}
+                            loading={index === 0 ? "eager" : "lazy"}
+                            fetchPriority={index === 0 ? "high" : undefined}
                             imageClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
                           />
                         </div>

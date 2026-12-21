@@ -17,6 +17,7 @@ import {
   secondaryClass,
 } from "@/pages/commercial/CommercialPage";
 import { assertTonecosCommercialEnabled } from "@/config/tonecos-commercial-authority";
+import { startLandingRecentPrefetch } from "@/services/catalog/prefetch-landing-recent";
 import {
   LOCAL_SUPABASE_FALLBACK,
   PREVIEW_READ_ONLY,
@@ -27,6 +28,21 @@ import {
   isTonartCoinsPubliclyVisible,
   isTonartCustomerAccountsPubliclyVisible,
 } from "@/config/tonart-launch-visibility";
+
+// Perf (measured 2026-12-21): the home showcase read
+// (public_catalog_recent) used to start only after this chunk AND the
+// LandingPage chunk had downloaded and rendered — the tail of a serial
+// chain that pushed the first cover (the home LCP) past 10s on Slow 4G.
+// When the commercial app is entered on the home route, start that exact
+// read now, while the page chunks are still loading; LandingPage consumes
+// the in-flight promise via takeLandingRecentPrefetch and falls back to
+// its own fetch whenever the prefetch is absent, stale or already taken.
+if (
+  typeof window !== "undefined" &&
+  window.location.pathname === PUBLIC_ROUTES.home
+) {
+  startLandingRecentPrefetch();
+}
 
 const Account = lazy(() => import("@/pages/commercial/TonecosAccountPage"));
 const NovaHomeAccount = lazy(() => import("@/pages/NovaHomeAccount"));
