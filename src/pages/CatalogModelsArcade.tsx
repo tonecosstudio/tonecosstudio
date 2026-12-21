@@ -222,7 +222,6 @@ export default function CatalogModelsArcade() {
           characterId: characterId || undefined,
           attributeId: attributeId || undefined,
           search: search || undefined,
-          globalSearch: true,
           limit: PAGE_SIZE,
           cursor,
         },
@@ -841,13 +840,7 @@ export default function CatalogModelsArcade() {
                     <CatalogModelCardShell key={model.id} selected={isSelected}>
                       <div className="flex h-full flex-col">
                         <Link
-                          to={
-                            model.telegramPreview
-                              ? PUBLIC_ROUTES.catalogReview +
-                                "?modelo=" +
-                                model.id
-                              : catalogModelDetailsPath(model.slug)
-                          }
+                          to={catalogModelDetailsPath(model.slug)}
                           ref={
                             paging.scope === scope &&
                             paging.returnFocusSlug === model.slug
