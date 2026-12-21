@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  fetchDeliveryChangeHistory,
   fetchDeliveryDetail,
   fetchSubscriberAddress,
   updateDeliveryStatus,
@@ -128,38 +127,6 @@ describe("delivery details — RLS reads, private address and authenticated upda
       message: "read denied",
     });
     expect(mocks.normalizeAddressBR).not.toHaveBeenCalled();
-  });
-
-  it("maps real status history without claiming a collection change", async () => {
-    const q = queryReturning({ data: [{
-      id: "event-1", order_type: "subscription_delivery",
-      changed_by: "admin-1", created_at: "2026-11-02",
-      old_status: "pending", new_status: "shipped",
-    }], error: null });
-    await expect(fetchDeliveryChangeHistory("delivery-1")).resolves.toEqual([{
-      id: "event-1",
-      previous_collection_id: null,
-      new_collection_id: "",
-      change_reason: "subscription_delivery",
-      changed_by_admin: true,
-      created_at: "2026-11-02",
-      previous_collection: { name: "pending" },
-      new_collection: { name: "shipped" },
-    }]);
-    expect(mocks.from).toHaveBeenCalledWith("order_status_history");
-    expect(q.eq).toHaveBeenCalledWith("order_id", "delivery-1");
-    expect(q.order).toHaveBeenCalledWith("created_at", { ascending: false });
-  });
-
-  it("handles an empty delivery history without a placeholder event", async () => {
-    queryReturning({ data: null, error: null });
-    await expect(fetchDeliveryChangeHistory("delivery-1")).resolves.toEqual([]);
-  });
-
-  it("propagates authorization errors while reading status history", async () => {
-    queryReturning({ data: null, error: { message: "history denied" } });
-    await expect(fetchDeliveryChangeHistory("delivery-1"))
-      .rejects.toMatchObject({ message: "history denied" });
   });
 
   it("updates status only through the authenticated Edge Function", async () => {

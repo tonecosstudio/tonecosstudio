@@ -14,7 +14,6 @@ import type {
   PaginatedResponse,
   PaginationParams,
   QuoteStatus,
-  StatusHistoryEntry,
   SubscriptionDeliveryStatus,
   UnifiedOrder,
 } from "@/types/admin/orders";
@@ -30,10 +29,6 @@ interface CollectionSummary {
   name: string;
   slug: string | null;
 }
-
-export type OrderStatusHistoryEntry = Omit<StatusHistoryEntry, "oldStatus"> & {
-  oldStatus: OrderStatus | null;
-};
 
 const SUBSCRIPTION_STATUS_SET = new Set<SubscriptionDeliveryStatus>(
   SUBSCRIPTION_DELIVERY_STATUS_OPTIONS.map((option) => option.value),
@@ -519,36 +514,3 @@ export async function fetchOrdersByUserId(userId: string): Promise<UnifiedOrder[
   return sortNewestFirst([...deliveries, ...payments, ...quotes]);
 }
 
-export async function fetchOrderStatusHistory(
-  orderId: string,
-  orderType: "subscription_delivery" | "manual_payment",
-): Promise<OrderStatusHistoryEntry[]> {
-  const { data, error } = await supabase
-    .from("order_status_history")
-    .select(
-      "id, order_id, order_type, old_status, new_status, changed_by, changed_by_name, notes, created_at",
-    )
-    .eq("order_id", orderId)
-    .eq("order_type", orderType)
-    .order("created_at", { ascending: false });
-
-  if (error) throw new Error(`Erro ao buscar histórico de status: ${error.message}`);
-
-  return (data ?? []).map((entry) => ({
-    id: entry.id,
-    orderId: entry.order_id,
-    orderType,
-    oldStatus:
-      entry.old_status === null
-        ? null
-        : requireOrderStatus(entry.old_status, `order_status_history:${entry.id}:old`),
-    newStatus: requireOrderStatus(
-      entry.new_status,
-      `order_status_history:${entry.id}:new`,
-    ),
-    changedBy: entry.changed_by || "system",
-    changedByName: entry.changed_by_name || "Sistema",
-    changedAt: entry.created_at,
-    notes: entry.notes || undefined,
-  }));
-}

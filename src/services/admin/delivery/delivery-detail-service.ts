@@ -3,30 +3,6 @@ import type { Json } from '@/integrations/supabase/types';
 import { normalizeAddressBR, type AddressBR, type DeliveryAddress } from '@/lib/profile';
 import { callAuthenticatedEdgeFunction } from '@/services/supabase/edge-function-client';
 
-export interface CollectionChangeHistory {
-  id: string;
-  previous_collection_id: string | null;
-  new_collection_id: string;
-  change_reason: string;
-  changed_by_admin: boolean;
-  created_at: string;
-  previous_collection: {
-    name: string;
-  } | null;
-  new_collection: {
-    name: string;
-  };
-}
-
-interface OrderStatusHistoryRow {
-  id: string;
-  order_type: string | null;
-  changed_by: string | null;
-  created_at: string;
-  old_status: string | null;
-  new_status: string;
-}
-
 interface ProfileAddressRow {
   delivery_address: Json | null;
 }
@@ -182,27 +158,6 @@ export async function fetchSubscriberAddress(userId: string): Promise<{ address:
   return {
     address: formatAddress(normalizeAddressBR(deliveryAddress)),
   };
-}
-
-export async function fetchDeliveryChangeHistory(deliveryId: string): Promise<CollectionChangeHistory[]> {
-  const { data, error } = await supabase
-    .from('order_status_history')
-    .select('*')
-    .eq('order_id', deliveryId)
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-
-  return ((data || []) as OrderStatusHistoryRow[]).map((row) => ({
-    id: row.id,
-    previous_collection_id: null,
-    new_collection_id: '',
-    change_reason: row.order_type || 'manual',
-    changed_by_admin: !!row.changed_by,
-    created_at: row.created_at,
-    previous_collection: row.old_status ? { name: row.old_status } : null,
-    new_collection: { name: row.new_status },
-  }));
 }
 
 export async function updateDeliveryStatus(

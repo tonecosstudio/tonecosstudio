@@ -70,7 +70,6 @@ const AdminUsers = lazy(() => import("./pages/admin/users/AdminUsers"));
 const AdminUserDetails = lazy(
   () => import("./pages/admin/users/AdminUserDetails"),
 );
-const AuditTrail = lazy(() => import("./pages/admin/settings/AuditTrail"));
 const AdminCreditsHub = lazy(
   () => import("./pages/admin/credits/AdminCreditsHub"),
 );
@@ -504,14 +503,6 @@ function AppContent() {
                     element={
                       <RequireAdmin>
                         <AdminCreditsHub />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.audit}
-                    element={
-                      <RequireAdmin>
-                        <AuditTrail />
                       </RequireAdmin>
                     }
                   />

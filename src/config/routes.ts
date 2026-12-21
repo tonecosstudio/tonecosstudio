@@ -192,7 +192,6 @@ export const ADMIN_ROUTES = {
   creditsCycles: "/admin/creditos/ciclos",
   creditsPlans: "/admin/creditos/planos",
   creditsAnalytics: "/admin/creditos/analises",
-  audit: "/admin/auditoria",
   packaging: "/admin/embalagem",
   analytics: "/admin/analytics",
   settings: "/admin/configuracoes",

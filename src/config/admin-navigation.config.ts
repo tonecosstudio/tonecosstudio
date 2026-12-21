@@ -90,12 +90,6 @@ export const adminNavigationConfig: NavigationSection[] = [
         icon: "ShoppingCart",
         badge: "Novo",
       },
-      {
-        id: "audit",
-        label: "Trilha de Auditoria",
-        path: ADMIN_ROUTES.audit,
-        icon: "FileSearch",
-      },
     ],
   },
   {
