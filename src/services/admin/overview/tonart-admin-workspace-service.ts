@@ -22,6 +22,7 @@ export type TonartAdminCoinEntry = {
     | "purchase_spend"
     | "refund"
     | "shipment_bonus"
+    | "cashback_bonus"
     | "purchase_reversal"
     | "bonus_reversal"
     | "legacy_import";
@@ -37,6 +38,7 @@ const entryTypes = new Set([
   "purchase_spend",
   "refund",
   "shipment_bonus",
+  "cashback_bonus",
   "purchase_reversal",
   "bonus_reversal",
   "legacy_import",

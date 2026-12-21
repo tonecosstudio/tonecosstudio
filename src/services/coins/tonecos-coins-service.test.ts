@@ -446,3 +446,67 @@ describe("Tonecos Coins ledger authority", () => {
     );
   });
 });
+
+describe("cashback writer client surface (migration 20261221090000)", () => {
+  function entryQuery(row: Record<string, unknown>) {
+    const q = { select: vi.fn(), eq: vi.fn(), order: vi.fn(), range: vi.fn() };
+    q.select.mockReturnValue(q);
+    q.eq.mockReturnValue(q);
+    q.order.mockReturnValue(q);
+    q.range.mockResolvedValue({ data: [row], error: null });
+    mocks.from.mockReturnValue(q);
+    return q;
+  }
+
+  it("parses cashback_bonus entries in the customer history", async () => {
+    entryQuery({
+      id: TX,
+      delta: 15,
+      entry_type: "cashback_bonus",
+      reason: "Cashback Coins · pedido 44444444",
+      created_at: "2026-12-21T12:00:00Z",
+    });
+    await expect(listMyTonecosCoinEntries(10)).resolves.toEqual([
+      {
+        id: TX,
+        delta: 15,
+        type: "cashback_bonus",
+        reason: "Cashback Coins · pedido 44444444",
+        createdAt: "2026-12-21T12:00:00Z",
+      },
+    ]);
+  });
+
+  it("still rejects near-miss ledger types as malformed", async () => {
+    entryQuery({
+      id: TX,
+      delta: 15,
+      entry_type: "cashback",
+      reason: "Cashback",
+      created_at: "2026-12-21T12:00:00Z",
+    });
+    await expect(listMyTonecosCoinEntries()).rejects.toThrow(
+      "tonecos_coin_entry_invalid",
+    );
+  });
+
+  it("surfaces the next expiry of an expiring cashback lot", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: {
+        balance: 15,
+        total_earned: 15,
+        total_spent: 0,
+        total_expired: 0,
+        next_expiry_at: "2027-12-21T12:00:00Z",
+        entry_count: 1,
+        updated_at: "2026-12-21T12:00:00Z",
+      },
+      error: null,
+    });
+    await expect(getMyTonecosCoinBalance()).resolves.toMatchObject({
+      balance: 15,
+      totalEarned: 15,
+      nextExpiryAt: "2027-12-21T12:00:00Z",
+    });
+  });
+});

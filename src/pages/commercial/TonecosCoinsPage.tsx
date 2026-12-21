@@ -21,6 +21,7 @@ const types: Record<TonecosCoinEntry["type"], string> = {
   purchase_spend: "Compra extra",
   refund: "Estorno",
   shipment_bonus: "Bônus por envio",
+  cashback_bonus: "Cashback",
   purchase_reversal: "Estorno de compra",
   bonus_reversal: "Estorno de bônus",
   legacy_import: "Histórico anterior",

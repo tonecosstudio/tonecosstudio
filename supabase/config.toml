@@ -408,3 +408,7 @@ verify_jwt = false
 
 [functions.send-alert-digest]
 verify_jwt = false
+
+# Uses CRON_SECRET instead of user JWT (cashback writer act, phase 2).
+[functions.send-coin-expiry-reminders]
+verify_jwt = false

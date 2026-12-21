@@ -33,6 +33,7 @@ export type TonecosCoinEntry = {
     | "purchase_spend"
     | "refund"
     | "shipment_bonus"
+    | "cashback_bonus"
     | "purchase_reversal"
     | "bonus_reversal"
     | "legacy_import";
@@ -69,6 +70,7 @@ const coinTypeSet = new Set([
   "purchase_spend",
   "refund",
   "shipment_bonus",
+  "cashback_bonus",
   "purchase_reversal",
   "bonus_reversal",
   "legacy_import",
