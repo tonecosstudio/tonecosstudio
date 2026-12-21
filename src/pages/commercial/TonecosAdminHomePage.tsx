@@ -427,7 +427,7 @@ export default function TonecosAdminHomePage() {
                         onClick={() => showItem(item)}
                         aria-current={selected ? "page" : undefined}
                         className={
-                          "flex min-h-10 w-full items-center justify-between gap-3 rounded-sm border px-3 py-2 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--gold-accent))] " +
+                          "flex min-h-11 w-full items-center justify-between gap-3 rounded-sm border px-3 py-2 text-left text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--gold-accent))] " +
                           (selected
                             ? "border-[hsl(var(--gold-accent)/0.4)] bg-[hsl(var(--gold-accent)/0.09)] text-[hsl(var(--gold-accent))]"
                             : "border-transparent text-white/70 hover:bg-white/5 hover:text-white")

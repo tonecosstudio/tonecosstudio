@@ -1,4 +1,4 @@
-import { ReactNode, useState, type ComponentType } from "react";
+import { ReactNode, useEffect, useRef, useState, type ComponentType } from "react";
 import { cn } from "@/lib/utils";
 import { NotificationCenter } from "@/components/admin/notifications/NotificationCenter";
 import {
@@ -70,6 +70,19 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+
+  // O menu mobile é um diálogo modal: Escape fecha e devolve o foco ao botão.
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setSidebarOpen(false);
+      mobileMenuButtonRef.current?.focus();
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [sidebarOpen]);
 
   const isActive = (path: string) => {
     if (path === "/admin") {
@@ -89,7 +102,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       {adminNavigationConfig.map((section) => (
         <div key={section.id}>
           <h3
-            className="px-3 mb-2 text-[8px] tracking-[0.3em] uppercase text-[hsl(var(--gold-accent)/0.6)]"
+            className="px-3 mb-2 text-[10px] tracking-[0.3em] uppercase text-[hsl(var(--gold-accent)/0.6)]"
             style={{ fontFamily: "'Press Start 2P', monospace" }}
           >
             {section.title}
@@ -103,9 +116,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => handleNavigate(item.path)}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "w-full flex items-center gap-3 px-3 py-2 text-xs font-mono tracking-wider transition-all duration-200 border border-transparent",
+                    "w-full flex min-h-11 items-center gap-3 px-3 py-2 text-xs font-mono tracking-wider transition-all duration-200 border border-transparent",
                     active
                       ? "bg-[hsl(var(--gold-accent)/0.15)] text-[hsl(var(--gold-accent))] border-[hsl(var(--gold-accent)/0.3)]"
                       : "text-[hsl(0,0%,50%)] hover:text-[hsl(0,0%,80%)] hover:bg-[hsl(0,0%,12%)]"
@@ -145,8 +160,13 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         <div className="flex items-center gap-2">
           <NotificationCenter />
           <button
+            ref={mobileMenuButtonRef}
+            type="button"
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="text-[hsl(0,0%,55%)] hover:text-[hsl(var(--gold-accent))] transition-colors"
+            aria-label={sidebarOpen ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={sidebarOpen}
+            aria-controls="admin-mobile-sidebar"
+            className="inline-flex h-11 w-11 items-center justify-center text-[hsl(0,0%,55%)] hover:text-[hsl(var(--gold-accent))] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--gold-accent))]"
           >
             {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -157,7 +177,13 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       {sidebarOpen && (
         <div className="lg:hidden fixed inset-0 z-40">
           <div className="absolute inset-0 bg-black/70" onClick={() => setSidebarOpen(false)} />
-          <div className="absolute left-0 top-0 h-full w-72 bg-[hsl(0,0%,6%)] border-r border-[hsl(var(--gold-accent)/0.15)] p-4 pt-16 overflow-y-auto animate-fade-in">
+          <div
+            id="admin-mobile-sidebar"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu administrativo"
+            className="absolute left-0 top-0 h-full w-72 bg-[hsl(0,0%,6%)] border-r border-[hsl(var(--gold-accent)/0.15)] p-4 pt-16 overflow-y-auto animate-fade-in"
+          >
             <SidebarNav />
           </div>
         </div>
@@ -182,8 +208,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           </div>
         </aside>
 
-        {/* Main content */}
-        <main className="flex-1 min-w-0 p-4 md:p-6 lg:p-8">{children}</main>
+        {/* Main content (o landmark <main> único é o do ArcadeFrame) */}
+        <div className="flex-1 min-w-0 p-4 md:p-6 lg:p-8">{children}</div>
       </div>
     </div>
   );

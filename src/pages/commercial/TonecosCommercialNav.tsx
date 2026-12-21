@@ -1,5 +1,5 @@
 /** Commercial navigation is isolated from the public catalog's read-only bundle. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { BRAND_SHORT_NAME } from "@/config/brand";
 import { TONECOS_COMMERCIAL_ROUTES } from "@/config/routes";
@@ -13,6 +13,7 @@ export default function TonecosCommercialNav() {
   const { selectedModels } = useCatalogBrowsing();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const links = [
     { href: "/", label: "Início" },
     { href: "/modelos", label: "Modelos" },
@@ -35,10 +36,28 @@ export default function TonecosCommercialNav() {
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+
+  const isActive = (href: string) =>
+    href === "/"
+      ? location.pathname === "/"
+      : location.pathname === href ||
+        location.pathname.startsWith(href + "/");
+
   return (
     <nav
       aria-label="Navegação TONART Studio"
-      className="relative z-40 border-b border-white/10 bg-[hsl(0,0%,5%)]/95 backdrop-blur-md"
+      className="sticky top-0 z-40 border-b border-white/10 bg-[hsl(0,0%,5%)]/95 backdrop-blur-md"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-4 py-3 sm:px-6">
         <Link
@@ -48,6 +67,7 @@ export default function TonecosCommercialNav() {
           {BRAND_SHORT_NAME}
         </Link>
         <button
+          ref={menuButtonRef}
           type="button"
           aria-expanded={menuOpen}
           aria-controls="tonart-commercial-nav-links"
@@ -69,7 +89,13 @@ export default function TonecosCommercialNav() {
               key={item.href}
               to={item.href}
               onClick={() => setMenuOpen(false)}
-              className="inline-flex min-h-11 items-center whitespace-nowrap px-2 py-2 font-mono text-[10px] uppercase tracking-wider text-white/70 hover:text-[hsl(var(--gold-accent))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:px-0 lg:py-0"
+              aria-current={isActive(item.href) ? "page" : undefined}
+              className={
+                "inline-flex min-h-11 items-center whitespace-nowrap px-2 py-2 font-mono text-[10px] uppercase tracking-wider hover:text-[hsl(var(--gold-accent))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:px-0 lg:py-0 " +
+                (isActive(item.href)
+                  ? "text-[hsl(var(--gold-accent))]"
+                  : "text-white/70")
+              }
             >
               {item.label}
               {item.href === TONECOS_COMMERCIAL_ROUTES.request &&
