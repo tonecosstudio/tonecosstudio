@@ -167,4 +167,29 @@ describe("commercial coins account UI", () => {
     expect(login).toHaveAttribute("href", "/login?next=%2Fmoedas");
     expect(screen.queryByRole("button", { name: "Tentar novamente" })).not.toBeInTheDocument();
   });
+
+  it("labels cashback credits as Cashback in the history", async () => {
+    mocks.balance.mockResolvedValue({
+      balance: 15,
+      totalEarned: 15,
+      totalSpent: 0,
+      entryCount: 1,
+      updatedAt: "2026-12-21T12:00:00Z",
+    });
+    mocks.entries.mockResolvedValue([
+      {
+        id: "33333333-3333-4333-8333-333333333333",
+        delta: 15,
+        type: "cashback_bonus",
+        reason: "Cashback Coins · pedido 44444444",
+        createdAt: "2026-12-21T12:00:00Z",
+      },
+    ]);
+    renderPage();
+    expect(
+      await screen.findByText("Cashback Coins · pedido 44444444"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Cashback")).toBeInTheDocument();
+    expect(screen.getByText("+15,00")).toBeInTheDocument();
+  });
 });

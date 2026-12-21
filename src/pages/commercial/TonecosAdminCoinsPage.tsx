@@ -18,6 +18,7 @@ const entryLabels: Record<TonartAdminCoinEntry["type"], string> = {
   purchase_spend: "Compra extra",
   refund: "Estorno",
   shipment_bonus: "Bônus por envio",
+  cashback_bonus: "Cashback",
   purchase_reversal: "Reversão de compra",
   bonus_reversal: "Reversão de bônus",
   legacy_import: "Histórico anterior",
@@ -167,7 +168,7 @@ export default function TonecosAdminCoinsPage() {
         {!ledgerBusy && !ledgerError && ledger.length === 0 && <p className="text-sm text-white/60">Nenhuma movimentação registrada.</p>}
         {!ledgerBusy && !ledgerError && ledger.length > 0 && <ul className="space-y-3">
           {ledger.map((entry) => {
-            const canReverse = entry.type === "purchase_spend" || entry.type === "shipment_bonus";
+            const canReverse = entry.type === "purchase_spend" || entry.type === "shipment_bonus" || entry.type === "cashback_bonus";
             return <li key={entry.id} className="rounded-sm border border-white/15 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
