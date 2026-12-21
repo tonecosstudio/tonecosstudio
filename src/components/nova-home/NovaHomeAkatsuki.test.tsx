@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NovaHomeAkatsuki } from "./NovaHomeAkatsuki";
 
 const tieredSettings = {
@@ -27,6 +27,43 @@ vi.mock("@/hooks/usePricingSettings", () => ({
   }),
 }));
 
+const mirrorPlans = [
+  { plan: "avulso", pieces: 1, price: 300, pricePerPiece: 300, bonusCoins: 0 },
+  {
+    plan: "trimestral",
+    pieces: 3,
+    price: 750,
+    pricePerPiece: 250,
+    bonusCoins: 30,
+  },
+  {
+    plan: "semestral",
+    pieces: 6,
+    price: 1350,
+    pricePerPiece: 225,
+    bonusCoins: 60,
+  },
+  {
+    plan: "completa",
+    pieces: 12,
+    price: 2400,
+    pricePerPiece: 200,
+    bonusCoins: 120,
+  },
+] as const;
+
+const plansQueryState = vi.hoisted(() => ({
+  current: {
+    data: undefined as unknown,
+    isPending: false,
+    isError: false,
+  },
+}));
+
+vi.mock("@/hooks/useCollectionPlans", () => ({
+  useCollectionPlans: () => plansQueryState.current,
+}));
+
 const sounds = {
   enabled: true,
   toggle: vi.fn(),
@@ -34,6 +71,14 @@ const sounds = {
 };
 
 describe("NovaHomeAkatsuki", () => {
+  beforeEach(() => {
+    plansQueryState.current = {
+      data: { plans: mirrorPlans, source: "local-fallback" },
+      isPending: false,
+      isError: false,
+    };
+  });
+
   it("shows the four plans with prices, bonuses and concept CTAs", () => {
     render(<NovaHomeAkatsuki sounds={sounds} />);
     expect(
@@ -69,5 +114,44 @@ describe("NovaHomeAkatsuki", () => {
     expect(
       screen.getByText(/Cada escala tem sua própria faixa de preços/),
     ).toBeInTheDocument();
+  });
+
+  it("shows the bank-governed prices when the plans service resolves from supabase", () => {
+    plansQueryState.current = {
+      data: {
+        plans: [
+          {
+            plan: "avulso",
+            pieces: 1,
+            price: 320,
+            pricePerPiece: 320,
+            bonusCoins: 0,
+          },
+          ...mirrorPlans.slice(1),
+        ],
+        source: "supabase",
+      },
+      isPending: false,
+      isError: false,
+    };
+    render(<NovaHomeAkatsuki sounds={sounds} />);
+    expect(screen.getByText(/^R\$\s320,00$/)).toBeInTheDocument();
+    expect(screen.queryByText(/^R\$\s300,00$/)).not.toBeInTheDocument();
+  });
+
+  it("publishes no price when the plans read fails closed", () => {
+    plansQueryState.current = {
+      data: undefined,
+      isPending: false,
+      isError: true,
+    };
+    render(<NovaHomeAkatsuki sounds={sounds} />);
+    expect(
+      screen.getByText(/valores da coleção estão indisponíveis/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^R\$\s300,00$/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Pedir avulso" }),
+    ).not.toBeInTheDocument();
   });
 });

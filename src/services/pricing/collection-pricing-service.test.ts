@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  CollectionCustomPricingError,
   getCollectionPricing,
   getGlobalPricingSettings,
 } from "./collection-pricing-service";
@@ -93,12 +94,22 @@ describe("collection commercial pricing uses one SSOT", () => {
     expect(mocks.fetchPricingSettings).not.toHaveBeenCalled();
   });
 
-  it("rejects custom pricing when the server price authority is not configured", async () => {
-    mocks.maybeSingle.mockResolvedValueOnce({
-      data: { id: "col-1", is_price_custom: true },
-      error: null,
-    });
-    await expect(getCollectionPricing("col-1")).rejects.toThrow(
+  it("rejects custom pricing with the typed error the public boundary handles as price-on-request", async () => {
+    mocks.maybeSingle
+      .mockResolvedValueOnce({
+        data: { id: "col-1", is_price_custom: true },
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: { id: "col-1", is_price_custom: true },
+        error: null,
+      });
+    await expect(getCollectionPricing("col-1")).rejects.toBeInstanceOf(
+      CollectionCustomPricingError,
+    );
+    await expect(
+      getCollectionPricing("col-1"),
+    ).rejects.toThrow(
       "Preço customizado da coleção não possui uma fronteira pública canônica configurada.",
     );
     expect(mocks.fetchPricingSettings).not.toHaveBeenCalled();

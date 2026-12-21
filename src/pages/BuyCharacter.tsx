@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useCollectionPricing } from "@/hooks/useCollectionPricing";
+import { CollectionCustomPricingError } from "@/services/pricing/collection-pricing-service";
 import { getStandalonePurchaseCollectionBySlug } from "@/services/payments/standalone-purchase-reservation-service";
 import { PUBLIC_ROUTES, subscribeCollectionPath } from "@/config/routes";
 import { formatNumber } from "@/lib/utils";
@@ -67,6 +68,38 @@ export default function BuyCharacter() {
           <Button asChild>
             <Link to={PUBLIC_ROUTES.collections}>Ver todas as coleções</Link>
           </Button>
+        </div>
+      </Page>
+    );
+  }
+
+  if (pricingQuery.error instanceof CollectionCustomPricingError) {
+    return (
+      <Page
+        title="Preço sob consulta"
+        description={`A coleção ${collection.name} tem valores personalizados`}
+      >
+        <div className="container max-w-4xl py-16 text-center">
+          <h1 className="mb-4 text-3xl font-bold">Preço sob consulta</h1>
+          <p className="mb-6 text-muted-foreground">
+            Esta coleção tem valores personalizados, definidos direto com a
+            loja — por isso não há preço público para exibir aqui. Fale com a
+            TONART no Instagram para receber a proposta desta coleção.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button asChild>
+              <a
+                href="https://www.instagram.com/tonecosstudios/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Falar com a loja no Instagram
+              </a>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to={PUBLIC_ROUTES.collections}>Ver todas as coleções</Link>
+            </Button>
+          </div>
         </div>
       </Page>
     );
