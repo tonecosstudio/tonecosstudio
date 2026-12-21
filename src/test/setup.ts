@@ -33,23 +33,27 @@ if (typeof Element !== "undefined") {
 }
 
 // Mock IntersectionObserver
-global.IntersectionObserver = class IntersectionObserver {
-  constructor() {}
+class MockIntersectionObserver implements IntersectionObserver {
+  readonly root: Element | Document | null = null;
+  readonly rootMargin: string = "0px";
+  readonly scrollMargin: string = "0px";
+  readonly thresholds: ReadonlyArray<number> = [0];
   disconnect() {}
   observe() {}
-  takeRecords() {
+  takeRecords(): IntersectionObserverEntry[] {
     return [];
   }
   unobserve() {}
-} as any;
+}
+global.IntersectionObserver = MockIntersectionObserver;
 
 // Mock ResizeObserver
-global.ResizeObserver = class ResizeObserver {
-  constructor() {}
+class MockResizeObserver implements ResizeObserver {
   disconnect() {}
   observe() {}
   unobserve() {}
-} as any;
+}
+global.ResizeObserver = MockResizeObserver;
 
 // Mock Supabase client globally
 vi.mock("@/integrations/supabase/client", () => {
@@ -76,13 +80,14 @@ vi.mock("sonner", () => ({
 // Suppress console errors in tests (optional - remove if you want to see them)
 const originalError = console.error;
 beforeAll(() => {
-  console.error = (...args: any[]) => {
+  console.error = (...args: unknown[]) => {
     // Suppress specific React warnings that are expected in tests
+    const [firstArg] = args;
     if (
-      typeof args[0] === "string" &&
-      (args[0].includes("Warning: ReactDOM.render") ||
-        args[0].includes("Warning: useLayoutEffect") ||
-        args[0].includes("Not implemented: HTMLFormElement.prototype.submit"))
+      typeof firstArg === "string" &&
+      (firstArg.includes("Warning: ReactDOM.render") ||
+        firstArg.includes("Warning: useLayoutEffect") ||
+        firstArg.includes("Not implemented: HTMLFormElement.prototype.submit"))
     ) {
       return;
     }

@@ -1,7 +1,16 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, vi, type Mock } from "vitest";
 import { emailService as emailServiceSingleton } from "../email-service";
 import { CONTACT } from "@/config/constants";
 import { supabase } from "@/integrations/supabase/client";
+
+// Typed handles for the globally mocked supabase client (vi.fn() at runtime, see src/test/setup.ts)
+const rpcMock = supabase.rpc as unknown as Mock;
+const invokeMock = supabase.functions.invoke as unknown as Mock;
+
+// Structural view of the service's private config, for test-only tuning
+type EmailServiceInternals = {
+  config: { maxRetries: number; retryDelay: number };
+};
 
 describe("EmailService", () => {
   let emailService: typeof emailServiceSingleton;
@@ -9,11 +18,11 @@ describe("EmailService", () => {
   beforeEach(() => {
     emailService = emailServiceSingleton;
     vi.clearAllMocks();
-    (supabase.rpc as any).mockResolvedValue({
+    rpcMock.mockResolvedValue({
       data: "email-log-id",
       error: null,
     });
-    (supabase.functions.invoke as any).mockResolvedValue({
+    invokeMock.mockResolvedValue({
       data: { success: true },
       error: null,
     });
@@ -100,8 +109,8 @@ describe("EmailService", () => {
         return; // Skip if not configured
       }
 
-      (emailService as any).config.maxRetries = 1;
-      (emailService as any).config.retryDelay = 1;
+      (emailService as unknown as EmailServiceInternals).config.maxRetries = 1;
+      (emailService as unknown as EmailServiceInternals).config.retryDelay = 1;
 
       const mockInvoke = vi
         .fn()
@@ -110,7 +119,7 @@ describe("EmailService", () => {
           data: { success: true },
           error: null,
         });
-      (supabase.functions.invoke as any).mockImplementation(mockInvoke);
+      invokeMock.mockImplementation(mockInvoke);
 
       try {
         await emailService.sendEmail(
@@ -130,13 +139,13 @@ describe("EmailService", () => {
         return; // Skip if not configured
       }
 
-      (emailService as any).config.maxRetries = 1;
-      (emailService as any).config.retryDelay = 1;
+      (emailService as unknown as EmailServiceInternals).config.maxRetries = 1;
+      (emailService as unknown as EmailServiceInternals).config.retryDelay = 1;
 
       const mockInvoke = vi
         .fn()
         .mockRejectedValue(new TypeError("Network error"));
-      (supabase.functions.invoke as any).mockImplementation(mockInvoke);
+      invokeMock.mockImplementation(mockInvoke);
 
       await expect(
         emailService.sendEmail("test@example.com", "Subject", "<p>Body</p>"),
@@ -156,7 +165,7 @@ describe("EmailService", () => {
         return; // Skip if not configured
       }
 
-      (supabase.functions.invoke as any).mockResolvedValue({
+      invokeMock.mockResolvedValue({
         data: null,
         error: { message: "Bad Request" },
       });

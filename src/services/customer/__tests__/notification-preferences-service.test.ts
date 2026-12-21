@@ -17,6 +17,7 @@ import {
 // updateNotificationPreferences(DEFAULT_NOTIFICATION_PREFERENCES)
 // pela função viva de update (merge completo dos padrões).
 import { supabase } from "@/integrations/supabase/client";
+import type { User } from "@supabase/supabase-js";
 import { DEFAULT_NOTIFICATION_PREFERENCES } from "@/types/notification-preferences";
 
 // Mock Supabase client
@@ -43,7 +44,7 @@ describe("Notification Preferences Service", () => {
     vi.mocked(supabase.rpc).mockReset();
     vi.mocked(supabase.auth.getUser).mockReset();
     vi.mocked(supabase.auth.getUser).mockResolvedValue({
-      data: { user: mockUser as any },
+      data: { user: mockUser as unknown as User },
       error: null,
     });
   });
@@ -66,7 +67,9 @@ describe("Notification Preferences Service", () => {
         }),
       };
 
-      vi.mocked(supabase.from).mockReturnValue(mockFrom as any);
+      vi.mocked(supabase.from).mockReturnValue(
+        mockFrom as unknown as ReturnType<typeof supabase.from>,
+      );
 
       const result = await fetchNotificationPreferences();
 
@@ -86,7 +89,9 @@ describe("Notification Preferences Service", () => {
         }),
       };
 
-      vi.mocked(supabase.from).mockReturnValue(mockFrom as any);
+      vi.mocked(supabase.from).mockReturnValue(
+        mockFrom as unknown as ReturnType<typeof supabase.from>,
+      );
 
       const result = await fetchNotificationPreferences();
 
@@ -115,7 +120,9 @@ describe("Notification Preferences Service", () => {
         }),
       };
 
-      vi.mocked(supabase.from).mockReturnValue(mockFrom as any);
+      vi.mocked(supabase.from).mockReturnValue(
+        mockFrom as unknown as ReturnType<typeof supabase.from>,
+      );
 
       await expect(fetchNotificationPreferences()).rejects.toThrow(mockError);
     });
@@ -149,7 +156,9 @@ describe("Notification Preferences Service", () => {
         }),
       };
 
-      vi.mocked(supabase.from).mockReturnValueOnce(mockFetchFrom as any);
+      vi.mocked(supabase.from).mockReturnValueOnce(
+        mockFetchFrom as unknown as ReturnType<typeof supabase.from>,
+      );
       vi.mocked(supabase.rpc).mockResolvedValue({
         data: expectedPreferences,
         error: null,
@@ -190,7 +199,9 @@ describe("Notification Preferences Service", () => {
         }),
       };
 
-      vi.mocked(supabase.from).mockReturnValueOnce(mockFetchFrom as any);
+      vi.mocked(supabase.from).mockReturnValueOnce(
+        mockFetchFrom as unknown as ReturnType<typeof supabase.from>,
+      );
       vi.mocked(supabase.rpc).mockResolvedValue({
         data: null,
         error: mockError,
@@ -201,5 +212,4 @@ describe("Notification Preferences Service", () => {
       );
     });
   });
-
 });

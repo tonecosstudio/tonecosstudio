@@ -4,10 +4,7 @@ import {
   sanitizeGroupName,
   sanitizeText,
 } from "@/lib/utils/sanitize";
-import {
-  sanitizeHTML,
-  sanitizeURL,
-} from "@/lib/security/input-sanitizer";
+import { sanitizeHTML, sanitizeURL } from "@/lib/security/input-sanitizer";
 
 // Reescrito na correção do estágio 11 (arbitragem SITE-COVERAGE-ARBITRAGEM):
 // sanitizeHtml/sanitizeUrl/sanitizeProfile de @/lib/utils/sanitize foram
@@ -71,8 +68,8 @@ describe("XSS Protection - Group Messages", () => {
 
   it("should handle empty input", () => {
     expect(sanitizeGroupMessage("")).toBe("");
-    expect(sanitizeGroupMessage(null as any)).toBe("");
-    expect(sanitizeGroupMessage(undefined as any)).toBe("");
+    expect(sanitizeGroupMessage(null as unknown as string)).toBe("");
+    expect(sanitizeGroupMessage(undefined as unknown as string)).toBe("");
   });
 
   it("should handle nested malicious tags", () => {
@@ -135,7 +132,7 @@ describe("XSS Protection - URLs", () => {
 
   it("should handle empty URLs", () => {
     expect(() => sanitizeURL("")).toThrow();
-    expect(() => sanitizeURL(null as any)).toThrow();
+    expect(() => sanitizeURL(null as unknown as string)).toThrow();
   });
 });
 
@@ -165,7 +162,8 @@ describe("XSS Protection - HTML", () => {
   });
 
   it("should remove dangerous link attributes", () => {
-    const dirty = '<a href="https://example.com" onclick="alert(\'XSS\')">Click</a>';
+    const dirty =
+      '<a href="https://example.com" onclick="alert(\'XSS\')">Click</a>';
     const clean = sanitizeHTML(dirty);
     expect(clean).toContain('href="https://example.com"');
     expect(clean).not.toContain("onclick");

@@ -30,10 +30,10 @@ export const mockSession = {
  * Create a mock Supabase channel for realtime subscriptions
  */
 export function createMockChannel() {
-  const listeners = new Map<string, Array<(...args: any[]) => void>>();
+  const listeners = new Map<string, Array<(...args: unknown[]) => void>>();
 
   return {
-    on: vi.fn((event: string, callback: (...args: any[]) => void) => {
+    on: vi.fn((event: string, callback: (...args: unknown[]) => void) => {
       if (!listeners.has(event)) {
         listeners.set(event, []);
       }
@@ -49,7 +49,7 @@ export function createMockChannel() {
     track: vi.fn(),
     untrack: vi.fn(),
     // Helper to trigger events in tests
-    _trigger: (event: string, payload: any) => {
+    _trigger: (event: string, payload: unknown) => {
       listeners.get(event)?.forEach((cb) => cb(payload));
     },
   };
@@ -112,7 +112,9 @@ export function createMockQueryBuilder() {
 export function createMockStorage() {
   return {
     from: vi.fn(() => ({
-      upload: vi.fn().mockResolvedValue({ data: { path: "mock-path" }, error: null }),
+      upload: vi
+        .fn()
+        .mockResolvedValue({ data: { path: "mock-path" }, error: null }),
       download: vi.fn().mockResolvedValue({ data: new Blob(), error: null }),
       list: vi.fn().mockResolvedValue({ data: [], error: null }),
       remove: vi.fn().mockResolvedValue({ data: [], error: null }),
@@ -133,20 +135,30 @@ export function createMockStorage() {
 export function createMockSupabaseClient() {
   return {
     auth: {
-      getSession: vi.fn().mockResolvedValue({ data: { session: mockSession }, error: null }),
-      getUser: vi.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
+      getSession: vi
+        .fn()
+        .mockResolvedValue({ data: { session: mockSession }, error: null }),
+      getUser: vi
+        .fn()
+        .mockResolvedValue({ data: { user: mockUser }, error: null }),
       signInWithPassword: vi.fn().mockResolvedValue({
         data: { user: mockUser, session: mockSession },
         error: null,
       }),
-      signInWithOAuth: vi.fn().mockResolvedValue({ data: { url: "mock-url" }, error: null }),
+      signInWithOAuth: vi
+        .fn()
+        .mockResolvedValue({ data: { url: "mock-url" }, error: null }),
       signUp: vi.fn().mockResolvedValue({
         data: { user: mockUser, session: mockSession },
         error: null,
       }),
       signOut: vi.fn().mockResolvedValue({ error: null }),
-      resetPasswordForEmail: vi.fn().mockResolvedValue({ data: {}, error: null }),
-      updateUser: vi.fn().mockResolvedValue({ data: { user: mockUser }, error: null }),
+      resetPasswordForEmail: vi
+        .fn()
+        .mockResolvedValue({ data: {}, error: null }),
+      updateUser: vi
+        .fn()
+        .mockResolvedValue({ data: { user: mockUser }, error: null }),
       onAuthStateChange: vi.fn((callback) => {
         callback("SIGNED_IN", mockSession);
         return {
@@ -170,7 +182,7 @@ export function createMockSupabaseClient() {
  * Helper to setup Supabase mocks with custom responses
  */
 export function setupSupabaseMocks(
-  overrides?: Partial<ReturnType<typeof createMockSupabaseClient>>
+  overrides?: Partial<ReturnType<typeof createMockSupabaseClient>>,
 ) {
   const mockClient = createMockSupabaseClient();
 
