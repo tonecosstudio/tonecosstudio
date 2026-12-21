@@ -370,3 +370,41 @@ verify_jwt = false
 
 [functions.tonart-quotes]
 verify_jwt = true
+
+# Pinagem explícita das funções com verify_jwt = false no projeto hospedado.
+# Sem estas seções, um redeploy via CLI (que lê este arquivo) aplicaria o
+# padrão verify_jwt = true e quebraria os chamadores sem JWT (crons
+# externos, webhook de e-mail, bootstrap). Auditoria: ONDA-EDGE-DRIFT §3.
+
+[functions.auto-sync-groups]
+verify_jwt = false
+
+[functions.bootstrap-admin]
+verify_jwt = false
+
+[functions.cron-check-balance-deadlines]
+verify_jwt = false
+
+[functions.cron-create-deliveries]
+verify_jwt = false
+
+[functions.cron-expire-character-choices]
+verify_jwt = false
+
+[functions.cron-reveal-characters]
+verify_jwt = false
+
+[functions.cron-send-character-choice-reminders]
+verify_jwt = false
+
+[functions.cron-transition-cycles]
+verify_jwt = false
+
+[functions.cron-update-tracking]
+verify_jwt = false
+
+[functions.email-delivery-webhook]
+verify_jwt = false
+
+[functions.send-alert-digest]
+verify_jwt = false
