@@ -803,6 +803,7 @@ export default function CanonicalModelDetails() {
                               kind={tag.kind}
                               label={tag.label}
                               provisional={tag.provisional}
+                              provisionalLabel={false}
                               onClick={tag.onClick}
                             />
                           ))}

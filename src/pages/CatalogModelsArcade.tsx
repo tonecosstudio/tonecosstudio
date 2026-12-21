@@ -860,11 +860,6 @@ export default function CatalogModelsArcade() {
                           />
                           <div className="p-3 pb-1 md:px-4 md:pt-4">
                             <CatalogCardIdentity name={displayName} />
-                            {model.telegramPreview?.pending && (
-                              <span className="mt-1 inline-block text-xs text-[hsl(var(--gold-accent))]">
-                                Em revisão
-                              </span>
-                            )}
                           </div>
                         </Link>
                         {!model.telegramPreview && (
@@ -876,6 +871,7 @@ export default function CatalogModelsArcade() {
                         <CatalogCardTagRow
                           label={"Filtros de " + model.name}
                           groups={tagGroups}
+                          provisionalLabel={false}
                         />
                         {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP ===
                           "true" &&

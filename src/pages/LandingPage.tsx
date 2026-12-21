@@ -395,6 +395,7 @@ export default function LandingPage() {
                       <CatalogCardTagRow
                         label={"Filtros de " + model.name}
                         groups={tagGroups}
+                        provisionalLabel={false}
                       />
                     </CatalogModelCardShell>
                   );

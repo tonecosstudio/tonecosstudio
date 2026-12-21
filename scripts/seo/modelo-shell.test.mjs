@@ -197,6 +197,17 @@ test("display name mirrors the SPA's editorial special case", () => {
   assert.equal(modelDisplayName({ slug: "zuko-4754", name: "Zuko" }), "Zuko");
 });
 
+test("display name never serves a provisional working name", () => {
+  assert.equal(
+    modelDisplayName({ slug: "sem-nome-1", name: "— (A CONFIRMAR, D)" }),
+    "Referência do acervo",
+  );
+  assert.equal(
+    modelDisplayName({ slug: "sem-nome-2", name: "—" }),
+    "Referência do acervo",
+  );
+});
+
 test("injection escapes attribute-breaking characters and keeps JSON-LD inside its script", () => {
   const model = {
     ...MODEL,

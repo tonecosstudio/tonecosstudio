@@ -61,14 +61,35 @@ export function resolveModelShellConfig(env = process.env) {
   return { base: url.replace(/\/+$/, ""), publishableKey };
 }
 
+/** Mirror of isProvisionalCatalogName (CatalogTaxonomy.tsx). */
+function isProvisionalCatalogName(name) {
+  const normalized = String(name ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLocaleLowerCase("pt-BR");
+  if (!normalized) return true;
+  if (/^[\s\-\u2014\u2013_.,;:()[\]]*$/.test(normalized)) return true;
+  return (
+    normalized.includes("a confirmar") ||
+    normalized.includes("a definir") ||
+    normalized.includes("provisorio") ||
+    normalized.includes("sem nome")
+  );
+}
+
 /**
  * Mirror of catalogModelDisplayName (src/components/catalog/
  * CatalogTaxonomy.tsx), the SPA's own display rule — including its one
  * editorial special case. That module is the source of truth; if it
  * gains another case, this mirror and its pinning test change with it.
+ * The shell payload carries no character/franchise fields, so a
+ * provisional working name falls back to the generic label here.
  */
 export function modelDisplayName(model) {
-  return model.slug === "a-mascara-a-mascara" ? "O Máscara" : model.name;
+  if (model.slug === "a-mascara-a-mascara") return "O Máscara";
+  if (!isProvisionalCatalogName(model.name)) return model.name;
+  return "Referência do acervo";
 }
 
 function escapeHtmlAttribute(value) {
