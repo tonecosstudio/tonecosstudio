@@ -75,7 +75,6 @@ test("only approved Vercel production main with exact TONART origin can release 
     "/minha-conta",
     "/perfil/",
     "/admin/",
-    "/colecoes",
     "/planos",
     "/catalogo/em-revisao",
     "/catalogo/a-identificar",
@@ -87,6 +86,10 @@ test("only approved Vercel production main with exact TONART origin can release 
       "release robots must disallow " + disallow,
     );
   }
+  // /colecoes is a public storefront section (owner decision of
+  // 2026-12-17): the release robots must not disallow it, while /planos
+  // stays disallowed above.
+  assert.doesNotMatch(renderRobots(mode), /Disallow: \/colecoes/);
   for (const changed of [
     { VERCEL: undefined },
     { VERCEL_GIT_COMMIT_REF: "integration/tonecosstudio-canonical-20261101" },
@@ -172,6 +175,10 @@ test("sitemap covers only static catalog and informational routes without queryi
     );
   }
   assert.doesNotMatch(sitemap, /\/login|\/admin|\/pedido|\/modelos\/[^<]/);
+  assert.ok(
+    sitemap.includes("<loc>" + mode.origin + "/colecoes</loc>"),
+    "static sitemap must list the /colecoes storefront index",
+  );
   assert.match(sitemap, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
 });
 

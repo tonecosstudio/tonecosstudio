@@ -22,7 +22,8 @@ function pageResponse(rows, total) {
 }
 
 // Stub PostgREST: models only exist behind the sitemap slugs RPC (the
-// direct table read is revoked); categories still come from the table.
+// direct table read is revoked); categories still come from the table;
+// collections come from the public collections table (RLS public read).
 function stubFetcher({ modelRows, modelTotal, requested }) {
   return async (url) => {
     const parsed = new URL(url);
@@ -33,6 +34,9 @@ function stubFetcher({ modelRows, modelTotal, requested }) {
     }
     if (parsed.pathname.endsWith("/rest/v1/public_catalog_categories")) {
       return pageResponse([{ slug: "animes" }], 1);
+    }
+    if (parsed.pathname.endsWith("/rest/v1/collections")) {
+      return pageResponse([{ slug: "akatsuki" }], 1);
     }
     return new Response("unexpected resource", { status: 404 });
   };
@@ -65,9 +69,14 @@ test("model slugs are read through the sitemap RPC, never the table", async () =
     });
     assert.equal(result.modelCount, 2);
     assert.equal(result.categoryCount, 1);
+    assert.equal(result.collectionCount, 1);
     const modelos = await readFile(new URL("sitemap-modelos-0001.xml", dist), "utf8");
     assert.match(modelos, /https:\/\/tonartstudio\.com\.br\/modelos\/modelo-a/);
     assert.match(modelos, /https:\/\/tonartstudio\.com\.br\/modelos\/modelo-b/);
+    const colecoes = await readFile(new URL("sitemap-colecoes.xml", dist), "utf8");
+    assert.match(colecoes, /https:\/\/tonartstudio\.com\.br\/colecoes\/akatsuki/);
+    const index = await readFile(new URL("sitemap.xml", dist), "utf8");
+    assert.match(index, /sitemap-colecoes\.xml/);
   });
   assert.ok(
     requested.some((u) => u.includes("/rest/v1/rpc/public_catalog_sitemap_slugs")),
@@ -80,6 +89,13 @@ test("model slugs are read through the sitemap RPC, never the table", async () =
   assert.ok(
     requested.some((u) => u.includes("/rest/v1/public_catalog_categories")),
     "categories still come from the categories table",
+  );
+  const collectionsRead = requested.find((u) => u.includes("/rest/v1/collections"));
+  assert.ok(collectionsRead, "collections come from the public collections table");
+  assert.ok(
+    collectionsRead.includes("is_active=eq.true") &&
+      collectionsRead.includes("status=eq.active"),
+    "the collections read repeats the public-read predicate (is_active AND status = active)",
   );
 });
 

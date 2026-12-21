@@ -1,7 +1,7 @@
 /**
  * Vercel production release-gated robots/sitemap for the existing TONART SPA.
  *
- * The static leg (robots + the 7 static routes) never queries the catalog,
+ * The static leg (robots + the 8 static routes) never queries the catalog,
  * D1, R2 or any remote network. Only in release mode does this script also
  * run the catalog leg (generate-catalog-sitemap.mjs), which reads the
  * public catalog over Supabase PostgREST with the publishable key and
@@ -17,6 +17,7 @@ export const PUBLIC_STATIC_PATHS = Object.freeze([
   "/",
   "/universo",
   "/modelos",
+  "/colecoes",
   "/sobre",
   "/contato",
   "/termos",
@@ -117,7 +118,6 @@ export function renderRobots(release) {
     "Disallow: /migrar-pedido",
     "Disallow: /gestao",
     "Disallow: /admin/",
-    "Disallow: /colecoes",
     "Disallow: /planos",
     "Disallow: /catalogo/em-revisao",
     "Disallow: /catalogo/a-identificar",
@@ -214,7 +214,9 @@ if (
           release.catalog.modelCount +
           " models, " +
           release.catalog.categoryCount +
-          " categories)"
+          " categories, " +
+          release.catalog.collectionCount +
+          " collections)"
       : "TONART preview/pre-release: robots disallow, HTML noindex, no sitemap",
   );
 }
