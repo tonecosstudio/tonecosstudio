@@ -53,6 +53,30 @@
 // admin_get_collections_for_bulk_assign ever enters supabase/migrations/ in
 // THIS lineage, the migration checks removed here must be restored in the
 // same commit.
+//
+// Decision record (2026-12-20, onda GitHub do site, frente T1-CONFLITO) —
+// this supersedes the 2026-12-15 option-B retention of the edge-allowlist
+// requirement for admin_get_collections_for_bulk_assign ONLY (the
+// requirement for admin_get_pricing_tiers_snapshot is untouched: that RPC
+// is live, has a canonical caller, and stays in the allowlist). The
+// gateway T1 act removed the name from the admin-rpc allowlist and this
+// audit was reconciled in the same PR, on triple proof that the RPC is a
+// fossil in this lineage:
+// - Zero callers in the entire repository (src/, apps/ — including the
+//   collector host —, scripts/, supabase/functions/); the only occurrences
+//   of the name are this audit itself and the archived generation-1
+//   migration in supabase/migrations-archive/geracao-anterior-2026/,
+//   already proven NUNCA_APLICADO by the 2026-12-15 arbitragem above.
+// - The function does not exist in the restored production schema
+//   (pg_proc probe for '%bulk_assign%' / '%collections_for_bulk%' on the
+//   current Supabase project returned zero rows).
+// - The name is not among the 32 governing names of the gateway stack's
+//   final allowlist (SITE-GATEWAY-P10-EXEC-ROTEIRO-2026-12-17.md §0.1).
+// What stays armed: the conditional bulk-assign client guard below (if a
+// client service for this RPC is ever built, it must call through
+// callAdminRpc with its contract test) and the retention signal above (if
+// a migration ever creates this RPC in supabase/migrations/, the allowlist
+// requirement removed here must be restored in the same commit).
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -222,10 +246,7 @@ if (bulkAssignServiceExists) {
   }
 }
 
-for (const rpcName of [
-  "admin_get_pricing_tiers_snapshot",
-  "admin_get_collections_for_bulk_assign",
-]) {
+for (const rpcName of ["admin_get_pricing_tiers_snapshot"]) {
   requireMatch(
     edgeSource,
     new RegExp(`["']${rpcName}["']`),
