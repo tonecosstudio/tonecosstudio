@@ -23,7 +23,6 @@ import {
   Hash,
   History,
   Image as ImageIcon,
-  MessageSquare,
   Package,
   Receipt,
   User,
@@ -35,7 +34,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { adminSupportConversationPath } from "@/config/routes";
 import { toast } from "@/hooks/use-toast";
 import { fileUploadService } from "@/lib/file-upload-service";
 import { log } from "@/lib/logger";
@@ -534,34 +532,6 @@ export function PaymentDetailsView({ paymentId, onBack, onStatusChange }: Paymen
         </div>
 
         <div className="space-y-6">
-          {payment.conversation ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <MessageSquare className="h-5 w-5" />
-                  Conversa de suporte
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div>
-                  <div className="text-sm font-medium">Assunto</div>
-                  <div className="text-sm text-muted-foreground">{payment.conversation.subject}</div>
-                </div>
-                <Badge variant="outline">{payment.conversation.status}</Badge>
-                <Button variant="outline" className="w-full" asChild>
-                  <a
-                    href={adminSupportConversationPath(payment.conversation.id)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <ExternalLink className="mr-2 h-4 w-4" />
-                    Abrir conversa
-                  </a>
-                </Button>
-              </CardContent>
-            </Card>
-          ) : null}
-
           {payment.status === "rejected" && payment.rejection_reason ? (
             <Card>
               <CardHeader>

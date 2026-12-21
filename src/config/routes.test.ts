@@ -4,7 +4,6 @@ import {
   ADMIN_ROUTES,
   PUBLIC_ROUTES,
   adminPaymentDetailsPath,
-  adminSupportConversationPath,
   adminUserDetailsSectionPath,
   adminUserDetailsPath,
   catalogModelDetailsPath,
@@ -25,9 +24,6 @@ describe("route helpers", () => {
   it("builds encoded app paths from route templates", () => {
     expect(paymentDetailsPath("pay 1")).toBe("/perfil/pagamentos/pay%201");
     expect(adminPaymentDetailsPath("pay/1")).toBe("/admin/pagamentos/pay%2F1");
-    expect(adminSupportConversationPath("conversation/1")).toBe(
-      "/admin/comunicacao/conversas/conversation%2F1",
-    );
     // adminCyclesPath foi removida na Onda B4 (95d08cc); a rota viva é a
     // constante ADMIN_ROUTES.creditsCycles e a query é montada pelo chamador.
     expect(`${ADMIN_ROUTES.creditsCycles}?month=5&year=2026`).toBe(
@@ -91,13 +87,11 @@ describe("route helpers", () => {
   it("keeps profile section routing canonical in Portuguese", () => {
     expect(profileSectionPath("info")).toBe("/perfil/conta");
     expect(profileSectionPath("payment")).toBe("/perfil/pagamentos");
-    expect(profileSectionPath("support")).toBe("/perfil/suporte");
     // resolveProfileSectionId é privada (Onda B4); a exportada canônica
     // para o sentido segmento-PT -> id é resolveProfileRouteSectionId, que
     // responde identicamente às quatro asserções abaixo. O sentido inverso
     // (id -> caminho) segue provado via profileSectionPath acima.
     expect(resolveProfileRouteSectionId("pagamentos")).toBe("payment");
-    expect(resolveProfileRouteSectionId("suporte")).toBe("support");
     expect(resolveProfileRouteSectionId("pagamentos")).toBe("payment");
     expect(resolveProfileRouteSectionId("payment")).toBeNull();
     expect(resolveProfileRouteSectionId("payments")).toBeNull();

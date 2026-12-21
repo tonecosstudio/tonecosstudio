@@ -167,7 +167,6 @@ const PROFILE_SECTION_SEGMENTS = {
   info: "conta",
   payment: "pagamentos",
   notifications: "notificacoes",
-  support: "suporte",
   subscriptions: "assinatura",
 } as const;
 
@@ -222,7 +221,6 @@ export const ADMIN_ROUTES = {
   communicationTemplates: "/admin/comunicacao/modelos-de-mensagem",
   communicationNotifications: "/admin/comunicacao/notificacoes",
   communicationHistory: "/admin/comunicacao/historico",
-  communicationConversation: "/admin/comunicacao/conversas/:conversationId",
   groupDetails: "/admin/grupos/:groupId",
 } as const;
 
@@ -239,14 +237,6 @@ export function adminPaymentDetailsPath(paymentId: string) {
     encodeURIComponent(paymentId),
   );
 }
-
-export function adminSupportConversationPath(conversationId: string) {
-  return ADMIN_ROUTES.communicationConversation.replace(
-    ":conversationId",
-    encodeURIComponent(conversationId),
-  );
-}
-
 
 
 export function paymentDetailsPath(paymentId: string) {

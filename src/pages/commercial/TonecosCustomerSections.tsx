@@ -160,7 +160,7 @@ export function TonecosCustomerNavigation({
     ].includes(item.path),
   );
   const communicationLinks = customerSectionLinks.filter((item) =>
-    ["/perfil/notificacoes", "/perfil/suporte"].includes(item.path),
+    ["/perfil/notificacoes"].includes(item.path),
   );
   const sections = [
     { title: "Cadastro e preferências", items: accountLinks },

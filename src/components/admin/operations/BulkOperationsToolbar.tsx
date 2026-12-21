@@ -21,16 +21,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/utils";
@@ -38,7 +28,6 @@ import {
   CheckSquare,
   Square,
   Download,
-  MessageSquare,
   CheckCircle,
   AlertCircle,
   Clock,
@@ -48,7 +37,6 @@ import type { PaymentListItem, BulkOperationResult } from "@/types/manual-paymen
 import {
   bulkApprovePayments,
   exportPaymentsToCSV,
-  bulkSendMessage,
 } from "@/lib/admin-payment-service";
 import { useAuth } from "@/lib/auth";
 
@@ -60,7 +48,7 @@ interface BulkOperationsToolbarProps {
   onSelectionChange?: (selectedIds: string[]) => void;
 }
 
-type BulkOperationType = "approve" | "export" | "message";
+type BulkOperationType = "approve" | "export";
 
 interface OperationProgress {
   processed: number;
@@ -79,7 +67,6 @@ export function BulkOperationsToolbar({
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [isSelectAll, setIsSelectAll] = useState(false);
-  const [messageText, setMessageText] = useState("");
   const [activeOperation, setActiveOperation] = useState<BulkOperationType | null>(null);
   const [operationProgress, setOperationProgress] = useState<OperationProgress | null>(null);
   const [showSummary, setShowSummary] = useState(false);
@@ -206,47 +193,6 @@ export function BulkOperationsToolbar({
     },
   });
 
-  // Bulk message mutation
-  const bulkMessageMutation = useMutation({
-    mutationFn: ({
-      paymentIds,
-      message,
-      adminId,
-    }: {
-      paymentIds: string[];
-      message: string;
-      adminId: string;
-    }) =>
-      bulkSendMessage(paymentIds, message, adminId, (processed, total) => {
-        setOperationProgress({ processed, total, isComplete: false });
-      }),
-    onMutate: () => {
-      setActiveOperation("message");
-      setOperationProgress({ processed: 0, total: selectedPayments.length, isComplete: false });
-    },
-    onSuccess: (result) => {
-      setOperationProgress((prev) => (prev ? { ...prev, isComplete: true, result } : null));
-      setShowSummary(true);
-      setMessageText("");
-
-      toast({
-        title: "Mensagem em lote enviada",
-        description: `${result.success_count} mensagem(ns) enviada(s) com sucesso.`,
-      });
-    },
-    onError: (error) => {
-      toast({
-        title: "Erro no envio de mensagem",
-        description: error.message,
-        variant: "destructive",
-      });
-      setOperationProgress(null);
-    },
-    onSettled: () => {
-      setActiveOperation(null);
-    },
-  });
-
   // Handle bulk approve
   const handleBulkApprove = () => {
     if (!user?.id) return;
@@ -257,24 +203,6 @@ export function BulkOperationsToolbar({
   // Handle bulk export
   const handleBulkExport = () => {
     bulkExportMutation.mutate(selectedPayments);
-  };
-
-  // Handle bulk message
-  const handleBulkMessage = () => {
-    if (!user?.id || !messageText.trim()) {
-      toast({
-        title: "Mensagem obrigatória",
-        description: "Por favor, digite uma mensagem para enviar.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    bulkMessageMutation.mutate({
-      paymentIds: selectedPayments,
-      message: messageText,
-      adminId: user.id,
-    });
   };
 
   // Get status icon
@@ -419,59 +347,6 @@ export function BulkOperationsToolbar({
               Exportar CSV
             </Button>
 
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button variant="outline" size="sm" disabled={activeOperation !== null}>
-                  <MessageSquare className="h-4 w-4 mr-2" />
-                  Enviar Mensagem
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-full sm:max-w-md">
-                <SheetHeader>
-                  <SheetTitle>Enviar Mensagem em Lote</SheetTitle>
-                  <SheetDescription>
-                    Envie uma mensagem para {selectedPayments.length} cliente(s) selecionado(s).
-                  </SheetDescription>
-                </SheetHeader>
-                <div className="py-6 space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="message">Mensagem</Label>
-                    <Textarea
-                      id="message"
-                      placeholder="Digite sua mensagem aqui..."
-                      value={messageText}
-                      onChange={(e) => setMessageText(e.target.value)}
-                      rows={6}
-                    />
-                    <p className="text-sm text-gray-500">
-                      A mensagem será enviada para a conversa de suporte de cada pagamento.
-                    </p>
-                  </div>
-
-                  {selectedPayments.length > 10 && (
-                    <div className="rounded-md bg-amber-50 p-3 border border-amber-200">
-                      <p className="text-sm text-amber-800">
-                        Como há mais de 10 pagamentos selecionados, o progresso será exibido aqui
-                        durante o processamento.
-                      </p>
-                    </div>
-                  )}
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" className="flex-1" onClick={() => {}}>
-                    Cancelar
-                  </Button>
-                  <Button
-                    variant="default"
-                    className="flex-1"
-                    onClick={handleBulkMessage}
-                    disabled={!messageText.trim() || activeOperation !== null}
-                  >
-                    Enviar Mensagem
-                  </Button>
-                </div>
-              </SheetContent>
-            </Sheet>
           </div>
         </div>
 
@@ -482,7 +357,6 @@ export function BulkOperationsToolbar({
               <span className="text-sm font-medium">
                 {activeOperation === "approve" && "Aprovando pagamentos..."}
                 {activeOperation === "export" && "Exportando pagamentos..."}
-                {activeOperation === "message" && "Enviando mensagens..."}
               </span>
               <span className="text-sm text-gray-500">
                 {operationProgress.processed} de {operationProgress.total}

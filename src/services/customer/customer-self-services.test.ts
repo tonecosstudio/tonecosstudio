@@ -15,7 +15,6 @@ import {
   getCustomerDashboardStats,
   listCustomerDashboardNotifications,
 } from "./customer-dashboard-service";
-import { submitCustomerContact } from "./contact-service";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -25,8 +24,6 @@ const mocks = vi.hoisted(() => ({
   updateCollectorProfileRpc: vi.fn(),
   upsertCurrentUserProfileRpc: vi.fn(),
   callAuthenticatedEdgeFunction: vi.fn(),
-  createConversation: vi.fn(),
-  sendMessage: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -47,14 +44,6 @@ vi.mock("@/services/customer/customer-account-mutations-service", () => ({
 
 vi.mock("@/services/supabase/edge-function-client", () => ({
   callAuthenticatedEdgeFunction: mocks.callAuthenticatedEdgeFunction,
-}));
-
-vi.mock("@/services/support/conversation-service", () => ({
-  conversationService: { createConversation: mocks.createConversation },
-}));
-
-vi.mock("@/services/support/message-service", () => ({
-  messageService: { sendMessage: mocks.sendMessage },
 }));
 
 type QueryResult = {
@@ -324,39 +313,3 @@ describe("customer dashboard service", () => {
   });
 });
 
-describe("customer contact service", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.assertCurrentUserId.mockResolvedValue(undefined);
-  });
-
-  it("creates a waiting-admin conversation before sending the customer message", async () => {
-    mocks.createConversation.mockResolvedValue({ id: "conversation-1" });
-    mocks.sendMessage.mockResolvedValue({ id: "message-1" });
-
-    await expect(
-      submitCustomerContact({
-        userId: USER_ID,
-        name: "Cliente",
-        message: "Preciso de ajuda",
-      }),
-    ).resolves.toBeUndefined();
-
-    expect(mocks.assertCurrentUserId).toHaveBeenCalledWith(USER_ID);
-    expect(mocks.createConversation).toHaveBeenCalledWith({
-      user_id: USER_ID,
-      subject: "Contato: Cliente",
-      status: "waiting_admin",
-      tags: ["duvida"],
-    });
-    expect(mocks.sendMessage).toHaveBeenCalledWith({
-      conversation_id: "conversation-1",
-      sender_id: USER_ID,
-      sender_type: "customer",
-      message: "Preciso de ajuda",
-    });
-    expect(mocks.createConversation.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.sendMessage.mock.invocationCallOrder[0],
-    );
-  });
-});

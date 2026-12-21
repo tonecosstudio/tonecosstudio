@@ -91,8 +91,6 @@ export async function listPendingPayments(filters?: PaymentFilters): Promise<Pay
   }
 
   const fileCountByPaymentId = new Map<string, number>();
-  const paymentIdByConversationId = new Map<string, string>();
-  const unreadMessagesByPaymentId = new Map<string, number>();
 
   if (paymentIds.length > 0) {
     const { data: files, error: filesError } = await supabase
@@ -108,44 +106,6 @@ export async function listPendingPayments(filters?: PaymentFilters): Promise<Pay
       fileCountByPaymentId.set(file.payment_id, (fileCountByPaymentId.get(file.payment_id) || 0) + 1);
     }
 
-    const { data: conversations, error: conversationsError } = await supabase
-      .from("support_conversations")
-      .select("id, payment_id")
-      .in("payment_id", paymentIds);
-
-    if (conversationsError) {
-      throw new Error(`Failed to load payment conversations: ${conversationsError.message}`);
-    }
-
-    for (const conversation of conversations || []) {
-      if (conversation.payment_id) {
-        paymentIdByConversationId.set(conversation.id, conversation.payment_id);
-      }
-    }
-
-    const conversationIds = [...paymentIdByConversationId.keys()];
-
-    if (conversationIds.length > 0) {
-      const { data: unreadMessages, error: unreadMessagesError } = await supabase
-        .from("support_messages")
-        .select("conversation_id")
-        .in("conversation_id", conversationIds)
-        .eq("is_admin", false);
-
-      if (unreadMessagesError) {
-        throw new Error(`Failed to load payment unread messages: ${unreadMessagesError.message}`);
-      }
-
-      for (const message of unreadMessages || []) {
-        const paymentId = paymentIdByConversationId.get(message.conversation_id);
-
-        if (paymentId) {
-          unreadMessagesByPaymentId.set(paymentId, (unreadMessagesByPaymentId.get(paymentId) || 0) + 1);
-        }
-      }
-    }
-  }
-
   return payments.map((payment) => ({
     id: payment.id,
     reference_number: payment.reference_number ?? payment.id,
@@ -157,7 +117,7 @@ export async function listPendingPayments(filters?: PaymentFilters): Promise<Pay
     status: payment.status as PaymentStatus,
     created_at: payment.created_at,
     file_count: fileCountByPaymentId.get(payment.id) || 0,
-    unread_messages: unreadMessagesByPaymentId.get(payment.id) || 0,
+    unread_messages: 0,
   }));
 }
 /**
@@ -454,137 +414,4 @@ export async function exportPaymentsToCSV(paymentIds: string[]): Promise<Blob> {
 
   // Create Blob
   return new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-}
-
-/**
- * Send bulk message to selected payments
- * Posts message to each payment's support conversation
- * Implements async processing for large selections (>10 items)
- *
- * @param paymentIds - Array of payment UUIDs
- * @param message - Message to send
- * @param adminId - Admin user ID
- * @param onProgress - Optional callback for progress updates
- * @returns Bulk operation result with success/failure counts
- * @throws Error if database operation fails
- */
-export async function bulkSendMessage(
-  paymentIds: string[],
-  message: string,
-  adminId: string,
-  onProgress?: (processed: number, total: number) => void
-): Promise<BulkOperationResult> {
-  const result: BulkOperationResult = {
-    success_count: 0,
-    failure_count: 0,
-    errors: [],
-  };
-
-  const { messageService } = await import("@/services/support/message-service");
-
-  // For large selections (>10 items), process in batches
-  const BATCH_SIZE = 5;
-  const isLargeSelection = paymentIds.length > 10;
-
-  if (isLargeSelection) {
-    // Process in batches for better performance and user feedback
-    const totalBatches = Math.ceil(paymentIds.length / BATCH_SIZE);
-
-    for (let batchIndex = 0; batchIndex < totalBatches; batchIndex++) {
-      const startIdx = batchIndex * BATCH_SIZE;
-      const endIdx = Math.min(startIdx + BATCH_SIZE, paymentIds.length);
-      const batch = paymentIds.slice(startIdx, endIdx);
-
-      // Process current batch
-      for (const paymentId of batch) {
-        try {
-          // Get conversation for this payment
-          const { data: conversation } = await supabase
-            .from("support_conversations")
-            .select("id")
-            .eq("payment_id", paymentId)
-            .single();
-
-          if (!conversation) {
-            result.failure_count++;
-            result.errors.push({
-              payment_id: paymentId,
-              error: "No conversation found for this payment",
-            });
-            continue;
-          }
-
-          await messageService.sendMessage({
-            conversation_id: conversation.id,
-            sender_id: adminId,
-            sender_type: "admin",
-            message,
-            is_internal: false,
-          });
-          result.success_count++;
-        } catch (error) {
-          result.failure_count++;
-          result.errors.push({
-            payment_id: paymentId,
-            error: error instanceof Error ? error.message : "Unknown error",
-          });
-        }
-      }
-
-      // Report progress
-      const processed = Math.min(endIdx, paymentIds.length);
-      if (onProgress) {
-        onProgress(processed, paymentIds.length);
-      }
-
-      // Small delay between batches for large operations
-      if (isLargeSelection && batchIndex < totalBatches - 1) {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-    }
-  } else {
-    // Small selection: process all at once
-    for (const paymentId of paymentIds) {
-      try {
-        // Get conversation for this payment
-        const { data: conversation } = await supabase
-          .from("support_conversations")
-          .select("id")
-          .eq("payment_id", paymentId)
-          .single();
-
-        if (!conversation) {
-          result.failure_count++;
-          result.errors.push({
-            payment_id: paymentId,
-            error: "No conversation found for this payment",
-          });
-          continue;
-        }
-
-        await messageService.sendMessage({
-          conversation_id: conversation.id,
-          sender_id: adminId,
-          sender_type: "admin",
-          message,
-          is_internal: false,
-        });
-        result.success_count++;
-      } catch (error) {
-        result.failure_count++;
-        result.errors.push({
-          payment_id: paymentId,
-          error: error instanceof Error ? error.message : "Unknown error",
-        });
-      }
-
-      // Report progress for small selections too
-      if (onProgress) {
-        const processed = result.success_count + result.failure_count;
-        onProgress(processed, paymentIds.length);
-      }
-    }
-  }
-
-  return result;
 }

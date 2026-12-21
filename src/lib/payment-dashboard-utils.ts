@@ -175,8 +175,6 @@ export function exportPaymentDetailsToCsv(payment: PaymentDetails): void {
     ["Motivo da rejeicao", payment.rejection_reason || ""],
     ["Arquivos", String(payment.files.length)],
     ["Eventos da linha do tempo", String(payment.timeline.length)],
-    ["Conversa", payment.conversation?.id || ""],
-    ["Status da conversa", payment.conversation?.status || ""],
   ];
 
   downloadCsvFile(rows, `pagamento_${payment.reference_number || payment.id}_detalhes.csv`);

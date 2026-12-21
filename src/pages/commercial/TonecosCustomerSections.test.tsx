@@ -63,11 +63,6 @@ vi.mock("@/hooks/customer/useProfileSectionsData", () => ({
     isLoading: false,
     isError: false,
   })),
-  useProfileSupport: vi.fn(() => ({
-    data: null,
-    isLoading: false,
-    isError: false,
-  })),
 }));
 
 beforeAll(async () => {
@@ -184,12 +179,11 @@ describe("Original customer account navigation in the commercial app", () => {
     );
   });
 
-  it("keeps the old payment, notifications and support sections alongside restored pages", () => {
+  it("keeps the old payment and notifications sections alongside restored pages", () => {
     const paths = customerSectionLinks.map((x) => x.path);
     expect(paths).toContain("/perfil");
     expect(paths).toContain("/perfil/pagamentos");
     expect(paths).toContain("/perfil/notificacoes");
-    expect(paths).toContain("/perfil/suporte");
     expect(paths).toContain("/perfil/endereco");
     expect(paths).toContain("/perfil/dados-pessoais");
     expect(paths).toContain("/perfil/pedidos");

@@ -48,12 +48,6 @@ const baseProfileNavigation: ProfileSection[] = [
         path: profileSectionPath("notifications"),
         icon: "Bell",
       },
-      {
-        id: "support",
-        label: "Suporte",
-        path: profileSectionPath("support"),
-        icon: "HelpCircle",
-      },
     ],
   },
 ];
