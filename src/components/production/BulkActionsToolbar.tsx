@@ -6,20 +6,16 @@
  */
 
 import { Button } from '@/components/ui/button';
-import { Users, ArrowRight, Download, X } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 
 interface BulkActionsToolbarProps {
   selectedCount: number;
-  onAssign: () => void;
-  onUpdateStage: () => void;
   onExportCSV: () => void;
   onClearSelection: () => void;
 }
 
 export function BulkActionsToolbar({
   selectedCount,
-  onAssign,
-  onUpdateStage,
   onExportCSV,
   onClearSelection
 }: BulkActionsToolbarProps) {
@@ -32,24 +28,6 @@ export function BulkActionsToolbar({
           {selectedCount} {selectedCount === 1 ? 'item selecionado' : 'itens selecionados'}
         </span>
         <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onAssign}
-            className="gap-2"
-          >
-            <Users className="h-4 w-4" />
-            Atribuir
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onUpdateStage}
-            className="gap-2"
-          >
-            <ArrowRight className="h-4 w-4" />
-            Atualizar Estágio
-          </Button>
           <Button
             variant="secondary"
             size="sm"
