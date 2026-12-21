@@ -9,7 +9,6 @@ import {
   CreditCard,
   DollarSign,
   FileText,
-  HeadphonesIcon,
   Layers,
   Package,
   Percent,
@@ -110,7 +109,6 @@ export default function AdminHome() {
           quotes_revenue: stats.quotes.totalRevenue,
           subscriptions_total: stats.subscriptions.total,
           queue_total: stats.queue,
-          support_total: stats.support,
           collections_total: stats.collections,
         },
       ]
@@ -573,29 +571,9 @@ export default function AdminHome() {
                 </div>
               )}
 
-              {stats?.support && stats.support > 0 && (
-                <div
-                  className="flex cursor-pointer items-center justify-between rounded-lg border border-red-500/20 p-3 transition-colors hover:bg-red-500/5"
-                  onClick={() => navigate(ADMIN_ROUTES.communication)}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-500/10">
-                      <HeadphonesIcon className="h-5 w-5 text-red-500" />
-                    </div>
-                    <div>
-                      <p className="font-medium">Tickets abertos</p>
-                      <p className="text-sm text-muted-foreground">
-                        {stats.support} aguardando atendimento
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                </div>
-              )}
-
               {(!stats?.queue || stats.queue === 0) &&
                 (!stats?.quotes.pending || stats.quotes.pending === 0) &&
-                (!stats?.support || stats.support === 0) && (
+                (
                   <div className="py-8 text-center text-muted-foreground">
                     <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-emerald-500" />
                     <p className="font-medium">Tudo em dia</p>

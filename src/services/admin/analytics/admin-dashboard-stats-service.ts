@@ -161,14 +161,12 @@ export async function fetchAggregatedCounts(fromDate: string, toDate: string) {
     usersRes,
     currentUsersRes,
     queueRes,
-    supportRes,
     collectionsRes,
   ] = await Promise.all([
       supabase.from('models').select('*', { count: 'exact', head: true }),
       supabase.from('profiles').select('*', { count: 'exact', head: true }),
       supabase.from('profiles').select('*', { count: 'exact', head: true }).gte('created_at', fromDate).lte('created_at', toDate),
       supabase.from('images_queue').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
-      supabase.from('support_conversations').select('*', { count: 'exact', head: true }).eq('status', 'open'),
       supabase.from('collections').select('*', { count: 'exact', head: true }).eq('is_active', true),
     ]);
 
@@ -177,7 +175,6 @@ export async function fetchAggregatedCounts(fromDate: string, toDate: string) {
     usersTotal: usersRes.count || 0,
     usersCurrent: currentUsersRes.count || 0,
     queue: queueRes.count || 0,
-    support: supportRes.count || 0,
     collections: collectionsRes.count || 0,
   };
 }

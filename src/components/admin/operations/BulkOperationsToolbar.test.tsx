@@ -24,7 +24,6 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/admin-payment-service", () => ({
   bulkApprovePayments: vi.fn(),
   exportPaymentsToCSV: vi.fn(),
-  bulkSendMessage: vi.fn(),
   startAsyncBulkApprove: vi.fn(),
   startAsyncBulkMessage: vi.fn(),
   startAsyncBulkExport: vi.fn(),
@@ -126,7 +125,6 @@ describe("BulkOperationsToolbar", () => {
 
     expect(screen.getByText("Aprovar Selecionados")).toBeInTheDocument();
     expect(screen.getByText("Exportar CSV")).toBeInTheDocument();
-    expect(screen.getByText("Enviar Mensagem")).toBeInTheDocument();
     expect(screen.getByText("Limpar")).toBeInTheDocument();
   });
 
@@ -181,25 +179,6 @@ describe("BulkOperationsToolbar", () => {
 
     expect(screen.getByText("Confirmar Aprovação em Lote")).toBeInTheDocument();
     expect(screen.getByText("Você está prestes a aprovar 1 pagamento(s).")).toBeInTheDocument();
-  });
-
-  it("abre o sheet para enviar mensagem em lote", () => {
-    renderWithProviders(
-      <BulkOperationsToolbar
-        selectedPayments={["payment-1"]}
-        payments={mockPayments}
-        onSelectAll={() => {}}
-        onClearSelection={() => {}}
-      />
-    );
-
-    const messageButton = screen.getByText("Enviar Mensagem");
-    fireEvent.click(messageButton);
-
-    expect(screen.getByText("Enviar Mensagem em Lote")).toBeInTheDocument();
-    expect(
-      screen.getByText("Envie uma mensagem para 1 cliente(s) selecionado(s).")
-    ).toBeInTheDocument();
   });
 
   it("desabilita botão de aprovação quando não há pagamentos em revisão", () => {

@@ -124,21 +124,6 @@ export interface PaymentTimelineEvent {
   created_at: string;
 }
 
-/**
- * Support Conversation extension with payment_id
- */
-export interface SupportConversation {
-  id: string;
-  user_id: string;
-  subject: string;
-  status: string;
-  priority: string;
-  category: string;
-  payment_id?: string | null;
-  created_at: string;
-  updated_at: string;
-  resolved_at?: string | null;
-}
 
 // =====================================================
 // FORM INPUT TYPES
@@ -187,7 +172,6 @@ export interface PaymentDetails extends ManualPayment {
   payment_method: PaymentMethod | null;
   files: PaymentFile[];
   timeline: PaymentTimelineEvent[];
-  conversation?: SupportConversation;
   customer_name?: string;
   customer_email?: string;
 }

@@ -30,7 +30,6 @@ import {
   PaymentSection,
   PROFILE_COLLECTIONS_ENABLED,
   SubscriptionSection,
-  SupportSection,
 } from "./ProfileSections";
 import { profileNavigationConfig } from "@/config/profile-navigation.config";
 import { profileSectionPath, resolveProfileRouteSectionId } from "@/config/routes";
@@ -40,7 +39,6 @@ type SectionId =
   | "info"
   | "payment"
   | "notifications"
-  | "support"
   | "subscriptions";
 
 type SectionMeta = {
@@ -65,11 +63,6 @@ const SECTION_META: Record<SectionId, SectionMeta> = {
     eyebrow: "Comunicacoes",
     description: "Escolha quais avisos realmente importam e reduza ruido na operacao diaria.",
   },
-  support: {
-    title: "Suporte",
-    eyebrow: "Atendimento",
-    description: "Abra conversas, acompanhe retornos e centralize historico de atendimento em um unico lugar.",
-  },
   subscriptions: {
     title: "Assinaturas",
     eyebrow: "Continuidades",
@@ -81,7 +74,6 @@ const SECTION_IDS = new Set<SectionId>([
   "info",
   "payment",
   "notifications",
-  "support",
   "subscriptions",
 ]);
 
@@ -354,8 +346,6 @@ export default function ProfileArcade() {
         return "Metodos, historico e seguranca";
       case "notifications":
         return `${notificationChannelsEnabled}/3 canais ativos`;
-      case "support":
-        return "Central do cliente";
       case "subscriptions":
         return PROFILE_COLLECTIONS_ENABLED ? "Area ativa" : "Area futura";
       default:
@@ -670,10 +660,6 @@ export default function ProfileArcade() {
                   setMarketingEmails={setMarketingEmails}
                   saveMutation={saveNotificationPreferencesAction}
                 />
-              ) : null}
-
-              {!isAccountLoading && activeSection === "support" && userId ? (
-                <SupportSection userId={userId} />
               ) : null}
 
               {!isAccountLoading &&

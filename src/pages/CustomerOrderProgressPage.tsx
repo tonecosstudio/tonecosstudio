@@ -9,7 +9,7 @@ import { Page } from "@/components/layouts/Page";
 import { BRAND_NAME } from "@/config/brand";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AUTH_ROUTES, profileSectionPath } from "@/config/routes";
+import { AUTH_ROUTES } from "@/config/routes";
 import { useCustomerOrderProgress, type CustomerOrderType } from "@/hooks/customer/useCustomerOrderProgress";
 import { useOrderProgressRealtime } from "@/hooks/customer/useOrderProgressRealtime";
 
@@ -169,24 +169,6 @@ export default function CustomerOrderProgressPage() {
               characterImageUrl={orderProgress.characterImageUrl}
             />
 
-            <ArcadeCard hover={false} className="p-6">
-              <h3
-                className="mb-3 text-lg font-bold tracking-wider"
-                style={{ fontFamily: "'Bebas Neue', Impact, sans-serif" }}
-              >
-                PRECISA DE AJUDA?
-              </h3>
-              <p className="mb-4 text-sm text-[hsl(0,0%,58%)]">
-                Fale com a equipe se houver duvida sobre etapa, prazo, rastreio ou contexto do pedido.
-              </p>
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => navigate(profileSectionPath("support"))}
-              >
-                Falar com suporte
-              </Button>
-            </ArcadeCard>
           </div>
         </div>
       </section>

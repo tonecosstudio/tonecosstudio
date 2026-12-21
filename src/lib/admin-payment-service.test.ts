@@ -1,7 +1,7 @@
 /**
  * Unit tests for AdminPaymentService
  *
- * Tests bulk operations: bulkApprovePayments, exportPaymentsToCSV, bulkSendMessage
+ * Tests bulk operations: bulkApprovePayments, exportPaymentsToCSV
  * Requirements: 12.1-12.15
  */
 
@@ -10,7 +10,6 @@ import {
   listPendingPayments,
   bulkApprovePayments,
   exportPaymentsToCSV,
-  bulkSendMessage,
 } from "./admin-payment-service";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -40,12 +39,6 @@ vi.mock("@/services/payments/payment-service", () => ({
   approvePayment: vi.fn(() => Promise.resolve()),
 }));
 
-vi.mock("@/services/support/message-service", () => ({
-  messageService: {
-    sendMessage: vi.fn(() => Promise.resolve()),
-  },
-}));
-
 describe("AdminPaymentService", () => {
   const supabaseFromMock = supabase.from as unknown as Mock;
 
@@ -54,7 +47,7 @@ describe("AdminPaymentService", () => {
   });
 
   describe("listPendingPayments", () => {
-    test("should enrich pending payments with batched profile, file, and unread message data", async () => {
+    test("should enrich pending payments with batched profile and file data", async () => {
       const mockPayments = [
         {
           id: "payment-1",
@@ -119,31 +112,6 @@ describe("AdminPaymentService", () => {
             }),
           }),
         })
-        .mockReturnValueOnce({
-          select: vi.fn().mockReturnValue({
-            in: vi.fn().mockResolvedValue({
-              data: [
-                { id: "conversation-1", payment_id: "payment-1" },
-                { id: "conversation-2", payment_id: "payment-2" },
-              ],
-              error: null,
-            }),
-          }),
-        })
-        .mockReturnValueOnce({
-          select: vi.fn().mockReturnValue({
-            in: vi.fn().mockReturnValue({
-              eq: vi.fn().mockResolvedValue({
-                data: [
-                  { conversation_id: "conversation-2" },
-                  { conversation_id: "conversation-2" },
-                ],
-                error: null,
-              }),
-            }),
-          }),
-        });
-
       const result = await listPendingPayments();
 
       expect(result).toEqual([
@@ -159,10 +127,10 @@ describe("AdminPaymentService", () => {
           customer_name: "Bruno Cliente",
           customer_email: "bruno@example.com",
           file_count: 2,
-          unread_messages: 2,
+          unread_messages: 0,
         }),
       ]);
-      expect(supabaseFromMock).toHaveBeenCalledTimes(5);
+      expect(supabaseFromMock).toHaveBeenCalledTimes(3);
     });
   });
 
@@ -313,66 +281,4 @@ describe("AdminPaymentService", () => {
     });
   });
 
-  describe("bulkSendMessage", () => {
-    test("should send message to all selected payment conversations", async () => {
-      const paymentIds = ["payment-1", "payment-2"];
-      const message = "Test message";
-      const adminId = "admin-1";
-
-      supabaseFromMock
-        .mockReturnValueOnce({
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              single: vi.fn().mockResolvedValue({
-                data: { id: "conversation-1" },
-                error: null,
-              }),
-            }),
-          }),
-        })
-        .mockReturnValueOnce({
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              single: vi.fn().mockResolvedValue({
-                data: { id: "conversation-2" },
-                error: null,
-              }),
-            }),
-          }),
-        });
-
-      const result = await bulkSendMessage(paymentIds, message, adminId);
-
-      expect(result.success_count).toBe(2);
-      expect(result.failure_count).toBe(0);
-    });
-
-    test("should call progress callback when provided", async () => {
-      const paymentIds = ["payment-1"];
-      const message = "Test message";
-      const adminId = "admin-1";
-      const progressCallback = vi.fn();
-
-      supabaseFromMock.mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          eq: vi.fn().mockReturnValue({
-            single: vi.fn().mockResolvedValue({
-              data: { id: "conversation-1" },
-              error: null,
-            }),
-          }),
-        }),
-      });
-
-      const result = await bulkSendMessage(
-        paymentIds,
-        message,
-        adminId,
-        progressCallback,
-      );
-
-      expect(progressCallback).toHaveBeenCalled();
-      expect(result.success_count).toBe(1);
-    });
-  });
 });

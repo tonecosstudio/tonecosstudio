@@ -63,8 +63,21 @@ it("keeps account entry points honest in read-only preview and signup journeys",
     resolve(process.cwd(), "src/pages/ContactArcade.tsx"),
     "utf8",
   );
-  expect(contact).toContain('VITE_PREVIEW_READ_ONLY === "true"');
-  expect(contact).toContain("CONTATO EM PREPARAÇÃO");
+  // Decisão (excisão do SUPORTE, PR #271, 2026-12-21): a ContactArcade
+  // deixou de ser um formulário atrás da guarda de preview e virou
+  // página de canais. A propriedade que este teste protegia nela — em
+  // prévia somente leitura, o contato não promete um canal que não
+  // funciona ("CONTATO EM PREPARAÇÃO" no lugar do formulário) — passa
+  // a valer por construção: a página não envia nada em modo nenhum
+  // (sem formulário e sem o serviço de contato extinto) e só oferece
+  // canais externos reais. O e-mail só aparece quando a constante
+  // está configurada, sempre via buildSafeMailtoHref — nunca um
+  // endereço de fachada.
+  expect(contact).toContain("buildSafeMailtoHref(CONTACT.CONTACT_EMAIL)");
+  expect(contact).toContain("https://ig.me/m/tonecosstudios");
+  expect(contact).not.toContain("useContactFormSubmission");
+  expect(contact).not.toContain("contact-service");
+  expect(contact).not.toContain("<form");
   expect(auth).toContain("emailConfirmationRequired: !data.session");
 });
 

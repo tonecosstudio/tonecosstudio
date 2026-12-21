@@ -16,7 +16,6 @@ import { MainLayout } from "@/components/layouts/MainLayout";
 import { CatalogBrowsingProvider } from "@/services/catalog/catalog-browsing-context";
 import RequireAdmin from "./components/RequireAdmin";
 import RequireAuth from "./components/RequireAuth";
-import { CustomerChat } from "@/components/customer/CustomerChat";
 import {
   isCatalogPublicMvpEnabled,
   isCatalogMvpReadOnlyConfigurationSafe,
@@ -749,14 +748,6 @@ function AppContent() {
                     }
                   />
                   <Route
-                    path={ADMIN_ROUTES.communicationConversation}
-                    element={
-                      <RequireAdmin>
-                        <AdminCommunication />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
                     path={ADMIN_ROUTES.groupDetails}
                     element={
                       <RequireAdmin>
@@ -771,7 +762,6 @@ function AppContent() {
             </Suspense>
           </MainLayout>
         </CatalogBrowsingProvider>
-        {import.meta.env.VITE_PREVIEW_READ_ONLY !== "true" && <CustomerChat />}
       </BrowserRouter>
     </>
   );

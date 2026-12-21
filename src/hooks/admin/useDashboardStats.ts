@@ -71,7 +71,6 @@ export interface DashboardStats {
     previous: number;
   };
   queue: number;
-  support: number;
   collections: number;
   quotesPerDay: Array<{ date: string; orcamentos: number; receita: number }>;
   revenueData: Array<{ month: string; receita: number; orcamentos: number }>;
@@ -151,7 +150,6 @@ export function useDashboardStats(dateRange: DateRange) {
           previous: subscriptionSnapshot.counts.createdPrevious,
         },
         queue: counts.queue,
-        support: counts.support,
         collections: counts.collections,
         quotesPerDay,
         revenueData,
