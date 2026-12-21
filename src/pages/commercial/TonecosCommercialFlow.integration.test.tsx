@@ -309,9 +309,11 @@ describe("TONART commercial screens: account → request → history → respons
     expect(
       screen.queryByRole("link", { name: "Criar conta" }),
     ).not.toBeInTheDocument();
+    // UI/UX audit 2026-12-21, item 3: the account notice no longer opens
+    // the quote page; the page starts with the visitor's task.
     expect(
-      screen.getByText(/Sistema de conta em preparação/),
-    ).toBeInTheDocument();
+      screen.queryByText(/Sistema de conta em preparação/),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Enviar solicitação" }),
     ).not.toBeInTheDocument();
