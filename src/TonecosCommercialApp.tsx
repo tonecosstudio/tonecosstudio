@@ -218,18 +218,6 @@ const commercialRoutes: ReactNode = (
       }
     />
     <Route
-      path={ADMIN_ROUTES.paymentMethods}
-      element={
-        <AdminAccessGate>
-          {PUBLIC_SUBSCRIPTIONS_ENABLED ? (
-            <AdminPaymentHub />
-          ) : (
-            <SubscriptionUnavailable audience="admin" />
-          )}
-        </AdminAccessGate>
-      }
-    />
-    <Route
       path={ADMIN_ROUTES.paymentKeys}
       element={
         <AdminAccessGate>

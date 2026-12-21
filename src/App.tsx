@@ -43,26 +43,18 @@ const CatalogCharacterArcade = lazy(
 const ModelDetails = lazy(() => import("./pages/catalog/ModelDetailsRoute"));
 const AboutArcade = lazy(() => import("./pages/AboutArcade"));
 const PlansArcade = lazy(() => import("./pages/PlansArcade"));
-const CollectionsShowcase = lazy(() => import("./pages/CollectionsShowcase"));
-const CollectionsArcade = lazy(() => import("./pages/CollectionsArcade"));
-const CharacterDetails = lazy(() => import("./pages/CharacterDetailsArcade"));
 const CharacterSelect = lazy(() => import("./pages/CharacterSelect"));
-const CollectionDetailsArcade = lazy(
-  () => import("./pages/CollectionDetailsArcade"),
-);
 const BuyCharacter = lazy(() => import("./pages/BuyCharacter"));
 const TermsArcade = lazy(() => import("./pages/TermsArcade"));
 const PrivacyArcade = lazy(() => import("./pages/PrivacyArcade"));
 const ContactArcade = lazy(() => import("./pages/ContactArcade"));
 const LoginArcade = lazy(() => import("./pages/LoginArcade"));
-const PreLaunchArcade = lazy(() => import("./pages/PreLaunchArcade"));
 const NotFoundArcade = lazy(() => import("./pages/NotFoundArcade"));
 const MigratePedido = lazy(() => import("./pages/MigratePedido"));
 
 const ProfileArcade = lazy(() => import("./pages/ProfileArcade"));
 const PaymentDetails = lazy(() => import("./pages/PaymentDetails"));
 const SubscribeCollection = lazy(() => import("./pages/SubscribeCollection"));
-const WishlistArcade = lazy(() => import("./pages/WishlistArcade"));
 const DashboardArcade = lazy(() => import("./pages/DashboardArcade"));
 const NotificationsArcade = lazy(() => import("./pages/NotificationsArcade"));
 const AdminHome = lazy(() => import("./pages/admin/analytics/AdminHome"));
@@ -238,43 +230,19 @@ function AppContent() {
                   />
                   <Route
                     path={PUBLIC_ROUTES.collections}
-                    element={
-                      PUBLIC_COLLECTIONS_ENABLED ? (
-                        <CollectionsShowcase />
-                      ) : (
-                        <HiddenCollectionsPage />
-                      )
-                    }
+                    element={<HiddenCollectionsPage />}
                   />
                   <Route
                     path={PUBLIC_ROUTES.collectionsArcade}
-                    element={
-                      PUBLIC_COLLECTIONS_ENABLED ? (
-                        <CollectionsArcade />
-                      ) : (
-                        <HiddenCollectionsPage />
-                      )
-                    }
+                    element={<HiddenCollectionsPage />}
                   />
                   <Route
                     path={PUBLIC_ROUTES.collectionCharacterDetails}
-                    element={
-                      PUBLIC_COLLECTIONS_ENABLED ? (
-                        <CharacterDetails />
-                      ) : (
-                        <HiddenCollectionsPage />
-                      )
-                    }
+                    element={<HiddenCollectionsPage />}
                   />
                   <Route
                     path={PUBLIC_ROUTES.characterDetails}
-                    element={
-                      PUBLIC_COLLECTIONS_ENABLED ? (
-                        <CharacterDetails />
-                      ) : (
-                        <HiddenCollectionsPage />
-                      )
-                    }
+                    element={<HiddenCollectionsPage />}
                   />
                   <Route
                     path={PUBLIC_ROUTES.characterSelect}
@@ -282,13 +250,7 @@ function AppContent() {
                   />
                   <Route
                     path={PUBLIC_ROUTES.collectionDetails}
-                    element={
-                      PUBLIC_COLLECTIONS_ENABLED ? (
-                        <CollectionDetailsArcade />
-                      ) : (
-                        <HiddenCollectionsPage />
-                      )
-                    }
+                    element={<HiddenCollectionsPage />}
                   />
                   <Route
                     path={PUBLIC_ROUTES.buyCharacter}
@@ -312,13 +274,7 @@ function AppContent() {
                   <Route path={PUBLIC_ROUTES.login} element={<LoginArcade />} />
                   <Route
                     path={PUBLIC_ROUTES.preLaunch}
-                    element={
-                      PUBLIC_COLLECTIONS_ENABLED ? (
-                        <PreLaunchArcade />
-                      ) : (
-                        <HiddenCollectionsPage />
-                      )
-                    }
+                    element={<HiddenCollectionsPage />}
                   />
 
                   <Route
@@ -355,14 +311,6 @@ function AppContent() {
                       ) : (
                         <HiddenCollectionsPage />
                       )
-                    }
-                  />
-                  <Route
-                    path={AUTH_ROUTES.wishlist}
-                    element={
-                      <RequireAuth>
-                        <WishlistArcade />
-                      </RequireAuth>
                     }
                   />
                   <Route
@@ -548,14 +496,6 @@ function AppContent() {
                   />
                   <Route
                     path={ADMIN_ROUTES.payments}
-                    element={
-                      <RequireAdmin>
-                        <AdminPaymentHub />
-                      </RequireAdmin>
-                    }
-                  />
-                  <Route
-                    path={ADMIN_ROUTES.paymentMethods}
                     element={
                       <RequireAdmin>
                         <AdminPaymentHub />

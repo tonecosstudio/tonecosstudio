@@ -124,6 +124,12 @@ async function fetchSubscriptionOrders(
   const statuses = filterSubscriptionStatuses(filters.status);
   if (filters.status.length > 0 && statuses.length === 0) return [];
 
+  // The current schema has no collection_characters relation on
+  // subscription_deliveries (character_id/collection_character_id are plain
+  // columns without a foreign key; the table does not exist), so the old
+  // join failed at runtime and the whole deliveries query threw. The
+  // character summary stays absent, as the UnifiedOrder contract allows
+  // (subscriptionDelivery.character is optional).
   let query = supabase.from("subscription_deliveries").select(`
     id,
     status,
@@ -148,11 +154,6 @@ async function fetchSubscriptionOrders(
       deliveries_completed,
       deliveries_total,
       status
-    ),
-    collection_characters (
-      id,
-      name,
-      image_url
     )
   `);
 
@@ -186,7 +187,6 @@ async function fetchSubscriptionOrders(
     const profile = profiles.get(subscription.user_id);
     const collectionId = row.collection_id ?? subscription.collection_id ?? null;
     const collection = collectionId ? collections.get(collectionId) : undefined;
-    const character = row.collection_characters;
 
     return [
       {
@@ -224,13 +224,6 @@ async function fetchSubscriptionOrders(
             deliveriesTotal: subscription.deliveries_total ?? 0,
             status: subscription.status,
           },
-          character: character
-            ? {
-                id: character.id,
-                name: character.name ?? "Personagem sem nome",
-                imageUrl: character.image_url,
-              }
-            : undefined,
         },
       },
     ];
@@ -352,7 +345,7 @@ async function fetchQuoteOrders(
         email: profile?.email || "Email não disponível",
       },
       collection: null,
-      amount: row.total_amount,
+      amount: row.total_amount ?? 0,
       trackingCode: null,
       expectedDeliveryDate: null,
       actualDeliveryDate: null,

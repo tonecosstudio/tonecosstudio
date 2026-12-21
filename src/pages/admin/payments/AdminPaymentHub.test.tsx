@@ -11,9 +11,6 @@ vi.mock("@/components/admin/shared/AdminLayout", () => ({
 vi.mock("./AdminPayments", () => ({
   default: () => <div>legacy-payment-dashboard</div>,
 }));
-vi.mock("./AdminPaymentMethods", () => ({
-  default: () => <div>payment-method-settings</div>,
-}));
 vi.mock("./PaymentCalculator", () => ({
   default: () => <div>payment-calculator</div>,
 }));

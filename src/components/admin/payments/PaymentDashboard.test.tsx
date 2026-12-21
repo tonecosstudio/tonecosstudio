@@ -12,16 +12,11 @@ import { act, render, screen, fireEvent, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PaymentDashboard } from "./PaymentDashboard";
 import { getPaymentStats, listPendingPayments } from "@/lib/admin-payment-service";
-import { listAllPaymentMethods } from "@/lib/payment-method-service";
 
 // Mock the services
 vi.mock("@/lib/admin-payment-service", () => ({
   listPendingPayments: vi.fn(),
   getPaymentStats: vi.fn(),
-}));
-
-vi.mock("@/lib/payment-method-service", () => ({
-  listAllPaymentMethods: vi.fn(),
 }));
 
 vi.mock("@/hooks/usePaymentRealtimeDashboard", () => ({
@@ -74,12 +69,6 @@ const mockStats = {
   avg_processing_time_hours: 24,
 };
 
-const mockPaymentMethods = [
-  { id: "1", name: "PIX", is_active: true },
-  { id: "2", name: "Cartão", is_active: true },
-  { id: "3", name: "Boleto", is_active: false },
-];
-
 describe("PaymentDashboard", () => {
   let queryClient: QueryClient;
 
@@ -98,7 +87,6 @@ describe("PaymentDashboard", () => {
     // Setup default mock implementations
     vi.mocked(listPendingPayments).mockResolvedValue(mockPayments);
     vi.mocked(getPaymentStats).mockResolvedValue(mockStats);
-    vi.mocked(listAllPaymentMethods).mockResolvedValue(mockPaymentMethods);
   });
 
   const renderPaymentDashboard = () => {

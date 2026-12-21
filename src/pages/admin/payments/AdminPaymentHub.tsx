@@ -2,7 +2,6 @@ import { AdminLayout } from "@/components/admin/shared/AdminLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Wallet,
-  CreditCard,
   Calculator,
   KeyRound,
   History,
@@ -10,16 +9,14 @@ import {
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
 import { ADMIN_ROUTES } from "@/config/routes";
 import AdminPayments from "./AdminPayments";
-import AdminPaymentMethods from "./AdminPaymentMethods";
 import PaymentCalculator from "./PaymentCalculator";
 import AdminPreorders from "./AdminPreorders";
 import AdminPaymentKeys from "./AdminPaymentKeys";
 
-type PaymentHubTab = "payments" | "methods" | "keys" | "calculator" | "legacy";
+type PaymentHubTab = "payments" | "keys" | "calculator" | "legacy";
 
 const PAYMENT_TAB_PATHS: Record<PaymentHubTab, string> = {
   payments: ADMIN_ROUTES.payments,
-  methods: ADMIN_ROUTES.paymentMethods,
   keys: ADMIN_ROUTES.paymentKeys,
   calculator: ADMIN_ROUTES.paymentCalculator,
   legacy: `${ADMIN_ROUTES.payments}?view=legacy`,
@@ -30,7 +27,6 @@ function isPaymentHubTab(value: string): value is PaymentHubTab {
 }
 
 function getCurrentTab(pathname: string, search: string): PaymentHubTab {
-  if (pathname === ADMIN_ROUTES.paymentMethods) return "methods";
   if (pathname === ADMIN_ROUTES.paymentKeys) return "keys";
   if (pathname === ADMIN_ROUTES.paymentCalculator) return "calculator";
   if (pathname === ADMIN_ROUTES.preorders) return "payments";
@@ -73,14 +69,10 @@ export default function AdminPaymentHub() {
           onValueChange={handleTabChange}
           className="space-y-6"
         >
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
             <TabsTrigger value="payments">
               <Wallet className="h-4 w-4 mr-2" />
               Pagamentos
-            </TabsTrigger>
-            <TabsTrigger value="methods">
-              <CreditCard className="h-4 w-4 mr-2" />
-              Métodos
             </TabsTrigger>
             <TabsTrigger value="keys">
               <KeyRound className="mr-2 h-4 w-4" />
@@ -98,10 +90,6 @@ export default function AdminPaymentHub() {
 
           <TabsContent value="payments" className="space-y-4">
             <AdminPreorders />
-          </TabsContent>
-
-          <TabsContent value="methods" className="space-y-4">
-            <AdminPaymentMethods />
           </TabsContent>
 
           <TabsContent value="keys" className="space-y-4">
