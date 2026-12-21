@@ -53,25 +53,47 @@
 // admin_get_collections_for_bulk_assign ever enters supabase/migrations/ in
 // THIS lineage, the migration checks removed here must be restored in the
 // same commit.
+// Decision record (2026-12-20, onda GitHub do site, frente P1) — this
+// supersedes the 2026-12-15 retention of the snapshot-service guards
+// and of the edge-allowlist requirement for
+// admin_get_pricing_tiers_snapshot ONLY (the requirement for
+// admin_get_collections_for_bulk_assign is untouched by this record;
+// the conditional bulk-assign client guard and the legacy
+// purchase-modes prohibition below stay armed). The gateway P1 act
+// removed the two pricing read services, their contract tests and the
+// RPC name from the admin-rpc allowlist, and this audit is reconciled
+// in the same PR, on triple proof that the RPC is a fossil in this
+// lineage:
+// - Zero callers after the P1 act: the canonical snapshot service was
+//   the only caller of the RPC and the pricing tier read service its
+//   only consumer (SITE-EDGE-FOSSEIS-CONFERENCIA-2026-12-16.md); both
+//   are removed by the act, and the five P1 names have zero
+//   occurrences left in src/ and supabase/functions/ (measured by the
+//   P1 act, ONDA-P1-2026-12-20.md).
+// - The function does not exist in the production schema: the
+//   2026-12-15 probes recorded above (PostgREST 404 PGRST202 for
+//   /rpc/admin_get_pricing_tiers_snapshot against a 403 live control;
+//   public.pricing_tiers, public.purchase_modes and
+//   public.collection_tier_assignments absent) hold for the restored
+//   project, which is this same lineage restored (83/83 ledger
+//   migrations; the generation-1 migration that would create the RPC
+//   stays archived and NUNCA_APLICADO), and a pg_proc probe for
+//   '%pricing_tiers_snapshot%' on the restored project returned zero
+//   rows.
+// - The name is not among the 32 governing names of the gateway
+//   stack's final allowlist (SITE-GATEWAY-P10-EXEC-ROTEIRO-2026-12-17.md
+//   §0.1); the P1 stage of the stack trajectory is 100 -> 95 with it
+//   removed.
+// What stays armed: the retention signal above (if a migration ever
+// creates this RPC in supabase/migrations/, the guards removed here —
+// canonical snapshot-service ownership, the two contract tests and the
+// allowlist requirement — must be restored in the same commit), the
+// conditional bulk-assign client guard, and the prohibition on
+// restoring the legacy purchase-modes service.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const ROOT = process.cwd();
-const SNAPSHOT_SERVICE = path.join(
-  ROOT,
-  "src",
-  "services",
-  "admin",
-  "pricing",
-  "admin-pricing-snapshot-service.ts",
-);
-const PRICING_SERVICE = path.join(
-  ROOT,
-  "src",
-  "services",
-  "pricing",
-  "pricing-tier-read-service.ts",
-);
 const BULK_ASSIGN_SERVICE = path.join(
   ROOT,
   "src",
@@ -93,21 +115,6 @@ const ADMIN_RPC_EDGE = path.join(
   "functions",
   "admin-rpc",
   "index.ts",
-);
-const SNAPSHOT_SERVICE_TEST = path.join(
-  ROOT,
-  "src",
-  "services",
-  "admin",
-  "pricing",
-  "admin-pricing-snapshot-service.test.ts",
-);
-const PRICING_SERVICE_TEST = path.join(
-  ROOT,
-  "src",
-  "services",
-  "pricing",
-  "pricing-tier-read-service.test.ts",
 );
 const BULK_ASSIGN_TEST = path.join(
   ROOT,
@@ -137,14 +144,7 @@ function forbidMatch(source, pattern, message) {
   if (pattern.test(source)) failures.push(message);
 }
 
-const snapshotSource = requireFile(SNAPSHOT_SERVICE, "Admin pricing snapshot service");
-const pricingSource = requireFile(PRICING_SERVICE, "Pricing tier read service");
 const edgeSource = requireFile(ADMIN_RPC_EDGE, "Admin RPC edge gateway");
-const snapshotTestSource = requireFile(
-  SNAPSHOT_SERVICE_TEST,
-  "Admin pricing snapshot contract test",
-);
-const pricingTestSource = requireFile(PRICING_SERVICE_TEST, "Pricing tier read contract test");
 
 // Conditional bulk-assign client (see the decision record in the header):
 // the client is optional today, so its sources load only when present and
@@ -163,33 +163,6 @@ if (existsSync(LEGACY_PURCHASE_MODES_SERVICE)) {
     "Legacy browser purchase-modes-service.ts must not be restored; admin purchase modes belong behind the canonical pricing snapshot",
   );
 }
-
-requireMatch(
-  snapshotSource,
-  /callAdminRpc<[^>]+>\(\s*["']admin_get_pricing_tiers_snapshot["']/,
-  "The canonical snapshot service must own the admin_get_pricing_tiers_snapshot gateway call",
-);
-forbidMatch(
-  snapshotSource,
-  /@\/integrations\/supabase\/client|\.from\(\s*["'](?:pricing_tiers|subscription_plans|purchase_modes|collection_tier_assignments|collections)["']\s*\)/,
-  "The canonical snapshot service must use the admin RPC boundary instead of browser table access",
-);
-
-requireMatch(
-  pricingSource,
-  /fetchAdminPricingSnapshot/,
-  "Pricing tier read service must consume the canonical fetchAdminPricingSnapshot owner",
-);
-forbidMatch(
-  pricingSource,
-  /callAdminRpc<[^>]+>\(\s*["']admin_get_pricing_tiers_snapshot["']/,
-  "Pricing tier read service must not create a parallel admin pricing RPC owner",
-);
-forbidMatch(
-  pricingSource,
-  /@\/integrations\/supabase\/client|\.from\(\s*["'](?:pricing_tiers|subscription_plans|purchase_modes|collection_tier_assignments|collections)["']\s*\)/,
-  "Pricing tier read service must not read canonical admin pricing tables directly from the browser client",
-);
 
 // Conditional guard: a bulk-assign client, when one exists, must stay
 // behind the canonical admin RPC boundary and carry its contract test.
@@ -222,37 +195,13 @@ if (bulkAssignServiceExists) {
   }
 }
 
-for (const rpcName of [
-  "admin_get_pricing_tiers_snapshot",
-  "admin_get_collections_for_bulk_assign",
-]) {
+for (const rpcName of ["admin_get_collections_for_bulk_assign"]) {
   requireMatch(
     edgeSource,
     new RegExp(`["']${rpcName}["']`),
     `admin-rpc allowlist must include ${rpcName}`,
   );
 }
-
-requireMatch(
-  snapshotTestSource,
-  /parseAdminPricingSnapshot/,
-  "Canonical snapshot parser must have a direct contract regression",
-);
-requireMatch(
-  snapshotTestSource,
-  /admin_get_pricing_tiers_snapshot/,
-  "Canonical snapshot test must verify the RPC name",
-);
-requireMatch(
-  snapshotTestSource,
-  /falha fechado|fail[- ]closed/i,
-  "Canonical snapshot parser test must retain an invalid-payload fail-closed regression",
-);
-requireMatch(
-  pricingTestSource,
-  /falha fechado|fail[- ]closed/i,
-  "Pricing tier read test must retain an invalid-payload fail-closed regression",
-);
 
 if (failures.length > 0) {
   console.error("Pricing read authority audit failed:");
