@@ -29,7 +29,6 @@ const NovaHome = lazy(() => import("@/pages/NovaHome"));
 const NovaHomeAccount = lazy(() => import("@/pages/NovaHomeAccount"));
 const Universe = lazy(() => import("@/pages/CatalogArcade"));
 const Models = lazy(() => import("@/pages/CatalogModelsArcade"));
-const TelegramCatalog = lazy(() => import("@/TelegramStudioCatalog"));
 const Details = lazy(() => import("@/pages/catalog/CanonicalModelDetails"));
 const About = lazy(() => import("@/pages/AboutArcade"));
 const Privacy = lazy(() =>
@@ -184,26 +183,6 @@ export function CatalogMvpShell({
                   <Route
                     path={PUBLIC_ROUTES.catalogHistorical}
                     element={<CatalogEntryRedirect />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogReview}
-                    element={renderCatalogMedia(<TelegramCatalog embedded />)}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogReviewStudios}
-                    element={renderCatalogMedia(<TelegramCatalog embedded />)}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogUnidentified}
-                    element={renderCatalogMedia(
-                      <TelegramCatalog key="unidentified" embedded />,
-                    )}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogUnidentifiedStudios}
-                    element={renderCatalogMedia(
-                      <TelegramCatalog key="unidentified" embedded />,
-                    )}
                   />
                   <Route path={PUBLIC_ROUTES.catalog} element={<Universe />} />
                   <Route
