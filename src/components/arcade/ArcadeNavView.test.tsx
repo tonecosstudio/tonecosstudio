@@ -32,7 +32,7 @@ describe("TONART shared public/mobile navigation", () => {
       screen.getByRole("link", { name: "TONART by Tonecos" }),
     ).toBeInTheDocument();
   });
-  it("links directly to both catalog sections in desktop and mobile navigation", () => {
+  it("links directly to the catalog section in desktop and mobile navigation", () => {
     renderNavigation("/catalogo/antigos", "/universo");
 
     expect(
@@ -47,20 +47,15 @@ describe("TONART shared public/mobile navigation", () => {
       "page",
     );
     expect(
-      screen.getByRole("link", { name: "Catálogo em organização" }),
-    ).toHaveAttribute("href", "/catalogo/em-revisao");
+      screen.queryByRole("link", { name: "Catálogo em organização" }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Catálogo em organização" }),
-    ).not.toHaveAttribute("aria-current", "page");
+      screen.queryByRole("link", { name: "A identificar" }),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
     expect(screen.getAllByRole("link", { name: "Catálogo" })).toHaveLength(2);
-    expect(
-      screen.getAllByRole("link", { name: "Catálogo em organização" }),
-    ).toHaveLength(2);
-    fireEvent.click(
-      screen.getAllByRole("link", { name: "Catálogo em organização" })[1],
-    );
+    fireEvent.click(screen.getAllByRole("link", { name: "Catálogo" })[1]);
     expect(screen.getByRole("button", { name: "Abrir menu" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -68,17 +63,22 @@ describe("TONART shared public/mobile navigation", () => {
   });
 
   it("keeps mobile navigation links stacked instead of inline", () => {
-    renderNavigation("/catalogo/em-revisao", "/universo");
+    renderNavigation("/catalogo/antigos", "/universo");
     fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
     const mobileMenu = document.getElementById("tonart-mobile-navigation");
     expect(mobileMenu).not.toBeNull();
     const links = [...(mobileMenu?.querySelectorAll("a") ?? [])];
-    expect(links).toHaveLength(6);
+    expect(links).toHaveLength(4);
     expect(
       links.some(
         (link) => link.getAttribute("href") === "/catalogo/a-identificar",
       ),
-    ).toBe(true);
+    ).toBe(false);
+    expect(
+      links.some(
+        (link) => link.getAttribute("href") === "/catalogo/em-revisao",
+      ),
+    ).toBe(false);
     for (const link of links) {
       expect(link.classList.contains("flex")).toBe(true);
       expect(link.classList.contains("inline-flex")).toBe(false);

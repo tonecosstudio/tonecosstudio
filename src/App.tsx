@@ -36,7 +36,6 @@ const NovaHomeAccount = lazy(() => import("./pages/NovaHomeAccount"));
 const ArcadeLab = lazy(() => import("./pages/ArcadeLab"));
 const CatalogArcade = lazy(() => import("./pages/CatalogArcade"));
 const CatalogModelsArcade = lazy(() => import("./pages/CatalogModelsArcade"));
-const TelegramCatalog = lazy(() => import("./TelegramStudioCatalog"));
 const CatalogCharacterArcade = lazy(
   () => import("./pages/CatalogCharacterArcade"),
 );
@@ -187,22 +186,6 @@ function AppContent() {
                   <Route
                     path={PUBLIC_ROUTES.catalogHistorical}
                     element={<CatalogEntryRedirect />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogReview}
-                    element={<TelegramCatalog embedded />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogReviewStudios}
-                    element={<TelegramCatalog embedded />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogUnidentified}
-                    element={<TelegramCatalog key="unidentified" embedded />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogUnidentifiedStudios}
-                    element={<TelegramCatalog key="unidentified" embedded />}
                   />
                   <Route
                     path={PUBLIC_ROUTES.arcadeLab}
