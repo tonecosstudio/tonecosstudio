@@ -35,7 +35,24 @@ const FORWARD_TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
   cancelled: [],
 };
 
-const REVERSE_TRANSITIONS: Partial<Record<DeliveryStatus, DeliveryStatus[]>> = {
+/**
+ * Status inicial/legado de uma entrega: `subscription_deliveries.status`
+ * nasce "pending" (DEFAULT da coluna) e entregas legadas podem estar
+ * nele. É um status ATUAL válido (ver VALID_CURRENT_DELIVERY_STATUSES e
+ * o ramo de saída em isValidDeliveryStatusTransition), mas NUNCA um
+ * destino válido: isDeliveryStatus o rejeita como destino, igual à
+ * validação de destino da RPC admin_update_subscription_delivery_status.
+ * Ele aparece como alvo em REVERSE_TRANSITIONS porque a tabela espelha,
+ * transição a transição, a função SQL
+ * admin_is_valid_subscription_delivery_transition (migration
+ * 20261215122300); essas entradas são inalcançáveis por desenho — o
+ * guarda de destino retorna false antes de consultá-las.
+ */
+type LegacyDeliveryStatus = "pending";
+
+type DeliveryTransitionTarget = DeliveryStatus | LegacyDeliveryStatus;
+
+const REVERSE_TRANSITIONS: Partial<Record<DeliveryStatus, DeliveryTransitionTarget[]>> = {
   pending_choice: ["scheduled", "pending"],
   confirmed: ["pending_choice", "scheduled", "pending"],
   in_production: ["confirmed"],
