@@ -29,6 +29,10 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+// Decisões do dono registradas neste teste (21/12/2026):
+// 1) a caixa "EM CONSTRUÇÃO" saiu do hero da LandingPage (~17:40);
+// 2) o letreiro sob o hero mantém os 6 itens, incl. "Ganhe TONART Coins" (~17:41);
+// 3) este teste foi atualizado no mesmo PR por autorização expressa dele (~17:43).
 describe("TONART public Home during image review", () => {
   it("keeps Home and recent-model navigation available during targeted SpecialSTL review", async () => {
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "true");
@@ -52,12 +56,12 @@ describe("TONART public Home during image review", () => {
     expect(
       screen.queryByRole("link", { name: /CONHEÇA O ESTÚDIO/ }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("EM CONSTRUÇÃO")).toBeInTheDocument();
+    // Decisão do dono (21/12/2026 ~17:40): a caixa "EM CONSTRUÇÃO" saiu
+    // do hero — a home não anuncia mais obra em andamento.
+    expect(screen.queryByText("EM CONSTRUÇÃO")).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        /sistema completo e inovador.*curadoria ainda está em andamento/s,
-      ),
-    ).toBeInTheDocument();
+      screen.queryByText(/curadoria ainda está em andamento/),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /Fale com a TONART/ }),
     ).toHaveAttribute("href", "/contato");
@@ -106,7 +110,16 @@ describe("TONART public Home during image review", () => {
       }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Pré-venda TONART/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/TONART Coins/)).not.toBeInTheDocument();
+    // Exceção nomeada do letreiro (decisão do dono, 21/12/2026 ~17:41):
+    // os 6 itens da barra sob o hero foram mantidos, incluindo
+    // "★ Ganhe TONART Coins" — ciente de que a ativação dos Coins é ato
+    // separado. Fora do letreiro, nenhum texto de Coins aparece na home:
+    // as únicas ocorrências são o item do letreiro, duplicado na track.
+    const coinsMentions = screen.getAllByText(/TONART Coins/);
+    expect(coinsMentions).toHaveLength(2);
+    for (const mention of coinsMentions) {
+      expect(mention.textContent).toBe("★ Ganhe TONART Coins");
+    }
 
     view.unmount();
     client.clear();
