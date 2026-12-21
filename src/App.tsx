@@ -62,7 +62,6 @@ const MigratePedido = lazy(() => import("./pages/MigratePedido"));
 const ProfileArcade = lazy(() => import("./pages/ProfileArcade"));
 const PaymentDetails = lazy(() => import("./pages/PaymentDetails"));
 const SubscribeCollection = lazy(() => import("./pages/SubscribeCollection"));
-const WishlistArcade = lazy(() => import("./pages/WishlistArcade"));
 const DashboardArcade = lazy(() => import("./pages/DashboardArcade"));
 const NotificationsArcade = lazy(() => import("./pages/NotificationsArcade"));
 const CustomerOrderProgressPage = lazy(
@@ -374,14 +373,6 @@ function AppContent() {
                       ) : (
                         <HiddenCollectionsPage />
                       )
-                    }
-                  />
-                  <Route
-                    path={AUTH_ROUTES.wishlist}
-                    element={
-                      <RequireAuth>
-                        <WishlistArcade />
-                      </RequireAuth>
                     }
                   />
                   <Route
