@@ -22,7 +22,7 @@ export function TermsArcadeView({ settings }: { settings?: SystemSettings }) {
     { num: "02", title: "Modelos e disponibilidade", icon: <FileText className="w-4 h-4" />, content: "Imagens, nomes e descrições são referências do catálogo e podem ser atualizados. A presença de um modelo não garante disponibilidade de produção ou preço." },
     { num: "03", title: "Sem transações no site", icon: <AlertTriangle className="w-4 h-4" />, content: "O catálogo não permite concluir compras, pagamentos ou encomendas diretamente pelo site.", highlight: true },
     { num: "04", title: "Contato", icon: <FileText className="w-4 h-4" />, content: "A página Contato oferece comunicação por e-mail. O envio de um e-mail não confirma pedido, preço, disponibilidade ou prazo." },
-    { num: "05", title: "Marcas e personagens", icon: <Scale className="w-4 h-4" />, content: "Marcas, nomes e personagens de franquias podem pertencer a seus respectivos titulares. O uso como referência no catálogo não transfere direitos sobre essas obras." },
+    { num: "05", title: "Imagens e renders 3D", icon: <Scale className="w-4 h-4" />, content: "As imagens e os renders 3D exibidos no catálogo podem não ter sido criados pela TONART Studio e servem apenas como referência." },
     { num: "06", title: "Uso responsável", icon: <Shield className="w-4 h-4" />, content: "Não são permitidos acesso não autorizado, exploração abusiva do serviço, envio de conteúdo malicioso ou violação de direitos de terceiros." },
     { num: "07", title: "Mudanças", icon: <FileText className="w-4 h-4" />, content: "Estes termos se aplicam aos recursos disponíveis no site. Eventuais serviços adicionais terão condições específicas antes de sua utilização." },
   ] : commercialMvp ? [
