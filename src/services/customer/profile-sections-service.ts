@@ -34,6 +34,12 @@ interface ProfilePaymentMethodsQuery extends PromiseLike<{
   order(column: string, options?: { ascending?: boolean }): ProfilePaymentMethodsQuery;
 }
 
+interface ProfileSectionsGateway {
+  from(table: "payment_methods"): {
+    select(columns: "*"): ProfilePaymentMethodsQuery;
+  };
+}
+
 const profileSectionsGateway = supabase as unknown as ProfileSectionsGateway;
 
 export async function listProfilePaymentMethods(userId: string): Promise<ProfilePaymentMethod[]> {

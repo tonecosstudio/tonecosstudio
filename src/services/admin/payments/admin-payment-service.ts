@@ -105,6 +105,7 @@ export async function listPendingPayments(filters?: PaymentFilters): Promise<Pay
     for (const file of files || []) {
       fileCountByPaymentId.set(file.payment_id, (fileCountByPaymentId.get(file.payment_id) || 0) + 1);
     }
+  }
 
   return payments.map((payment) => ({
     id: payment.id,
