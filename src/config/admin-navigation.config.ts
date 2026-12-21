@@ -90,12 +90,6 @@ export const adminNavigationConfig: NavigationSection[] = [
         icon: "ShoppingCart",
         badge: "Novo",
       },
-      {
-        id: "audit",
-        label: "Trilha de Auditoria",
-        path: ADMIN_ROUTES.audit,
-        icon: "FileSearch",
-      },
     ],
   },
   {
@@ -107,19 +101,6 @@ export const adminNavigationConfig: NavigationSection[] = [
         label: "Créditos",
         path: ADMIN_ROUTES.credits,
         icon: "Coins",
-        badge: "Central",
-      },
-    ],
-  },
-  {
-    id: "production",
-    title: "Produção",
-    items: [
-      {
-        id: "production-dashboard",
-        label: "Produção",
-        path: ADMIN_ROUTES.production,
-        icon: "Grid",
         badge: "Central",
       },
     ],

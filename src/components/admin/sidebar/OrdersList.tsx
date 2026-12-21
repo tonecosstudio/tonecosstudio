@@ -29,17 +29,13 @@ import { CheckCircle, Clock, CreditCard, Edit, XCircle } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
-import {
-  useCustomerSidebarActions,
-  type OrderProductionStage,
-} from "@/hooks/admin/useCustomerSidebarActions";
+import { useCustomerSidebarActions } from "@/hooks/admin/useCustomerSidebarActions";
 import type { CustomerSidebarOrder } from "@/hooks/admin/useCustomerSidebar";
 import {
   getOrderStatusLabel,
   getOrderStatusOptionsForType,
 } from "@/config/admin-order-status";
 import type { OrderStatus } from "@/types/admin/orders";
-import { getProductionStageLabel } from "@/config/production-stages";
 import { OrderTypeIndicator } from "@/components/admin/orders/OrderTypeIndicator";
 import { log } from "@/lib/logger";
 
@@ -49,12 +45,11 @@ interface OrdersListProps {
 }
 
 export function OrdersList({ orders, onRefresh }: OrdersListProps) {
-  const { changeOrderStatus, loadOrderProductionStages } = useCustomerSidebarActions();
+  const { changeOrderStatus } = useCustomerSidebarActions();
   const [selectedOrder, setSelectedOrder] = useState<CustomerSidebarOrder | null>(null);
   const [showStatusDialog, setShowStatusDialog] = useState(false);
   const [newStatus, setNewStatus] = useState<OrderStatus | "">("");
   const [updating, setUpdating] = useState(false);
-  const [productionStages, setProductionStages] = useState<OrderProductionStage[]>([]);
 
   if (orders.length === 0) {
     return (
@@ -81,19 +76,11 @@ export function OrdersList({ orders, onRefresh }: OrdersListProps) {
     }
   };
 
-  const openStatusDialog = async (order: CustomerSidebarOrder) => {
+  const openStatusDialog = (order: CustomerSidebarOrder) => {
     setSelectedOrder(order);
     const validOptions = getOrderStatusOptionsForType(order.type);
     setNewStatus(validOptions.some((option) => option.value === order.status) ? order.status : "");
     setShowStatusDialog(true);
-
-    // Load production stages
-    try {
-      const stages = await loadOrderProductionStages(order.id);
-      setProductionStages(stages);
-    } catch (error) {
-      log.error("Error loading production stages", { error, orderId: order.id });
-    }
   };
 
   const getStatusBadge = (status: string) => {
@@ -170,21 +157,6 @@ export function OrdersList({ orders, onRefresh }: OrdersListProps) {
                   <span className="font-medium">{order.tracking_code}</span>
                 </div>
               )}
-              {order.production_stages && order.production_stages.length > 0 && (
-                <div className="rounded bg-muted px-2 py-2 text-xs">
-                  <p className="font-medium">
-                    {order.production_stages.length} etapa
-                    {order.production_stages.length !== 1 ? "s" : ""} registrada
-                    {order.production_stages.length !== 1 ? "s" : ""}
-                  </p>
-                  <p className="mt-1 text-muted-foreground">
-                    Ultima:{" "}
-                    {getProductionStageLabel(
-                      order.production_stages[order.production_stages.length - 1].stage
-                    )}
-                  </p>
-                </div>
-              )}
             </div>
           </Card>
         ))}
@@ -218,26 +190,6 @@ export function OrdersList({ orders, onRefresh }: OrdersListProps) {
               </Select>
             </div>
 
-            {productionStages.length > 0 && (
-              <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">
-                  Estagios de producao interna
-                </Label>
-                <div className="space-y-1">
-                  {productionStages.map((stage) => (
-                    <div key={stage.id} className="bg-muted p-2 rounded text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium">{getProductionStageLabel(stage.stage)}</span>
-                        <span className="text-muted-foreground">
-                          {format(new Date(stage.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
-                        </span>
-                      </div>
-                      {stage.notes && <p className="text-muted-foreground mt-1">{stage.notes}</p>}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           <DialogFooter>

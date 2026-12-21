@@ -1,4 +1,3 @@
-import type { ChoiceStatus, ProductionStage } from "@/services/admin/production/production-service";
 import {
   createRealtimeChannel,
   
@@ -86,31 +85,6 @@ export interface RealtimeRecordPayload {
   old: Record<string, unknown>;
 }
 
-export interface ProductionQueueUpdate {
-  id: string;
-  order_id: string;
-  order_type: string;
-  current_stage: ProductionStage;
-  production_status: string;
-  choice_status: ChoiceStatus;
-  character_id: string | null;
-  character_name: string | null;
-  tracking_code: string | null;
-  estimated_completion_date: string | null;
-}
-
-export interface CharacterChoiceUpdate {
-  id: string;
-  order_id: string;
-  order_type: string;
-  status: ChoiceStatus;
-  character_id: string | null;
-  character_name: string | null;
-  approved_at: string | null;
-  rejected_at: string | null;
-  rejection_reason: string | null;
-}
-
 type TypingAction = "start" | "stop";
 
 export interface TypingEventPayload {
@@ -125,28 +99,6 @@ export interface TypingIndicatorSubscription {
 }
 
 
-
-export function subscribeToProductionQueueChanges(
-  onChange: (payload: RealtimeRecordPayload) => void,
-): () => void {
-  const channel = createRealtimeChannel("production-queue-realtime")
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "production_queue",
-      },
-      (payload) => {
-        onChange(payload as unknown as RealtimeRecordPayload);
-      },
-    )
-    .subscribe();
-
-  return () => {
-    void removeRealtimeChannel(channel);
-  };
-}
 
 export function subscribeToManualPaymentChanges({
   channelName,
@@ -350,86 +302,6 @@ export function subscribeToSupportMessageThreadChanges(options: {
   return () => {
     void removeRealtimeChannel(messagesChannel);
     void removeRealtimeChannel(attachmentsChannel);
-  };
-}
-
-export function subscribeToOrderProgressChanges(options: {
-  orderId: string;
-  orderType: "subscription_delivery" | "standalone_purchase";
-  onProductionUpdate: (update: ProductionQueueUpdate) => void;
-  onCharacterChoiceUpdate: (update: CharacterChoiceUpdate) => void;
-  onCharacterChoiceInsert: (update: CharacterChoiceUpdate) => void;
-  onProductionStatusChange?: (status: string, error?: Error) => void;
-  onChoiceStatusChange?: (status: string, error?: Error) => void;
-}): () => void {
-  const {
-    orderId,
-    orderType,
-    onProductionUpdate,
-    onCharacterChoiceUpdate,
-    onCharacterChoiceInsert,
-    onProductionStatusChange,
-    onChoiceStatusChange,
-  } = options;
-
-  const productionChannel = createRealtimeChannel(`production-queue:${orderId}:${orderType}`)
-    .on(
-      "postgres_changes",
-      {
-        event: "UPDATE",
-        schema: "public",
-        table: "production_queue",
-        filter: `order_id=eq.${orderId}`,
-      },
-      (payload) => {
-        const update = payload.new as ProductionQueueUpdate;
-        if (update.order_type === orderType) {
-          onProductionUpdate(update);
-        }
-      },
-    )
-    .subscribe((status, error) => {
-      onProductionStatusChange?.(status, error);
-    });
-
-  const choiceChannel = createRealtimeChannel(`character-choices:${orderId}:${orderType}`)
-    .on(
-      "postgres_changes",
-      {
-        event: "UPDATE",
-        schema: "public",
-        table: "character_choices",
-        filter: `order_id=eq.${orderId}`,
-      },
-      (payload) => {
-        const update = payload.new as CharacterChoiceUpdate;
-        if (update.order_type === orderType) {
-          onCharacterChoiceUpdate(update);
-        }
-      },
-    )
-    .on(
-      "postgres_changes",
-      {
-        event: "INSERT",
-        schema: "public",
-        table: "character_choices",
-        filter: `order_id=eq.${orderId}`,
-      },
-      (payload) => {
-        const update = payload.new as CharacterChoiceUpdate;
-        if (update.order_type === orderType) {
-          onCharacterChoiceInsert(update);
-        }
-      },
-    )
-    .subscribe((status, error) => {
-      onChoiceStatusChange?.(status, error);
-    });
-
-  return () => {
-    void removeRealtimeChannel(productionChannel);
-    void removeRealtimeChannel(choiceChannel);
   };
 }
 

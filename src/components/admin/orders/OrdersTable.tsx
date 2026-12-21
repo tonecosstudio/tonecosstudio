@@ -70,7 +70,6 @@ export function OrdersTable({
               <TableHead className="font-semibold">ID</TableHead>
               <TableHead className="font-semibold min-w-[200px]">Cliente</TableHead>
               <TableHead className="font-semibold min-w-[140px]">Status</TableHead>
-              <TableHead className="font-semibold min-w-[140px]">Produção</TableHead>
               <TableHead className="font-semibold">Data</TableHead>
               <TableHead className="text-right font-semibold">Valor</TableHead>
               <TableHead className="w-20 font-semibold">Ações</TableHead>
@@ -111,7 +110,6 @@ function OrdersTableSkeleton() {
               <TableHead>ID</TableHead>
               <TableHead>Cliente</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Produção</TableHead>
               <TableHead>Data</TableHead>
               <TableHead className="text-right">Valor</TableHead>
               <TableHead className="w-20">Ações</TableHead>
@@ -134,9 +132,6 @@ function OrdersTableSkeleton() {
                     <Skeleton className="h-4 w-32" />
                     <Skeleton className="h-3 w-40" />
                   </div>
-                </TableCell>
-                <TableCell>
-                  <Skeleton className="h-6 w-28" />
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-6 w-28" />

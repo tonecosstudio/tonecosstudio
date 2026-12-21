@@ -277,25 +277,6 @@ export interface BulkActionResult {
 }
 
 // ============================================================================
-// Histórico de Status
-// ============================================================================
-
-/**
- * Entrada no histórico de mudanças de status
- */
-export interface StatusHistoryEntry {
-  id: string;
-  orderId: string;
-  orderType: 'subscription_delivery' | 'manual_payment';
-  oldStatus: OrderStatus;
-  newStatus: OrderStatus;
-  changedBy: string;
-  changedByName: string;
-  changedAt: string;
-  notes?: string;
-}
-
-// ============================================================================
 // Validação de Transições
 // ============================================================================
 

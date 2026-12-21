@@ -4,7 +4,7 @@ import {
   submitCharacterChoiceRpc,
 } from "./choice-mutations-service";
 import type { ChoiceStatus } from "@/types/production";
-import { requireAuthenticatedUserId } from "@/services/auth/current-user";
+import { loadSubscriptionCatalogModels } from "@/services/subscriptions/subscription-catalog-service";
 
 export type { ChoiceStatus };
 
@@ -70,51 +70,53 @@ type CharacterChoiceRow = {
   updated_at: string;
 };
 
-async function checkCharacterAvailability(
-  characterId: string,
-  collectionId: string,
-): Promise<boolean> {
-  const { data: character, error: charError } = await supabase
-    .from("collection_characters")
-    .select("id")
-    .eq("id", characterId)
-    .eq("collection_id", collectionId)
-    .maybeSingle();
-
-  return !charError && !!character;
-}
-
 export async function getAvailableCharacters(collectionId: string): Promise<Character[]> {
   if (!collectionId) {
     throw new Error("Collection ID e obrigatorio");
   }
 
-  const { data, error } = await supabase
-    .from("collection_characters")
-    .select("id, name, description, image_url, collection_id")
-    .eq("collection_id", collectionId)
-    .order("name", { ascending: true });
+  // Fonte viva do catalogo: a colecao mora na tabela `collections` e os
+  // personagens sao os modelos curados dela (`catalog_model_slugs`),
+  // resolvidos pelo gateway publico — o mesmo caminho de leitura das
+  // superficies vivas de assinatura. A tabela legada de personagens da
+  // colecao nao existe no banco restaurado.
+  const { data: collection, error } = await supabase
+    .from("collections")
+    .select("id, catalog_model_slugs")
+    .eq("id", collectionId)
+    .maybeSingle();
 
   if (error) {
     throw new Error(`Erro ao buscar personagens: ${error.message}`);
   }
 
-  return Promise.all(
-    (data ?? []).map(async (char) => {
-      if (!char.name || !char.collection_id) {
-        throw new Error(`Personagem ${char.id} possui dados de catalogo incompletos`);
-      }
+  if (!collection) {
+    return [];
+  }
 
-      return {
-        id: char.id,
-        name: char.name,
-        description: char.description,
-        imageUrl: char.image_url,
-        collectionId: char.collection_id,
-        isAvailable: await checkCharacterAvailability(char.id, char.collection_id),
-      };
-    }),
+  const slugs = Array.from(
+    new Set(
+      (collection.catalog_model_slugs ?? []).filter(
+        (slug): slug is string => typeof slug === "string",
+      ),
+    ),
   );
+
+  if (slugs.length === 0) {
+    return [];
+  }
+
+  const models = await loadSubscriptionCatalogModels(slugs);
+
+  return models.map((model) => ({
+    id: model.slug,
+    name: model.name,
+    description: model.description,
+    imageUrl: model.imageUrl,
+    collectionId,
+    // O gateway so resolve modelo publicado e elegivel; resolvido = disponivel.
+    isAvailable: true,
+  }));
 }
 
 export async function submitCharacterChoice(
@@ -148,27 +150,6 @@ export async function changeCharacterChoice(
     reason,
   );
   return transformCharacterChoice(choice);
-}
-
-export async function getMyChoice(orderId: string): Promise<CharacterChoice | null> {
-  if (!orderId) {
-    throw new Error("Order ID e obrigatorio");
-  }
-
-  const userId = await requireAuthenticatedUserId();
-
-  const { data: choice, error } = await supabase
-    .from("character_choices")
-    .select("*")
-    .eq("order_id", orderId)
-    .eq("user_id", userId)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`Erro ao buscar escolha: ${error.message}`);
-  }
-
-  return choice ? transformCharacterChoice(choice as CharacterChoiceRow) : null;
 }
 
 function transformCharacterChoice(data: CharacterChoiceRow): CharacterChoice {

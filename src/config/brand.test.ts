@@ -22,7 +22,6 @@ it("keeps public entry points free of the old OrdaX storefront identity", () => 
     "src/pages/ProfileArcade.tsx",
     "src/pages/NotificationsArcade.tsx",
     "src/pages/PaymentDetails.tsx",
-    "src/pages/CustomerOrderProgressPage.tsx",
     "src/pages/MigratePedido.tsx",
     "src/pages/CatalogArcade.tsx",
     "src/pages/CatalogModelsArcade.tsx",

@@ -619,14 +619,6 @@ export default function AdminHome() {
               <Button
                 className="w-full justify-start"
                 variant="outline"
-                onClick={() => navigate(ADMIN_ROUTES.production)}
-              >
-                <Package className="mr-2 h-4 w-4" />
-                Producao
-              </Button>
-              <Button
-                className="w-full justify-start"
-                variant="outline"
                 onClick={() => navigate(ADMIN_ROUTES.credits)}
               >
                 <Ticket className="mr-2 h-4 w-4" />
