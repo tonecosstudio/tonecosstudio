@@ -1654,6 +1654,70 @@ describe("TONART commercial screens: account → request → history → respons
     ).toBeInTheDocument();
   });
 
+  it("asks a guest to use an account instead of the email draft once accounts are public", async () => {
+    mocks.getUser.mockResolvedValue(null);
+    mocks.signupAvailability.mockReturnValue("enabled");
+    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "true");
+    renderApp("/solicitar-orcamento", true);
+    expect(
+      await screen.findByRole("link", { name: "Entrar" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Criar conta" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/ficam registrados na sua conta/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Pedir orçamento por e-mail" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Ver e copiar texto do orçamento/),
+    ).not.toBeInTheDocument();
+    expect(mocks.submit).not.toHaveBeenCalled();
+  });
+
+  it("offers only sign-in for the quote when accounts are public but signup is closed", async () => {
+    mocks.getUser.mockResolvedValue(null);
+    mocks.signupAvailability.mockReturnValue("disabled");
+    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "true");
+    renderApp("/solicitar-orcamento", true);
+    expect(
+      await screen.findByRole("link", { name: "Entrar" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Criar conta" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Pedir orçamento por e-mail" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/cadastro de novas contas está fechado/i),
+    ).toBeInTheDocument();
+    expect(mocks.submit).not.toHaveBeenCalled();
+  });
+
+  it("sends an incomplete profile to the account instead of the email path once accounts are public", async () => {
+    mocks.getProfile.mockResolvedValueOnce({
+      id: USER,
+      email: "cliente@example.com",
+      full_name: null,
+      phone: null,
+    });
+    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "true");
+    renderApp("/solicitar-orcamento", true);
+    expect(
+      await screen.findByRole("link", { name: "Completar meu cadastro" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Pedir orçamento por e-mail" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Enviar solicitação" }),
+    ).not.toBeInTheDocument();
+    expect(mocks.submit).not.toHaveBeenCalled();
+  });
+
   it("shows account confirmation instead of claiming that signup is already active", async () => {
     mocks.getUser.mockResolvedValue(null);
     mocks.signUp.mockResolvedValue({

@@ -107,13 +107,18 @@ export default function TonecosQuoteRequestPage() {
   const [searchParams] = useSearchParams();
   const [user, setUser] = useState<Identity | null | undefined>(undefined);
   const [authError, setAuthError] = useState(false);
+  // Owner decision 2026-12-21: once customer accounts are publicly
+  // launched, the quote request lives in the customer's account and the
+  // guest email draft below remains only as the pre-launch fallback while
+  // accounts stay hidden.
+  const accountsVisible = isTonartCustomerAccountsPubliclyVisible();
   const signupAvailabilityFromAuth = useTonecosSignupAvailability(
-    isTonartCustomerAccountsPubliclyVisible() &&
+    accountsVisible &&
       user === null &&
       !authError &&
       selectedModels.length > 0,
   );
-  const signupAvailability = isTonartCustomerAccountsPubliclyVisible()
+  const signupAvailability = accountsVisible
     ? signupAvailabilityFromAuth
     : "disabled";
   const [authAttempt, setAuthAttempt] = useState(0);
@@ -288,33 +293,130 @@ export default function TonecosQuoteRequestPage() {
         ) : null}
         {authError ? (
           <div role="alert" className={panelClass}>
-            <p className="mb-4 text-sm text-white/70">
-              Não foi possível validar sua sessão. Você ainda pode pedir o
-              orçamento por e-mail, sem criar cadastro.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                className={secondaryClass}
-                onClick={() => setAuthAttempt((n) => n + 1)}
-              >
-                Tentar novamente
-              </button>
-              {guestEmailDraft ? (
-                <a className={actionClass} href={guestEmailDraft.href}>
-                  Pedir orçamento por e-mail
-                </a>
-              ) : (
-                <Link className={secondaryClass} to={PUBLIC_ROUTES.contact}>
-                  Contato por e-mail
-                </Link>
-              )}
-            </div>
+            {accountsVisible ? (
+              <>
+                <p className="mb-4 text-sm text-white/70">
+                  Não foi possível validar sua sessão. Entre novamente para
+                  enviar sua solicitação; sua seleção continua guardada nesta
+                  visita.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    className={secondaryClass}
+                    onClick={() => setAuthAttempt((n) => n + 1)}
+                  >
+                    Tentar novamente
+                  </button>
+                  <Link
+                    className={actionClass}
+                    to={
+                      TONECOS_COMMERCIAL_ROUTES.login +
+                      "?next=" +
+                      encodeURIComponent(TONECOS_COMMERCIAL_ROUTES.request)
+                    }
+                  >
+                    Entrar
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mb-4 text-sm text-white/70">
+                  Não foi possível validar sua sessão. Você ainda pode pedir o
+                  orçamento por e-mail, sem criar cadastro.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    className={secondaryClass}
+                    onClick={() => setAuthAttempt((n) => n + 1)}
+                  >
+                    Tentar novamente
+                  </button>
+                  {guestEmailDraft ? (
+                    <a className={actionClass} href={guestEmailDraft.href}>
+                      Pedir orçamento por e-mail
+                    </a>
+                  ) : (
+                    <Link
+                      className={secondaryClass}
+                      to={PUBLIC_ROUTES.contact}
+                    >
+                      Contato por e-mail
+                    </Link>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         ) : user === null && selectedModels.length > 0 ? (
-          <div className={panelClass}>
-            <p className="mb-5 text-sm leading-relaxed text-white/70">
-              {guestEmailDraft
+          accountsVisible ? (
+            <div className={panelClass}>
+              <p className="mb-5 text-sm leading-relaxed text-white/70">
+                Os pedidos de orçamento da TONART ficam registrados na sua
+                conta. Entre ou crie sua conta para enviar esta seleção e
+                acompanhar a resposta do estúdio em Meus orçamentos. Sua
+                seleção fica guardada nesta visita enquanto você entra ou se
+                cadastra.
+              </p>
+              <ul className="mb-5 space-y-4 border-y border-white/10 py-4">
+                {selectedModels.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        className="font-medium text-white/90 hover:underline"
+                        to={catalogModelDetailsPath(item.slug)}
+                      >
+                        {item.name}
+                      </Link>
+                      <p className="text-xs text-white/50">{item.code}</p>
+                    </div>
+                    <CatalogCopyLink
+                      slug={item.slug}
+                      className="w-full max-w-[15rem] sm:w-auto"
+                    />
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  className={actionClass}
+                  to={
+                    TONECOS_COMMERCIAL_ROUTES.login +
+                    "?next=" +
+                    encodeURIComponent(TONECOS_COMMERCIAL_ROUTES.request)
+                  }
+                >
+                  Entrar
+                </Link>
+                {signupAvailability === "enabled" && (
+                  <Link
+                    className={secondaryClass}
+                    to={
+                      TONECOS_COMMERCIAL_ROUTES.login +
+                      "?mode=signup&next=" +
+                      encodeURIComponent(TONECOS_COMMERCIAL_ROUTES.request)
+                    }
+                  >
+                    Criar conta
+                  </Link>
+                )}
+              </div>
+              {signupAvailability === "disabled" && (
+                <p className="mt-4 text-xs leading-5 text-white/60">
+                  O cadastro de novas contas está fechado neste momento. Se
+                  você já tem uma conta, entre para enviar sua solicitação.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className={panelClass}>
+              <p className="mb-5 text-sm leading-relaxed text-white/70">
+                {guestEmailDraft
                 ? "Você pode solicitar um orçamento por e-mail, sem criar conta. Em breve, a TONART terá uma área do cliente para reunir solicitações e atualizações do atendimento."
                 : "O atendimento por e-mail continua disponível enquanto a nova área do cliente é preparada."}
             </p>
@@ -426,7 +528,8 @@ export default function TonecosQuoteRequestPage() {
                 </details>
               </>
             )}
-          </div>
+            </div>
+          )
         ) : null}
         {selectedModels.length === 0 ? (
           <div className={panelClass}>
@@ -441,42 +544,76 @@ export default function TonecosQuoteRequestPage() {
           <p role="status">Carregando seus dados cadastrais...</p>
         ) : user && !authError && profileError ? (
           <div role="alert" className={panelClass}>
-            <p className="mb-4 text-sm text-white/70">
-              Não foi possível carregar seus dados. A área do cliente está em
-              preparação; você pode concluir esta solicitação por e-mail.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                className={secondaryClass}
-                onClick={() => setProfileAttempt((n) => n + 1)}
+            {accountsVisible ? (
+              <>
+                <p className="mb-4 text-sm text-white/70">
+                  Não foi possível carregar seus dados cadastrais. Tente
+                  novamente; sua seleção continua guardada nesta visita.
+                </p>
+                <button
+                  type="button"
+                  className={secondaryClass}
+                  onClick={() => setProfileAttempt((n) => n + 1)}
+                >
+                  Tentar carregar dados
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="mb-4 text-sm text-white/70">
+                  Não foi possível carregar seus dados. A área do cliente está
+                  em preparação; você pode concluir esta solicitação por
+                  e-mail.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    className={secondaryClass}
+                    onClick={() => setProfileAttempt((n) => n + 1)}
+                  >
+                    Tentar carregar dados
+                  </button>
+                  {guestEmailDraft && (
+                    <a className={actionClass} href={guestEmailDraft.href}>
+                      Pedir orçamento por e-mail
+                    </a>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        ) : user && !authError && profile && !profile.full_name?.trim() ? (
+          accountsVisible ? (
+            <div className={panelClass}>
+              <p className="mb-4 text-sm text-white/70">
+                Para enviar a solicitação, complete o nome no cadastro da sua
+                conta. Sua seleção continua guardada nesta visita.
+              </p>
+              <Link
+                className={actionClass}
+                to={TONECOS_COMMERCIAL_ROUTES.account}
               >
-                Tentar carregar dados
-              </button>
-              {guestEmailDraft && (
+                Completar meu cadastro
+              </Link>
+            </div>
+          ) : (
+            <div className={panelClass}>
+              <p className="mb-4 text-sm text-white/70">
+                A área do cliente está em preparação. Para não interromper seu
+                atendimento, envie esta seleção por e-mail e informe seu nome
+                e contato na mensagem.
+              </p>
+              {guestEmailDraft ? (
                 <a className={actionClass} href={guestEmailDraft.href}>
                   Pedir orçamento por e-mail
                 </a>
+              ) : (
+                <Link className={actionClass} to={PUBLIC_ROUTES.contact}>
+                  Falar com a TONART
+                </Link>
               )}
             </div>
-          </div>
-        ) : user && !authError && profile && !profile.full_name?.trim() ? (
-          <div className={panelClass}>
-            <p className="mb-4 text-sm text-white/70">
-              A área do cliente está em preparação. Para não interromper seu
-              atendimento, envie esta seleção por e-mail e informe seu nome e
-              contato na mensagem.
-            </p>
-            {guestEmailDraft ? (
-              <a className={actionClass} href={guestEmailDraft.href}>
-                Pedir orçamento por e-mail
-              </a>
-            ) : (
-              <Link className={actionClass} to={PUBLIC_ROUTES.contact}>
-                Falar com a TONART
-              </Link>
-            )}
-          </div>
+          )
         ) : user && !authError && profile ? (
           <form
             className={panelClass + " space-y-6"}
