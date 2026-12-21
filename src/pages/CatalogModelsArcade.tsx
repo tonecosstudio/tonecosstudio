@@ -7,7 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Bookmark } from "lucide-react";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
-import { CatalogCopyLink } from "@/components/catalog/CatalogCopyLink";
 import {
   CatalogExplorerHeader,
   CatalogGridListToggle,
@@ -29,7 +28,11 @@ import {
 } from "@/services/catalog/public-catalog-selection";
 import { Page } from "@/components/layouts/Page";
 import { ArcadeSectionTitle } from "@/components/arcade/ArcadeLayout";
-import { PUBLIC_ROUTES, catalogModelDetailsPath } from "@/config/routes";
+import {
+  PUBLIC_ROUTES,
+  catalogCharacterModelsPath,
+  catalogModelDetailsPath,
+} from "@/config/routes";
 import {
   isCatalogMediaUnderReview,
   isCatalogPublicMvpEnabled,
@@ -47,6 +50,7 @@ import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-
 import {
   validCatalogFolder,
   validCatalogSlug,
+  type PublicCatalogCharacterGroup,
   type PublicCatalogModel,
 } from "@/services/catalog/public-catalog-gateway";
 
@@ -58,7 +62,7 @@ function CatalogGridSkeleton() {
   return (
     <>
       <p role="status" className="sr-only">
-        Carregando os modelos publicados…
+        Carregando os personagens publicados…
       </p>
       <div aria-hidden="true" className={CATALOG_GRID_CLASS}>
         {Array.from({ length: 10 }, (_, index) => (
@@ -85,23 +89,24 @@ function thumbCoverKey(key: string | null): string | null {
     : key;
 }
 
-function ModelCover({
-  model,
+function CharacterCover({
+  group,
   mediaUrl,
 }: {
-  model: PublicCatalogModel;
+  group: PublicCatalogCharacterGroup;
   mediaUrl: (key: string | null) => string | null;
 }) {
-  const url = model.telegramPreview
-    ? model.telegramPreview.cover
-      ? "/catalogo-api" + model.telegramPreview.cover
+  const representative = group.representative;
+  const url = representative.telegramPreview
+    ? representative.telegramPreview.cover
+      ? "/catalogo-api" + representative.telegramPreview.cover
       : null
-    : mediaUrl(thumbCoverKey(model.coverStorageKey));
+    : mediaUrl(thumbCoverKey(representative.coverStorageKey));
   return (
-    <CatalogCardMediaFrame imageCount={model.imageCount}>
+    <CatalogCardMediaFrame imageCount={group.imageCount}>
       <CanonicalCatalogImage
         src={url}
-        alt={"Imagem de referência: " + model.name}
+        alt={"Imagem de referência: " + representative.name}
         imageClassName="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none sm:p-3"
       />
     </CatalogCardMediaFrame>
@@ -211,10 +216,14 @@ export default function CatalogModelsArcade() {
     staleTime: 15 * 60 * 1000,
   });
 
+  // Nível 1 da vitrine (decisão do dono, 2026-12-21): a grade lista
+  // PERSONAGENS (chave-ponte nome normalizado + franquia), um card por
+  // personagem; os modelos de cada um vivem na página do personagem, e a
+  // ficha segue por modelo.
   const models = useQuery({
-    queryKey: ["tonecos-catalog-list", scope, cursor],
+    queryKey: ["tonecos-catalog-grouped-list", scope, cursor],
     queryFn: ({ signal }) =>
-      gateway!.listPage(
+      gateway!.listGroupedPage(
         {
           category: category || undefined,
           franchise: franchise || undefined,
@@ -267,15 +276,6 @@ export default function CatalogModelsArcade() {
     scope,
     setPaging,
   ]);
-  // One already fetched, bounded page. Do not request adjacent model pages
-  // to build detail navigation; the current list is the only authority here.
-  const pageSlugs =
-    rows.length > 1 &&
-    rows.length <= 36 &&
-    rows.every((item) => !item.telegramPreview) &&
-    rows.every((item) => validCatalogSlug(item.slug))
-      ? rows.map((item) => item.slug)
-      : [];
   const categoryLabel =
     categories.data?.find((item) => item.id === category)?.label || category;
   const franchiseLabel =
@@ -410,8 +410,16 @@ export default function CatalogModelsArcade() {
               Array.from(
                 new Map(
                   rows
-                    .filter((item) => validCatalogSlug(item.categorySlug))
-                    .map((item) => [item.categorySlug, item.category] as const),
+                    .filter((item) =>
+                      validCatalogSlug(item.representative.categorySlug),
+                    )
+                    .map(
+                      (item) =>
+                        [
+                          item.representative.categorySlug,
+                          item.representative.category,
+                        ] as const,
+                    ),
                 ),
               ).map(([id, label]) => ({ id, label }))
             }
@@ -430,12 +438,12 @@ export default function CatalogModelsArcade() {
             filtersControlId="catalog-advanced-filters"
             totalLabel={
               models.isSuccess
-                ? `Página ${activePage.index + 1} · ${rows.length} modelos nesta página`
+                ? `Página ${activePage.index + 1} · ${rows.length} personagens nesta página`
                 : undefined
             }
             coverUrl={
               rows[0] && gateway
-                ? gateway.mediaUrl(rows[0].coverStorageKey)
+                ? gateway.mediaUrl(rows[0].representative.coverStorageKey)
                 : undefined
             }
             collectionHref={PUBLIC_ROUTES.catalog}
@@ -674,7 +682,7 @@ export default function CatalogModelsArcade() {
               ref={resultsRef}
               className="mb-4 mt-4 flex scroll-mt-24 flex-wrap items-end justify-between gap-3"
             >
-              <ArcadeSectionTitle>MODELOS DO ACERVO</ArcadeSectionTitle>
+              <ArcadeSectionTitle>PERSONAGENS DO ACERVO</ArcadeSectionTitle>
               <div className="flex flex-wrap items-center gap-3">
                 {models.isSuccess && (
                   <p
@@ -682,8 +690,16 @@ export default function CatalogModelsArcade() {
                     aria-live="polite"
                   >
                     Página {activePage.index + 1} · {rows.length}{" "}
-                    {rows.length === 1 ? "modelo" : "modelos"} nesta página
-                    {canGoNext ? " · Há mais modelos" : ""}
+                    {rows.length === 1 ? "personagem" : "personagens"} nesta
+                    página
+                    {canGoNext ? " · Há mais personagens" : ""}
+                  </p>
+                )}
+                {models.isSuccess && models.data && (
+                  <p className="text-xs text-[hsl(0,0%,50%)]">
+                    Acervo: {models.data.totalGroups.toLocaleString("pt-BR")}{" "}
+                    personagens ·{" "}
+                    {models.data.totalModels.toLocaleString("pt-BR")} modelos
                   </p>
                 )}
                 {models.isSuccess && (activePage.index > 0 || canGoNext) && (
@@ -806,8 +822,8 @@ export default function CatalogModelsArcade() {
               >
                 <p className="text-sm leading-relaxed text-[hsl(0,0%,75%)]">
                   {canGoNext
-                    ? "Não há modelos disponíveis nesta página. Continue para ver mais resultados."
-                    : "Nenhum modelo disponível corresponde aos filtros utilizados. Tente outra busca."}
+                    ? "Não há personagens disponíveis nesta página. Continue para ver mais resultados."
+                    : "Nenhum personagem disponível corresponde aos filtros utilizados. Tente outra busca."}
                 </p>
                 {hasActiveFilters ? (
                   <button
@@ -827,72 +843,49 @@ export default function CatalogModelsArcade() {
                     : "grid grid-cols-1 gap-3 sm:gap-4"
                 }
               >
-                {rows.map((model) => {
-                  const displayName = catalogModelDisplayName(model);
-                  const isSelected = selectedModels.some(
-                    (item) => item.id === model.id,
-                  );
+                {rows.map((group) => {
+                  const representative = group.representative;
+                  const displayName = catalogModelDisplayName(representative);
                   const tagGroups = catalogTagGroupsFromPublicTags(
-                    model.tags ?? [],
-                    (tag) => applyCanonicalTag(model, tag),
+                    representative.tags ?? [],
+                    (tag) => applyCanonicalTag(representative, tag),
                   );
                   return (
-                    <CatalogModelCardShell key={model.id} selected={isSelected}>
+                    <CatalogModelCardShell
+                      key={group.normalizedName + "|" + group.franchiseSlug}
+                    >
                       <div className="flex h-full flex-col">
                         <Link
-                          to={catalogModelDetailsPath(model.slug)}
+                          to={catalogCharacterModelsPath(representative.slug)}
                           ref={
                             paging.scope === scope &&
-                            paging.returnFocusSlug === model.slug
+                            paging.returnFocusSlug === representative.slug
                               ? returnCardRef
                               : undefined
                           }
                           state={{
                             catalogReturnSearch: searchParams.toString(),
-                            catalogSiblingSlugs: pageSlugs,
                           }}
-                          aria-label={"Ver detalhes de " + model.name}
+                          aria-label={"Ver modelos de " + displayName}
                           className="block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--gold-accent))]"
                         >
-                          <ModelCover
-                            model={model}
+                          <CharacterCover
+                            group={group}
                             mediaUrl={(key) => gateway.mediaUrl(key)}
                           />
                           <div className="p-3 pb-1 md:px-4 md:pt-4">
                             <CatalogCardIdentity name={displayName} />
+                            <p className="mt-1 text-xs text-[hsl(0,0%,62%)]">
+                              {group.modelCount}{" "}
+                              {group.modelCount === 1 ? "modelo" : "modelos"}
+                            </p>
                           </div>
                         </Link>
-                        {!model.telegramPreview && (
-                          <CatalogCopyLink
-                            slug={model.slug}
-                            className="mx-3 mb-3"
-                          />
-                        )}
                         <CatalogCardTagRow
-                          label={"Filtros de " + model.name}
+                          label={"Filtros de " + displayName}
                           groups={tagGroups}
                           provisionalLabel={false}
                         />
-                        {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP ===
-                          "true" &&
-                          !publicReadOnly &&
-                          !model.telegramPreview && (
-                            <button
-                              type="button"
-                              onClick={() => toggleSelected(model)}
-                              disabled={
-                                !isSelected &&
-                                selectedModels.length >=
-                                  MAX_CANONICAL_SELECTION
-                              }
-                              aria-pressed={isSelected}
-                              className="mx-3 mb-3 inline-flex min-h-11 items-center justify-center border border-[hsl(0,0%,25%)] px-2 text-xs font-medium hover:border-[hsl(var(--gold-accent))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40"
-                            >
-                              {isSelected
-                                ? "Remover da seleção"
-                                : "Adicionar à seleção"}
-                            </button>
-                          )}
                       </div>
                     </CatalogModelCardShell>
                   );

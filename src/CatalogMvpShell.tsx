@@ -29,6 +29,9 @@ const NovaHome = lazy(() => import("@/pages/NovaHome"));
 const NovaHomeAccount = lazy(() => import("@/pages/NovaHomeAccount"));
 const Universe = lazy(() => import("@/pages/CatalogArcade"));
 const Models = lazy(() => import("@/pages/CatalogModelsArcade"));
+const CharacterModels = lazy(
+  () => import("@/pages/CatalogCharacterModelsArcade"),
+);
 const Details = lazy(() => import("@/pages/catalog/CanonicalModelDetails"));
 const About = lazy(() => import("@/pages/AboutArcade"));
 const Privacy = lazy(() =>
@@ -204,6 +207,10 @@ export function CatalogMvpShell({
                   <Route
                     path={PUBLIC_ROUTES.catalogModels}
                     element={<Models />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.catalogCharacterModels}
+                    element={<CharacterModels />}
                   />
                   <Route
                     path={PUBLIC_ROUTES.catalogDetails}
