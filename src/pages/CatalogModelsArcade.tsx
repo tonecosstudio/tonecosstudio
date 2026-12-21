@@ -88,9 +88,11 @@ function thumbCoverKey(key: string | null): string | null {
 function ModelCover({
   model,
   mediaUrl,
+  priority = false,
 }: {
   model: PublicCatalogModel;
   mediaUrl: (key: string | null) => string | null;
+  priority?: boolean;
 }) {
   const url = model.telegramPreview
     ? model.telegramPreview.cover
@@ -102,6 +104,8 @@ function ModelCover({
       <CanonicalCatalogImage
         src={url}
         alt={"Imagem de referência: " + model.name}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
         imageClassName="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none sm:p-3"
       />
     </CatalogCardMediaFrame>
@@ -827,7 +831,7 @@ export default function CatalogModelsArcade() {
                     : "grid grid-cols-1 gap-3 sm:gap-4"
                 }
               >
-                {rows.map((model) => {
+                {rows.map((model, index) => {
                   const displayName = catalogModelDisplayName(model);
                   const isSelected = selectedModels.some(
                     (item) => item.id === model.id,
@@ -857,6 +861,7 @@ export default function CatalogModelsArcade() {
                           <ModelCover
                             model={model}
                             mediaUrl={(key) => gateway.mediaUrl(key)}
+                            priority={index === 0}
                           />
                           <div className="p-3 pb-1 md:px-4 md:pt-4">
                             <CatalogCardIdentity name={displayName} />
