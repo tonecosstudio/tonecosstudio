@@ -75,9 +75,7 @@ function tonartCommercialCriticalPreload(): Plugin {
       for (const chunk of chunks) {
         const facade = (chunk.facadeModuleId ?? "").replace(/\\/g, "/");
         if (
-          COMMERCIAL_CRITICAL_SOURCES.some((source) =>
-            facade.endsWith(source),
-          )
+          COMMERCIAL_CRITICAL_SOURCES.some((source) => facade.endsWith(source))
         ) {
           visit(chunk.fileName);
         }
