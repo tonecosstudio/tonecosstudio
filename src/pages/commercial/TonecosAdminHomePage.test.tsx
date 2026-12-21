@@ -71,9 +71,11 @@ describe("TONART admin workspace", () => {
     expect(
       screen.getByRole("navigation", { name: "Módulos administrativos" }),
     ).toBeInTheDocument();
+    // Pós-excisão E2.1: o módulo Produção foi removido da navegação (o hub
+    // lia as tabelas extintas de produção); o botão não existe mais.
     expect(
-      screen.getByRole("button", { name: /Produção/ }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: /Produção/ }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Usuários/ }),
     ).toBeInTheDocument();
@@ -96,9 +98,11 @@ describe("TONART admin workspace", () => {
         name: /Atendimento de orçamentos/,
       }),
     ).toBeInTheDocument();
+    // Pós-excisão E2.1: não há botão Produção na barra lateral para
+    // carregar o selo "Consulta" — o módulo saiu da navegação.
     expect(
-      within(navigation).getByRole("button", { name: /Produção/ }),
-    ).toHaveTextContent("Consulta");
+      within(navigation).queryByRole("button", { name: /Produção/ }),
+    ).not.toBeInTheDocument();
     expect(
       within(navigation).getByRole("button", { name: /Análises/ }),
     ).toHaveTextContent("Consulta");
@@ -258,26 +262,25 @@ describe("TONART admin workspace", () => {
     expect(await screen.findByRole("heading", { name: "Sistema de créditos · Coins" })).toBeInTheDocument();
   });
 
-  it("shows protected quote status on the restored production board without treating quotes as manufactured products", async () => {
-    mocks.overview.mockResolvedValueOnce({
-      ...fixture,
-      recentQuotes: [
-        {
-          id: "22222222-2222-4222-8222-222222222222",
-          status: "reviewing",
-          customerEmail: "cliente@example.com",
-          createdAt: "2026-11-13T10:00:00Z",
-          quotedAmountCents: null,
-          modelCount: 2,
-        },
-      ],
-    });
+  it("fails closed on the removed production board URL without querying protected data", async () => {
+    // Pós-excisão E2.1: o quadro de produção foi removido junto do módulo
+    // (a leitura vivia das tabelas extintas de produção). A URL legada
+    // cai na página indisponível e nenhum dado protegido é consultado.
+    // Este teste não registra mockResolvedValueOnce de propósito: sem
+    // consumo, o Once vazaria para os testes seguintes da suíte.
     show("/admin/producao/kanban");
     expect(
-      await screen.findByText(/Um orçamento não representa ordem de fabricação/),
+      await screen.findByText(
+        /Esta página não está disponível na implantação comercial atual/,
+      ),
     ).toBeInTheDocument();
-    expect(await screen.findByText("Solicitação #22222222")).toBeInTheDocument();
-    expect(mocks.overview).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByText(/Nenhuma operação foi executada/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Voltar ao painel" }),
+    ).toHaveAttribute("href", "/admin");
+    expect(mocks.overview).not.toHaveBeenCalled();
   });
 
   it("shows the restored communication history as quote responses, not sent email history", async () => {
@@ -314,20 +317,26 @@ describe("TONART admin workspace", () => {
     expect(mocks.overview).not.toHaveBeenCalled();
   });
 
-  it("restores original nested administration routes without inventing production dates", async () => {
+  it("fails closed on the removed production calendar URL without inventing production dates", async () => {
+    // Pós-excisão E2.1: as subpáginas aninhadas de produção (quadro,
+    // lista, calendário, análises) foram removidas com o módulo. A URL
+    // legada não expõe a navegação do módulo nem agenda: cai na página
+    // indisponível, sem consultar dados protegidos.
     show("/admin/producao/calendario");
     expect(
-      screen.getByRole("navigation", {
+      await screen.findByText(
+        /Esta página não está disponível na implantação comercial atual/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", {
         name: "Páginas do módulo administrativo",
       }),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Quadro de produção" }),
-    ).toHaveAttribute("href", "/admin/producao/kanban");
-    expect(
-      await screen.findByText(/Nenhuma data de produção é inferida/),
-    ).toBeInTheDocument();
-    expect(mocks.overview).toHaveBeenCalledTimes(1);
+      screen.queryByRole("link", { name: "Quadro de produção" }),
+    ).not.toBeInTheDocument();
+    expect(mocks.overview).not.toHaveBeenCalled();
   });
 
   it("shows a read-only ledger for original Coins even while crediting is disabled", async () => {
@@ -477,18 +486,22 @@ describe("TONART admin workspace", () => {
     ).toBeInTheDocument();
   });
 
-  it("restores the production hub with protected pre-production figures, not fabricated production orders", async () => {
+  it("does not restore the removed production hub in the workspace navigation", async () => {
+    // Pós-excisão E2.1: o hub de produção foi removido por desenho — não
+    // há módulo de produção na navegação nem ação de fabricar a partir
+    // de orçamentos. O workspace real segue carregando os dados
+    // protegidos das demais áreas.
     show();
-    fireEvent.click(screen.getByRole("button", { name: /Produção/ }));
+    const navigation = screen.getByRole("navigation", {
+      name: "Módulos administrativos",
+    });
     expect(
-      await screen.findByText(
-        /Um orçamento não representa ordem de fabricação/,
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Solicitações recebidas")).toBeInTheDocument();
+      within(navigation).queryByRole("button", { name: /Produção/ }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Iniciar produção/ }),
     ).not.toBeInTheDocument();
+    expect(await screen.findByText("Cliente de teste")).toBeInTheDocument();
   });
 
   it("uses the existing commercial overview for historical analytics without presenting quotes as revenue", async () => {
