@@ -24,6 +24,7 @@ export const PUBLIC_ROUTES = {
   catalogUnidentified: "/catalogo/a-identificar",
   catalogUnidentifiedStudios: "/catalogo/a-identificar/estudios",
   catalogModels: "/modelos",
+  catalogCharacterModels: "/modelos/personagem/:slug",
   catalogUniverseTheme: "/universo/:themeKey",
   catalogUniverseFranchise: "/universo/:themeKey/:franchiseKey",
   catalogUniverseCharacter: "/universo/:themeKey/:franchiseKey/:characterSlug",
@@ -285,6 +286,13 @@ function slugifyPathSegment(value: string) {
     .slice(0, 80);
 }
 
+
+export function catalogCharacterModelsPath(slug: string) {
+  return PUBLIC_ROUTES.catalogCharacterModels.replace(
+    ":slug",
+    encodeURIComponent(slug),
+  );
+}
 
 export function catalogModelDetailsPath(
   modelId: string,
