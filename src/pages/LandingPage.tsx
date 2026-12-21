@@ -15,6 +15,7 @@ import {
   isTonartPreorderEntryPubliclyVisible,
 } from "@/config/tonart-launch-visibility";
 import { FloatingParticles } from "@/components/arcade/ArcadeEffects";
+import { LandingMarquee } from "@/components/landing/LandingMarquee";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import {
   catalogModelDisplayName,
@@ -250,22 +251,11 @@ export default function LandingPage() {
             </Link>
           </div>
 
-          <aside
-            aria-label="Aviso sobre o lançamento do acervo"
-            className="mx-auto mt-7 max-w-2xl border border-[hsl(var(--gold-accent)/0.28)] bg-[hsl(0,0%,6%)] px-5 py-4 text-left sm:px-6"
-          >
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[hsl(var(--gold-accent))]">
-              EM CONSTRUÇÃO
-            </p>
-            <p className="mt-2 text-sm leading-6 text-[hsl(0,0%,78%)]">
-              Estamos preparando um sistema completo e inovador para apresentar
-              nosso acervo. A curadoria ainda está em andamento; em breve, uma
-              nova experiência TONART.
-            </p>
-          </aside>
         </div>
         <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[hsl(var(--gold-accent)/0.3)] to-transparent" />
       </section>
+
+      <LandingMarquee />
 
       {/* Do not render an empty "Recent models" showcase while no photographs are approved. */}
       {catalogMediaOnHold ? (
