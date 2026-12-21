@@ -24,14 +24,12 @@ import {
   MessageSquare,
   MapPinned,
   ExternalLink,
-  Calendar,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OrderStatusBadge } from "@/components/admin/orders/OrderStatusBadge";
 import { OrderTypeIndicator } from "@/components/admin/orders/OrderTypeIndicator";
 import { UserQuickActions } from "@/components/admin/user/UserQuickActions";
 import { UserOrderFilters } from "@/components/admin/user/UserOrderFilters";
-import { MonthlySelectionsTimeline } from "@/components/admin/user/MonthlySelectionsTimeline";
 import { formatCurrency } from "@/lib/utils";
 
 const coinsFormat = new Intl.NumberFormat("pt-BR", {
@@ -103,7 +101,7 @@ export default function AdminUserDetails() {
 
   // Arrange: Hooks customizados para dados do usuário
   const { profile, roles, badges, paymentHistory, isLoading, isError } = useUserDetails({ userId });
-  const { activeSubscription, coinsBalance, monthlySelections } = useUserSubscription({ userId });
+  const { activeSubscription, coinsBalance } = useUserSubscription({ userId });
   const { filteredOrders, stats, filters, setFilters } = useUserOrders({ userId });
 
   // Act: Renderizar loading state
@@ -621,21 +619,6 @@ export default function AdminUserDetails() {
             </Card>
           </div>
 
-          {/* Timeline de Escolhas Mensais */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
-                Escolhas Mensais
-              </CardTitle>
-              <CardDescription>
-                Personagens escolhidos organizados por status
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <MonthlySelectionsTimeline selections={monthlySelections} />
-            </CardContent>
-          </Card>
         </TabsContent>
 
         {/* Tab: Collector */}

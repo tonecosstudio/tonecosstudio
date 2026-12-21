@@ -1,8 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  fetchAdminUserCoinsBalance,
-  listAdminUserMonthlySelections,
-} from "@/services/admin/users/admin-user-details-service";
+import { fetchAdminUserCoinsBalance } from "@/services/admin/users/admin-user-details-service";
 import { fetchActiveSubscriptionDetails } from "@/services/subscriptions/subscription-details-service";
 
 interface UseUserSubscriptionProps {
@@ -22,19 +19,9 @@ export function useUserSubscription({ userId }: UseUserSubscriptionProps) {
     queryFn: () => fetchAdminUserCoinsBalance(userId),
   });
 
-  const monthlySelectionsQuery = useQuery({
-    queryKey: ["admin-user-monthly-selections", userId],
-    enabled: Boolean(userId),
-    queryFn: () => listAdminUserMonthlySelections(userId),
-  });
-
   return {
     activeSubscription: activeSubscriptionQuery.data,
     coinsBalance: coinsBalanceQuery.data,
-    monthlySelections: monthlySelectionsQuery.data || [],
-    isLoading:
-      activeSubscriptionQuery.isLoading ||
-      coinsBalanceQuery.isLoading ||
-      monthlySelectionsQuery.isLoading,
+    isLoading: activeSubscriptionQuery.isLoading || coinsBalanceQuery.isLoading,
   };
 }

@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   changeCharacterChoice,
   getAvailableCharacters,
-  getMyChoice,
   submitCharacterChoice,
 } from "./choice-service";
 
@@ -14,13 +13,17 @@ const ORDER_ID = "55555555-5555-4555-8555-555555555555";
 
 const mocks = vi.hoisted(() => ({
   from: vi.fn(),
+  loadSubscriptionCatalogModels: vi.fn(),
   submitCharacterChoiceRpc: vi.fn(),
   changeCharacterChoiceRpc: vi.fn(),
-  requireAuthenticatedUserId: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { from: mocks.from },
+}));
+
+vi.mock("@/services/subscriptions/subscription-catalog-service", () => ({
+  loadSubscriptionCatalogModels: mocks.loadSubscriptionCatalogModels,
 }));
 
 vi.mock("./choice-mutations-service", () => ({
@@ -28,27 +31,12 @@ vi.mock("./choice-mutations-service", () => ({
   changeCharacterChoiceRpc: mocks.changeCharacterChoiceRpc,
 }));
 
-vi.mock("@/services/auth/current-user", () => ({
-  requireAuthenticatedUserId: mocks.requireAuthenticatedUserId,
-}));
-
 type QueryResult = {
   data: unknown;
   error: { message: string } | null;
 };
 
-function createCharacterListQuery(result: QueryResult) {
-  const query = {
-    select: vi.fn(),
-    eq: vi.fn(),
-    order: vi.fn().mockResolvedValue(result),
-  };
-  query.select.mockReturnValue(query);
-  query.eq.mockReturnValue(query);
-  return query;
-}
-
-function createMaybeSingleQuery(result: QueryResult) {
+function createCollectionQuery(result: QueryResult) {
   const query = {
     select: vi.fn(),
     eq: vi.fn(),
@@ -57,6 +45,21 @@ function createMaybeSingleQuery(result: QueryResult) {
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
   return query;
+}
+
+function catalogModel(input: {
+  slug: string;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+}) {
+  return {
+    id: `catalog-${input.slug}`,
+    slug: input.slug,
+    name: input.name,
+    description: input.description,
+    imageUrl: input.imageUrl,
+  };
 }
 
 function choiceRow(status = "submitted") {
@@ -90,39 +93,27 @@ function choiceRow(status = "submitted") {
 describe("customer choice service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.requireAuthenticatedUserId.mockResolvedValue(USER_ID);
   });
 
-  it("loads catalog characters and computes availability per character", async () => {
-    const listQuery = createCharacterListQuery({
-      data: [
-        {
-          id: CHARACTER_ID,
-          name: "Heroi",
-          description: "Descricao",
-          image_url: "https://example.com/hero.png",
-          collection_id: COLLECTION_ID,
-        },
-        {
-          id: "66666666-6666-4666-8666-666666666666",
-          name: "Vilao",
-          description: null,
-          image_url: null,
-          collection_id: COLLECTION_ID,
-        },
-      ],
+  it("loads the collection's curated characters from the live catalog", async () => {
+    const collectionQuery = createCollectionQuery({
+      data: { id: COLLECTION_ID, catalog_model_slugs: ["heroi", "vilao"] },
       error: null,
     });
-    const availableQuery = createMaybeSingleQuery({ data: { id: CHARACTER_ID }, error: null });
-    const unavailableQuery = createMaybeSingleQuery({ data: null, error: { message: "not available" } });
-    mocks.from
-      .mockReturnValueOnce(listQuery)
-      .mockReturnValueOnce(availableQuery)
-      .mockReturnValueOnce(unavailableQuery);
+    mocks.from.mockReturnValue(collectionQuery);
+    mocks.loadSubscriptionCatalogModels.mockResolvedValue([
+      catalogModel({
+        slug: "heroi",
+        name: "Heroi",
+        description: "Descricao",
+        imageUrl: "https://example.com/hero.png",
+      }),
+      catalogModel({ slug: "vilao", name: "Vilao", description: null, imageUrl: null }),
+    ]);
 
     await expect(getAvailableCharacters(COLLECTION_ID)).resolves.toEqual([
       {
-        id: CHARACTER_ID,
+        id: "heroi",
         name: "Heroi",
         description: "Descricao",
         imageUrl: "https://example.com/hero.png",
@@ -130,49 +121,88 @@ describe("customer choice service", () => {
         isAvailable: true,
       },
       {
-        id: "66666666-6666-4666-8666-666666666666",
+        id: "vilao",
         name: "Vilao",
         description: null,
         imageUrl: null,
         collectionId: COLLECTION_ID,
-        isAvailable: false,
+        isAvailable: true,
       },
     ]);
-    expect(listQuery.eq).toHaveBeenCalledWith("collection_id", COLLECTION_ID);
-    expect(listQuery.order).toHaveBeenCalledWith("name", { ascending: true });
-    expect(availableQuery.eq).toHaveBeenCalledWith("id", CHARACTER_ID);
-    expect(availableQuery.eq).toHaveBeenCalledWith("collection_id", COLLECTION_ID);
+    expect(mocks.from).toHaveBeenCalledWith("collections");
+    expect(collectionQuery.eq).toHaveBeenCalledWith("id", COLLECTION_ID);
+    expect(mocks.loadSubscriptionCatalogModels).toHaveBeenCalledWith(["heroi", "vilao"]);
   });
 
-  it("rejects missing collection ids and catalog query errors", async () => {
+  it("rejects missing collection ids and collection query errors", async () => {
     await expect(getAvailableCharacters("")).rejects.toThrow("Collection ID e obrigatorio");
+    expect(mocks.from).not.toHaveBeenCalled();
 
     mocks.from.mockReturnValue(
-      createCharacterListQuery({ data: null, error: { message: "catalog failed" } }),
+      createCollectionQuery({ data: null, error: { message: "catalog failed" } }),
     );
     await expect(getAvailableCharacters(COLLECTION_ID)).rejects.toThrow(
       "Erro ao buscar personagens: catalog failed",
     );
   });
 
-  it("fails closed when a catalog character is incomplete", async () => {
+  it("returns an empty list when the collection does not exist or curates no models", async () => {
+    mocks.from.mockReturnValue(createCollectionQuery({ data: null, error: null }));
+    await expect(getAvailableCharacters(COLLECTION_ID)).resolves.toEqual([]);
+    expect(mocks.loadSubscriptionCatalogModels).not.toHaveBeenCalled();
+
     mocks.from.mockReturnValue(
-      createCharacterListQuery({
-        data: [
-          {
-            id: CHARACTER_ID,
-            name: null,
-            description: null,
-            image_url: null,
-            collection_id: COLLECTION_ID,
-          },
-        ],
+      createCollectionQuery({
+        data: { id: COLLECTION_ID, catalog_model_slugs: [] },
         error: null,
       }),
     );
+    await expect(getAvailableCharacters(COLLECTION_ID)).resolves.toEqual([]);
+    expect(mocks.loadSubscriptionCatalogModels).not.toHaveBeenCalled();
+  });
+
+  it("deduplicates curated slugs before resolving the catalog models", async () => {
+    mocks.from.mockReturnValue(
+      createCollectionQuery({
+        data: { id: COLLECTION_ID, catalog_model_slugs: ["heroi", "heroi"] },
+        error: null,
+      }),
+    );
+    mocks.loadSubscriptionCatalogModels.mockResolvedValue([
+      catalogModel({
+        slug: "heroi",
+        name: "Heroi",
+        description: null,
+        imageUrl: null,
+      }),
+    ]);
+
+    await expect(getAvailableCharacters(COLLECTION_ID)).resolves.toEqual([
+      {
+        id: "heroi",
+        name: "Heroi",
+        description: null,
+        imageUrl: null,
+        collectionId: COLLECTION_ID,
+        isAvailable: true,
+      },
+    ]);
+    expect(mocks.loadSubscriptionCatalogModels).toHaveBeenCalledWith(["heroi"]);
+  });
+
+  it("fails closed when the live catalog cannot resolve a curated model", async () => {
+    mocks.from.mockReturnValue(
+      createCollectionQuery({
+        data: { id: COLLECTION_ID, catalog_model_slugs: ["heroi"] },
+        error: null,
+      }),
+    );
+    mocks.loadSubscriptionCatalogModels.mockRejectedValue(
+      new Error("catalog_model_media_restricted"),
+    );
 
     await expect(getAvailableCharacters(COLLECTION_ID)).rejects.toThrow(
-      `Personagem ${CHARACTER_ID} possui dados de catalogo incompletos`,
+      "catalog_model_media_restricted",
     );
   });
 
@@ -250,33 +280,6 @@ describe("customer choice service", () => {
       "Motivo da mudanca e obrigatorio",
     );
     expect(mocks.changeCharacterChoiceRpc).not.toHaveBeenCalled();
-  });
-
-  it("loads the authenticated user's choice and transforms it", async () => {
-    const query = createMaybeSingleQuery({ data: choiceRow("pending"), error: null });
-    mocks.from.mockReturnValue(query);
-
-    await expect(getMyChoice(ORDER_ID)).resolves.toEqual(
-      expect.objectContaining({ id: CHOICE_ID, orderId: ORDER_ID, status: "pending" }),
-    );
-    expect(mocks.requireAuthenticatedUserId).toHaveBeenCalledTimes(1);
-    expect(query.eq).toHaveBeenNthCalledWith(1, "order_id", ORDER_ID);
-    expect(query.eq).toHaveBeenNthCalledWith(2, "user_id", USER_ID);
-  });
-
-  it("returns null when no choice exists and wraps query failures", async () => {
-    mocks.from.mockReturnValueOnce(createMaybeSingleQuery({ data: null, error: null }));
-    await expect(getMyChoice(ORDER_ID)).resolves.toBeNull();
-
-    mocks.from.mockReturnValueOnce(
-      createMaybeSingleQuery({ data: null, error: { message: "choice failed" } }),
-    );
-    await expect(getMyChoice(ORDER_ID)).rejects.toThrow("Erro ao buscar escolha: choice failed");
-  });
-
-  it("rejects missing order ids before authentication", async () => {
-    await expect(getMyChoice("")).rejects.toThrow("Order ID e obrigatorio");
-    expect(mocks.requireAuthenticatedUserId).not.toHaveBeenCalled();
   });
 
   it("fails closed for unknown persisted choice statuses", async () => {
