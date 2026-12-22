@@ -9,6 +9,9 @@
   "functions": {
     "api/modelo-shell.js": {
       "includeFiles": "dist/index.html"
+    },
+    "api/personagem-shell.js": {
+      "includeFiles": "dist/index.html"
     }
   },
   "rewrites": [
@@ -25,6 +28,14 @@
     {
       "source": "/catalogo-api/:path*",
       "destination": "/api/catalogo-proxy?path=:path*"
+    },
+    {
+      "source": "/modelos/personagem/:slug",
+      "destination": "/api/personagem-shell?slug=:slug"
+    },
+    {
+      "source": "/modelos/personagem/:slug/",
+      "destination": "/api/personagem-shell?slug=:slug"
     },
     {
       "source": "/modelos/:slug",

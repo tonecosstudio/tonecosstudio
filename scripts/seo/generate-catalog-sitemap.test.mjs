@@ -23,20 +23,44 @@ function pageResponse(rows, total) {
 
 // Stub PostgREST: models only exist behind the sitemap slugs RPC (the
 // direct table read is revoked); categories still come from the table;
-// collections come from the public collections table (RLS public read).
+// collections come from the public collections table (RLS public read);
+// character groups come from the grouped RPC (POST, cursor pages), each
+// model row standing as its own group's representative by default.
 function stubFetcher({
   modelRows,
   modelTotal,
   requested,
   collectionRows = [{ slug: "akatsuki" }],
   collectionTotal = 1,
+  groupedItems = null,
+  groupedTotalGroups = null,
+  groupedTotalModels = null,
 }) {
-  return async (url) => {
+  const items =
+    groupedItems ??
+    modelRows.map((row) => ({
+      name: row.slug,
+      franchise_slug: "franquia",
+      representative: { slug: row.slug },
+    }));
+  return async (url, options) => {
     const parsed = new URL(url);
     requested.push(parsed.pathname + parsed.search);
     if (parsed.pathname.endsWith("/rest/v1/rpc/public_catalog_sitemap_slugs")) {
       const offset = Number(parsed.searchParams.get("offset") || "0");
       return pageResponse(offset === 0 ? modelRows : [], modelTotal);
+    }
+    if (parsed.pathname.endsWith("/rest/v1/rpc/public_catalog_grouped_page")) {
+      assert.equal(options?.method, "POST");
+      return new Response(
+        JSON.stringify({
+          items,
+          nextCursor: null,
+          totalGroups: groupedTotalGroups ?? items.length,
+          totalModels: groupedTotalModels ?? modelTotal,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
     }
     if (parsed.pathname.endsWith("/rest/v1/public_catalog_categories")) {
       return pageResponse([{ slug: "animes" }], 1);
@@ -133,6 +157,205 @@ test("zero active collections generates the sitemap without the collections chil
     assert.match(index, /sitemap-modelos-0001\.xml/);
     const modelos = await readFile(new URL("sitemap-modelos-0001.xml", dist), "utf8");
     assert.match(modelos, /https:\/\/tonartstudio\.com\.br\/modelos\/modelo-a/);
+  });
+});
+
+test("character groups are swept through the grouped RPC into sitemap-personagens", async () => {
+  const requested = [];
+  const fetcher = stubFetcher({
+    modelRows: [{ slug: "modelo-a" }, { slug: "modelo-b" }],
+    modelTotal: 2,
+    requested,
+  });
+  await withDist(async (dist) => {
+    const result = await generateCatalogSitemap({
+      origin: "https://tonartstudio.com.br",
+      env,
+      dist,
+      staticSitemap: "<urlset/>",
+      fetcher,
+      now: new Date("2026-12-22T00:00:00Z"),
+    });
+    assert.equal(result.characterCount, 2);
+    assert.ok(result.files.includes("sitemap-personagens-0001.xml"));
+    const personagens = await readFile(
+      new URL("sitemap-personagens-0001.xml", dist),
+      "utf8",
+    );
+    assert.match(
+      personagens,
+      /https:\/\/tonartstudio\.com\.br\/modelos\/personagem\/modelo-a/,
+    );
+    assert.match(
+      personagens,
+      /https:\/\/tonartstudio\.com\.br\/modelos\/personagem\/modelo-b/,
+    );
+    const index = await readFile(new URL("sitemap.xml", dist), "utf8");
+    assert.match(index, /sitemap-personagens-0001\.xml/);
+  });
+  assert.ok(
+    requested.some((u) => u.includes("/rest/v1/rpc/public_catalog_grouped_page")),
+    "expected a sweep of the grouped RPC",
+  );
+});
+
+test("the grouped sweep follows cursors until the reported total is collected", async () => {
+  const requested = [];
+  const base = stubFetcher({
+    modelRows: [{ slug: "modelo-a" }, { slug: "modelo-b" }, { slug: "modelo-c" }],
+    modelTotal: 3,
+    requested,
+    groupedItems: [],
+  });
+  const pages = {
+    "": {
+      items: [
+        { representative: { slug: "rep-a" } },
+        { representative: { slug: "rep-b" } },
+      ],
+      nextCursor: "cursor-1",
+      totalGroups: 3,
+      totalModels: 3,
+    },
+    "cursor-1": {
+      items: [{ representative: { slug: "rep-c" } }],
+      nextCursor: null,
+      totalGroups: 3,
+      totalModels: 3,
+    },
+  };
+  const fetcher = async (url, options) => {
+    const parsed = new URL(url);
+    if (parsed.pathname.endsWith("/rest/v1/rpc/public_catalog_grouped_page")) {
+      requested.push(parsed.pathname);
+      const body = JSON.parse(options.body);
+      assert.equal(body.p_limit, 60);
+      const page = pages[body.p_cursor ?? ""];
+      assert.ok(page, "unexpected cursor: " + body.p_cursor);
+      return new Response(JSON.stringify(page), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return base(url, options);
+  };
+  await withDist(async (dist) => {
+    const result = await generateCatalogSitemap({
+      origin: "https://tonartstudio.com.br",
+      env,
+      dist,
+      staticSitemap: "<urlset/>",
+      fetcher,
+      now: new Date("2026-12-22T00:00:00Z"),
+    });
+    assert.equal(result.characterCount, 3);
+    const personagens = await readFile(
+      new URL("sitemap-personagens-0001.xml", dist),
+      "utf8",
+    );
+    for (const slug of ["rep-a", "rep-b", "rep-c"]) {
+      assert.match(personagens, new RegExp("/modelos/personagem/" + slug));
+    }
+  });
+});
+
+test("a grouped total above the collected groups fails closed", async () => {
+  const requested = [];
+  const fetcher = stubFetcher({
+    modelRows: [{ slug: "modelo-a" }, { slug: "modelo-b" }],
+    modelTotal: 2,
+    requested,
+    groupedTotalGroups: 5,
+  });
+  await withDist(async (dist) => {
+    await assert.rejects(
+      () =>
+        generateCatalogSitemap({
+          origin: "https://tonartstudio.com.br",
+          env,
+          dist,
+          staticSitemap: "<urlset/>",
+          fetcher,
+          now: new Date("2026-12-22T00:00:00Z"),
+        }),
+      /collected 2 character groups but the grouped read reports 5/,
+    );
+  });
+});
+
+test("a grouped totalModels that disagrees with the models leg fails closed", async () => {
+  const requested = [];
+  const fetcher = stubFetcher({
+    modelRows: [{ slug: "modelo-a" }, { slug: "modelo-b" }],
+    modelTotal: 2,
+    requested,
+    groupedTotalModels: 3,
+  });
+  await withDist(async (dist) => {
+    await assert.rejects(
+      () =>
+        generateCatalogSitemap({
+          origin: "https://tonartstudio.com.br",
+          env,
+          dist,
+          staticSitemap: "<urlset/>",
+          fetcher,
+          now: new Date("2026-12-22T00:00:00Z"),
+        }),
+      /grouped read reports 3 published models but the models leg collected 2/,
+    );
+  });
+});
+
+test("a duplicate representative slug in the grouped read fails closed", async () => {
+  const requested = [];
+  const fetcher = stubFetcher({
+    modelRows: [{ slug: "modelo-a" }, { slug: "modelo-b" }],
+    modelTotal: 2,
+    requested,
+    groupedItems: [
+      { representative: { slug: "rep-a" } },
+      { representative: { slug: "rep-a" } },
+    ],
+  });
+  await withDist(async (dist) => {
+    await assert.rejects(
+      () =>
+        generateCatalogSitemap({
+          origin: "https://tonartstudio.com.br",
+          env,
+          dist,
+          staticSitemap: "<urlset/>",
+          fetcher,
+          now: new Date("2026-12-22T00:00:00Z"),
+        }),
+      /duplicate representative slug rep-a/,
+    );
+  });
+});
+
+test("zero character groups fails closed", async () => {
+  const requested = [];
+  const fetcher = stubFetcher({
+    modelRows: [{ slug: "modelo-a" }],
+    modelTotal: 1,
+    requested,
+    groupedItems: [],
+    groupedTotalGroups: 0,
+  });
+  await withDist(async (dist) => {
+    await assert.rejects(
+      () =>
+        generateCatalogSitemap({
+          origin: "https://tonartstudio.com.br",
+          env,
+          dist,
+          staticSitemap: "<urlset/>",
+          fetcher,
+          now: new Date("2026-12-22T00:00:00Z"),
+        }),
+      /returned no characters/,
+    );
   });
 });
 

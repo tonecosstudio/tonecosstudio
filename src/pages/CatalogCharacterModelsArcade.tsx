@@ -224,12 +224,22 @@ export default function CatalogCharacterModelsArcade() {
     ? catalogModelDisplayName(character)
     : undefined;
 
+  // Per-character description (SEO D3): the same sentence the served
+  // shell (api/personagem-shell.js) injects from the same data — name,
+  // franchise and the group's real model count — so served and rendered
+  // metadata agree. Until the group's count lands, the generic
+  // sentence below is the honest fallback.
+  const characterDescription =
+    character && models.data
+      ? `Modelos de ${displayName ?? character.name} (${character.franchise}): ${models.data.totalModels} ${models.data.totalModels === 1 ? "modelo" : "modelos"} do acervo TONART Studio — cada modelo é uma referência distinta, com a sua própria galeria.`
+      : "Modelos de um personagem do acervo TONART Studio: cada modelo é uma referência distinta, com a sua própria galeria.";
+
   return (
     <Page
       title={
         displayName ? `Modelos de ${displayName}` : "Personagem do catálogo"
       }
-      description="Modelos de um personagem do acervo TONART Studio: cada modelo é uma referência distinta, com a sua própria galeria."
+      description={characterDescription}
       keywords={["tonart", "esculturas", "modelos", "personagem"]}
     >
       <section className="min-h-[80vh] bg-[hsl(0,0%,4%)] pb-20 text-[hsl(0,0%,94%)]">
