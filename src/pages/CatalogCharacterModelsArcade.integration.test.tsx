@@ -58,6 +58,10 @@ beforeEach(() => {
 // collected post is a distinct model (pose/version) with its own detail
 // page and gallery. The group is the bridge key (normalized name +
 // franchise), read back from the representative model the route names.
+// Wire shape mirrors the gateway's strict decoder (and the sibling
+// fixtures): gallery_version is required, and telegram_preview must be
+// ABSENT for a regular model — an explicit null is rejected as an
+// invalid preview.
 const nierA = {
   id: "model-2b-a",
   slug: "2b-10871",
@@ -71,9 +75,9 @@ const nierA = {
   collection: null,
   variant_name: null,
   image_count: 4,
+  gallery_version: 1,
   cover_storage_key: "media/model-2b-a/cover/card.webp",
   tags: [],
-  telegram_preview: null,
 };
 
 const nierB = {
