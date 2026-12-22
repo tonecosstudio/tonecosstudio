@@ -19,29 +19,39 @@ export const LANDING_MARQUEE_ITEMS = [
 
 export function LandingMarquee() {
   return (
-    <div
-      className="relative overflow-hidden bg-[hsl(0,0%,6%)]"
-      aria-hidden="true"
-    >
-      <style>{`
+    <>
+      <div
+        className="relative overflow-hidden bg-[hsl(0,0%,6%)]"
+        aria-hidden="true"
+      >
+        <style>{`
         @keyframes landing-scrollx { from { transform: translateX(0); } to { transform: translateX(-50%); } }
         @media (prefers-reduced-motion: reduce) {
           .landing-marquee-track { animation: none !important; }
         }
       `}</style>
-      <div className="landing-marquee-track flex w-max animate-[landing-scrollx_26s_linear_infinite] whitespace-nowrap py-[9px]">
-        {[...LANDING_MARQUEE_ITEMS, ...LANDING_MARQUEE_ITEMS].map(
-          (item, index) => (
-            <span
-              key={index}
-              className="px-[22px] font-mono text-[11px] uppercase tracking-[0.12em] text-[hsl(var(--gold-accent))] sm:text-xs"
-            >
-              {item}
-            </span>
-          ),
-        )}
+        <div className="landing-marquee-track flex w-max animate-[landing-scrollx_26s_linear_infinite] whitespace-nowrap py-[9px]">
+          {[...LANDING_MARQUEE_ITEMS, ...LANDING_MARQUEE_ITEMS].map(
+            (item, index) => (
+              <span
+                key={index}
+                className="px-[22px] font-mono text-[11px] uppercase tracking-[0.12em] text-[hsl(var(--gold-accent))] sm:text-xs"
+              >
+                {item}
+              </span>
+            ),
+          )}
+        </div>
+        <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[hsl(var(--gold-accent)/0.3)] to-transparent" />
       </div>
-      <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[hsl(var(--gold-accent)/0.3)] to-transparent" />
-    </div>
+      {/* A faixa animada é decorativa (aria-hidden); as frases da loja
+          existem também nesta lista estática, só para leitores de tela —
+          auditoria UI/UX item 9 (leva 2). */}
+      <ul className="sr-only">
+        {LANDING_MARQUEE_ITEMS.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </>
   );
 }

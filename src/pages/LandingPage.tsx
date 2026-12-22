@@ -213,20 +213,14 @@ export default function LandingPage() {
             >
               by Tonecos
             </span>
-            <span
-              className="block text-[10px] sm:text-xs text-[hsl(var(--gold-accent))] tracking-[0.5em] mt-4 uppercase"
-              style={{ fontFamily: "'Press Start 2P', monospace" }}
-            >
+            <span className="block text-[11px] sm:text-xs text-[hsl(var(--gold-accent))] tracking-[0.5em] mt-4 uppercase font-mono">
               Universo de Personagens
             </span>
           </h1>
 
           {/* Typewriter */}
           <div className="mx-auto mb-7 min-h-10 max-w-xl">
-            <p
-              className="text-[9px] leading-6 tracking-wider text-[hsl(0,0%,65%)] sm:text-[10px]"
-              style={{ fontFamily: "'Press Start 2P', monospace" }}
-            >
+            <p className="font-mono text-[11px] leading-6 tracking-wider text-[hsl(0,0%,65%)] sm:text-xs">
               <TypewriterText
                 text={
                   publicReadOnly
@@ -254,6 +248,15 @@ export default function LandingPage() {
                 aria-hidden="true"
               />
             </Link>
+            {!publicReadOnly && (
+              <Link
+                to={PUBLIC_ROUTES.quoteRequest}
+                className="inline-flex w-full max-w-[20rem] items-center justify-center gap-2 border border-[hsl(var(--gold-accent))] text-[hsl(var(--gold-accent))] hover:bg-[hsl(var(--gold-accent)/0.08)] font-mono uppercase tracking-[0.08em] text-xs h-14 px-3 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[hsl(var(--gold-accent))] sm:w-auto sm:max-w-none sm:gap-3 sm:px-10 sm:text-sm sm:tracking-[0.15em]"
+              >
+                Solicitar orçamento
+                <ArrowRight className="w-5 h-5" aria-hidden="true" />
+              </Link>
+            )}
           </div>
 
         </div>
@@ -356,9 +359,28 @@ export default function LandingPage() {
                 )}
               </div>
             ) : isCatalogLoading ? (
-              <p className="mt-5 p-6 text-sm" role="status">
-                Carregando modelos publicados…
-              </p>
+              <>
+                <p role="status" className="sr-only">
+                  Carregando modelos publicados…
+                </p>
+                <div
+                  aria-hidden="true"
+                  className="mt-5 grid grid-cols-2 gap-3.5 sm:grid-cols-3"
+                >
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <div
+                      key={index}
+                      className="overflow-hidden border border-[hsl(0,0%,12%)] bg-[hsl(0,0%,7%)]"
+                    >
+                      <div className="aspect-[4/5] animate-pulse bg-gradient-to-br from-[hsl(0,0%,10%)] via-[hsl(0,0%,8%)] to-[hsl(var(--gold-accent)/0.06)] motion-reduce:animate-none" />
+                      <div className="space-y-3 px-3 pt-4 pb-2 md:px-4">
+                        <div className="h-4 w-4/5 animate-pulse bg-[hsl(0,0%,14%)] motion-reduce:animate-none" />
+                        <div className="h-3 w-2/3 animate-pulse bg-[hsl(0,0%,11%)] motion-reduce:animate-none" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
             ) : models.length === 0 ? (
               <p className="mt-5 p-6 text-sm" role="status">
                 Novas referências serão publicadas em breve.
@@ -429,12 +451,21 @@ export default function LandingPage() {
               Converse com o estúdio sobre tamanho, acabamento e detalhes.
             </p>
           </div>
-          <Link
-            to={PUBLIC_ROUTES.contact}
-            className="inline-flex min-h-11 items-center gap-4 text-xs font-semibold uppercase tracking-wider text-[hsl(var(--gold-accent))] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-          >
-            Fale com a TONART <ArrowRight size={16} aria-hidden="true" />
-          </Link>
+          {publicReadOnly ? (
+            <Link
+              to={PUBLIC_ROUTES.contact}
+              className="inline-flex min-h-11 items-center gap-4 text-xs font-semibold uppercase tracking-wider text-[hsl(var(--gold-accent))] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              Fale com a TONART <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          ) : (
+            <Link
+              to={PUBLIC_ROUTES.quoteRequest}
+              className="inline-flex min-h-11 items-center gap-4 text-xs font-semibold uppercase tracking-wider text-[hsl(var(--gold-accent))] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              Solicitar orçamento <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </section>
     </Page>
