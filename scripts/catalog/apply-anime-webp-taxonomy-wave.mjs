@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { defaultTelegramWebpOutput } from "./telegram-paths.mjs";
+import { FRANCHISE_SLUG_ALIASES } from "./franchise-slug-aliases.mjs";
 
 function argValue(name, fallback = null) {
   const equalsArg = process.argv.find((arg) => arg.startsWith(`--${name}=`));
@@ -155,15 +156,6 @@ const FRANCHISE_TITLES = new Map(
     ["yu-gi-oh", "Yu-Gi-Oh"],
     ["yu-yu-hakusho", "Yu Yu Hakusho"],
   ].map(([slug, title]) => [normalizeSlug(slug), title]),
-);
-
-const FRANCHISE_SLUG_ALIASES = new Map(
-  [
-    ["hells-paradise", "hell-paradise"],
-    ["komi-san", "komi-cant-communicate"],
-    ["slime", "that-time-i-got-reincarnated-as-a-slime"],
-    ["trigun-vash", "trigun"],
-  ].map(([alias, target]) => [normalizeSlug(alias), normalizeSlug(target)]),
 );
 
 const SUBJECT_ALIASES = new Map(
