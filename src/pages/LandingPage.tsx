@@ -16,6 +16,8 @@ import {
 } from "@/config/tonart-launch-visibility";
 import { FloatingParticles } from "@/components/arcade/ArcadeEffects";
 import { LandingMarquee } from "@/components/landing/LandingMarquee";
+import { LandingHowItWorks } from "@/components/landing/LandingHowItWorks";
+import { usePricingSettings } from "@/hooks/usePricingSettings";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import {
   catalogModelDisplayName,
@@ -122,6 +124,10 @@ export default function LandingPage() {
     import.meta.env.VITE_PREVIEW_READ_ONLY === "false" &&
     !isCatalogPublicMvpEnabled();
   const coinsAvailable = commercialMvpAvailable;
+  // Fase 2 da home (folha LANCAMENTO-HOME-FASES-2026-12-21): os valores
+  // de entrada da seção "Como funciona" vêm das settings do banco, sem
+  // fallback local — sem a leitura, a seção fica genérica e sem tabela.
+  const pricing = usePricingSettings();
   const [scrollY, setScrollY] = useState(0);
 
   useEffect(() => {
@@ -433,6 +439,10 @@ export default function LandingPage() {
             )}
           </div>
         </section>
+      )}
+
+      {!publicReadOnly && (
+        <LandingHowItWorks depositTiers={pricing.data?.depositTiers} />
       )}
 
       {commercialMvpAvailable &&
