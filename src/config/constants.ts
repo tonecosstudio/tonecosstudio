@@ -65,6 +65,11 @@ export const CONTACT = {
   CONTACT_EMAIL: import.meta.env.VITE_CONTACT_EMAIL || "",
   PRIVACY_EMAIL: import.meta.env.VITE_PRIVACY_EMAIL || "",
   DPO_EMAIL: import.meta.env.VITE_DPO_EMAIL || "",
+  // Canais oficiais de social: fonte única das URLs públicas da loja,
+  // consumida pelas páginas de contato (ContactArcade e
+  // PublicCatalogContact). Não redefinir o endereço nas páginas.
+  INSTAGRAM_URL: "https://www.instagram.com/tonecosstudios/",
+  DIRECT_URL: "https://ig.me/m/tonecosstudios",
   WEBSITE_URL:
     import.meta.env.VITE_WEBSITE_URL ||
     (typeof window !== "undefined" ? window.location.origin : ""),

@@ -211,6 +211,8 @@ export function CatalogExplorerHeader({
             src={coverUrl}
             alt=""
             aria-hidden="true"
+            decoding="async"
+            {...{ fetchpriority: "high" }}
             className="pointer-events-none absolute inset-y-0 right-0 -z-20 h-full w-full object-cover object-center opacity-30 sm:w-2/3"
           />
         ) : null}

@@ -97,7 +97,33 @@ const telegram = {
   },
 };
 
-function setupFetch(globalItems?: Array<typeof original | typeof telegram>) {
+// Grouped wire shape (level 1): one entry per character — the bridge key
+// (normalized name + franchise) — with the representative model embedded.
+const originalGroup = {
+  name: "escultura original",
+  franchise_slug: "autoral",
+  model_count: 1,
+  image_count: original.image_count,
+  representative: original,
+};
+const secondGroup = {
+  name: "escultura seguinte",
+  franchise_slug: "autoral",
+  model_count: 1,
+  image_count: second.image_count,
+  representative: second,
+};
+const telegramGroup = {
+  name: "thanos provisorio",
+  franchise_slug: "autoral",
+  model_count: 1,
+  image_count: 1,
+  representative: telegram,
+};
+
+function setupFetch(
+  globalGroups?: Array<typeof originalGroup | typeof telegramGroup>,
+) {
   const calls: Array<{ url: URL; init: RequestInit }> = [];
   const fetcher = vi.fn(async (input: string, init: RequestInit) => {
     const url = new URL(input);
@@ -115,14 +141,16 @@ function setupFetch(globalItems?: Array<typeof original | typeof telegram>) {
         items: [{ id: "originais", label: "Originais", count: 2 }],
       });
     }
-    if (url.pathname.endsWith("/api/catalog")) {
+    if (url.pathname.endsWith("/api/catalog/grouped")) {
       return Response.json({
         items:
-          globalItems && url.searchParams.get("scope") === "all"
-            ? globalItems
-            : [url.searchParams.get("cursor") ? second : original],
+          globalGroups && url.searchParams.get("scope") === "all"
+            ? globalGroups
+            : [url.searchParams.get("cursor") ? secondGroup : originalGroup],
         nextCursor:
-          globalItems || url.searchParams.get("cursor") ? null : "page-two",
+          globalGroups || url.searchParams.get("cursor") ? null : "page-two",
+        totalGroups: 2,
+        totalModels: 2,
       });
     }
     throw new Error("Unexpected catalog request: " + url.toString());
@@ -165,67 +193,74 @@ afterEach(() => {
 });
 
 describe("Tonecos canonical model discovery UI", () => {
-  it("finds both sources in one search and keeps provisional previews outside commercial selection", async () => {
-    const { calls } = setupFetch([original, telegram]);
+  // Decision (owner, 2026-12-21; executed in the front by PR #272,
+  // L-GLOBAL): the "Em revisão" scope is closed to the public — the
+  // canonical page no longer requests the global scope (globalSearch),
+  // so it lists only the published source and no provisional preview
+  // appears on it. The two tests below replace the fused-listing
+  // assertions that governed the old behavior with the live equivalents
+  // of the governed one; the fetch double still offers the fused list
+  // under scope=all, and the page must not ask for it.
+  // Decision (owner, 2026-12-21): the showcase groups by CHARACTER — one
+  // card per character (bridge key: normalized name + franchise). The
+  // models of a character live on the character page; the model detail
+  // and its gallery stay per model. List assertions below therefore speak
+  // of character cards ("Ver modelos de ..."), not model cards.
+  it("finds the published source in one search and keeps provisional previews off the canonical public page", async () => {
+    const { calls } = setupFetch([originalGroup, telegramGroup]);
     await renderCatalog("/modelos?q=Thanos");
     const historical = await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
+      name: "Ver modelos de Escultura original",
     });
-    const preview = await screen.findByRole("link", {
-      name: "Ver detalhes de Thanos provisório",
-    });
-    expect(historical).toHaveAttribute("href", "/modelos/escultura-original");
-    expect(preview).toHaveAttribute(
+    expect(historical).toHaveAttribute(
       "href",
-      "/catalogo/em-revisao?modelo=" + telegramId,
+      "/modelos/personagem/escultura-original",
     );
-    const historicalCard = historical.closest("article")!;
     expect(
-      within(historicalCard).getByRole("button", {
+      screen.queryByRole("link", {
+        name: "Ver modelos de Thanos provisório",
+      }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Em revisão")).not.toBeInTheDocument();
+    const historicalCard = historical.closest("article")!;
+    expect(within(historicalCard).getByText("1 modelo")).toBeInTheDocument();
+    expect(
+      within(historicalCard).queryByRole("button", {
         name: "Copiar link para Instagram",
       }),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
     expect(
       within(historicalCard).queryByRole("button", { name: /Baixar imagem/ }),
     ).not.toBeInTheDocument();
-    const card = preview.closest("article")!;
-    expect(within(card).getByText("Em revisão")).toBeInTheDocument();
     expect(
-      within(card).queryByRole("button", { name: "Adicionar à seleção" }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(card).queryByRole("button", {
-        name: "Copiar link para Instagram",
-      }),
-    ).not.toBeInTheDocument();
-    expect(
-      calls.filter(({ url }) => url.pathname.endsWith("/api/catalog")),
+      calls.filter(({ url }) => url.pathname.endsWith("/api/catalog/grouped")),
     ).toHaveLength(1);
     expect(
       calls
-        .find(({ url }) => url.pathname.endsWith("/api/catalog"))
+        .find(({ url }) => url.pathname.endsWith("/api/catalog/grouped"))
         ?.url.searchParams.get("scope"),
-    ).toBe("all");
+    ).not.toBe("all");
   });
 
-  it("lists both sources without a search on the canonical public page", async () => {
-    const { calls } = setupFetch([original, telegram]);
+  it("lists only the published source without a search on the canonical public page", async () => {
+    const { calls } = setupFetch([originalGroup, telegramGroup]);
     await renderCatalog();
     expect(
       await screen.findByRole("link", {
-        name: "Ver detalhes de Escultura original",
+        name: "Ver modelos de Escultura original",
       }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByRole("link", {
-        name: "Ver detalhes de Thanos provisório",
+      screen.queryByRole("link", {
+        name: "Ver modelos de Thanos provisório",
       }),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Em revisão")).not.toBeInTheDocument();
     const catalogCalls = calls.filter(({ url }) =>
-      url.pathname.endsWith("/api/catalog"),
+      url.pathname.endsWith("/api/catalog/grouped"),
     );
     expect(catalogCalls).toHaveLength(1);
-    expect(catalogCalls[0].url.searchParams.get("scope")).toBe("all");
+    expect(catalogCalls[0].url.searchParams.get("scope")).not.toBe("all");
     expect(catalogCalls[0].url.searchParams.has("q")).toBe(false);
   });
 
@@ -236,14 +271,14 @@ describe("Tonecos canonical model discovery UI", () => {
     await renderCatalog("/modelos?category=originais&franchise=autoral");
     expect(
       await screen.findByRole("link", {
-        name: "Ver detalhes de Escultura original",
+        name: "Ver modelos de Escultura original",
       }),
     ).toBeInTheDocument();
-    expect(calls.some(({ url }) => url.pathname.endsWith("/api/catalog"))).toBe(
+    expect(calls.some(({ url }) => url.pathname.endsWith("/api/catalog/grouped"))).toBe(
       true,
     );
     const card = screen
-      .getByRole("link", { name: "Ver detalhes de Escultura original" })
+      .getByRole("link", { name: "Ver modelos de Escultura original" })
       .closest("article");
     expect(card).toHaveClass("bg-[hsl(0,0%,7%)]");
     expect(
@@ -266,7 +301,7 @@ describe("Tonecos canonical model discovery UI", () => {
     setupFetch();
     await renderCatalog();
     await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
+      name: "Ver modelos de Escultura original",
     });
     const saved = screen.getByRole("button", {
       name: "Abrir referências salvas com 0 modelos",
@@ -284,7 +319,7 @@ describe("Tonecos canonical model discovery UI", () => {
     setupFetch();
     await renderCatalog();
     await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
+      name: "Ver modelos de Escultura original",
     });
 
     const form = screen.getByRole("search", {
@@ -307,7 +342,7 @@ describe("Tonecos canonical model discovery UI", () => {
     const { calls } = setupFetch();
     await renderCatalog("/modelos?category=originais&franchise=autoral");
     await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
+      name: "Ver modelos de Escultura original",
     });
     expect(
       screen.getByRole("combobox", { name: "Filtrar por categoria" }),
@@ -316,22 +351,27 @@ describe("Tonecos canonical model discovery UI", () => {
       screen.getByRole("combobox", { name: "Filtrar por franquia" }),
     ).toHaveValue("autoral");
     expect(
-      calls.filter(({ url }) => url.pathname.endsWith("/api/catalog")),
+      calls.filter(({ url }) => url.pathname.endsWith("/api/catalog/grouped")),
     ).toHaveLength(1);
   });
 
   it("shows the ordinary empty result when no non-quarantined models match", async () => {
     const fetcher = vi.fn(async (input: string) => {
       const url = new URL(input);
-      if (!url.pathname.endsWith("/api/catalog"))
+      if (!url.pathname.endsWith("/api/catalog/grouped"))
         throw new Error("Unexpected request");
-      return Response.json({ items: [], nextCursor: null });
+      return Response.json({
+        items: [],
+        nextCursor: null,
+        totalGroups: 0,
+        totalModels: 0,
+      });
     });
     vi.stubGlobal("fetch", fetcher);
     await renderCatalog();
     expect(
       await screen.findByText(
-        "Nenhum modelo disponível corresponde aos filtros utilizados. Tente outra busca.",
+        "Nenhum personagem disponível corresponde aos filtros utilizados. Tente outra busca.",
       ),
     ).toBeInTheDocument();
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -345,15 +385,17 @@ describe("Tonecos canonical model discovery UI", () => {
         const url = new URL(input);
         calls.push(url);
         return Response.json({
-          items: url.searchParams.has("q") ? [] : [original],
+          items: url.searchParams.has("q") ? [] : [originalGroup],
           nextCursor: null,
+          totalGroups: 1,
+          totalModels: 1,
         });
       }),
     );
     await renderCatalog("/modelos?q=escultura");
     expect(
       await screen.findByText(
-        "Nenhum modelo disponível corresponde aos filtros utilizados. Tente outra busca.",
+        "Nenhum personagem disponível corresponde aos filtros utilizados. Tente outra busca.",
       ),
     ).toBeInTheDocument();
 
@@ -362,7 +404,7 @@ describe("Tonecos canonical model discovery UI", () => {
     );
     expect(
       await screen.findByRole("link", {
-        name: "Ver detalhes de Escultura original",
+        name: "Ver modelos de Escultura original",
       }),
     ).toBeInTheDocument();
     expect(calls.some((url) => !url.searchParams.has("q"))).toBe(true);
@@ -372,7 +414,7 @@ describe("Tonecos canonical model discovery UI", () => {
     const { calls } = setupFetch();
     await renderCatalog();
     const first = await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
+      name: "Ver modelos de Escultura original",
     });
     expect(screen.getByRole("banner")).toHaveAttribute("data-compact", "true");
     const grid = first.closest(".grid");
@@ -381,33 +423,47 @@ describe("Tonecos canonical model discovery UI", () => {
     expect(grid).toHaveClass("md:grid-cols-3");
     expect(grid).toHaveClass("grid-cols-2");
     expect(calls[0].url.searchParams.get("limit")).toBe("36");
-    expect(screen.getByText(/Há mais modelos/)).toBeInTheDocument();
+    expect(screen.getByText(/Há mais personagens/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ver página 2" }));
     await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura seguinte",
+      name: "Ver modelos de Escultura seguinte",
     });
     expect(
       screen.getByRole("button", { name: "Voltar à página 1" }),
     ).toBeEnabled();
     expect(
-      screen.getByText("Página 2 · 1 modelo nesta página"),
+      screen.getByText("Página 2 · 1 personagem nesta página"),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Voltar à página 1" }));
     await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
+      name: "Ver modelos de Escultura original",
     });
     expect(
-      calls.filter((x) => x.url.pathname.endsWith("/api/catalog")),
+      calls.filter((x) => x.url.pathname.endsWith("/api/catalog/grouped")),
     ).toHaveLength(2);
   });
 
-  it("hides the selection action from historical catalog cards", async () => {
+  // Regression (2026-12-21, post-launch live check): the 2026-12-01 hide
+  // (ed398497, "hide selection action on catalog cards") removed the card
+  // action unconditionally. It was aimed at the public entry, but the
+  // same page serves the commercial entry, so the quote journey died at
+  // step 1 there — the selection could never leave 0 and the drawer's
+  // quote CTA stayed unreachable. PR #279 restored the action on model
+  // cards behind the commercial gate (VITE_TONECOS_COMMERCIAL_MVP ===
+  // "true" && !publicReadOnly), the same gate the drawer uses for its
+  // quote CTA. With the grouped showcase (owner decision, 2026-12-21),
+  // the list's cards are CHARACTER cards — a character is not selectable,
+  // its models are — so the restored action lives one level down, on the
+  // character page's model cards (same gate, same block; proven in
+  // CatalogCharacterModelsArcade.integration.test.tsx). These two tests
+  // pin the list side of that split.
+  it("hides the selection action from character cards outside the commercial entry", async () => {
     vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
     const { calls } = setupFetch();
     await renderCatalog();
 
     const firstLink = await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
+      name: "Ver modelos de Escultura original",
     });
     const card = firstLink.closest("article")!;
     expect(
@@ -429,11 +485,34 @@ describe("Tonecos canonical model discovery UI", () => {
     expect(calls.every((call) => call.init.method === "GET")).toBe(true);
   });
 
+  it("keeps selection per model in the commercial entry: character cards carry no selection action", async () => {
+    vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
+    vi.stubEnv("VITE_PREVIEW_READ_ONLY", "false");
+    setupFetch();
+    await renderCatalog();
+
+    const firstLink = await screen.findByRole("link", {
+      name: "Ver modelos de Escultura original",
+    });
+    const card = firstLink.closest("article")!;
+    expect(
+      within(card).queryByRole("button", {
+        name: /Adicionar.*sele\u00e7\u00e3o|Remover.*sele\u00e7\u00e3o/i,
+      }),
+    ).not.toBeInTheDocument();
+    // The journey the #279 fix restored continues on the character page:
+    // its model cards carry the action (see the character page suite).
+    expect(firstLink).toHaveAttribute(
+      "href",
+      "/modelos/personagem/escultura-original",
+    );
+  });
+
   it("keeps advanced filters compact on mobile and applies the drafted search with a category", async () => {
     const { calls } = setupFetch();
     await renderCatalog();
     await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
+      name: "Ver modelos de Escultura original",
     });
 
     const toggle = screen.getByRole("button", { name: /Filtros/ });
@@ -468,7 +547,7 @@ describe("Tonecos canonical model discovery UI", () => {
       expect(
         calls.some(
           ({ url }) =>
-            url.pathname.endsWith("/api/catalog") &&
+            url.pathname.endsWith("/api/catalog/grouped") &&
             url.searchParams.get("q") === "escultura" &&
             url.searchParams.get("category") === "originais",
         ),
@@ -495,7 +574,7 @@ describe("Tonecos canonical model discovery UI", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Buscar modelos" }));
     await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
+      name: "Ver modelos de Escultura original",
     });
     expect(
       calls.some((call) => call.url.searchParams.get("q") === "escultura"),
@@ -565,8 +644,13 @@ describe("Tonecos canonical model discovery UI", () => {
         expect(init.method).toBe("GET");
         const url = new URL(input);
         calls.push(url.pathname);
-        if (url.pathname.endsWith("/api/catalog")) {
-          return Response.json({ items: [original], nextCursor: null });
+        if (url.pathname.endsWith("/api/catalog/grouped")) {
+          return Response.json({
+            items: [originalGroup],
+            nextCursor: null,
+            totalGroups: 1,
+            totalModels: 1,
+          });
         }
         if (url.pathname.endsWith("/api/categories")) {
           categoryAttempts += 1;
@@ -582,7 +666,7 @@ describe("Tonecos canonical model discovery UI", () => {
 
     await renderCatalog();
     await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
+      name: "Ver modelos de Escultura original",
     });
     expect(calls).toHaveLength(1);
     fireEvent.focus(
@@ -602,7 +686,7 @@ describe("Tonecos canonical model discovery UI", () => {
       screen.getByRole("combobox", { name: "Filtrar por categoria" }),
     ).toBeEnabled();
     expect(categoryAttempts).toBe(2);
-    expect(calls.filter((path) => path.endsWith("/api/catalog"))).toHaveLength(
+    expect(calls.filter((path) => path.endsWith("/api/catalog/grouped"))).toHaveLength(
       1,
     );
   });
@@ -616,8 +700,13 @@ describe("Tonecos canonical model discovery UI", () => {
         expect(init.method).toBe("GET");
         const url = new URL(input);
         calls.push(url.pathname);
-        if (url.pathname.endsWith("/api/catalog")) {
-          return Response.json({ items: [original], nextCursor: null });
+        if (url.pathname.endsWith("/api/catalog/grouped")) {
+          return Response.json({
+            items: [originalGroup],
+            nextCursor: null,
+            totalGroups: 1,
+            totalModels: 1,
+          });
         }
         if (url.pathname.endsWith("/api/franchises")) {
           franchiseAttempts += 1;
@@ -641,7 +730,7 @@ describe("Tonecos canonical model discovery UI", () => {
 
     await renderCatalog();
     await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
+      name: "Ver modelos de Escultura original",
     });
     fireEvent.focus(
       screen.getByRole("combobox", { name: "Filtrar por franquia" }),
@@ -660,7 +749,7 @@ describe("Tonecos canonical model discovery UI", () => {
       screen.getByRole("combobox", { name: "Filtrar por franquia" }),
     ).toBeEnabled();
     expect(franchiseAttempts).toBe(2);
-    expect(calls.filter((path) => path.endsWith("/api/catalog"))).toHaveLength(
+    expect(calls.filter((path) => path.endsWith("/api/catalog/grouped"))).toHaveLength(
       1,
     );
   });
@@ -683,11 +772,16 @@ describe("Tonecos canonical model discovery UI", () => {
     let attempts = 0;
     const fetcher = vi.fn(async (input: string, init: RequestInit) => {
       expect(init.method).toBe("GET");
-      expect(new URL(input).pathname.endsWith("/api/catalog")).toBe(true);
+      expect(new URL(input).pathname.endsWith("/api/catalog/grouped")).toBe(true);
       attempts += 1;
       return attempts === 1
         ? new Response("Unavailable", { status: 503 })
-        : Response.json({ items: [original], nextCursor: null });
+        : Response.json({
+            items: [originalGroup],
+            nextCursor: null,
+            totalGroups: 1,
+            totalModels: 1,
+          });
     });
     vi.stubGlobal("fetch", fetcher);
     await renderCatalog();
@@ -696,12 +790,12 @@ describe("Tonecos canonical model discovery UI", () => {
     );
     expect(
       screen.queryByRole("link", {
-        name: "Ver detalhes de Escultura original",
+        name: "Ver modelos de Escultura original",
       }),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
     await screen.findByRole("link", {
-      name: "Ver detalhes de Escultura original",
+      name: "Ver modelos de Escultura original",
     });
     expect(attempts).toBe(2);
   });
@@ -753,10 +847,19 @@ it("returns to the same catalog search and folder filters after opening a model"
           version: 1,
         });
       }
+      if (path.endsWith("/api/catalog/character")) {
+        return Response.json({
+          items: [original],
+          nextCursor: null,
+          totalModels: 1,
+        });
+      }
       return listFetch(input, init);
     }),
   );
   const { default: Models } = await import("./CatalogModelsArcade");
+  const { default: Character } =
+    await import("./CatalogCharacterModelsArcade");
   const { default: Details } = await import("./catalog/CanonicalModelDetails");
   const { CatalogBrowsingProvider } =
     await import("@/services/catalog/catalog-browsing-context");
@@ -769,11 +872,20 @@ it("returns to the same catalog search and folder filters after opening a model"
         <MemoryRouter initialEntries={[startingPath]}>
           <Routes>
             <Route path="/modelos" element={<Models />} />
+            <Route
+              path="/modelos/personagem/:slug"
+              element={<Character />}
+            />
             <Route path="/modelos/:id" element={<Details />} />
           </Routes>
         </MemoryRouter>
       </CatalogBrowsingProvider>
     </QueryClientProvider>,
+  );
+  fireEvent.click(
+    await screen.findByRole("link", {
+      name: "Ver modelos de Escultura original",
+    }),
   );
   fireEvent.click(
     await screen.findByRole("link", {
@@ -784,7 +896,7 @@ it("returns to the same catalog search and folder filters after opening a model"
   expect(back).toHaveAttribute("href", startingPath);
   fireEvent.click(back);
   await screen.findByRole("link", {
-    name: "Ver detalhes de Escultura original",
+    name: "Ver modelos de Escultura original",
   });
   expect(
     screen.getByRole("textbox", { name: "Pesquisar modelos" }),
@@ -799,7 +911,7 @@ it("returns to the same catalog search and folder filters after opening a model"
     "esculturas/classicas",
   );
   const catalogReads = calls.filter((call) =>
-    call.url.pathname.endsWith("/api/catalog"),
+    call.url.pathname.endsWith("/api/catalog/grouped"),
   );
   expect(catalogReads.length).toBeGreaterThan(0);
   expect(
@@ -854,10 +966,19 @@ it("hides card selection and preserves page two across model detail navigation",
           version: 1,
         });
       }
+      if (pathname.endsWith("/api/catalog/character")) {
+        return Response.json({
+          items: [second],
+          nextCursor: null,
+          totalModels: 1,
+        });
+      }
       return fetcher(input, init);
     }),
   );
   const { default: Models } = await import("./CatalogModelsArcade");
+  const { default: Character } =
+    await import("./CatalogCharacterModelsArcade");
   const { default: Details } = await import("./catalog/CanonicalModelDetails");
   const { CatalogBrowsingProvider } =
     await import("@/services/catalog/catalog-browsing-context");
@@ -870,6 +991,10 @@ it("hides card selection and preserves page two across model detail navigation",
         <MemoryRouter initialEntries={["/modelos"]}>
           <Routes>
             <Route path="/modelos" element={<Models />} />
+            <Route
+              path="/modelos/personagem/:slug"
+              element={<Character />}
+            />
             <Route path="/modelos/:id" element={<Details />} />
           </Routes>
         </MemoryRouter>
@@ -877,7 +1002,7 @@ it("hides card selection and preserves page two across model detail navigation",
     </QueryClientProvider>,
   );
   const firstCard = await screen.findByRole("link", {
-    name: "Ver detalhes de Escultura original",
+    name: "Ver modelos de Escultura original",
   });
   expect(
     within(firstCard.closest("article")!).queryByRole("button", {
@@ -889,7 +1014,7 @@ it("hides card selection and preserves page two across model detail navigation",
     screen.getByRole("button", { name: /Pr\u00f3xima p\u00e1gina/ }),
   );
   const nextCard = await screen.findByRole("link", {
-    name: "Ver detalhes de Escultura seguinte",
+    name: "Ver modelos de Escultura seguinte",
   });
   expect(
     within(nextCard.closest("article")!).queryByRole("button", {
@@ -898,6 +1023,11 @@ it("hides card selection and preserves page two across model detail navigation",
   ).not.toBeInTheDocument();
 
   fireEvent.click(nextCard);
+  fireEvent.click(
+    await screen.findByRole("link", {
+      name: "Ver detalhes de Escultura seguinte",
+    }),
+  );
   const back = await screen.findByRole("link", {
     name: /Voltar ao cat\u00e1logo/,
   });
@@ -905,11 +1035,11 @@ it("hides card selection and preserves page two across model detail navigation",
   fireEvent.click(back);
 
   const returnedCard = await screen.findByRole("link", {
-    name: "Ver detalhes de Escultura seguinte",
+    name: "Ver modelos de Escultura seguinte",
   });
   await waitFor(() => expect(returnedCard).toHaveFocus());
   expect(
-    screen.getByText(/P\u00e1gina 2 \u00b7 1 modelo nesta p\u00e1gina/),
+    screen.getByText(/P\u00e1gina 2 \u00b7 1 personagem nesta p\u00e1gina/),
   ).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: /P\u00e1gina anterior/ }),
@@ -1133,9 +1263,12 @@ describe("Tonecos shareable model detail UI", () => {
     expect(
       screen.queryByText("Nenhuma imagem publicada nesta galeria."),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Imagens publicadas").parentElement?.querySelector("dd"),
-    ).toHaveTextContent("Indisponível");
+    // Auditoria UI/UX item 10 (leva 2): a linha "Imagens publicadas" saiu
+    // do <dl> público da ficha — status de sistema ("Verificando…",
+    // "Indisponível", contagem) não é atributo da peça. As verificações
+    // de galeria destes testes passam a se provar pelas imagens
+    // renderizadas, pelos alertas e pelas chamadas, sem a leitura do <dd>.
+    expect(screen.queryByText("Imagens publicadas")).not.toBeInTheDocument();
   });
 });
 
@@ -1143,7 +1276,7 @@ it("discovers and filters franchises on demand without catalog-wide requests", a
   const { calls } = setupFetch();
   await renderCatalog("/modelos?category=originais");
   await screen.findByRole("link", {
-    name: "Ver detalhes de Escultura original",
+    name: "Ver modelos de Escultura original",
   });
   expect(
     calls.filter((c) => c.url.pathname.endsWith("/api/franchises")),
@@ -1174,7 +1307,7 @@ it("discovers and filters franchises on demand without catalog-wide requests", a
     expect(
       calls.some(
         (c) =>
-          c.url.pathname.endsWith("/api/catalog") &&
+          c.url.pathname.endsWith("/api/catalog/grouped") &&
           c.url.searchParams.get("franchise") === "autoral",
       ),
     ).toBe(true);
@@ -1186,7 +1319,7 @@ it("only searches franchise names when explicitly requested, with an indexed bou
   const { calls } = setupFetch();
   await renderCatalog("/modelos?category=originais");
   await screen.findByRole("link", {
-    name: "Ver detalhes de Escultura original",
+    name: "Ver modelos de Escultura original",
   });
   const search = screen.getByRole("textbox", { name: "Pesquisar franquias" });
   fireEvent.change(search, { target: { value: "autoral" } });
@@ -1212,9 +1345,9 @@ it("preserves a canonical folder filter through model reads and clears it explic
     "/modelos?category=originais&franchise=autoral&folder=personagens",
   );
   await screen.findByRole("link", {
-    name: "Ver detalhes de Escultura original",
+    name: "Ver modelos de Escultura original",
   });
-  const requests = calls.filter((c) => c.url.pathname.endsWith("/api/catalog"));
+  const requests = calls.filter((c) => c.url.pathname.endsWith("/api/catalog/grouped"));
   expect(requests).toHaveLength(1);
   expect(requests[0].url.searchParams.get("category")).toBe("originais");
   expect(requests[0].url.searchParams.get("franchise")).toBe("autoral");
@@ -1225,7 +1358,7 @@ it("preserves a canonical folder filter through model reads and clears it explic
     expect(
       calls.some(
         (c) =>
-          c.url.pathname.endsWith("/api/catalog") &&
+          c.url.pathname.endsWith("/api/catalog/grouped") &&
           !c.url.searchParams.has("folder"),
       ),
     ).toBe(true);
@@ -1239,7 +1372,7 @@ it("blocks multi-page cursor cycles but still allows revisiting the next cached 
     vi.fn(async (input: string, init: RequestInit) => {
       expect(init.method).toBe("GET");
       const url = new URL(input);
-      if (!url.pathname.endsWith("/api/catalog")) {
+      if (!url.pathname.endsWith("/api/catalog/grouped")) {
         throw new Error("unexpected_catalog_endpoint: " + url.pathname);
       }
       const cursor = url.searchParams.get("cursor");
@@ -1252,24 +1385,33 @@ it("blocks multi-page cursor cycles but still allows revisiting the next cached 
         name: "Escultura " + pageIndex,
         code: "TS-" + pageIndex,
       };
+      const group = {
+        name: model.name.toLowerCase(),
+        franchise_slug: "autoral",
+        model_count: 1,
+        image_count: model.image_count,
+        representative: model,
+      };
       return Response.json({
-        items: [model],
+        items: [group],
         nextCursor:
           pageIndex === 1
             ? "page-two"
             : pageIndex === 2
               ? "page-three"
               : "page-two",
+        totalGroups: 3,
+        totalModels: 3,
       });
     }),
   );
 
   await renderCatalog();
-  await screen.findByRole("link", { name: "Ver detalhes de Escultura 1" });
+  await screen.findByRole("link", { name: "Ver modelos de Escultura 1" });
   fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
-  await screen.findByRole("link", { name: "Ver detalhes de Escultura 2" });
+  await screen.findByRole("link", { name: "Ver modelos de Escultura 2" });
   fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
-  await screen.findByRole("link", { name: "Ver detalhes de Escultura 3" });
+  await screen.findByRole("link", { name: "Ver modelos de Escultura 3" });
   expect(screen.getByRole("button", { name: "Próxima página" })).toBeDisabled();
   expect(screen.getByRole("status")).toHaveTextContent(
     "retornaria a uma página já visitada",
@@ -1277,10 +1419,10 @@ it("blocks multi-page cursor cycles but still allows revisiting the next cached 
   expect(cursors).toEqual(["", "page-two", "page-three"]);
 
   fireEvent.click(screen.getByRole("button", { name: "Página anterior" }));
-  await screen.findByRole("link", { name: "Ver detalhes de Escultura 2" });
+  await screen.findByRole("link", { name: "Ver modelos de Escultura 2" });
   expect(screen.getByRole("button", { name: "Próxima página" })).toBeEnabled();
   fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
-  await screen.findByRole("link", { name: "Ver detalhes de Escultura 3" });
+  await screen.findByRole("link", { name: "Ver modelos de Escultura 3" });
   expect(cursors).toEqual(["", "page-two", "page-three"]);
 });
 
@@ -1291,6 +1433,6 @@ it("does not issue catalog reads when folder scope is absent", async () => {
     await screen.findByText(/A pasta requer uma categoria/i),
   ).toBeInTheDocument();
   expect(
-    calls.filter((c) => c.url.pathname.endsWith("/api/catalog")),
+    calls.filter((c) => c.url.pathname.endsWith("/api/catalog/grouped")),
   ).toHaveLength(0);
 });

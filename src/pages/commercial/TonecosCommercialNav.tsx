@@ -62,7 +62,7 @@ export default function TonecosCommercialNav() {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-4 py-3 sm:px-6">
         <Link
           to="/"
-          className="min-h-11 py-1 text-2xl font-black tracking-widest text-[hsl(var(--gold-accent))]"
+          className="min-h-11 py-1 text-2xl font-black tracking-widest text-[hsl(var(--gold-accent))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           {BRAND_SHORT_NAME}
         </Link>
@@ -91,7 +91,7 @@ export default function TonecosCommercialNav() {
               onClick={() => setMenuOpen(false)}
               aria-current={isActive(item.href) ? "page" : undefined}
               className={
-                "inline-flex min-h-11 items-center whitespace-nowrap px-2 py-2 font-mono text-[10px] uppercase tracking-wider hover:text-[hsl(var(--gold-accent))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:px-0 lg:py-0 " +
+                "inline-flex min-h-11 items-center whitespace-nowrap px-2 py-2 font-mono text-xs uppercase tracking-wider hover:text-[hsl(var(--gold-accent))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 lg:px-0 lg:py-0 " +
                 (isActive(item.href)
                   ? "text-[hsl(var(--gold-accent))]"
                   : "text-white/70")

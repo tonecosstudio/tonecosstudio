@@ -24,7 +24,13 @@ function pageResponse(rows, total) {
 // Stub PostgREST: models only exist behind the sitemap slugs RPC (the
 // direct table read is revoked); categories still come from the table;
 // collections come from the public collections table (RLS public read).
-function stubFetcher({ modelRows, modelTotal, requested }) {
+function stubFetcher({
+  modelRows,
+  modelTotal,
+  requested,
+  collectionRows = [{ slug: "akatsuki" }],
+  collectionTotal = 1,
+}) {
   return async (url) => {
     const parsed = new URL(url);
     requested.push(parsed.pathname + parsed.search);
@@ -36,7 +42,7 @@ function stubFetcher({ modelRows, modelTotal, requested }) {
       return pageResponse([{ slug: "animes" }], 1);
     }
     if (parsed.pathname.endsWith("/rest/v1/collections")) {
-      return pageResponse([{ slug: "akatsuki" }], 1);
+      return pageResponse(collectionRows, collectionTotal);
     }
     return new Response("unexpected resource", { status: 404 });
   };
@@ -97,6 +103,37 @@ test("model slugs are read through the sitemap RPC, never the table", async () =
       collectionsRead.includes("status=eq.active"),
     "the collections read repeats the public-read predicate (is_active AND status = active)",
   );
+});
+
+test("zero active collections generates the sitemap without the collections child", async () => {
+  const requested = [];
+  const fetcher = stubFetcher({
+    modelRows: [{ slug: "modelo-a" }],
+    modelTotal: 1,
+    requested,
+    collectionRows: [],
+    collectionTotal: 0,
+  });
+  await withDist(async (dist) => {
+    const result = await generateCatalogSitemap({
+      origin: "https://tonartstudio.com.br",
+      env,
+      dist,
+      staticSitemap: "<urlset/>",
+      fetcher,
+      now: new Date("2026-12-21T00:00:00Z"),
+    });
+    assert.equal(result.modelCount, 1);
+    assert.equal(result.categoryCount, 1);
+    assert.equal(result.collectionCount, 0);
+    assert.ok(!result.files.includes("sitemap-colecoes.xml"));
+    await assert.rejects(readFile(new URL("sitemap-colecoes.xml", dist), "utf8"));
+    const index = await readFile(new URL("sitemap.xml", dist), "utf8");
+    assert.doesNotMatch(index, /sitemap-colecoes\.xml/);
+    assert.match(index, /sitemap-modelos-0001\.xml/);
+    const modelos = await readFile(new URL("sitemap-modelos-0001.xml", dist), "utf8");
+    assert.match(modelos, /https:\/\/tonartstudio\.com\.br\/modelos\/modelo-a/);
+  });
 });
 
 test("a short read against the reported count fails closed", async () => {

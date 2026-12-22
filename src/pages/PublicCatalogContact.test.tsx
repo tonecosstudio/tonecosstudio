@@ -6,7 +6,11 @@ import { PUBLIC_ROUTES } from "@/config/routes";
 import PublicCatalogContact from "./PublicCatalogContact";
 
 vi.mock("@/config/constants", () => ({
-  CONTACT: { CONTACT_EMAIL: "atendimento@example.com" },
+  CONTACT: {
+    CONTACT_EMAIL: "atendimento@example.com",
+    INSTAGRAM_URL: "https://www.instagram.com/tonecosstudios/",
+    DIRECT_URL: "https://ig.me/m/tonecosstudios",
+  },
 }));
 vi.mock("@/components/layouts/Page", () => ({
   Page: ({ children }: { children: ReactNode }) => <main>{children}</main>,
@@ -67,6 +71,19 @@ describe("TONART catalog contact commercial flag", () => {
     expect(
       screen.getByText(/Nenhum pagamento é realizado nesta etapa/),
     ).toBeInTheDocument();
+  });
+
+  it("shows the official Instagram channels alongside the quote path", () => {
+    mount();
+    expect(
+      screen.getByRole("link", { name: "CHAMAR NO INSTAGRAM" }),
+    ).toHaveAttribute("href", "https://ig.me/m/tonecosstudios");
+    expect(
+      screen.getByRole("link", { name: "@tonecosstudios" }),
+    ).toHaveAttribute(
+      "href",
+      "https://www.instagram.com/tonecosstudios/",
+    );
   });
 
   it("keeps the quote CTA closed in a read-only preview", () => {

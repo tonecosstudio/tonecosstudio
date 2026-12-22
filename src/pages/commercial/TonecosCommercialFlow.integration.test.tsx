@@ -309,9 +309,11 @@ describe("TONART commercial screens: account → request → history → respons
     expect(
       screen.queryByRole("link", { name: "Criar conta" }),
     ).not.toBeInTheDocument();
+    // UI/UX audit 2026-12-21, item 3: the account notice no longer opens
+    // the quote page; the page starts with the visitor's task.
     expect(
-      screen.getByText(/Sistema de conta em preparação/),
-    ).toBeInTheDocument();
+      screen.queryByText(/Sistema de conta em preparação/),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Enviar solicitação" }),
     ).not.toBeInTheDocument();
@@ -1652,6 +1654,70 @@ describe("TONART commercial screens: account → request → history → respons
     ).toBeInTheDocument();
   });
 
+  it("asks a guest to use an account instead of the email draft once accounts are public", async () => {
+    mocks.getUser.mockResolvedValue(null);
+    mocks.signupAvailability.mockReturnValue("enabled");
+    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "true");
+    renderApp("/solicitar-orcamento", true);
+    expect(
+      await screen.findByRole("link", { name: "Entrar" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Criar conta" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/ficam registrados na sua conta/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Pedir orçamento por e-mail" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Ver e copiar texto do orçamento/),
+    ).not.toBeInTheDocument();
+    expect(mocks.submit).not.toHaveBeenCalled();
+  });
+
+  it("offers only sign-in for the quote when accounts are public but signup is closed", async () => {
+    mocks.getUser.mockResolvedValue(null);
+    mocks.signupAvailability.mockReturnValue("disabled");
+    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "true");
+    renderApp("/solicitar-orcamento", true);
+    expect(
+      await screen.findByRole("link", { name: "Entrar" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Criar conta" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Pedir orçamento por e-mail" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/cadastro de novas contas está fechado/i),
+    ).toBeInTheDocument();
+    expect(mocks.submit).not.toHaveBeenCalled();
+  });
+
+  it("sends an incomplete profile to the account instead of the email path once accounts are public", async () => {
+    mocks.getProfile.mockResolvedValueOnce({
+      id: USER,
+      email: "cliente@example.com",
+      full_name: null,
+      phone: null,
+    });
+    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "true");
+    renderApp("/solicitar-orcamento", true);
+    expect(
+      await screen.findByRole("link", { name: "Completar meu cadastro" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Pedir orçamento por e-mail" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Enviar solicitação" }),
+    ).not.toBeInTheDocument();
+    expect(mocks.submit).not.toHaveBeenCalled();
+  });
+
   it("shows account confirmation instead of claiming that signup is already active", async () => {
     mocks.getUser.mockResolvedValue(null);
     mocks.signUp.mockResolvedValue({
@@ -1679,7 +1745,7 @@ describe("TONART commercial screens: account → request → history → respons
     fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
     expect(
       await screen.findByText(
-        "Solicitação processada. Se esta for uma nova conta, verifique o e-mail de confirmação, inclusive no spam. Se já tem cadastro, entre com sua senha ou use a recuperação de acesso.",
+        "Solicitação processada. É uma conta nova? Verifique o e-mail de confirmação, inclusive no spam. Já tem cadastro? Entre com sua senha ou use a recuperação de acesso.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();

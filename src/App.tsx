@@ -40,6 +40,9 @@ const TonecosCoinsPage = lazy(
 const ArcadeLab = lazy(() => import("./pages/ArcadeLab"));
 const CatalogArcade = lazy(() => import("./pages/CatalogArcade"));
 const CatalogModelsArcade = lazy(() => import("./pages/CatalogModelsArcade"));
+const CatalogCharacterModelsArcade = lazy(
+  () => import("./pages/CatalogCharacterModelsArcade"),
+);
 const CatalogCharacterArcade = lazy(
   () => import("./pages/CatalogCharacterArcade"),
 );
@@ -240,6 +243,10 @@ function AppContent() {
                   <Route
                     path={PUBLIC_ROUTES.catalogModels}
                     element={<CatalogModelsArcade />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.catalogCharacterModels}
+                    element={<CatalogCharacterModelsArcade />}
                   />
                   <Route
                     path={PUBLIC_ROUTES.catalogCharacter}

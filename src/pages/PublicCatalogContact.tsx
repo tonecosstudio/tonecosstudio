@@ -1,7 +1,7 @@
 /** Shared contact page; commercial quote CTA stays isolated behind build-time flags. */
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Mail } from "lucide-react";
+import { AtSign, Mail } from "lucide-react";
 import { Page } from "@/components/layouts/Page";
 import {
   ArcadeCard,
@@ -123,9 +123,6 @@ export default function PublicCatalogContact() {
               className="mx-auto h-7 w-7 text-[hsl(var(--gold-accent))]"
               aria-hidden="true"
             />
-            <h2 className="text-lg font-medium text-[hsl(0,0%,94%)]">
-              {topic?.heading ?? "FALE COM A TONART"}
-            </h2>
             <p className="text-sm text-[hsl(0,0%,65%)]">
               {topic
                 ? topic.description
@@ -185,6 +182,26 @@ export default function PublicCatalogContact() {
                   EXPLORAR MODELOS
                 </Link>
               ) : null}
+              <a
+                href={CONTACT.DIRECT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center justify-center border border-[hsl(var(--gold-accent))] px-5 font-mono text-xs uppercase tracking-[0.1em] text-[hsl(var(--gold-accent))] transition-colors hover:bg-[hsl(var(--gold-accent)/0.08)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[hsl(var(--gold-accent))]"
+              >
+                CHAMAR NO INSTAGRAM
+              </a>
+              <a
+                href={CONTACT.INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-sm text-[hsl(0,0%,78%)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[hsl(var(--gold-accent))]"
+              >
+                <AtSign
+                  className="h-4 w-4 text-[hsl(var(--gold-accent))]"
+                  aria-hidden="true"
+                />
+                @tonecosstudios
+              </a>
             </div>
             {topic && emailHref ? (
               <p className="text-xs leading-6 text-[hsl(0,0%,60%)]">

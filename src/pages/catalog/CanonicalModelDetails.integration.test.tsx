@@ -1031,9 +1031,12 @@ describe("published model/gallery identity on the public detail page", () => {
     expect(
       screen.getByRole("link", { name: "Voltar ao catálogo" }),
     ).toHaveAttribute("href", "/modelos");
-    expect(
-      screen.getByText("Imagens publicadas").parentElement?.querySelector("dd"),
-    ).toHaveTextContent("1");
+    // Auditoria UI/UX item 10 (leva 2): a linha "Imagens publicadas" saiu
+    // do <dl> público da ficha — status de sistema ("Verificando…",
+    // "Indisponível", contagem) não é atributo da peça. As verificações
+    // de galeria destes testes passam a se provar pelas imagens
+    // renderizadas, pelos alertas e pelas chamadas, sem a leitura do <dd>.
+    expect(screen.queryByText("Imagens publicadas")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Carregar mais imagens" }),
     ).not.toBeInTheDocument();
@@ -1285,9 +1288,8 @@ describe("published model/gallery identity on the public detail page", () => {
     expect(
       screen.queryByRole("button", { name: "Carregar mais imagens" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Imagens publicadas").parentElement?.querySelector("dd"),
-    ).toHaveTextContent("2");
+    // Item 10 (leva 2): sem a linha "Imagens publicadas" no <dl> público.
+    expect(screen.queryByText("Imagens publicadas")).not.toBeInTheDocument();
     // One detail request and two gallery pages, never the stale third cursor.
     expect(io).toHaveBeenCalledTimes(3);
   });
@@ -1385,9 +1387,8 @@ describe("published model/gallery identity on the public detail page", () => {
   it("blocks a truncated gallery with no next cursor rather than showing a false total", async () => {
     const { io } = mountGallery({ total: 2, incompleteWithoutCursor: true });
     await screen.findByText("A galeria não pôde ser carregada.");
-    expect(
-      screen.getByText("Imagens publicadas").parentElement?.querySelector("dd"),
-    ).toHaveTextContent("Indisponível");
+    // Item 10 (leva 2): sem a linha "Imagens publicadas" no <dl> público.
+    expect(screen.queryByText("Imagens publicadas")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Ver imagem 1 de Animal original" }),
     ).not.toBeInTheDocument();
@@ -1407,9 +1408,8 @@ describe("published model/gallery identity on the public detail page", () => {
     );
 
     await screen.findByText("A galeria não pôde ser carregada.");
-    expect(
-      screen.getByText("Imagens publicadas").parentElement?.querySelector("dd"),
-    ).toHaveTextContent("Indisponível");
+    // Item 10 (leva 2): sem a linha "Imagens publicadas" no <dl> público.
+    expect(screen.queryByText("Imagens publicadas")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Ver imagem 1 de Animal original" }),
     ).not.toBeInTheDocument();
@@ -1457,13 +1457,10 @@ describe("published model/gallery identity on the public detail page", () => {
     await screen
       .findByRole("alert", { name: "" })
       .catch(() => screen.getByText("A galeria não pôde ser carregada."));
-    await waitFor(() => {
-      expect(
-        screen
-          .getByText("Imagens publicadas")
-          .parentElement?.querySelector("dd"),
-      ).toHaveTextContent("Indisponível");
-    });
+    // Item 10 (leva 2): sem a linha "Imagens publicadas" no <dl> público;
+    // o total travado se prova pela ausência das imagens (o alerta acima
+    // já sincroniza o estado de erro da galeria).
+    expect(screen.queryByText("Imagens publicadas")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Ver imagem 1 de Animal original" }),
     ).not.toBeInTheDocument();
@@ -1476,9 +1473,8 @@ describe("published model/gallery identity on the public detail page", () => {
       coverKey: "media/mdl-other/1/card.webp",
     });
     await screen.findByText("A galeria não pôde ser carregada.");
-    expect(
-      screen.getByText("Imagens publicadas").parentElement?.querySelector("dd"),
-    ).toHaveTextContent("Indisponível");
+    // Item 10 (leva 2): sem a linha "Imagens publicadas" no <dl> público.
+    expect(screen.queryByText("Imagens publicadas")).not.toBeInTheDocument();
     expect(io).toHaveBeenCalledTimes(2);
   });
 });

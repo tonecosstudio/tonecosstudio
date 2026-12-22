@@ -54,7 +54,10 @@
  *                              count is data-driven, never hardcoded)
  *   sitemap-colecoes.xml       /colecoes/<collection slug>, read from
  *                              the public collections surface in slug
- *                              order (data-driven count, never hardcoded)
+ *                              order (data-driven count, never hardcoded);
+ *                              omitted entirely when the public read
+ *                              returns zero active collections (the
+ *                              dormant state — see the exception below)
  *   sitemap-modelos-0001.xml   /modelos/<slug> in chunks of 20,000
  *   sitemap-modelos-0002.xml   (23,318 models => 2 files today)
  *
@@ -67,6 +70,16 @@
  * or a collected-vs-reported count mismatch throws and fails the whole
  * release build — an indexing release with an empty or stale sitemap is
  * worse than a postponed release. The previous deployment stays live.
+ *
+ * Single exception: zero active collections does NOT fail the build.
+ * Collections are the subscription product and stay dormant until the
+ * first one is activated, so an empty public collections read is a
+ * legitimate state, not a broken catalog: the sitemap is generated
+ * without the collections child and a warning is logged. (This exception
+ * exists because the 2026-12-21 launch build failed on exactly this
+ * throw with N = 0 as the correct state of the database.) Empty models
+ * or categories reads still fail closed — the catalog itself is never
+ * legitimately empty.
  */
 import { writeFile } from "node:fs/promises";
 
@@ -262,7 +275,11 @@ export async function generateCatalogSitemap({
     "slug.asc",
   );
   if (collectionSlugs.length === 0) {
-    throw new Error("Catalog sitemap: the public read returned no active collections");
+    // Legitimate dormant state, not a read failure (see the header):
+    // warn and generate the sitemap without the collections child.
+    console.warn(
+      "Catalog sitemap: the public read returned no active collections; generating the sitemap without sitemap-colecoes.xml",
+    );
   }
 
   const children = [];
@@ -279,14 +296,16 @@ export async function generateCatalogSitemap({
   );
   children.push("sitemap-categorias.xml");
 
-  await writeFile(
-    new URL("sitemap-colecoes.xml", dist),
-    renderUrlset(
-      collectionSlugs.map((slug) => origin + "/colecoes/" + encodeURIComponent(slug)),
-    ),
-    "utf8",
-  );
-  children.push("sitemap-colecoes.xml");
+  if (collectionSlugs.length > 0) {
+    await writeFile(
+      new URL("sitemap-colecoes.xml", dist),
+      renderUrlset(
+        collectionSlugs.map((slug) => origin + "/colecoes/" + encodeURIComponent(slug)),
+      ),
+      "utf8",
+    );
+    children.push("sitemap-colecoes.xml");
+  }
 
   for (let start = 0, index = 1; start < modelSlugs.length; start += CHUNK_SIZE, index += 1) {
     const name = "sitemap-modelos-" + String(index).padStart(4, "0") + ".xml";

@@ -803,6 +803,7 @@ export default function CanonicalModelDetails() {
                               kind={tag.kind}
                               label={tag.label}
                               provisional={tag.provisional}
+                              provisionalLabel={false}
                               onClick={tag.onClick}
                             />
                           ))}
@@ -815,14 +816,15 @@ export default function CanonicalModelDetails() {
                       ) : null}
                     </header>
 
-                    <p className="whitespace-pre-line leading-relaxed text-[hsl(0,0%,70%)]">
-                      {model.description ||
-                        "Explore as imagens e as informações desta referência digital do acervo TONART."}
-                    </p>
+                    {model.description ? (
+                      <p className="whitespace-pre-line leading-relaxed text-[hsl(0,0%,70%)]">
+                        {model.description}
+                      </p>
+                    ) : null}
 
                     <dl className="grid grid-cols-1 gap-4 border-y border-[hsl(0,0%,15%)] py-5 text-sm min-[420px]:grid-cols-2">
                       <div>
-                        <dt className="text-[hsl(0,0%,56%)]">Código</dt>
+                        <dt className="text-[hsl(0,0%,56%)]">Referência</dt>
                         <dd className="mt-1 min-w-0 break-all font-medium">
                           {model.code}
                         </dd>
@@ -851,25 +853,6 @@ export default function CanonicalModelDetails() {
                           </dd>
                         </div>
                       ) : null}
-                      <div>
-                        <dt className="text-[hsl(0,0%,56%)]">
-                          Imagens publicadas
-                        </dt>
-                        <dd className="mt-1 font-medium">
-                          {mediaUnderReview
-                            ? coverReleased
-                              ? "1 imagem disponível"
-                              : "Indisponível"
-                            : galleryQuery.isError ||
-                                duplicateGalleryIdentity ||
-                                inconsistentGalleryCount
-                              ? "Indisponível"
-                              : (galleryQuery.data?.pages[0]?.total ??
-                                (model.galleryVersion > 0
-                                  ? "Verificando…"
-                                  : "Indisponível"))}
-                        </dd>
-                      </div>
                     </dl>
 
                     <p className="text-sm leading-relaxed text-[hsl(0,0%,56%)]">

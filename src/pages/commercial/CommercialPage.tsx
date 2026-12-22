@@ -2,7 +2,7 @@ import type { PropsWithChildren } from "react";
 import SEOHead from "@/components/SEOHead";
 
 export const fieldClass =
-  "min-h-11 w-full rounded-sm border border-white/20 bg-black/20 px-3 py-2 text-sm text-white outline-none placeholder:text-white/30 focus:border-[hsl(var(--gold-accent))]";
+  "min-h-11 w-full rounded-sm border border-white/20 bg-black/20 px-3 py-2 text-sm text-white outline-none placeholder:text-white/50 focus:border-[hsl(var(--gold-accent))]";
 export const actionClass =
   "inline-flex min-h-11 items-center justify-center rounded-sm border border-[hsl(var(--gold-accent))] bg-[hsl(var(--gold-accent))] px-5 py-2 text-sm font-semibold text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40";
 export const secondaryClass =

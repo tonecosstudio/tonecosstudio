@@ -74,7 +74,20 @@ it("keeps account entry points honest in read-only preview and signup journeys",
   // está configurada, sempre via buildSafeMailtoHref — nunca um
   // endereço de fachada.
   expect(contact).toContain("buildSafeMailtoHref(CONTACT.CONTACT_EMAIL)");
-  expect(contact).toContain("https://ig.me/m/tonecosstudios");
+  // Decisão (FIX-CONTATO-CANAIS, 2026-12-21): as URLs dos canais
+  // oficiais viraram fonte única em CONTACT (@/config/constants),
+  // consumida pela ContactArcade e pela página de contato do
+  // catálogo público (PublicCatalogContact). O endereço literal
+  // passa a ser asseverado na constante; nas páginas, o que se
+  // protege é o consumo da fonte única.
+  const constants = readFileSync(
+    resolve(process.cwd(), "src/config/constants.ts"),
+    "utf8",
+  );
+  expect(constants).toContain("https://ig.me/m/tonecosstudios");
+  expect(constants).toContain("https://www.instagram.com/tonecosstudios/");
+  expect(contact).toContain("CONTACT.DIRECT_URL");
+  expect(contact).toContain("CONTACT.INSTAGRAM_URL");
   expect(contact).not.toContain("useContactFormSubmission");
   expect(contact).not.toContain("contact-service");
   expect(contact).not.toContain("<form");
@@ -231,8 +244,13 @@ it("routes model discovery to the canonical gateway and preserves shareable link
     resolve(process.cwd(), "src/pages/catalog/ModelDetailsRoute.tsx"),
     "utf8",
   );
-  expect(page).toContain("gateway!.listPage(");
-  expect(page).toContain("catalogModelDetailsPath(model.slug)");
+  expect(page).toContain("gateway!.listGroupedPage(");
+  const characterPage = readFileSync(
+    resolve(process.cwd(), "src/pages/CatalogCharacterModelsArcade.tsx"),
+    "utf8",
+  );
+  expect(characterPage).toContain("gateway!.listCharacterModels(");
+  expect(characterPage).toContain("catalogModelDetailsPath(model.slug)");
   expect(page).toContain("toggleCanonicalSelection(");
   expect(page).toContain("MAX_CANONICAL_SELECTION");
   expect(page).toContain("Nenhum orçamento foi enviado.");

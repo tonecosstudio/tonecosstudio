@@ -32,12 +32,39 @@ export function catalogTagLabel(label: string): string {
   return label;
 }
 
+/**
+ * Working names left by curation (placeholders such as "A CONFIRMAR",
+ * punctuation-only strings) are internal annotations, never public copy.
+ */
+export function isProvisionalCatalogName(name: string): boolean {
+  const normalized = normalizeCategoryLabel(name);
+  if (!normalized) return true;
+  if (/^[\s\-\u2014\u2013_.,;:()[\]]*$/.test(normalized)) return true;
+  return (
+    normalized.includes("a confirmar") ||
+    normalized.includes("a definir") ||
+    normalized.includes("provisorio") ||
+    normalized.includes("sem nome")
+  );
+}
+
 /** Small editorial display corrections; canonical catalog values stay unchanged. */
 export function catalogModelDisplayName(model: {
   slug: string;
   name: string;
+  franchise?: string;
+  tags?: CatalogTag[];
 }): string {
-  return model.slug === "a-mascara-a-mascara" ? "O Máscara" : model.name;
+  if (model.slug === "a-mascara-a-mascara") return "O Máscara";
+  if (!isProvisionalCatalogName(model.name)) return model.name;
+  // Provisional working name: fall back to the record's character or
+  // franchise, never the raw string (UI/UX audit 2026-12-21, item 2).
+  const character = model.tags?.find((tag) => tag.kind === "character");
+  if (character && !isProvisionalCatalogName(character.label))
+    return catalogTagLabel(character.label);
+  if (model.franchise && !isProvisionalCatalogName(model.franchise))
+    return catalogTagLabel(model.franchise);
+  return "Referência do acervo";
 }
 
 /** Compare visible labels without case or accent differences. */
@@ -107,6 +134,7 @@ export function CatalogFilterTag({
   label,
   kind,
   provisional = false,
+  provisionalLabel = true,
   disabled = false,
   compact = false,
   balanced = false,
@@ -115,6 +143,12 @@ export function CatalogFilterTag({
   label: string;
   kind: CatalogFilterTagKind;
   provisional?: boolean;
+  /**
+   * Whether the internal curation wording ("em revisão") is printed with
+   * the tag. Internal review surfaces keep it; the public storefront
+   * passes false (UI/UX audit 2026-12-21, item 1).
+   */
+  provisionalLabel?: boolean;
   disabled?: boolean;
   compact?: boolean;
   balanced?: boolean;
@@ -149,7 +183,7 @@ export function CatalogFilterTag({
       onClick={onClick}
       disabled={disabled}
       aria-label={
-        (provisional
+        (provisional && provisionalLabel
           ? "Filtrar por " + kindLabel + " em revisão "
           : "Filtrar por " + kindLabel + " ") + label
       }
@@ -160,7 +194,7 @@ export function CatalogFilterTag({
     >
       <span className="min-w-0 truncate">
         {label}
-        {provisional ? " · em revisão" : ""}
+        {provisional && provisionalLabel ? " · em revisão" : ""}
       </span>
     </button>
   );
@@ -271,9 +305,12 @@ export function catalogTagSearchParams(
 export function CatalogCardTagRow({
   label,
   groups,
+  provisionalLabel = true,
 }: {
   label: string;
   groups: CatalogCardTagGroups;
+  /** Forwarded to CatalogFilterTag; the public storefront passes false. */
+  provisionalLabel?: boolean;
 }) {
   const items = uniqueCardTags([
     groups.franchise,
@@ -294,6 +331,7 @@ export function CatalogCardTagRow({
           kind={item.kind}
           label={item.label}
           provisional={item.provisional}
+          provisionalLabel={provisionalLabel}
           disabled={item.disabled}
           compact
           onClick={item.onClick}

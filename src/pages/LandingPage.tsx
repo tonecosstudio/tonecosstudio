@@ -15,6 +15,7 @@ import {
   isTonartPreorderEntryPubliclyVisible,
 } from "@/config/tonart-launch-visibility";
 import { FloatingParticles } from "@/components/arcade/ArcadeEffects";
+import { LandingMarquee } from "@/components/landing/LandingMarquee";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import {
   catalogModelDisplayName,
@@ -26,6 +27,7 @@ import {
 } from "@/components/catalog/CatalogTaxonomy";
 import { PUBLIC_ROUTES, catalogModelDetailsPath } from "@/config/routes";
 import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
+import { takeLandingRecentPrefetch } from "@/services/catalog/prefetch-landing-recent";
 import { approvedPublicRenders } from "@/services/catalog/approved-public-renders";
 import { ApprovedHomeHighlights } from "./catalog/ApprovedModelShowcase";
 
@@ -149,7 +151,11 @@ export default function LandingPage() {
   // No full-catalog read, cursor walk or fallback catalog is involved.
   const modelsQuery = useQuery({
     queryKey: ["tonecos-landing-recent-models", 24],
-    queryFn: ({ signal }) => gateway!.listRecent(24, signal),
+    // Consume the identical read the commercial shell may have started
+    // while this chunk was loading (see prefetch-landing-recent); the
+    // fallback is the same direct fetch as before.
+    queryFn: ({ signal }) =>
+      takeLandingRecentPrefetch() ?? gateway!.listRecent(24, signal),
     enabled: gateway !== null && !catalogMediaOnHold,
     retry: false,
     staleTime: 60 * 1000,
@@ -207,20 +213,14 @@ export default function LandingPage() {
             >
               by Tonecos
             </span>
-            <span
-              className="block text-[10px] sm:text-xs text-[hsl(var(--gold-accent))] tracking-[0.5em] mt-4 uppercase"
-              style={{ fontFamily: "'Press Start 2P', monospace" }}
-            >
+            <span className="block text-[11px] sm:text-xs text-[hsl(var(--gold-accent))] tracking-[0.5em] mt-4 uppercase font-mono">
               Universo de Personagens
             </span>
           </h1>
 
           {/* Typewriter */}
           <div className="mx-auto mb-7 min-h-10 max-w-xl">
-            <p
-              className="text-[9px] leading-6 tracking-wider text-[hsl(0,0%,65%)] sm:text-[10px]"
-              style={{ fontFamily: "'Press Start 2P', monospace" }}
-            >
+            <p className="font-mono text-[11px] leading-6 tracking-wider text-[hsl(0,0%,65%)] sm:text-xs">
               <TypewriterText
                 text={
                   publicReadOnly
@@ -248,24 +248,22 @@ export default function LandingPage() {
                 aria-hidden="true"
               />
             </Link>
+            {!publicReadOnly && (
+              <Link
+                to={PUBLIC_ROUTES.quoteRequest}
+                className="inline-flex w-full max-w-[20rem] items-center justify-center gap-2 border border-[hsl(var(--gold-accent))] text-[hsl(var(--gold-accent))] hover:bg-[hsl(var(--gold-accent)/0.08)] font-mono uppercase tracking-[0.08em] text-xs h-14 px-3 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[hsl(var(--gold-accent))] sm:w-auto sm:max-w-none sm:gap-3 sm:px-10 sm:text-sm sm:tracking-[0.15em]"
+              >
+                Solicitar orçamento
+                <ArrowRight className="w-5 h-5" aria-hidden="true" />
+              </Link>
+            )}
           </div>
 
-          <aside
-            aria-label="Aviso sobre o lançamento do acervo"
-            className="mx-auto mt-7 max-w-2xl border border-[hsl(var(--gold-accent)/0.28)] bg-[hsl(0,0%,6%)] px-5 py-4 text-left sm:px-6"
-          >
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[hsl(var(--gold-accent))]">
-              EM CONSTRUÇÃO
-            </p>
-            <p className="mt-2 text-sm leading-6 text-[hsl(0,0%,78%)]">
-              Estamos preparando um sistema completo e inovador para apresentar
-              nosso acervo. A curadoria ainda está em andamento; em breve, uma
-              nova experiência TONART.
-            </p>
-          </aside>
         </div>
         <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[hsl(var(--gold-accent)/0.3)] to-transparent" />
       </section>
+
+      <LandingMarquee />
 
       {/* Do not render an empty "Recent models" showcase while no photographs are approved. */}
       {catalogMediaOnHold ? (
@@ -361,16 +359,35 @@ export default function LandingPage() {
                 )}
               </div>
             ) : isCatalogLoading ? (
-              <p className="mt-5 p-6 text-sm" role="status">
-                Carregando modelos publicados…
-              </p>
+              <>
+                <p role="status" className="sr-only">
+                  Carregando modelos publicados…
+                </p>
+                <div
+                  aria-hidden="true"
+                  className="mt-5 grid grid-cols-2 gap-3.5 sm:grid-cols-3"
+                >
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <div
+                      key={index}
+                      className="overflow-hidden border border-[hsl(0,0%,12%)] bg-[hsl(0,0%,7%)]"
+                    >
+                      <div className="aspect-[4/5] animate-pulse bg-gradient-to-br from-[hsl(0,0%,10%)] via-[hsl(0,0%,8%)] to-[hsl(var(--gold-accent)/0.06)] motion-reduce:animate-none" />
+                      <div className="space-y-3 px-3 pt-4 pb-2 md:px-4">
+                        <div className="h-4 w-4/5 animate-pulse bg-[hsl(0,0%,14%)] motion-reduce:animate-none" />
+                        <div className="h-3 w-2/3 animate-pulse bg-[hsl(0,0%,11%)] motion-reduce:animate-none" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
             ) : models.length === 0 ? (
               <p className="mt-5 p-6 text-sm" role="status">
                 Novas referências serão publicadas em breve.
               </p>
             ) : (
               <div className="mt-5 grid grid-cols-2 gap-3.5 sm:grid-cols-3">
-                {models.map((model) => {
+                {models.map((model, index) => {
                   const imageUrl =
                     gateway?.mediaUrl(model.coverStorageKey) ?? null;
                   const tagGroups = catalogTagGroupsFromPublicTags(
@@ -393,6 +410,8 @@ export default function LandingPage() {
                           <CanonicalCatalogImage
                             src={imageUrl}
                             alt={"Referência visual de " + model.name}
+                            loading={index === 0 ? "eager" : "lazy"}
+                            fetchPriority={index === 0 ? "high" : undefined}
                             imageClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
                           />
                         </div>
@@ -405,6 +424,7 @@ export default function LandingPage() {
                       <CatalogCardTagRow
                         label={"Filtros de " + model.name}
                         groups={tagGroups}
+                        provisionalLabel={false}
                       />
                     </CatalogModelCardShell>
                   );
@@ -431,12 +451,21 @@ export default function LandingPage() {
               Converse com o estúdio sobre tamanho, acabamento e detalhes.
             </p>
           </div>
-          <Link
-            to={PUBLIC_ROUTES.contact}
-            className="inline-flex min-h-11 items-center gap-4 text-xs font-semibold uppercase tracking-wider text-[hsl(var(--gold-accent))] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-          >
-            Fale com a TONART <ArrowRight size={16} aria-hidden="true" />
-          </Link>
+          {publicReadOnly ? (
+            <Link
+              to={PUBLIC_ROUTES.contact}
+              className="inline-flex min-h-11 items-center gap-4 text-xs font-semibold uppercase tracking-wider text-[hsl(var(--gold-accent))] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              Fale com a TONART <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          ) : (
+            <Link
+              to={PUBLIC_ROUTES.quoteRequest}
+              className="inline-flex min-h-11 items-center gap-4 text-xs font-semibold uppercase tracking-wider text-[hsl(var(--gold-accent))] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              Solicitar orçamento <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </section>
     </Page>

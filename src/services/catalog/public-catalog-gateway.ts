@@ -98,6 +98,46 @@ export type PublicCatalogPage = {
   nextCursor: string | null;
 };
 
+/**
+ * Level 1 of the grouped showcase (owner decision, 2026-12-21): one card
+ * per CHARACTER. The table stores collected posts, not sculptures, so the
+ * group key is the bridge key — normalized name plus franchise — because
+ * name plus folder over-splits (the same character lives in several
+ * folders) and the identities layer that should own this key links no
+ * models yet. The representative is the group's first model under the
+ * listing order (lower(name), id); its cover, tags and display name stand
+ * for the group, and the counts describe the whole group, never just the
+ * representative.
+ */
+export type PublicCatalogCharacterGroup = {
+  normalizedName: string;
+  franchiseSlug: string;
+  modelCount: number;
+  imageCount: number;
+  representative: PublicCatalogModel;
+};
+
+export type PublicCatalogGroupedPage = {
+  items: PublicCatalogCharacterGroup[];
+  nextCursor: string | null;
+  totalGroups: number;
+  totalModels: number;
+};
+
+/** Level 2: the models of one character group, one card per model. */
+export type PublicCatalogCharacterFilters = {
+  name: string;
+  franchiseSlug: string;
+  cursor?: string;
+  limit?: number;
+};
+
+export type PublicCatalogCharacterModelsPage = {
+  items: PublicCatalogModel[];
+  nextCursor: string | null;
+  totalModels: number;
+};
+
 export type PublicCatalogImage = {
   id: string;
   role: "cover" | "gallery";
@@ -1121,6 +1161,236 @@ function buildPublicCatalogGateway(
         nextCursor: (nextCursor as string | null | undefined) ?? null,
       };
     },
+
+    async listGroupedPage(
+      filters: PublicCatalogFilters = {},
+      signal?: AbortSignal,
+    ): Promise<PublicCatalogGroupedPage> {
+      const params = new URLSearchParams();
+      const query = filters.search?.trim();
+      if (
+        query &&
+        (Array.from(query).length < 3 || Array.from(query).length > 80)
+      ) {
+        throw new Error("catalog_search_length_invalid");
+      }
+      if (
+        filters.category &&
+        filters.category !== "all" &&
+        !validCatalogSlug(filters.category)
+      ) {
+        throw new Error("catalog_category_invalid");
+      }
+      if (filters.franchise && !validCatalogSlug(filters.franchise)) {
+        throw new Error("catalog_franchise_invalid");
+      }
+      if (filters.folder && !validCatalogFolder(filters.folder)) {
+        throw new Error("catalog_folder_invalid");
+      }
+      if (filters.folder && (!filters.category || !filters.franchise)) {
+        throw new Error("catalog_folder_requires_scope");
+      }
+      for (const [value, field] of [
+        [filters.characterId, "catalog_character_id_invalid"],
+        [filters.attributeId, "catalog_attribute_id_invalid"],
+      ] as const) {
+        if (value && !/^[A-Za-z0-9_-]{3,100}$/.test(value))
+          throw new Error(field);
+      }
+      const limit = filters.limit ?? 24;
+      if (!Number.isInteger(limit) || limit < 1 || limit > 60) {
+        throw new Error("catalog_limit_invalid");
+      }
+      const cursor =
+        filters.cursor === undefined
+          ? undefined
+          : normalizeCatalogCursor(filters.cursor);
+      validateCatalogCursor(cursor, "catalog_cursor_invalid");
+      params.set("limit", String(limit));
+      if (filters.category && filters.category !== "all")
+        params.set("category", filters.category);
+      if (filters.franchise) params.set("franchise", filters.franchise);
+      if (filters.characterId) params.set("character_id", filters.characterId);
+      if (filters.attributeId) params.set("attribute_id", filters.attributeId);
+      if (filters.folder) params.set("folder", filters.folder);
+      if (query) params.set("q", query);
+      if (filters.globalSearch) {
+        params.set("scope", "all");
+      }
+      if (cursor) params.set("cursor", cursor);
+
+      const payload = await read(
+        "api/catalog/grouped?" + params.toString(),
+        signal,
+      );
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        throw new Error("invalid_catalog_grouped_page");
+      }
+      const {
+        items,
+        nextCursor: rawNextCursor,
+        totalGroups,
+        totalModels,
+      } = payload as {
+        items?: unknown;
+        nextCursor?: unknown;
+        totalGroups?: unknown;
+        totalModels?: unknown;
+      };
+      if (!Array.isArray(items) || items.length > limit) {
+        throw new Error("invalid_catalog_grouped_page_items");
+      }
+      const nextCursor =
+        typeof rawNextCursor === "string"
+          ? normalizeCatalogCursor(rawNextCursor)
+          : rawNextCursor;
+      if (
+        nextCursor !== null &&
+        nextCursor !== undefined &&
+        (typeof nextCursor !== "string" ||
+          !nextCursor ||
+          nextCursor.length > 2048)
+      ) {
+        throw new Error("invalid_catalog_grouped_page_cursor");
+      }
+      if (nextCursor && (nextCursor === cursor || items.length === 0)) {
+        throw new Error("invalid_catalog_grouped_page_cursor");
+      }
+      const seen = new Set<string>();
+      const groups = items.map((item: unknown) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+          throw new Error("invalid_catalog_group");
+        }
+        const row = item as {
+          name?: unknown;
+          franchise_slug?: unknown;
+          model_count?: unknown;
+          image_count?: unknown;
+          representative?: unknown;
+        };
+        const normalizedName = requiredText(row.name, "group_name");
+        const franchiseSlug = requiredText(
+          row.franchise_slug,
+          "group_franchise_slug",
+        );
+        if (!validCatalogSlug(franchiseSlug)) {
+          throw new Error("invalid_catalog_group_franchise");
+        }
+        const modelCount = wholeNumber(row.model_count, "group_model_count");
+        if (modelCount < 1) {
+          throw new Error("invalid_catalog_group_model_count");
+        }
+        const imageCount = wholeNumber(row.image_count, "group_image_count");
+        const representative = decodeModel(row.representative);
+        // Name normalization is the server's authority (its translate map
+        // is not reproducible here); the franchise half of the key is a
+        // slug and must match the representative exactly.
+        if (representative.franchiseSlug !== franchiseSlug) {
+          throw new Error("invalid_catalog_group_representative");
+        }
+        const identity = normalizedName + "\n" + franchiseSlug;
+        if (seen.has(identity)) {
+          throw new Error("duplicate_catalog_group");
+        }
+        seen.add(identity);
+        return {
+          normalizedName,
+          franchiseSlug,
+          modelCount,
+          imageCount,
+          representative,
+        };
+      });
+      return {
+        items: groups,
+        nextCursor: (nextCursor as string | null | undefined) ?? null,
+        totalGroups: wholeNumber(totalGroups, "grouped_total_groups"),
+        totalModels: wholeNumber(totalModels, "grouped_total_models"),
+      };
+    },
+
+    async listCharacterModels(
+      filters: PublicCatalogCharacterFilters,
+      signal?: AbortSignal,
+    ): Promise<PublicCatalogCharacterModelsPage> {
+      const name = filters.name ?? "";
+      if (!name || Array.from(name).length > 512) {
+        throw new Error("catalog_character_name_invalid");
+      }
+      const franchiseSlug = filters.franchiseSlug ?? "";
+      if (!validCatalogSlug(franchiseSlug)) {
+        throw new Error("catalog_character_franchise_invalid");
+      }
+      const limit = filters.limit ?? 24;
+      if (!Number.isInteger(limit) || limit < 1 || limit > 60) {
+        throw new Error("catalog_limit_invalid");
+      }
+      const cursor =
+        filters.cursor === undefined
+          ? undefined
+          : normalizeCatalogCursor(filters.cursor);
+      validateCatalogCursor(cursor, "catalog_cursor_invalid");
+      const params = new URLSearchParams();
+      params.set("name", name);
+      params.set("franchise", franchiseSlug);
+      params.set("limit", String(limit));
+      if (cursor) params.set("cursor", cursor);
+
+      const payload = await read(
+        "api/catalog/character?" + params.toString(),
+        signal,
+      );
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        throw new Error("invalid_catalog_character_page");
+      }
+      const {
+        items,
+        nextCursor: rawNextCursor,
+        totalModels,
+      } = payload as {
+        items?: unknown;
+        nextCursor?: unknown;
+        totalModels?: unknown;
+      };
+      if (!Array.isArray(items) || items.length > limit) {
+        throw new Error("invalid_catalog_character_page_items");
+      }
+      const nextCursor =
+        typeof rawNextCursor === "string"
+          ? normalizeCatalogCursor(rawNextCursor)
+          : rawNextCursor;
+      if (
+        nextCursor !== null &&
+        nextCursor !== undefined &&
+        (typeof nextCursor !== "string" ||
+          !nextCursor ||
+          nextCursor.length > 2048)
+      ) {
+        throw new Error("invalid_catalog_character_page_cursor");
+      }
+      if (nextCursor && (nextCursor === cursor || items.length === 0)) {
+        throw new Error("invalid_catalog_character_page_cursor");
+      }
+      const seen = new Set<string>();
+      const models = items.map((item: unknown) => {
+        const model = decodeModel(item);
+        // The name half of the bridge key is normalized on the server;
+        // here only the franchise half is checkable, plus id uniqueness.
+        if (model.franchiseSlug !== franchiseSlug) {
+          throw new Error("invalid_catalog_character_model");
+        }
+        if (seen.has(model.id)) {
+          throw new Error("duplicate_catalog_model_id");
+        }
+        seen.add(model.id);
+        return model;
+      });
+      return {
+        items: models.filter(isPubliclyEligibleCatalogModel),
+        nextCursor: (nextCursor as string | null | undefined) ?? null,
+        totalModels: wholeNumber(totalModels, "character_total_models"),
+      };
+    },
   };
 }
 
@@ -1186,6 +1456,33 @@ function supabaseCatalogRoute(path: string): SupabaseCatalogRoute {
         p_attribute_id: params.get("attribute_id"),
         p_query: params.get("q"),
         p_global: params.get("scope") === "all",
+        p_limit: number(params.get("limit")),
+        p_cursor: params.get("cursor"),
+      },
+    };
+  }
+  if (pathname === "api/catalog/grouped") {
+    return {
+      fn: "public_catalog_grouped_page",
+      args: {
+        p_category: params.get("category"),
+        p_franchise: params.get("franchise"),
+        p_folder: params.get("folder"),
+        p_character_id: params.get("character_id"),
+        p_attribute_id: params.get("attribute_id"),
+        p_query: params.get("q"),
+        p_global: params.get("scope") === "all",
+        p_limit: number(params.get("limit")),
+        p_cursor: params.get("cursor"),
+      },
+    };
+  }
+  if (pathname === "api/catalog/character") {
+    return {
+      fn: "public_catalog_character_models",
+      args: {
+        p_name: params.get("name"),
+        p_franchise: params.get("franchise"),
         p_limit: number(params.get("limit")),
         p_cursor: params.get("cursor"),
       },

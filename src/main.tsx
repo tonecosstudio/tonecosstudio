@@ -1,6 +1,8 @@
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
+import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 // Build-time choice: the public catalog must never load commercial/auth modules.
 const App = lazy(
   import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true"
@@ -22,5 +24,7 @@ createRoot(document.getElementById("root")!).render(
         </Suspense>
       </HelmetProvider>
     </ErrorBoundary>
+    <Analytics />
+    <SpeedInsights />
   </>,
 );

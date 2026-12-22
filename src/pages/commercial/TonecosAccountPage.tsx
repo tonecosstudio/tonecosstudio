@@ -218,7 +218,7 @@ export default function TonecosAccountPage() {
         if (result.emailConfirmationRequired) {
           setConfirmationPending(true);
           setNotice(
-            "Solicitação processada. Se esta for uma nova conta, verifique o e-mail de confirmação, inclusive no spam. Se já tem cadastro, entre com sua senha ou use a recuperação de acesso.",
+            "Solicitação processada. É uma conta nova? Verifique o e-mail de confirmação, inclusive no spam. Já tem cadastro? Entre com sua senha ou use a recuperação de acesso.",
           );
           setMode("login");
         } else {
@@ -332,8 +332,12 @@ export default function TonecosAccountPage() {
 
   return (
     <CommercialPage
-      title="Minha conta"
-      intro="Acesse seus dados e acompanhe suas solicitações de orçamento. Não há cobrança online nesta etapa."
+      title={identity === null ? "Entrar na sua conta" : "Minha conta"}
+      intro={
+        identity === null
+          ? "Entre com seu e-mail e senha ou crie sua conta para acompanhar suas solicitações de orçamento. Não há cobrança online nesta etapa."
+          : "Acesse seus dados e acompanhe suas solicitações de orçamento. Não há cobrança online nesta etapa."
+      }
     >
       <div
         className={identity ? "mx-auto w-full max-w-5xl" : "mx-auto max-w-xl"}
