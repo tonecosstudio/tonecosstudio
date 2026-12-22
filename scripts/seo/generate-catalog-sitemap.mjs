@@ -12,6 +12,12 @@
  * migration (supabase/migrations/20261213090000_public_catalog_supabase_cutover.sql):
  *
  *   RPC public_catalog_sitemap_slugs  slug of every published model
+ *   RPC public_catalog_grouped_page    one page of character groups
+ *                                      (bridge key: normalized name +
+ *                                      franchise), each with its
+ *                                      representative model — the
+ *                                      character sitemap leg reads the
+ *                                      representative slugs
  *   public.public_catalog_categories  slug, position (table read)
  *   public.collections                slug (table read, public rows only)
  *
@@ -50,8 +56,8 @@
  *                              and stays untouched)
  *   sitemap-categorias.xml     /universo/<category slug>, read from the
  *                              categories table in `position` order
- *                              (15 after the 2026-12 catalog load; the
- *                              count is data-driven, never hardcoded)
+ *                              (the count is data-driven, never
+ *                              hardcoded)
  *   sitemap-colecoes.xml       /colecoes/<collection slug>, read from
  *                              the public collections surface in slug
  *                              order (data-driven count, never hardcoded);
@@ -59,7 +65,19 @@
  *                              returns zero active collections (the
  *                              dormant state — see the exception below)
  *   sitemap-modelos-0001.xml   /modelos/<slug> in chunks of 20,000
- *   sitemap-modelos-0002.xml   (23,318 models => 2 files today)
+ *   sitemap-modelos-0002.xml   (23,039 models at the 2026-12-21 launch
+ *                              => 2 files; the count is data-driven)
+ *   sitemap-personagens-0001.xml
+ *                              /modelos/personagem/<representative
+ *                              slug> in chunks of 20,000 (12,528
+ *                              character groups at the 2026-12-21
+ *                              launch => 1 file; data-driven). The
+ *                              character route is anchored on the
+ *                              representative model's slug — the same
+ *                              anchor the SPA page itself uses — so the
+ *                              emitted URL is the representative's slug
+ *                              read from the grouped RPC, never a
+ *                              fabricated character slug.
  *
  * The models table has NO updated_at column (verified against the
  * cutover migration), so model entries carry no <lastmod>: freshness is
@@ -85,6 +103,10 @@ import { writeFile } from "node:fs/promises";
 
 const PAGE_SIZE = 1000;
 const CHUNK_SIZE = 20000;
+// The grouped RPC clamps p_limit to [1, 60] (see the migration that
+// created public_catalog_grouped_page), so the character sweep pages
+// at the clamp.
+const GROUPED_PAGE_SIZE = 60;
 
 export function escapeXml(value) {
   return String(value)
@@ -231,6 +253,137 @@ async function readAllValues(read, fetcher, resource, extraParams, order) {
   return values;
 }
 
+async function readGroupedPage(read, fetcher, cursor) {
+  const body = { p_limit: GROUPED_PAGE_SIZE };
+  if (cursor !== null) body.p_cursor = cursor;
+  const response = await fetcher(read.base + "/rest/v1/rpc/public_catalog_grouped_page", {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      apikey: read.publishableKey,
+      Authorization: `Bearer ${read.publishableKey}`,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const text = await response.text().catch(() => "");
+    throw new Error(
+      "Catalog sitemap: public read of rpc/public_catalog_grouped_page failed with HTTP " +
+        response.status +
+        (text ? " — " + text.slice(0, 200) : ""),
+    );
+  }
+  const data = await response.json();
+  if (
+    !data ||
+    typeof data !== "object" ||
+    Array.isArray(data) ||
+    "__status" in data ||
+    !Array.isArray(data.items)
+  ) {
+    throw new Error(
+      "Catalog sitemap: public read of rpc/public_catalog_grouped_page returned an unexpected payload",
+    );
+  }
+  return data;
+}
+
+/**
+ * Sweeps every character group through the grouped RPC (cursor pages
+ * of GROUPED_PAGE_SIZE, the RPC's own clamp) and collects each group's
+ * representative slug — the anchor of the /modelos/personagem/<slug>
+ * route. Same fail-closed discipline as the table legs: the RPC's
+ * reported totalGroups is the exact count and any gap, drift, repeat
+ * or duplicate throws. The reported totalModels is returned with the
+ * slugs so the caller can cross-check it against the models leg: both
+ * describe the same published universe, so a disagreement means one of
+ * the reads is inconsistent and the build must fail rather than emit a
+ * sitemap that contradicts itself.
+ */
+async function readAllCharacterSlugs(read, fetcher) {
+  const slugs = [];
+  const seen = new Set();
+  const seenCursors = new Set();
+  let totalGroups = null;
+  let totalModels = null;
+  let cursor = null;
+  for (;;) {
+    const page = await readGroupedPage(read, fetcher, cursor);
+    if (
+      !Number.isInteger(page.totalGroups) ||
+      page.totalGroups < 0 ||
+      !Number.isInteger(page.totalModels) ||
+      page.totalModels < 0
+    ) {
+      throw new Error(
+        "Catalog sitemap: grouped read returned no exact totals (totalGroups: " +
+          page.totalGroups +
+          ", totalModels: " +
+          page.totalModels +
+          ")",
+      );
+    }
+    if (totalGroups === null) {
+      totalGroups = page.totalGroups;
+      totalModels = page.totalModels;
+    } else if (page.totalGroups !== totalGroups || page.totalModels !== totalModels) {
+      throw new Error(
+        "Catalog sitemap: grouped totals changed during the read (" +
+          totalGroups +
+          "/" +
+          totalModels +
+          " -> " +
+          page.totalGroups +
+          "/" +
+          page.totalModels +
+          ")",
+      );
+    }
+    for (const item of page.items) {
+      const value = item?.representative?.slug;
+      if (typeof value !== "string" || value === "") {
+        throw new Error("Catalog sitemap: character group without a representative slug");
+      }
+      if (seen.has(value)) {
+        throw new Error("Catalog sitemap: duplicate representative slug " + value + " in the grouped read");
+      }
+      seen.add(value);
+      slugs.push(value);
+    }
+    if (page.nextCursor === null || page.nextCursor === undefined) break;
+    if (typeof page.nextCursor !== "string" || page.nextCursor === "") {
+      throw new Error("Catalog sitemap: grouped read returned an invalid next cursor");
+    }
+    if (page.items.length === 0) {
+      throw new Error(
+        "Catalog sitemap: grouped read stopped at " + slugs.length + " of " + totalGroups + " groups",
+      );
+    }
+    if (slugs.length >= totalGroups) {
+      throw new Error(
+        "Catalog sitemap: grouped read promised more pages after the reported total of " +
+          totalGroups +
+          " groups was collected",
+      );
+    }
+    if (seenCursors.has(page.nextCursor)) {
+      throw new Error("Catalog sitemap: grouped read repeated a cursor");
+    }
+    seenCursors.add(page.nextCursor);
+    cursor = page.nextCursor;
+  }
+  if (slugs.length !== totalGroups) {
+    throw new Error(
+      "Catalog sitemap: collected " +
+        slugs.length +
+        " character groups but the grouped read reports " +
+        totalGroups,
+    );
+  }
+  return { slugs, totalGroups, totalModels };
+}
+
 export async function generateCatalogSitemap({
   origin,
   env = process.env,
@@ -253,6 +406,23 @@ export async function generateCatalogSitemap({
   );
   if (modelSlugs.length === 0) {
     throw new Error("Catalog sitemap: the public catalog read returned no models");
+  }
+  // Character groups, through the grouped RPC: the character pages are
+  // public, linked from /modelos and carry their own canonical, so they
+  // belong in the sitemap with the same exactness as the models. The
+  // grouped read's totalModels must agree with the models leg — both
+  // count the same published universe.
+  const characters = await readAllCharacterSlugs(read, fetcher);
+  if (characters.slugs.length === 0) {
+    throw new Error("Catalog sitemap: the public catalog read returned no characters");
+  }
+  if (characters.totalModels !== modelSlugs.length) {
+    throw new Error(
+      "Catalog sitemap: grouped read reports " +
+        characters.totalModels +
+        " published models but the models leg collected " +
+        modelSlugs.length,
+    );
   }
   const categorySlugs = await readAllValues(
     read,
@@ -321,6 +491,20 @@ export async function generateCatalogSitemap({
     children.push(name);
   }
 
+  for (let start = 0, index = 1; start < characters.slugs.length; start += CHUNK_SIZE, index += 1) {
+    const name = "sitemap-personagens-" + String(index).padStart(4, "0") + ".xml";
+    await writeFile(
+      new URL(name, dist),
+      renderUrlset(
+        characters.slugs
+          .slice(start, start + CHUNK_SIZE)
+          .map((slug) => origin + "/modelos/personagem/" + encodeURIComponent(slug)),
+      ),
+      "utf8",
+    );
+    children.push(name);
+  }
+
   await writeFile(
     new URL("sitemap.xml", dist),
     renderSitemapIndex(origin, children, now),
@@ -331,6 +515,7 @@ export async function generateCatalogSitemap({
     modelCount: modelSlugs.length,
     categoryCount: categorySlugs.length,
     collectionCount: collectionSlugs.length,
+    characterCount: characters.slugs.length,
     files: ["sitemap.xml", ...children],
   };
 }

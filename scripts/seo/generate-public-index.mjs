@@ -216,7 +216,9 @@ if (
           release.catalog.categoryCount +
           " categories, " +
           release.catalog.collectionCount +
-          " collections)"
+          " collections, " +
+          release.catalog.characterCount +
+          " characters)"
       : "TONART preview/pre-release: robots disallow, HTML noindex, no sitemap",
   );
 }
