@@ -123,9 +123,6 @@ export default function PublicCatalogContact() {
               className="mx-auto h-7 w-7 text-[hsl(var(--gold-accent))]"
               aria-hidden="true"
             />
-            <h2 className="text-lg font-medium text-[hsl(0,0%,94%)]">
-              {topic?.heading ?? "FALE COM A TONART"}
-            </h2>
             <p className="text-sm text-[hsl(0,0%,65%)]">
               {topic
                 ? topic.description
