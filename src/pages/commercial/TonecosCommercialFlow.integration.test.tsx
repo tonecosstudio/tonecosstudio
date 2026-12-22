@@ -1745,7 +1745,7 @@ describe("TONART commercial screens: account → request → history → respons
     fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
     expect(
       await screen.findByText(
-        "Solicitação processada. Se esta for uma nova conta, verifique o e-mail de confirmação, inclusive no spam. Se já tem cadastro, entre com sua senha ou use a recuperação de acesso.",
+        "Solicitação processada. É uma conta nova? Verifique o e-mail de confirmação, inclusive no spam. Já tem cadastro? Entre com sua senha ou use a recuperação de acesso.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();

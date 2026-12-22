@@ -9,9 +9,12 @@ describe("LandingMarquee", () => {
     // mantidos, incluindo "★ Ganhe TONART Coins".
     expect(LANDING_MARQUEE_ITEMS).toHaveLength(6);
     // A track duplica a lista (2x) para fechar o loop da animação — o
-    // mesmo princípio vigiado pelo NovaHome.test.tsx.
+    // mesmo princípio vigiado pelo NovaHome.test.tsx. A terceira
+    // ocorrência de cada item é a lista acessível sr-only ao lado da
+    // faixa decorativa (auditoria UI/UX item 9, leva 2): 2 da track + 1
+    // da lista = 3 por item.
     for (const item of LANDING_MARQUEE_ITEMS) {
-      expect(screen.getAllByText(item)).toHaveLength(2);
+      expect(screen.getAllByText(item)).toHaveLength(3);
     }
   });
 });

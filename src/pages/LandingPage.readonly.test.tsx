@@ -114,9 +114,12 @@ describe("TONART public Home during image review", () => {
     // os 6 itens da barra sob o hero foram mantidos, incluindo
     // "★ Ganhe TONART Coins" — ciente de que a ativação dos Coins é ato
     // separado. Fora do letreiro, nenhum texto de Coins aparece na home:
-    // as únicas ocorrências são o item do letreiro, duplicado na track.
+    // as ocorrências são o item do letreiro duplicado na track (2×) e a
+    // lista acessível sr-only do mesmo letreiro (auditoria UI/UX item 9,
+    // leva 2 — a faixa animada é decorativa e a lista é a sua gêmea
+    // para leitores de tela).
     const coinsMentions = screen.getAllByText(/TONART Coins/);
-    expect(coinsMentions).toHaveLength(2);
+    expect(coinsMentions).toHaveLength(3);
     for (const mention of coinsMentions) {
       expect(mention.textContent).toBe("★ Ganhe TONART Coins");
     }

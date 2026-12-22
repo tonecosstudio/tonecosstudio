@@ -1263,9 +1263,12 @@ describe("Tonecos shareable model detail UI", () => {
     expect(
       screen.queryByText("Nenhuma imagem publicada nesta galeria."),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Imagens publicadas").parentElement?.querySelector("dd"),
-    ).toHaveTextContent("Indisponível");
+    // Auditoria UI/UX item 10 (leva 2): a linha "Imagens publicadas" saiu
+    // do <dl> público da ficha — status de sistema ("Verificando…",
+    // "Indisponível", contagem) não é atributo da peça. As verificações
+    // de galeria destes testes passam a se provar pelas imagens
+    // renderizadas, pelos alertas e pelas chamadas, sem a leitura do <dd>.
+    expect(screen.queryByText("Imagens publicadas")).not.toBeInTheDocument();
   });
 });
 

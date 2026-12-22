@@ -22,7 +22,7 @@ export default function TonecosCustomerAccountComingSoonPage() {
         </p>
         <p className="mt-3 text-sm leading-relaxed text-white/65">
           Enquanto essa área não é lançada, você já pode escolher modelos e
-          solicitar um orçamento por e-mail, sem criar cadastro. A equipe
+          solicitar um orçamento pelo site, sem criar cadastro. A equipe
           confirmará disponibilidade, valores e prazos diretamente com você.
         </p>
       </section>
