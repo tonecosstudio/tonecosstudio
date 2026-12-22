@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/layouts/Page", () => ({
   Page: ({
@@ -41,6 +41,17 @@ vi.mock("@/components/catalog/CatalogCopyLink", () => ({
 vi.mock("./catalog/ApprovedModelShowcase", () => ({
   ApprovedModelShowcase: () => null,
 }));
+
+// The canonical gateway fails closed without an explicitly configured
+// catalog base (the provider returns null and the page renders the
+// unavailable state), so — exactly like the grouped-list suite — the
+// canonical base is stubbed before the page modules are imported.
+const BASE = "https://catalog.example.test/catalogo-api";
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.stubEnv("VITE_CANONICAL_CATALOG_API_BASE", BASE);
+});
 
 // Level 2 of the grouped showcase (owner decision, 2026-12-21): the
 // character page lists the character's MODELS as their own cards — each
