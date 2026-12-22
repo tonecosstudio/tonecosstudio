@@ -27,11 +27,16 @@ import {
   PUBLIC_COLLECTIONS_ENABLED,
   PUBLIC_SUBSCRIPTIONS_ENABLED,
   PUBLIC_ROUTES,
+  TONECOS_COMMERCIAL_ROUTES,
 } from "@/config/routes";
+import { isTonartCoinsPubliclyVisible } from "@/config/tonart-launch-visibility";
 
 const LandingPage = lazy(() => import("./pages/LandingPage"));
 const NovaHome = lazy(() => import("./pages/NovaHome"));
 const NovaHomeAccount = lazy(() => import("./pages/NovaHomeAccount"));
+const TonecosCoinsPage = lazy(
+  () => import("./pages/commercial/TonecosCoinsPage"),
+);
 const ArcadeLab = lazy(() => import("./pages/ArcadeLab"));
 const CatalogArcade = lazy(() => import("./pages/CatalogArcade"));
 const CatalogModelsArcade = lazy(() => import("./pages/CatalogModelsArcade"));
@@ -180,6 +185,24 @@ function AppContent() {
                   <Route
                     path={PUBLIC_ROUTES.novaHomeAccount}
                     element={<Navigate to={PUBLIC_ROUTES.account} replace />}
+                  />
+                  {/*
+                    Carteira real dos Coins (F-E2E-2): a aba Coins da Minha
+                    Conta linka pra /moedas, que nesta entrada não tinha
+                    rota (404). A rota aponta pro componente real da
+                    carteira, com o mesmo portão de lançamento da entrada
+                    comercial: sem a flag pública dos Coins, redireciona
+                    pra home; com a flag, serve a carteira.
+                  */}
+                  <Route
+                    path={TONECOS_COMMERCIAL_ROUTES.coins}
+                    element={
+                      isTonartCoinsPubliclyVisible() ? (
+                        <TonecosCoinsPage />
+                      ) : (
+                        <Navigate to={PUBLIC_ROUTES.home} replace />
+                      )
+                    }
                   />
                   <Route
                     path={PUBLIC_ROUTES.catalogHub}
@@ -785,3 +808,4 @@ const App = () => (
 );
 
 export default App;
+
