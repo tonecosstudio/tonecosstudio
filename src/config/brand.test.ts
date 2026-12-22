@@ -244,8 +244,13 @@ it("routes model discovery to the canonical gateway and preserves shareable link
     resolve(process.cwd(), "src/pages/catalog/ModelDetailsRoute.tsx"),
     "utf8",
   );
-  expect(page).toContain("gateway!.listPage(");
-  expect(page).toContain("catalogModelDetailsPath(model.slug)");
+  expect(page).toContain("gateway!.listGroupedPage(");
+  const characterPage = readFileSync(
+    resolve(process.cwd(), "src/pages/CatalogCharacterModelsArcade.tsx"),
+    "utf8",
+  );
+  expect(characterPage).toContain("gateway!.listCharacterModels(");
+  expect(characterPage).toContain("catalogModelDetailsPath(model.slug)");
   expect(page).toContain("toggleCanonicalSelection(");
   expect(page).toContain("MAX_CANONICAL_SELECTION");
   expect(page).toContain("Nenhum orçamento foi enviado.");

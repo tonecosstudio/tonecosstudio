@@ -76,6 +76,92 @@ describe("supabase public catalog transport", () => {
     expect(result.nextCursor).toBe("next");
   });
 
+  it("reads a grouped character page through the public_catalog_grouped_page RPC", async () => {
+    const group = {
+      name: "escultura original",
+      franchise_slug: "autoral",
+      model_count: 2,
+      image_count: 5,
+      representative: row,
+    };
+    const io = vi.fn(async () =>
+      jsonResponse({
+        items: [group],
+        nextCursor: null,
+        totalGroups: 7,
+        totalModels: 42,
+      }),
+    );
+    const gateway = createSupabasePublicCatalogGateway(
+      io as typeof fetch,
+      CONFIG,
+    );
+    const result = await gateway.listGroupedPage({
+      search: "escultura",
+      limit: 36,
+    });
+    expect(io).toHaveBeenCalledTimes(1);
+    const [url, options] = io.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe(
+      "https://rgsgxrkesreefxttwzlx.supabase.co/rest/v1/rpc/public_catalog_grouped_page",
+    );
+    expect(JSON.parse(String(options.body))).toEqual({
+      p_category: null,
+      p_franchise: null,
+      p_folder: null,
+      p_character_id: null,
+      p_attribute_id: null,
+      p_query: "escultura",
+      p_global: false,
+      p_limit: 36,
+      p_cursor: null,
+    });
+    expect(result.totalGroups).toBe(7);
+    expect(result.totalModels).toBe(42);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      normalizedName: "escultura original",
+      franchiseSlug: "autoral",
+      modelCount: 2,
+      imageCount: 5,
+    });
+    expect(result.items[0].representative.slug).toBe("animal-original");
+  });
+
+  it("reads a character's models through the public_catalog_character_models RPC", async () => {
+    const io = vi.fn(async () =>
+      jsonResponse({ items: [row], nextCursor: null, totalModels: 1 }),
+    );
+    const gateway = createSupabasePublicCatalogGateway(
+      io as typeof fetch,
+      CONFIG,
+    );
+    const result = await gateway.listCharacterModels({
+      name: "Escultura original",
+      franchiseSlug: "autoral",
+      limit: 36,
+    });
+    const [url, options] = io.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe(
+      "https://rgsgxrkesreefxttwzlx.supabase.co/rest/v1/rpc/public_catalog_character_models",
+    );
+    expect(JSON.parse(String(options.body))).toEqual({
+      p_name: "Escultura original",
+      p_franchise: "autoral",
+      p_limit: 36,
+      p_cursor: null,
+    });
+    expect(result.totalModels).toBe(1);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].slug).toBe("animal-original");
+  });
+
   it("reads categories through the public_catalog_categories RPC", async () => {
     const io = vi.fn(async () =>
       jsonResponse({

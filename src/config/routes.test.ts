@@ -6,6 +6,7 @@ import {
   adminPaymentDetailsPath,
   adminUserDetailsSectionPath,
   adminUserDetailsPath,
+  catalogCharacterModelsPath,
   catalogModelDetailsPath,
   collectionCharacterDetailsPath,
   collectionDetailsPath,
@@ -40,6 +41,14 @@ describe("route helpers", () => {
       "/colecoes/my%20collection/char%2F1",
     );
     expect(catalogModelDetailsPath("model/1")).toBe("/modelos/model%2F1");
+    // Nível 2 da vitrine agrupada (2026-12-21): a página do personagem é
+    // endereçada pelo slug do modelo representante.
+    expect(catalogCharacterModelsPath("2b-10871")).toBe(
+      "/modelos/personagem/2b-10871",
+    );
+    expect(catalogCharacterModelsPath("model/1")).toBe(
+      "/modelos/personagem/model%2F1",
+    );
     expect(
       catalogModelDetailsPath(
         "43e97b32-c0af-4b88-a49d-1d454f077b46",
