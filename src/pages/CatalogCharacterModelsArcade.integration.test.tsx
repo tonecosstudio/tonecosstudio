@@ -181,8 +181,10 @@ describe("Tonecos character models page (grouped showcase, level 2)", () => {
       "/modelos/2b-10871",
       "/modelos/2b-11585",
     ]);
+    // Level 2 selects the page's character title: every model card also
+    // renders its own name ("2B") as a level-3 heading.
     expect(
-      screen.getByRole("heading", { name: "2B" }),
+      screen.getByRole("heading", { name: "2B", level: 2 }),
     ).toBeInTheDocument();
     expect(
       screen.getByText("2 modelos deste personagem"),
