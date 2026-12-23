@@ -26,6 +26,9 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 
 const Home = lazy(() => import("@/pages/LandingPage"));
 const HomeRank = lazy(() => import("@/pages/HomeRank"));
+const RankCollections = lazy(() => import("@/pages/home-rank/RankCollectionsPage"));
+const RankHow = lazy(() => import("@/pages/home-rank/RankHowPage"));
+const RankNotFound = lazy(() => import("@/pages/home-rank/RankNotFoundPage"));
 const RankCatalog = lazy(() => import("@/pages/home-rank/RankCatalogPage"));
 const RankCharacter = lazy(
   () => import("@/pages/home-rank/RankCharacterPage"),
@@ -188,6 +191,11 @@ export function CatalogMvpShell({
                     element={<RankLegal key="privacy" kind="privacy" />}
                   />
                   <Route
+                    path={PUBLIC_ROUTES.homeRankCollections}
+                    element={<RankCollections />}
+                  />
+                  <Route path={PUBLIC_ROUTES.homeRankHow} element={<RankHow />} />
+                  <Route
                     path={PUBLIC_ROUTES.homeRankCollection}
                     element={<RankCollection />}
                   />
@@ -281,6 +289,7 @@ export function CatalogMvpShell({
                   <Route path={PUBLIC_ROUTES.privacy} element={<Privacy />} />
                   <Route path={PUBLIC_ROUTES.terms} element={<Terms />} />
                   {extraRoutes}
+                  <Route path={`${PUBLIC_ROUTES.homeRank}/*`} element={<RankNotFound />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </Suspense>

@@ -487,3 +487,10 @@ li:nth-child(2) > .hr-hand-card { transition-delay: 0.22s; } li:nth-child(3) > .
 .hr-card-price > p { margin-top: 0.5rem; font-size: 0.9375rem; }
 .hr-single { display: grid; gap: 0.25rem; justify-items: start; width: 100%; margin-top: 1.25rem; }
 .hr-join > .hr-single { margin-top: 0; padding-top: 1.25rem; border-top: 2px solid var(--line); }
+/* Com o sino, o topo do celular tem três ícones além do menu. */
+@media (max-width: 30rem) {
+  .hr-header .hr-wrap { gap: 0.5rem; }
+  .hr-header .hr-logo { font-size: 1.375rem; }
+  .hr-tools { gap: 0; }
+  .hr-tools .hr-menu { padding-inline: 0.75rem; }
+}

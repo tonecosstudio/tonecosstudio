@@ -77,7 +77,7 @@ export function LandingHowItWorks({
       title: "Produção artesanal",
       body: (
         <>
-          Sua peça é modelada, impressa e pintada à mão, uma a uma. É
+          Sua peça é impressa e pintada à mão, uma a uma. É
           trabalho de bancada, não de prateleira de loja.
         </>
       ),

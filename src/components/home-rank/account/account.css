@@ -308,3 +308,22 @@
 .hr .ac-saga li b { font-family: inherit; font-size: 1rem; font-weight: 900; line-height: 1.35; }
 .hr .ac-saga li > span { display: flex; align-items: center; gap: 0.25rem; font-size: 0.9375rem; color: inherit; opacity: 1; }
 .hr .ac-saga li:not([data-status="delivered"]) .ac-picture img { filter: grayscale(1) brightness(1.15); }
+
+/* Avisos */
+.ac-notice-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+.ac-notices { display: grid; gap: 0.5rem; }
+.ac-notices > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 1rem; padding: 0.875rem 0.875rem 0.875rem 1.25rem; border: 2px solid var(--line); border-radius: 12px; }
+.ac-notices > li[data-new="true"] { border-color: var(--ink); background: #fff; }
+.ac-notices i { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 8px; background: var(--line); }
+.ac-notices > li[data-new="true"] i { background: #ffc81a; }
+.ac-notices li > :is(a, div) { display: grid; gap: 0.125rem; }
+.ac-notices strong { font-weight: 700; font-size: 1.0625rem; }
+.ac-notices > li[data-new="true"] strong { font-weight: 900; }
+.ac-notices a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.ac-notices time { font-size: 0.9375rem; color: var(--soft); }
+.ac-notice-x { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 8px; color: var(--soft); }
+.ac-notice-x:hover { background: var(--line); color: var(--ink); }
+@media (max-width: 37.5rem) {
+  .ac-notices > li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ac-notices i { display: none; }
+}

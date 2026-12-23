@@ -7,7 +7,7 @@ import {
 export type CollectorSession = { id: string; email: string | null; name: string };
 
 /** Cliente logado (ou `null`). O nome vem do perfil; sem ele, fica vazio. */
-export function useCollectorSession() {
+export function useCollectorSession(enabled = true) {
   return useQuery<CollectorSession | null>({
     queryKey: ["collector-session"],
     queryFn: async () => {
@@ -16,6 +16,7 @@ export function useCollectorSession() {
       const profile = await getMyTonecosProfile();
       return { ...user, name: profile.full_name?.trim() ?? "" };
     },
+    enabled,
     staleTime: 60_000,
     retry: false,
   });

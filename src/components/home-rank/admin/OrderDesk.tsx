@@ -31,6 +31,7 @@ import {
   type DeskOrder,
 } from "@/services/admin/desk/order-lanes";
 import type { ProductionStage } from "@/types/production";
+import { useFixedTotal } from "../FixedPrice";
 import { formatMoney, pieceLabel } from "../ranks";
 import { formatDate, LoadError, Picture } from "../account/parts";
 import { age, Fail, nameOf } from "./parts";
@@ -49,6 +50,7 @@ const savedPix = () => {
 
 function Answer({ order, done }: Props) {
   const freight = order.offer !== null;
+  const fixed = useFixedTotal(order.items);
   const [value, setValue] = useState("");
   const [discount, setDiscount] = useState("0");
   const [message, setMessage] = useState("");
@@ -85,6 +87,11 @@ function Answer({ order, done }: Props) {
           </label>
         )}
       </div>
+      {!freight && fixed !== null && (
+        <button type="button" className="hr-link ad-fixed" onClick={() => setValue(String(fixed.total).replace(".", ","))}>
+          Usar {formatMoney(fixed.total)}, preço fixo de {fixed.names}
+        </button>
+      )}
       {value !== "" && list === null && <p className="hr-error">Escreva o valor assim: 1.234,56</p>}
       <label>
         Mensagem para o cliente

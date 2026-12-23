@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Page } from "@/components/layouts/Page";
-import { Heart, Search } from "lucide-react";
+import { Bell, Heart, Search } from "lucide-react";
 import { BRAND_SHORT_NAME } from "@/config/brand";
 import { PUBLIC_ROUTES } from "@/config/routes";
+import { useCollectorSession } from "@/hooks/useCollectorSession";
+import { useNotices } from "@/hooks/useNotices";
 import type { RankLetter } from "@/services/collector/rank-points";
 import { useCatalogBrowsing } from "@/services/catalog/catalog-browsing-context";
 import { rankAccountsOpen, rankQuotePath } from "./access";
@@ -14,7 +16,6 @@ import "./rank-pages.css";
 
 const NAV = [
   { id: "ranks", label: "Ranks" },
-  { id: "colecoes", label: "Coleções" },
   { id: "entregas", label: "Entregas" },
 ];
 
@@ -23,7 +24,7 @@ export function RankChrome({
   rank,
   title,
   description,
-  signedIn = false,
+  signedIn: known = false,
   inAccount = false,
   children,
 }: {
@@ -38,6 +39,11 @@ export function RankChrome({
   const { pathname, hash } = useLocation();
   const chosen = useCatalogBrowsing().selectedModels.length;
   const wishes = useWishes().length;
+  // Nas páginas abertas o topo também reconhece quem já entrou.
+  const accounts = rankAccountsOpen();
+  const session = useCollectorSession(accounts && !known);
+  const signedIn = known || Boolean(session.data);
+  const { unread } = useNotices(accounts && signedIn);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => setMenuOpen(false), [pathname, hash]);
@@ -56,12 +62,13 @@ export function RankChrome({
             </Link>
             <nav id="hr-nav" aria-label="Navegação principal" data-open={menuOpen}>
               <Link to={PUBLIC_ROUTES.homeRankCatalog}>Catálogo</Link>
+              {!inAccount && <Link to={PUBLIC_ROUTES.homeRankCollections}>Coleções</Link>}
               {!inAccount && NAV.map((item) => (
                 <Link key={item.id} to={`${PUBLIC_ROUTES.homeRank}#${item.id}`}>
                   {item.label}
                 </Link>
               ))}
-              {rankAccountsOpen() && (
+              {accounts && (
                 <Link
                   to={
                     signedIn
@@ -80,6 +87,12 @@ export function RankChrome({
               <button type="button" aria-label="Buscar no catálogo" title="Buscar (Ctrl+K)" onClick={openQuickSearch}>
                 <Search size={24} strokeWidth={2.5} aria-hidden="true" />
               </button>
+              {accounts && signedIn && (
+                <Link to={`${PUBLIC_ROUTES.homeRankAccount}/avisos`} aria-label={unread === 0 ? "Avisos" : `Avisos, ${unread} ${unread === 1 ? "novo" : "novos"}`}>
+                  <Bell size={24} strokeWidth={2.5} aria-hidden="true" />
+                  {unread > 0 && <b aria-hidden="true">{unread}</b>}
+                </Link>
+              )}
               <Link to={PUBLIC_ROUTES.homeRankWishes} aria-label={`Lista de desejos, ${wishes} ${wishes === 1 ? "peça" : "peças"}`}>
                 <Heart size={24} strokeWidth={2.5} aria-hidden="true" />
                 {wishes > 0 && <b aria-hidden="true">{wishes}</b>}
@@ -110,7 +123,7 @@ export function RankChrome({
             <nav aria-label="Comprar">
               <h2>Comprar</h2>
               <Link to={PUBLIC_ROUTES.homeRankCatalog}>Catálogo</Link>
-              <Link to={`${PUBLIC_ROUTES.homeRank}#colecoes`}>Coleções</Link>
+              <Link to={PUBLIC_ROUTES.homeRankCollections}>Coleções</Link>
               <Link to={rankQuotePath()}>Pedir orçamento</Link>
               <Link to={PUBLIC_ROUTES.homeRankWishes}>Lista de desejos</Link>
             </nav>
@@ -122,6 +135,7 @@ export function RankChrome({
             </nav>
             <nav aria-label="Ajuda">
               <h2>Ajuda</h2>
+              <Link to={PUBLIC_ROUTES.homeRankHow}>Como funciona</Link>
               <Link to={PUBLIC_ROUTES.homeRankContact}>Contato</Link>
               <Link to={PUBLIC_ROUTES.homeRankTerms}>Termos</Link>
               <Link to={PUBLIC_ROUTES.homeRankPrivacy}>Privacidade</Link>

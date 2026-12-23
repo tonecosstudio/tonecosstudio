@@ -293,3 +293,4 @@
 @media (max-width: 37.5rem) {
   .ad-calc :is(th, td):nth-child(3) { display: none; }
 }
+.ad-fixed { justify-self: start; text-align: left; }

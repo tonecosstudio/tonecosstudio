@@ -248,3 +248,63 @@
   .hr-legal article > b { font-size: 1.625rem; }
   .hr-legal article[data-highlight="true"] { margin-inline: -0.5rem; padding: 1.25rem; }
 }
+
+/* Todas as coleções */
+.hr-volume-group + .hr-volume-group { margin-top: clamp(3rem, 6vw, 5rem); }
+.hr-volumes { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
+.hr-volumes > li > a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); overflow: hidden; border: 3px solid var(--ink); border-radius: 14px; background: #fff; }
+.hr-volumes > li > a:hover { box-shadow: 0 0 0 4px var(--rank); }
+.hr-volume-spine { position: relative; display: grid; align-content: space-between; justify-items: start; gap: 1rem; min-height: 19rem; padding: clamp(1.25rem, 3vw, 2rem); overflow: hidden; background: radial-gradient(circle, rgb(255 255 255 / 0.16) 32%, transparent 36%) 0 0 / 14px 14px, var(--rank); color: var(--on); }
+.hr-volume-spine h3 { max-width: 9ch; font-size: clamp(2rem, 4.4vw, 3.5rem); line-height: 1; }
+.hr-volume-spine > b { padding: 0.375rem 0.75rem; border-radius: 6px; background: var(--ink); color: #fff; }
+.hr-volume-spine .hr-fan { right: 1rem; bottom: -1.5rem; }
+.hr-volume-spine .hr-fan > span { width: clamp(5.5rem, 9vw, 8.5rem); margin-left: -3.25rem; border-width: 4px; border-radius: 9px; }
+.hr-fan-sealed > span { display: grid; place-items: center; background: var(--ink); border-color: #fff; color: #fff; font: 400 2.75rem/1 var(--display); }
+.hr-volume-body { display: grid; align-content: center; gap: 1.25rem; padding: clamp(1.25rem, 3vw, 2.25rem); }
+.hr-volume-body dl { display: flex; flex-wrap: wrap; gap: 1rem 2.25rem; }
+.hr-volume-body dt { font-size: 0.9375rem; color: var(--soft); }
+.hr-volume-body dd { font-weight: 900; }
+.hr-volume-months { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.hr-volume-months li { min-width: 2.25rem; padding: 0.25rem 0.5rem; border: 2px dashed #a9b0c9; border-radius: 5px; font-size: 0.875rem; font-weight: 700; text-align: center; }
+.hr-volume-months li[data-shown="true"] { border-style: solid; border-color: var(--ink); }
+.hr-volume-months li[data-now="true"] { border-color: var(--ink); background: #ffc81a; }
+.hr-volume-names { color: var(--soft); }
+.hr-volume-go { justify-self: start; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.hr-volumes > li[data-state="closed"] .hr-volume-spine { filter: saturate(0.35); }
+
+/* Como funciona */
+.hr-how-pay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; gap: clamp(2rem, 6vw, 5rem); }
+.hr-how-pay .hr-panel { display: grid; gap: 1rem; }
+.hr-how-table { width: 100%; border-collapse: collapse; }
+.hr-how-table :is(th, td) { padding: 0.75rem 0; border-bottom: 2px solid var(--line); text-align: left; }
+.hr-how-table :is(th, td):last-child { text-align: right; }
+.hr-how-table tbody th { font-weight: 500; }
+.hr-how-table td { font: 400 1.5rem/1.1 var(--display); }
+.hr-how-bench { background: var(--ink); color: #fff; }
+.hr-how-bench .hr-lead { color: #d5daf0; }
+.hr-how-bench ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 2.5rem; counter-reset: stage; }
+.hr-how-bench li { display: grid; align-content: start; gap: 0.5rem; padding: 1.75rem 1.75rem 2rem 0; border-top: 4px solid #4d548a; }
+.hr-how-bench li:nth-child(3) { border-top-color: #ffc81a; }
+.hr-how-bench li:nth-child(3) svg { color: #ffc81a; }
+.hr-how-bench li p { max-width: 34ch; color: #d5daf0; }
+.hr-how-more ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; margin-top: 1.5rem; }
+.hr-how-more .hr-link { font-size: 1.1875rem; }
+.hr-how-more p { margin-top: 0.5rem; }
+
+/* Endereço que não existe */
+.hr-lost { min-height: 60vh; display: grid; align-items: center; }
+.hr-lost .hr-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3rem; }
+.hr-lost .hr-button { background: #fff; color: var(--ink); }
+.hr-lost-card { display: grid; place-items: center; width: clamp(12rem, 24vw, 19rem); aspect-ratio: 0.72; border: 6px dashed #fff; border-radius: 22px; background: var(--ink); color: #fff; font: 400 clamp(7rem, 14vw, 11rem)/1 var(--display); transform: rotate(5deg); }
+.hr-order .hr-fixed { display: block; margin-top: 0.25rem; color: var(--ink); }
+@media (max-width: 52rem) {
+  .hr-volumes > li > a, .hr-how-pay, .hr-lost .hr-wrap { grid-template-columns: minmax(0, 1fr); }
+  .hr-volume-spine { min-height: 13rem; }
+  .hr-how-bench ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hr-how-more ul { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .hr-lost-card { width: 9rem; font-size: 5rem; justify-self: center; }
+}
+@media (max-width: 30rem) {
+  .hr-how-bench ol { grid-template-columns: minmax(0, 1fr); }
+  .hr-how-bench li { padding-right: 0; }
+}

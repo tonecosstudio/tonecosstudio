@@ -25,7 +25,7 @@ export function NovaHomeUniverses() {
               cabe na <Gold>prateleira</Gold>
             </>
           }
-          intro="Ilustrações em pixel art dos mundos que mais passam pela bancada da TONART. A sua peça de verdade é outra história: modelada e pintada à mão, a partir do personagem que você escolher."
+          intro="Ilustrações em pixel art dos mundos que mais passam pela bancada da TONART. A sua peça de verdade é outra história: impressa e pintada à mão, a partir do personagem que você escolher."
         />
         <div className="grid gap-5 sm:grid-cols-2">
           <article className="border-2 border-[#3a2f14] bg-[#14110a]">

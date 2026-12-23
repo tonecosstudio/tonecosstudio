@@ -109,7 +109,7 @@ export function NovaHomeHowItWorks({
               Produção artesanal
             </h3>
             <p className="mt-2 text-[16px] leading-[1.55] text-[#b3a888]">
-              Sua peça é modelada, impressa e pintada à mão, uma a uma. É
+              Sua peça é impressa e pintada à mão, uma a uma. É
               trabalho de bancada, não de prateleira de loja.
             </p>
           </article>

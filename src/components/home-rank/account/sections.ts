@@ -5,6 +5,7 @@ export type AccountSection =
   | "pedidos"
   | "estante"
   | "colecoes"
+  | "avisos"
   | "coins"
   | "rank"
   | "dados";

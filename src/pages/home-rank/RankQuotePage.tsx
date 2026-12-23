@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FixedPrice } from "@/components/home-rank/FixedPrice";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
 import { RankChrome } from "@/components/home-rank/RankChrome";
@@ -218,6 +219,7 @@ export default function RankQuotePage() {
                 <div>
                   <Link to={homeRankModelPath(model.slug)}>{title}</Link>
                   <span>{model.franchise}</span>
+                  <FixedPrice slug={model.slug} />
                 </div>
                 <div className="hr-stepper" role="group" aria-label={`Quantidade de ${title}`}>
                   <button type="button" aria-label="Diminuir" disabled={quantity <= 1} onClick={() => change(quantity - 1)}>

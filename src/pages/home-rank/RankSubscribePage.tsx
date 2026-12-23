@@ -141,7 +141,7 @@ function Choose() {
   const open = collections.data?.filter((item) => item.state === "open" && item.slotsLeft !== 0) ?? [];
   const collection = slug ? open.find((item) => item.slug === slug) : open[0];
   if (collection) return <Subscribe collection={collection} />;
-  return <Navigate to={slug ? homeRankCollectionPath(slug) : `${PUBLIC_ROUTES.homeRank}#colecoes`} replace />;
+  return <Navigate to={slug ? homeRankCollectionPath(slug) : PUBLIC_ROUTES.homeRankCollections} replace />;
 }
 
 export default function RankSubscribePage() {
