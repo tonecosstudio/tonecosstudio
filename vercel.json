@@ -6,6 +6,12 @@
   "installCommand": "npm ci --onnxruntime-node-install-cuda=skip",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "build": {
+    "env": {
+      "VITE_TONECOS_COMMERCIAL_MVP": "true",
+      "VITE_CATALOG_SOURCE": "supabase"
+    }
+  },
   "functions": {
     "api/modelo-shell.js": {
       "includeFiles": "dist/index.html"
