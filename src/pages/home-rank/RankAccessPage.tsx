@@ -5,6 +5,7 @@ import { CollectorCard } from "@/components/home-rank/CollectorCard";
 import { PasswordChecks } from "@/components/home-rank/PasswordChecks";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { isPasswordPolicyCompliant } from "@/config/auth";
+import { afterLogin } from "@/config/rank-routes";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { useTonecosSignupAvailability } from "@/hooks/auth/useTonecosSignupAvailability";
 import { useCoinsRules } from "@/hooks/useCoinsRules";
@@ -20,25 +21,12 @@ import {
   updateMyTonecosProfile,
 } from "@/services/customer/tonecos-account-service";
 
-/** Só páginas desta identidade podem receber o cliente depois do acesso. */
-const NEXT_PAGES = new Set<string>([
-  PUBLIC_ROUTES.homeRankAccount,
-  PUBLIC_ROUTES.homeRankPieces,
-  PUBLIC_ROUTES.homeRankSubscribe,
-  PUBLIC_ROUTES.homeRankQuote,
-]);
-
 export default function RankAccessPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
-  const requested = params.get("depois") ?? "";
-  const [nextPath, nextQuery = ""] = requested.split("?");
-  const adminPage = nextPath === PUBLIC_ROUTES.homeRankAdmin || /^\/home-rank\/admin(?:\/[\w-]+){1,2}$/.test(nextPath);
-  const collectionPage = /^\/home-rank\/colecoes\/[\w-]+$/.test(nextPath);
-  const next = NEXT_PAGES.has(nextPath) || adminPage || collectionPage
-    ? nextPath + (nextQuery ? `?${nextQuery}` : "")
-    : PUBLIC_ROUTES.homeRankAccount;
+  // `next` é o nome usado pelos links de e-mail e pelo painel antigo.
+  const next = afterLogin(params.get("depois") ?? params.get("next"));
 
   const local = isTonecosLocalPreviewEnabled();
   const session = useCollectorSession();
@@ -51,7 +39,7 @@ export default function RankAccessPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [veteran, setVeteran] = useState(nextPath === PUBLIC_ROUTES.homeRankPieces);
+  const [veteran, setVeteran] = useState(next === PUBLIC_ROUTES.homeRankPieces);
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

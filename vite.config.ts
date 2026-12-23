@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import { PREVIOUS_FONTS_URL } from "./src/config/previous-fonts";
 import { catalogReadOnlyViteProxy } from "./scripts/dev/catalog-readonly-vite-proxy.mjs";
 
 /**
@@ -28,10 +29,12 @@ const catalogWebpOutput = process.env.CATALOG_WEBP_OUTPUT
  * modules) and changes no runtime code, flag or route: the same chunks
  * load, just earlier.
  */
+const RANK_SITE_LIVE = process.env.VITE_TONART_RANK_SITE === "true";
 const COMMERCIAL_CRITICAL_SOURCES = [
   "src/TonecosCommercialApp.tsx",
-  "src/pages/LandingPage.tsx",
-  "src/pages/CatalogModelsArcade.tsx",
+  ...(RANK_SITE_LIVE
+    ? ["src/pages/HomeRank.tsx", "src/pages/home-rank/RankCatalogPage.tsx"]
+    : ["src/pages/LandingPage.tsx", "src/pages/CatalogModelsArcade.tsx"]),
 ];
 
 type BundleChunkLike = {
@@ -118,9 +121,36 @@ function tonartCommercialCriticalPreload(): Plugin {
   };
 }
 
+/** O visual anterior precisa das fontes antes da primeira pintura; o novo, não. */
+function tonartPreviousFonts(): Plugin {
+  return {
+    name: "tonart-previous-fonts",
+    transformIndexHtml: () =>
+      RANK_SITE_LIVE
+        ? []
+        : [
+            { tag: "link", attrs: { rel: "preconnect", href: "https://fonts.googleapis.com" }, injectTo: "head-prepend" },
+            { tag: "link", attrs: { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: true }, injectTo: "head-prepend" },
+            { tag: "link", attrs: { rel: "stylesheet", href: PREVIOUS_FONTS_URL }, injectTo: "head-prepend" },
+          ],
+  };
+}
+
 // https://vitejs.dev/config/
-export default defineConfig(async ({ mode }) => {
-  const plugins: Plugin[] = [react()].flat();
+export default defineConfig(async ({ mode, command }) => {
+  // A nova identidade assume o login e a conta: sem elas abertas, a troca
+  // deixaria o cliente sem porta de entrada.
+  if (
+    command === "build" &&
+    RANK_SITE_LIVE &&
+    (process.env.VITE_TONECOS_COMMERCIAL_MVP !== "true" ||
+      process.env.VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE !== "true")
+  ) {
+    throw new Error(
+      "VITE_TONART_RANK_SITE=true exige VITE_TONECOS_COMMERCIAL_MVP=true e VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE=true",
+    );
+  }
+  const plugins: Plugin[] = [react(), tonartPreviousFonts()].flat();
   if (process.env.VITE_TONECOS_COMMERCIAL_MVP === "true") {
     plugins.push(tonartCommercialCriticalPreload());
   }

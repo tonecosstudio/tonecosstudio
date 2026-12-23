@@ -1,3 +1,5 @@
+import { isRankPath, RANK_ROUTES, RANK_SITE_LIVE } from "./rank-routes";
+
 export const PUBLIC_ROUTES = {
   home: "/",
   landing: "/landing",
@@ -15,30 +17,8 @@ export const PUBLIC_ROUTES = {
   /** Minha Conta pública (exemplo, sem login) — página da Nova Home. */
   account: "/minha-conta",
   arcadeLab: "/arcade-lab",
-  /** Prévia da nova identidade (card de colecionador com ranks). */
-  homeRank: "/home-rank",
-  homeRankCatalog: "/home-rank/catalogo",
-  homeRankCharacter: "/home-rank/catalogo/personagem/:slug",
-  homeRankModel: "/home-rank/catalogo/:slug",
-  homeRankContact: "/home-rank/contato",
-  homeRankTerms: "/home-rank/termos",
-  homeRankPrivacy: "/home-rank/privacidade",
-  homeRankRecovery: "/home-rank/recuperar-senha",
-  homeRankWishes: "/home-rank/desejos",
-  homeRankQuote: "/home-rank/orcamento",
-  homeRankAccess: "/home-rank/entrar",
-  homeRankAccount: "/home-rank/conta",
-  homeRankAccountSection: "/home-rank/conta/:secao",
-  homeRankOrder: "/home-rank/conta/pedidos/:pedido",
-  homeRankAdmin: "/home-rank/admin",
-  homeRankAdminSection: "/home-rank/admin/:secao",
-  homeRankAdminOrder: "/home-rank/admin/pedidos/:pedido",
-  homeRankPieces: "/home-rank/minhas-pecas",
-  homeRankSubscribe: "/home-rank/assinar",
-  homeRankCollections: "/home-rank/colecoes",
-  homeRankCollection: "/home-rank/colecoes/:slug",
-  homeRankHow: "/home-rank/como-funciona",
-  homeRankAdminCollection: "/home-rank/admin/colecoes/:colecao",
+  /** Nova identidade: os endereços vivem em `rank-routes.ts`. */
+  ...RANK_ROUTES,
   migrateOrder: "/migrar-pedido",
   catalog: "/universo",
   catalogHub: "/catalogo",
@@ -92,6 +72,16 @@ export function isNovaHomeRoute(pathname: string): boolean {
   );
 }
 
+/** Universo e série têm endereço próprio, que o Google indexa; a busca, não. */
+export function homeRankCatalogPath({ q, category, franchise }: { q?: string; category?: string; franchise?: string } = {}): string {
+  const base = !category
+    ? PUBLIC_ROUTES.homeRankCatalog
+    : (franchise ? PUBLIC_ROUTES.homeRankFranchise.replace(":franchise", encodeURIComponent(franchise)) : PUBLIC_ROUTES.homeRankCategory).replace(
+        ":category",
+        encodeURIComponent(category),
+      );
+  return q ? `${base}?${new URLSearchParams({ q })}` : base;
+}
 export const homeRankModelPath = (slug: string) =>
   PUBLIC_ROUTES.homeRankModel.replace(":slug", encodeURIComponent(slug));
 export const homeRankOrderPath = (id: string) =>
@@ -111,13 +101,14 @@ export const homeRankSubscribePath = (slug: string, pieces?: number, mode?: stri
 export const homeRankCharacterPath = (slug: string) =>
   PUBLIC_ROUTES.homeRankCharacter.replace(":slug", encodeURIComponent(slug));
 
-/** Páginas da nova identidade: têm topo e rodapé próprios em qualquer entrada. */
+/**
+ * Páginas da nova identidade: têm topo e rodapé próprios em qualquer entrada.
+ * Depois da troca, só o painel antigo em `/admin` mantém o visual anterior.
+ */
 export function isHomeRankRoute(pathname: string): boolean {
-  return (
-    pathname === PUBLIC_ROUTES.homeRank ||
-    pathname.startsWith(PUBLIC_ROUTES.homeRank + "/") ||
-    pathname === TONECOS_COMMERCIAL_ROUTES.adminCollectors
-  );
+  if (pathname === TONECOS_COMMERCIAL_ROUTES.adminCollectors) return true;
+  if (RANK_SITE_LIVE) return !/^\/admin(?:\/|$)/.test(pathname);
+  return isRankPath(pathname) || pathname.startsWith(RANK_ROUTES.homeRank + "/");
 }
 
 export const PUBLIC_CATALOG_LABELS = {

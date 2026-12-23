@@ -5,6 +5,7 @@ import {
   applyIndexRelease,
   PUBLIC_STATIC_PATHS,
   renderRobots,
+  publicStaticPaths,
   renderSitemap,
   resolveIndexingRelease,
 } from "./generate-public-index.mjs";
@@ -205,4 +206,21 @@ test("index release removes only the hold meta and is idempotent", () => {
       ),
     /Unexpected/,
   );
+});
+
+test("the switch to the new identity swaps only the static pages that moved", () => {
+  assert.deepEqual(publicStaticPaths({}), PUBLIC_STATIC_PATHS);
+  const paths = publicStaticPaths({ VITE_TONART_RANK_SITE: "true" });
+  assert.deepEqual(paths, [
+    "/",
+    "/modelos",
+    "/colecoes",
+    "/contato",
+    "/termos",
+    "/privacidade",
+    "/como-funciona",
+  ]);
+  const xml = renderSitemap("https://tonartstudio.com.br", paths);
+  assert.match(xml, /como-funciona/);
+  assert.doesNotMatch(xml, /\/sobre|\/universo/);
 });

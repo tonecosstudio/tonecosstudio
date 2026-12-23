@@ -7,7 +7,7 @@ import { PUBLIC_ROUTES } from "@/config/routes";
 /** Endereço que não existe dentro da nova identidade. */
 export default function RankNotFoundPage() {
   return (
-    <RankChrome rank="E" title="Página não encontrada" description="Este endereço não existe na Tonart.">
+    <RankChrome rank="E" title="Página não encontrada" description="Este endereço não existe na Tonart." noindex>
       <section className="hr-page-top hr-lost">
         <div className="hr-wrap">
           <div>

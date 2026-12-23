@@ -17,6 +17,7 @@ import {
   CommercialPage,
   secondaryClass,
 } from "@/pages/commercial/CommercialPage";
+import { RANK_SITE_LIVE } from "@/config/rank-routes";
 import { assertTonecosCommercialEnabled } from "@/config/tonecos-commercial-authority";
 import { startLandingRecentPrefetch } from "@/services/catalog/prefetch-landing-recent";
 import { startCatalogModelsPrefetch } from "@/services/catalog/prefetch-catalog-models";
@@ -44,7 +45,7 @@ if (
   typeof window !== "undefined" &&
   window.location.pathname === PUBLIC_ROUTES.home
 ) {
-  startLandingRecentPrefetch();
+  startLandingRecentPrefetch(RANK_SITE_LIVE ? { covers: 0 } : undefined);
 }
 
 // Same treatment for /modelos, the other measured LCP failure
@@ -59,7 +60,7 @@ if (
   window.location.pathname === PUBLIC_ROUTES.catalogModels &&
   window.location.search === ""
 ) {
-  startCatalogModelsPrefetch();
+  startCatalogModelsPrefetch({ header: !RANK_SITE_LIVE });
 }
 
 const Account = lazy(() => import("@/pages/commercial/TonecosAccountPage"));
@@ -96,6 +97,7 @@ const AdminPaymentHub = lazy(
   () => import("@/pages/admin/payments/AdminPaymentHub"),
 );
 const RankAccess = lazy(() => import("@/pages/home-rank/RankAccessPage"));
+const RankAdminGate = lazy(() => import("@/pages/home-rank/RankAdminGate"));
 const AdminDesk = lazy(() => import("@/pages/home-rank/AdminDeskPage"));
 const RankAccount = lazy(() => import("@/pages/home-rank/RankAccountPage"));
 const RankQuote = lazy(() => import("@/pages/home-rank/RankQuotePage"));
@@ -149,6 +151,9 @@ function AdminAccessGate({
   }, [local]);
 
   if (local) return <>{children}</>;
+  if (example && status !== "guest" && status !== "allowed") {
+    return <RankAdminGate status={status} />;
+  }
   if (status === "checking") {
     return (
       <CommercialPage
@@ -188,7 +193,8 @@ function AdminAccessGate({
   );
 }
 
-const commercialRoutes: ReactNode = (
+/** Conta e compra no visual anterior; a troca as substitui pelas da nova identidade. */
+const previousCustomerRoutes: ReactNode = (
   <>
     {/* Keep direct sign-in available for existing administrators; public sign-up is separately disabled. */}
     <Route path={TONECOS_COMMERCIAL_ROUTES.login} element={<Account />} />
@@ -245,6 +251,45 @@ const commercialRoutes: ReactNode = (
       element={<Navigate to={PUBLIC_ROUTES.account} replace />}
     />
     <Route path={TONECOS_COMMERCIAL_ROUTES.recovery} element={<Recovery />} />
+    <Route path={PUBLIC_ROUTES.quoteRequest} element={<Request />} />
+    <Route
+      path={TONECOS_COMMERCIAL_ROUTES.history}
+      element={
+        CUSTOMER_ACCOUNTS_VISIBLE ? <Quotes /> : <CustomerAccountComingSoon />
+      }
+    />
+    <Route
+      path={TONECOS_COMMERCIAL_ROUTES.coins}
+      element={
+        isTonartCoinsPubliclyVisible() ? <Coins /> : <Navigate to="/" replace />
+      }
+    />
+    <Route
+      path={PUBLIC_ROUTES.plans}
+      element={
+        PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+          <SubscribeCollection />
+        ) : (
+          <SubscriptionUnavailable />
+        )
+      }
+    />
+    <Route
+      path={AUTH_ROUTES.subscribeCollection}
+      element={
+        PUBLIC_SUBSCRIPTIONS_ENABLED ? (
+          <SubscribeCollection />
+        ) : (
+          <SubscriptionUnavailable />
+        )
+      }
+    />
+  </>
+);
+
+const commercialRoutes: ReactNode = (
+  <>
+    {!RANK_SITE_LIVE && previousCustomerRoutes}
     <Route
       path={TONECOS_COMMERCIAL_ROUTES.adminHome}
       element={
@@ -392,13 +437,6 @@ const commercialRoutes: ReactNode = (
         </AdminAccessGate>
       }
     />
-    <Route path={PUBLIC_ROUTES.quoteRequest} element={<Request />} />
-    <Route
-      path={TONECOS_COMMERCIAL_ROUTES.history}
-      element={
-        CUSTOMER_ACCOUNTS_VISIBLE ? <Quotes /> : <CustomerAccountComingSoon />
-      }
-    />
     <Route
       path={TONECOS_COMMERCIAL_ROUTES.adminQuotes}
       element={
@@ -408,37 +446,11 @@ const commercialRoutes: ReactNode = (
       }
     />
     <Route
-      path={TONECOS_COMMERCIAL_ROUTES.coins}
-      element={
-        isTonartCoinsPubliclyVisible() ? <Coins /> : <Navigate to="/" replace />
-      }
-    />
-    <Route
       path={TONECOS_COMMERCIAL_ROUTES.adminCoins}
       element={
         <AdminAccessGate>
           <AdminCoins />
         </AdminAccessGate>
-      }
-    />
-    <Route
-      path={PUBLIC_ROUTES.plans}
-      element={
-        PUBLIC_SUBSCRIPTIONS_ENABLED ? (
-          <SubscribeCollection />
-        ) : (
-          <SubscriptionUnavailable />
-        )
-      }
-    />
-    <Route
-      path={AUTH_ROUTES.subscribeCollection}
-      element={
-        PUBLIC_SUBSCRIPTIONS_ENABLED ? (
-          <SubscribeCollection />
-        ) : (
-          <SubscriptionUnavailable />
-        )
       }
     />
   </>

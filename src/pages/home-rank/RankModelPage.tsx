@@ -11,9 +11,11 @@ import { WishButton } from "@/components/home-rank/WishButton";
 import { SelectionBar } from "@/components/home-rank/SelectionBar";
 import {
   homeRankCharacterPath,
+  homeRankCatalogPath,
   homeRankModelPath,
   PUBLIC_ROUTES,
 } from "@/config/routes";
+import { BRAND_NAME } from "@/config/brand";
 import { useCatalogGateway } from "@/hooks/useCatalogGateway";
 import type { PublicCatalogDetail } from "@/services/catalog/public-catalog-gateway";
 
@@ -135,7 +137,16 @@ export default function RankModelPage() {
   const name = model ? catalogModelDisplayName(model) : "Peça do catálogo";
 
   return (
-    <RankChrome rank="S" title={name} description={`${name} no catálogo da Tonart. Escolha escala e acabamento e peça seu orçamento.`}>
+    <RankChrome
+      rank="S"
+      title={model ? `${name} — ${BRAND_NAME}` : name}
+      // Mesmos dados que `api/modelo-shell.js` serve ao Google.
+      description={model?.description?.trim() ? model.description : "Ficha do modelo publicado no catálogo TONART Studio."}
+      image={(model && gateway?.mediaUrl(model.coverStorageKey)) ?? undefined}
+      url={model ? homeRankModelPath(model.slug) : undefined}
+      type={model ? "product" : undefined}
+      noindex={query.isError}
+    >
       <section className="hr-section hr-detail">
         <div className="hr-wrap">
           <Link className="hr-link hr-back" to={PUBLIC_ROUTES.homeRankCatalog}>
@@ -149,7 +160,7 @@ export default function RankModelPage() {
                 <p className="hr-lead">
                   <Link
                     className="hr-link"
-                    to={`${PUBLIC_ROUTES.homeRankCatalog}?category=${model.categorySlug}&franchise=${model.franchiseSlug}`}
+                    to={homeRankCatalogPath({ category: model.categorySlug, franchise: model.franchiseSlug })}
                   >
                     {model.franchise}
                   </Link>
@@ -222,7 +233,7 @@ export default function RankModelPage() {
                   key={item.id}
                   model={item}
                   to={homeRankModelPath(item.slug)}
-                  imageUrl={gateway.mediaUrl(item.coverStorageKey)}
+                  mediaUrl={gateway.mediaUrl}
                 />
               ))}
             </ul>
@@ -236,7 +247,7 @@ export default function RankModelPage() {
               <h2 id="hr-related">Mais de {model.franchise}</h2>
               <Link
                 className="hr-link"
-                to={`${PUBLIC_ROUTES.homeRankCatalog}?category=${model.categorySlug}&franchise=${model.franchiseSlug}`}
+                to={homeRankCatalogPath({ category: model.categorySlug, franchise: model.franchiseSlug })}
               >
                 Ver todas
               </Link>
@@ -247,7 +258,7 @@ export default function RankModelPage() {
                   key={item.id}
                   model={item}
                   to={homeRankModelPath(item.slug)}
-                  imageUrl={gateway.mediaUrl(item.coverStorageKey)}
+                  mediaUrl={gateway.mediaUrl}
                 />
               ))}
             </ul>

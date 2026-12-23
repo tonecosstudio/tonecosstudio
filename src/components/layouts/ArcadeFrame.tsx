@@ -7,6 +7,9 @@
 
 import { type PropsWithChildren, type ReactNode, useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import { PREVIOUS_FONTS_URL } from "@/config/previous-fonts";
+import { RANK_SITE_LIVE } from "@/config/rank-routes";
 import { isHomeRankRoute, PUBLIC_ROUTES } from "@/config/routes";
 
 
@@ -31,6 +34,11 @@ export function ArcadeFrame({ children, nav, footer }: PropsWithChildren<{ nav: 
 
   return (
     <div className="min-h-screen bg-[hsl(0,0%,5%)] text-[hsl(0,0%,98%)] relative overflow-x-hidden">
+      {RANK_SITE_LIVE && (
+        <Helmet>
+          <link rel="stylesheet" href={PREVIOUS_FONTS_URL} />
+        </Helmet>
+      )}
       <a
         href="#conteudo-principal"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:border focus:border-[hsl(var(--gold-accent))] focus:bg-[hsl(0,0%,5%)] focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-wider focus:text-[hsl(var(--gold-accent))]"

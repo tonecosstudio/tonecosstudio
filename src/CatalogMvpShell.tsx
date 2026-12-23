@@ -1,6 +1,8 @@
 /** Shared catalog shell: no Supabase, auth, quoting or commercial imports. */
 import { Suspense, lazy, useLayoutEffect, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RankRedirect } from "@/components/home-rank/RankRedirect";
+import { LEGACY_REDIRECTS, RANK_SITE_LIVE } from "@/config/rank-routes";
 import {
   BrowserRouter,
   Link,
@@ -131,6 +133,154 @@ function CatalogMvpFooter() {
   return <ArcadeFooterView />;
 }
 
+/** Páginas abertas da nova identidade, no endereço em vigor. */
+const rankPages: ReactNode = (
+  <>
+    <Route
+      path={PUBLIC_ROUTES.homeRank}
+      element={<HomeRank />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.homeRankContact}
+      element={<RankContact />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.homeRankTerms}
+      element={<RankLegal key="terms" kind="terms" />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.homeRankPrivacy}
+      element={<RankLegal key="privacy" kind="privacy" />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.homeRankCollections}
+      element={<RankCollections />}
+    />
+    <Route path={PUBLIC_ROUTES.homeRankHow} element={<RankHow />} />
+    <Route
+      path={PUBLIC_ROUTES.homeRankCollection}
+      element={<RankCollection />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.homeRankWishes}
+      element={<RankWishes />}
+    />
+    {[
+      PUBLIC_ROUTES.homeRankCatalog,
+      PUBLIC_ROUTES.homeRankCategory,
+      PUBLIC_ROUTES.homeRankFranchise,
+    ].map((path) => (
+      <Route key={path} path={path} element={<RankCatalog />} />
+    ))}
+    <Route
+      path={PUBLIC_ROUTES.homeRankCharacter}
+      element={<RankCharacter />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.homeRankModel}
+      element={<RankModel />}
+    />
+  </>
+);
+
+/** Páginas do visual anterior. Saem de cena com a troca. */
+const previousPages = (renderCatalogMedia: (page: ReactNode) => ReactNode): ReactNode => (
+  <>
+    <Route
+      path={PUBLIC_ROUTES.home}
+      element={
+        import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true" ? (
+          <Home />
+        ) : import.meta.env.VITE_PUBLIC_CATALOG_MVP === "true" &&
+          import.meta.env.VITE_CATALOG_GALLERY_HOME === "true" ? (
+          <Navigate to={PUBLIC_ROUTES.catalogModels} replace />
+        ) : (
+          <NovaHome />
+        )
+      }
+    />
+    <Route path={PUBLIC_ROUTES.landing} element={<Home />} />
+    {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP !== "true" && (
+      <Route
+        path={PUBLIC_ROUTES.novaHome}
+        element={<Navigate to={PUBLIC_ROUTES.home} replace />}
+      />
+    )}
+    {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP !== "true" && (
+      <Route
+        path={PUBLIC_ROUTES.account}
+        element={<NovaHomeAccount />}
+      />
+    )}
+    {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP !== "true" && (
+      <Route
+        path={PUBLIC_ROUTES.novaHomeAccount}
+        element={<Navigate to={PUBLIC_ROUTES.account} replace />}
+      />
+    )}
+    <Route
+      path={PUBLIC_ROUTES.catalogHub}
+      element={<CatalogEntryRedirect />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.catalogHistorical}
+      element={<CatalogEntryRedirect />}
+    />
+    <Route path={PUBLIC_ROUTES.catalog} element={<Universe />} />
+    <Route
+      path={PUBLIC_ROUTES.catalogUniverseTheme}
+      element={<Universe />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.catalogUniverseFranchise}
+      element={<Universe />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.catalogUniverseCharacter}
+      element={<Universe />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.catalogCharacter}
+      element={<HistoricalCharacter />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.catalogModels}
+      element={<Models />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.catalogCharacterModels}
+      element={<CharacterModels />}
+    />
+    <Route
+      path={PUBLIC_ROUTES.catalogDetails}
+      element={renderCatalogMedia(<Details />)}
+    />
+    <Route path={PUBLIC_ROUTES.about} element={<About />} />
+    <Route
+      path={PUBLIC_ROUTES.contact}
+      element={<PublicCatalogContact />}
+    />
+    {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true" && (
+      <Route
+        path={PUBLIC_ROUTES.quotePortal}
+        element={
+          <Navigate
+            to={TONECOS_COMMERCIAL_ROUTES.login}
+            replace
+          />
+        }
+      />
+    )}
+    <Route path={PUBLIC_ROUTES.privacy} element={<Privacy />} />
+    <Route path={PUBLIC_ROUTES.terms} element={<Terms />} />
+  </>
+);
+
+/** Depois da troca, cada endereço anterior leva à página que o substituiu. */
+const previousAddresses: ReactNode = ["/home-rank/*", ...LEGACY_REDIRECTS.map(([pattern]) => pattern)].map((path) => (
+  <Route key={path} path={path} element={<RankRedirect />} />
+));
+
 export function CatalogMvpShell({
   navigation,
   extraRoutes,
@@ -160,137 +310,11 @@ export function CatalogMvpShell({
                 }
               >
                 <Routes>
-                  <Route
-                    path={PUBLIC_ROUTES.home}
-                    element={
-                      import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true" ? (
-                        <Home />
-                      ) : import.meta.env.VITE_PUBLIC_CATALOG_MVP === "true" &&
-                        import.meta.env.VITE_CATALOG_GALLERY_HOME === "true" ? (
-                        <Navigate to={PUBLIC_ROUTES.catalogModels} replace />
-                      ) : (
-                        <NovaHome />
-                      )
-                    }
-                  />
-                  <Route path={PUBLIC_ROUTES.landing} element={<Home />} />
-                  <Route
-                    path={PUBLIC_ROUTES.homeRank}
-                    element={<HomeRank />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.homeRankContact}
-                    element={<RankContact />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.homeRankTerms}
-                    element={<RankLegal key="terms" kind="terms" />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.homeRankPrivacy}
-                    element={<RankLegal key="privacy" kind="privacy" />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.homeRankCollections}
-                    element={<RankCollections />}
-                  />
-                  <Route path={PUBLIC_ROUTES.homeRankHow} element={<RankHow />} />
-                  <Route
-                    path={PUBLIC_ROUTES.homeRankCollection}
-                    element={<RankCollection />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.homeRankWishes}
-                    element={<RankWishes />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.homeRankCatalog}
-                    element={<RankCatalog />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.homeRankCharacter}
-                    element={<RankCharacter />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.homeRankModel}
-                    element={<RankModel />}
-                  />
-                  {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP !== "true" && (
-                    <Route
-                      path={PUBLIC_ROUTES.novaHome}
-                      element={<Navigate to={PUBLIC_ROUTES.home} replace />}
-                    />
-                  )}
-                  {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP !== "true" && (
-                    <Route
-                      path={PUBLIC_ROUTES.account}
-                      element={<NovaHomeAccount />}
-                    />
-                  )}
-                  {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP !== "true" && (
-                    <Route
-                      path={PUBLIC_ROUTES.novaHomeAccount}
-                      element={<Navigate to={PUBLIC_ROUTES.account} replace />}
-                    />
-                  )}
-                  <Route
-                    path={PUBLIC_ROUTES.catalogHub}
-                    element={<CatalogEntryRedirect />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogHistorical}
-                    element={<CatalogEntryRedirect />}
-                  />
-                  <Route path={PUBLIC_ROUTES.catalog} element={<Universe />} />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogUniverseTheme}
-                    element={<Universe />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogUniverseFranchise}
-                    element={<Universe />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogUniverseCharacter}
-                    element={<Universe />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogCharacter}
-                    element={<HistoricalCharacter />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogModels}
-                    element={<Models />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogCharacterModels}
-                    element={<CharacterModels />}
-                  />
-                  <Route
-                    path={PUBLIC_ROUTES.catalogDetails}
-                    element={renderCatalogMedia(<Details />)}
-                  />
-                  <Route path={PUBLIC_ROUTES.about} element={<About />} />
-                  <Route
-                    path={PUBLIC_ROUTES.contact}
-                    element={<PublicCatalogContact />}
-                  />
-                  {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP === "true" && (
-                    <Route
-                      path={PUBLIC_ROUTES.quotePortal}
-                      element={
-                        <Navigate
-                          to={TONECOS_COMMERCIAL_ROUTES.login}
-                          replace
-                        />
-                      }
-                    />
-                  )}
-                  <Route path={PUBLIC_ROUTES.privacy} element={<Privacy />} />
-                  <Route path={PUBLIC_ROUTES.terms} element={<Terms />} />
+                  {rankPages}
+                  {RANK_SITE_LIVE ? previousAddresses : previousPages(renderCatalogMedia)}
                   {extraRoutes}
-                  <Route path={`${PUBLIC_ROUTES.homeRank}/*`} element={<RankNotFound />} />
-                  <Route path="*" element={<NotFound />} />
+                  {!RANK_SITE_LIVE && <Route path={`${PUBLIC_ROUTES.homeRank}/*`} element={<RankNotFound />} />}
+                  <Route path="*" element={RANK_SITE_LIVE ? <RankNotFound /> : <NotFound />} />
                 </Routes>
               </Suspense>
             </ArcadeFrame>

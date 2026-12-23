@@ -4,7 +4,8 @@ import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
 import { ModelCard } from "@/components/home-rank/ModelCard";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { SelectionBar } from "@/components/home-rank/SelectionBar";
-import { homeRankModelPath, PUBLIC_ROUTES } from "@/config/routes";
+import { BRAND_NAME } from "@/config/brand";
+import { homeRankCharacterPath, homeRankModelPath, PUBLIC_ROUTES } from "@/config/routes";
 import { nextCatalogCursor, useCatalogGateway } from "@/hooks/useCatalogGateway";
 
 /** Todas as versões de um personagem, a partir do modelo que o representa. */
@@ -42,8 +43,15 @@ export default function RankCharacterPage() {
   const failed = gateway === null || character.isError || (versions.isError && !rows.length);
   const name = base ? catalogModelDisplayName(base) : failed ? "Personagem" : "Carregando…";
 
+  // Mesma frase que `api/personagem-shell.js` serve ao Google.
+  const description =
+    base && total !== undefined
+      ? `Modelos de ${name} (${base.franchise}): ${total} ${total === 1 ? "modelo" : "modelos"} do acervo TONART Studio — cada modelo é uma referência distinta, com a sua própria galeria.`
+      : "Modelos de um personagem do acervo TONART Studio: cada modelo é uma referência distinta, com a sua própria galeria.";
+  const cover = (base && gateway?.mediaUrl(base.coverStorageKey)) ?? undefined;
+
   return (
-    <RankChrome rank="S" title={name} description={`Versões de ${name} no catálogo da Tonart.`}>
+    <RankChrome rank="S" title={base ? `Modelos de ${name} — ${BRAND_NAME}` : name} description={description} image={cover} url={base ? homeRankCharacterPath(base.slug) : undefined}>
       <section className="hr-page-top">
         <div className="hr-wrap">
           <Link className="hr-link hr-back" to={PUBLIC_ROUTES.homeRankCatalog}>
@@ -80,7 +88,7 @@ export default function RankCharacterPage() {
                   key={model.id}
                   model={model}
                   to={homeRankModelPath(model.slug)}
-                  imageUrl={gateway.mediaUrl(model.coverStorageKey)}
+                  mediaUrl={gateway.mediaUrl}
                   priority={index < 4}
                 />
               ))}

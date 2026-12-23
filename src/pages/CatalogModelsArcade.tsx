@@ -48,12 +48,12 @@ import {
 } from "@/components/ui/sheet";
 import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
 import {
-  thumbCoverKey,
   validCatalogFolder,
   validCatalogSlug,
   type PublicCatalogCharacterGroup,
   type PublicCatalogModel,
 } from "@/services/catalog/public-catalog-gateway";
+import { cardCoverUrl } from "@/services/catalog/catalog-card-cover";
 import { takeCatalogModelsPrefetch } from "@/services/catalog/prefetch-catalog-models";
 
 const PAGE_SIZE = 36;
@@ -94,11 +94,7 @@ function CharacterCover({
   priority?: boolean;
 }) {
   const representative = group.representative;
-  const url = representative.telegramPreview
-    ? representative.telegramPreview.cover
-      ? "/catalogo-api" + representative.telegramPreview.cover
-      : null
-    : mediaUrl(thumbCoverKey(representative.coverStorageKey));
+  const url = cardCoverUrl(representative, mediaUrl);
   return (
     <CatalogCardMediaFrame imageCount={group.imageCount}>
       <CanonicalCatalogImage

@@ -3,6 +3,7 @@ import { Check, Plus } from "lucide-react";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
 import { useCatalogBrowsing } from "@/services/catalog/catalog-browsing-context";
+import { cardCoverUrl } from "@/services/catalog/catalog-card-cover";
 import type { PublicCatalogModel } from "@/services/catalog/public-catalog-gateway";
 import {
   MAX_CANONICAL_SELECTION,
@@ -44,13 +45,13 @@ export function ModelCard({
   model,
   to,
   versions = 1,
-  imageUrl,
+  mediaUrl,
   priority = false,
 }: {
   model: PublicCatalogModel;
   to: string;
   versions?: number;
-  imageUrl: string | null;
+  mediaUrl: ((key: string | null) => string | null) | undefined;
   priority?: boolean;
 }) {
   return (
@@ -58,7 +59,9 @@ export function ModelCard({
       <Link to={to}>
         <div className="hr-model-image">
           <CanonicalCatalogImage
-            src={imageUrl}
+            src={mediaUrl ? cardCoverUrl(model, mediaUrl) : null}
+            fallbackSrc={mediaUrl?.(model.coverStorageKey) ?? null}
+            fetchPriority={priority ? "high" : undefined}
             alt={`Referência visual de ${model.name}`}
             loading={priority ? "eager" : "lazy"}
             imageClassName="h-full w-full object-cover"

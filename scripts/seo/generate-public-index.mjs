@@ -24,6 +24,21 @@ export const PUBLIC_STATIC_PATHS = Object.freeze([
   "/privacidade",
 ]);
 
+/**
+ * Static pages of the site being published. After the switch to the new
+ * identity (VITE_TONART_RANK_SITE), /universo and /sobre redirect, so they
+ * leave the sitemap and /como-funciona enters.
+ */
+export function publicStaticPaths(env = process.env) {
+  if (env.VITE_TONART_RANK_SITE !== "true") return PUBLIC_STATIC_PATHS;
+  return [
+    ...PUBLIC_STATIC_PATHS.filter(
+      (path) => path !== "/universo" && path !== "/sobre",
+    ),
+    "/como-funciona",
+  ];
+}
+
 export function resolveIndexingRelease(env = process.env) {
   const flag = (env.TONECOS_PUBLIC_INDEXING_RELEASE || "").trim();
   if (flag !== "" && flag !== "false" && flag !== "true") {
@@ -80,11 +95,11 @@ export function resolveIndexingRelease(env = process.env) {
   return { enabled: true, origin: url.origin };
 }
 
-export function renderSitemap(origin) {
+export function renderSitemap(origin, paths = PUBLIC_STATIC_PATHS) {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...PUBLIC_STATIC_PATHS.map(
+    ...paths.map(
       (path) => "  <url><loc>" + origin + path + "</loc></url>",
     ),
     "</urlset>",
@@ -118,6 +133,9 @@ export function renderRobots(release) {
     "Disallow: /migrar-pedido",
     "Disallow: /gestao",
     "Disallow: /admin/",
+    "Disallow: /painel",
+    "Disallow: /minhas-pecas",
+    "Disallow: /assinar",
     "Disallow: /planos",
     "Disallow: /catalogo/em-revisao",
     "Disallow: /catalogo/a-identificar",
@@ -198,7 +216,7 @@ export async function generatePublicIndex(env = process.env) {
     origin: release.origin,
     env,
     dist,
-    staticSitemap: renderSitemap(release.origin),
+    staticSitemap: renderSitemap(release.origin, publicStaticPaths(env)),
   });
   return { ...release, catalog };
 }

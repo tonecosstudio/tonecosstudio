@@ -1,24 +1,26 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ModelCard } from "@/components/home-rank/ModelCard";
 import { PageTop } from "@/components/home-rank/PageTop";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { rankQuotePath } from "@/components/home-rank/access";
 import { SelectionBar } from "@/components/home-rank/SelectionBar";
-import { homeRankCharacterPath, homeRankModelPath } from "@/config/routes";
+import { homeRankCatalogPath, homeRankCharacterPath, homeRankModelPath, PUBLIC_ROUTES } from "@/config/routes";
 import { nextCatalogCursor, useCatalogGateway } from "@/hooks/useCatalogGateway";
+import { takeCatalogModelsPrefetch } from "@/services/catalog/prefetch-catalog-models";
 import {
   validCatalogSlug,
   type PublicCatalogCharacterGroup,
 } from "@/services/catalog/public-catalog-gateway";
 
-const PAGE_SIZE = 24;
+/** O mesmo lote que o preload de `/modelos` pede. */
+const PAGE_SIZE = 36;
 const MIN_SEARCH = 3;
 const MAX_FRANCHISES = 24;
 const UNIVERSE_RANKS = ["A", "C", "B", "D", "E"] as const;
 const number = new Intl.NumberFormat("pt-BR");
-const slugParam = (value: string | null) =>
+const slugParam = (value: string | null | undefined) =>
   value && validCatalogSlug(value) ? value : "";
 
 type Gateway = NonNullable<ReturnType<typeof useCatalogGateway>>;
@@ -43,7 +45,8 @@ async function loadGroups(
 ): Promise<GroupsPage> {
   if (!filters.cursor?.startsWith(PLAIN)) {
     try {
-      const page = await gateway.listGroupedPage(filters, signal);
+      const first = !filters.cursor && !filters.search && !filters.category && !filters.franchise;
+      const page = await ((first ? takeCatalogModelsPrefetch() : null) ?? gateway.listGroupedPage(filters, signal));
       return {
         items: page.items,
         nextCursor: page.nextCursor,
@@ -71,10 +74,12 @@ async function loadGroups(
 }
 
 export default function RankCatalogPage() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const path = useParams<{ category?: string; franchise?: string }>();
+  const navigate = useNavigate();
   const search = (params.get("q") ?? "").trim().slice(0, 80);
-  const category = slugParam(params.get("category"));
-  const franchise = slugParam(params.get("franchise"));
+  const category = slugParam(path.category ?? params.get("category"));
+  const franchise = slugParam(path.franchise ?? params.get("franchise"));
   const [text, setText] = useState(search);
   const [hint, setHint] = useState("");
   useEffect(() => setText(search), [search]);
@@ -130,9 +135,7 @@ export default function RankCatalogPage() {
     .sort((a, b) => b.count - a.count);
   const go = (next: { q?: string; category?: string; franchise?: string }) => {
     const values = { q: search, category, franchise, ...next };
-    setParams(
-      Object.fromEntries(Object.entries(values).filter(([, value]) => value)),
-    );
+    navigate(homeRankCatalogPath(values));
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -156,6 +159,8 @@ export default function RankCatalogPage() {
     <RankChrome
       rank={rank}
       title={title}
+      url={homeRankCatalogPath({ category, franchise })}
+      noindex={search !== ""}
       description="Busque entre milhares de modelos de anime, games e quadrinhos e peça o orçamento da sua estatueta."
     >
       <PageTop title={title} figure={rank} className="hr-catalog-top">
@@ -242,7 +247,7 @@ export default function RankCatalogPage() {
                 peça que você imaginou.
               </p>
               <div className="hr-actions">
-                <button type="button" className="hr-button" onClick={() => setParams({})}>
+                <button type="button" className="hr-button" onClick={() => navigate(PUBLIC_ROUTES.homeRankCatalog)}>
                   Ver todo o catálogo
                 </button>
                 <Link className="hr-link" to={rankQuotePath()}>
@@ -264,7 +269,7 @@ export default function RankCatalogPage() {
                         ? homeRankCharacterPath(model.slug)
                         : homeRankModelPath(model.slug)
                     }
-                    imageUrl={gateway.mediaUrl(model.coverStorageKey)}
+                    mediaUrl={gateway.mediaUrl}
                     priority={index < 4}
                   />
                 );

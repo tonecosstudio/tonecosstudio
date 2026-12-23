@@ -81,7 +81,7 @@ export default function RankWishesPage() {
                   key={model.id}
                   model={model}
                   to={homeRankModelPath(model.slug)}
-                  imageUrl={gateway?.mediaUrl(model.coverStorageKey) ?? null}
+                  mediaUrl={gateway?.mediaUrl}
                 />
               ))}
             </ul>

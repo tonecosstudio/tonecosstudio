@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, Coins, Layers, Library, Package, X, type LucideIcon } from "lucide-react";
+import { legacyTarget, RANK_SITE_LIVE } from "@/config/rank-routes";
 import { useNoticeActions, useNotices } from "@/hooks/useNotices";
 import { formatDate, LoadError } from "./parts";
+
+/** Avisos antigos guardam o endereço de quando foram escritos. */
+const legacyPath = (url: string) => (RANK_SITE_LIVE ? legacyTarget(url) : null);
 
 const ICONS: ReadonlyArray<[string, LucideIcon]> = [
   ["collector", Library],
@@ -25,7 +29,7 @@ export function when(iso: string, now = Date.now()): string {
 }
 
 /** Só caminhos do próprio site viram link. */
-export const safePath = (url: string | undefined) => (url && /^\/(?![/\\])/.test(url) ? url : null);
+export const safePath = (url: string | undefined) => (url && /^\/(?![/\\])/.test(url) ? (legacyPath(url) ?? url) : null);
 
 export function NoticesPanel() {
   const notices = useNotices();

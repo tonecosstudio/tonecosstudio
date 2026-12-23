@@ -26,6 +26,10 @@ export function RankChrome({
   description,
   signedIn: known = false,
   inAccount = false,
+  image,
+  url,
+  type,
+  noindex,
   children,
 }: {
   rank: RankLetter;
@@ -34,6 +38,11 @@ export function RankChrome({
   signedIn?: boolean;
   /** A conta tem menu próprio; o topo deixa de repetir as âncoras da home. */
   inAccount?: boolean;
+  /** Dados que o Google e as redes leem; sem eles, valem os da página. */
+  image?: string;
+  url?: string;
+  type?: "website" | "product";
+  noindex?: boolean;
   children: ReactNode;
 }) {
   const { pathname, hash } = useLocation();
@@ -53,7 +62,7 @@ export function RankChrome({
   }, [pathname, hash]);
 
   return (
-    <Page title={title} description={description}>
+    <Page title={title} description={description} image={image} url={url} type={type} noindex={noindex || inAccount}>
       <div className="hr" data-rank={rank}>
         <header className="hr-header">
           <div className="hr-wrap">

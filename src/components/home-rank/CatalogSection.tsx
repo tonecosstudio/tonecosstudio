@@ -1,15 +1,10 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { PUBLIC_ROUTES, homeRankModelPath } from "@/config/routes";
+import { PUBLIC_ROUTES, homeRankCatalogPath, homeRankModelPath } from "@/config/routes";
 import { useCatalogGateway } from "@/hooks/useCatalogGateway";
+import { HOME_EXCLUDED_MODEL_IDS, takeLandingRecentPrefetch } from "@/services/catalog/prefetch-landing-recent";
 import { ModelCard } from "./ModelCard";
 
-/** Mesmas exclusões editoriais da home atual (LandingPage). */
-const EXCLUDED_MODEL_IDS = new Set([
-  "mdl_20fd1bcacf1504630f1d",
-  "mdl_93be42fe77b0641688f3",
-  "mdl_f49a9e4caa5e19646979",
-]);
 const CARDS = 10;
 const CATEGORIES = 9;
 /** Cores dos ladrilhos, sem repetir entre vizinhos. */
@@ -21,7 +16,7 @@ export function CatalogSection() {
   const gateway = useCatalogGateway();
   const recent = useQuery({
     queryKey: ["tonecos-landing-recent-models", 24],
-    queryFn: ({ signal }) => gateway!.listRecent(24, signal),
+    queryFn: ({ signal }) => takeLandingRecentPrefetch() ?? gateway!.listRecent(24, signal),
     enabled: gateway !== null,
     retry: false,
     staleTime: 60_000,
@@ -34,7 +29,7 @@ export function CatalogSection() {
     staleTime: 5 * 60_000,
   });
   const models = (recent.data ?? [])
-    .filter((model) => !EXCLUDED_MODEL_IDS.has(model.id))
+    .filter((model) => !HOME_EXCLUDED_MODEL_IDS.has(model.id))
     .slice(0, CARDS);
   const categories = (categoriesQuery.data ?? [])
     .filter((category) => category.count > 0)
@@ -76,7 +71,7 @@ export function CatalogSection() {
                     key={model.id}
                     model={model}
                     to={homeRankModelPath(model.slug)}
-                    imageUrl={gateway?.mediaUrl(model.coverStorageKey) ?? null}
+                    mediaUrl={gateway?.mediaUrl}
                     priority={index < 4}
                   />
                 ))}
@@ -90,7 +85,7 @@ export function CatalogSection() {
               {categories.map((category, index) => (
                 <li key={category.id} data-rank={TILE_COLORS[index % TILE_COLORS.length]}>
                   <Link
-                    to={`${PUBLIC_ROUTES.homeRankCatalog}?category=${encodeURIComponent(category.id)}`}
+                    to={homeRankCatalogPath({ category: category.id })}
                   >
                     <span>{category.label}</span>
                     <b>{count.format(category.count)}</b>

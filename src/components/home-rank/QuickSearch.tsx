@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
-import { homeRankModelPath, PUBLIC_ROUTES } from "@/config/routes";
+import { homeRankCatalogPath, homeRankModelPath } from "@/config/routes";
 import { useCatalogGateway } from "@/hooks/useCatalogGateway";
 import { rankQuotePath } from "./access";
 
@@ -86,7 +86,7 @@ export function QuickSearch() {
   const long = typed.length >= MIN_SEARCH;
   const waiting = long && (typed !== query || results.isFetching);
   const items = long && !waiting ? (results.data?.items ?? []) : [];
-  const catalogFor = (value: string) => `${PUBLIC_ROUTES.homeRankCatalog}?q=${encodeURIComponent(value)}`;
+  const catalogFor = (value: string) => homeRankCatalogPath({ q: value });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -179,7 +179,7 @@ export function QuickSearch() {
                   .sort((a, b) => b.count - a.count)
                   .slice(0, 9)
                   .map((item) => (
-                    <Link key={item.id} to={`${PUBLIC_ROUTES.homeRankCatalog}?category=${encodeURIComponent(item.id)}`}>
+                    <Link key={item.id} to={homeRankCatalogPath({ category: item.id })}>
                       {item.label}
                     </Link>
                   ))}

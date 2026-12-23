@@ -46,6 +46,12 @@ vi.mock("@/pages/commercial/TonecosAdminQuotesPage", () => ({
   default: () => <p>Área protegida de orçamentos</p>,
 }));
 
+vi.mock("@/pages/home-rank/RankAdminGate", () => ({
+  default: ({ status }: { status: string }) => (
+    <p>{status === "denied" ? "Sua conta não possui autorização administrativa ativa." : status}</p>
+  ),
+}));
+
 vi.mock("@/pages/home-rank/AdminDeskPage", () => ({
   default: () => <p>Painel novo da loja</p>,
 }));
