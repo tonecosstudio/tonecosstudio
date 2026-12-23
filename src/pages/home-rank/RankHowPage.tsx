@@ -158,23 +158,25 @@ export default function RankHowPage() {
         <div className="hr-wrap hr-how-more">
           <h2 id="hr-how-more">E depois da primeira peça?</h2>
           <ul>
-            <li>
-              <Link className="hr-link" to={`${PUBLIC_ROUTES.homeRank}#ranks`}>
-                Suba de rank
+            <li data-rank="B">
+              <Link to={`${PUBLIC_ROUTES.homeRank}#ranks`}>
+                <strong>Suba de rank</strong>
+                <span>
+                  Cada peça recebida soma pontos no seu card de colecionador.
+                </span>
               </Link>
-              <p>Cada peça recebida soma pontos no seu card de colecionador.</p>
             </li>
-            <li>
-              <Link className="hr-link" to={PUBLIC_ROUTES.homeRankCollections}>
-                Assine uma coleção
+            <li data-rank="A">
+              <Link to={PUBLIC_ROUTES.homeRankCollections}>
+                <strong>Assine uma coleção</strong>
+                <span>Um personagem por mês, com preço fixo.</span>
               </Link>
-              <p>Um personagem por mês, com preço fixo.</p>
             </li>
-            <li>
-              <Link className="hr-link" to={PUBLIC_ROUTES.homeRankContact}>
-                Ficou com dúvida?
+            <li data-rank="D">
+              <Link to={PUBLIC_ROUTES.homeRankContact}>
+                <strong>Ficou com dúvida?</strong>
+                <span>Veja as perguntas mais comuns ou fale com a gente.</span>
               </Link>
-              <p>Veja as perguntas mais comuns ou fale com a gente.</p>
             </li>
           </ul>
         </div>

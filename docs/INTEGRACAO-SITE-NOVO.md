@@ -1,0 +1,42 @@
+# Site novo: o que falta ligar
+
+Guia para quem cuida da integração. A estrutura e o visual estão prontos; a
+branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
+
+## Onde fica cada coisa
+
+| Assunto                         | Lugar único                                          |
+| ------------------------------- | ---------------------------------------------------- |
+| Endereços                       | `src/config/routes.ts` e `src/config/rank-routes.ts` |
+| Visual (cores, letras, espaços) | `src/components/home-rank/*.css`, escopo `.hr`       |
+| Escalas e pedido por altura     | `src/components/home-rank/piece-size.ts`             |
+| Universos do catálogo           | `src/hooks/useCatalogUniverses.ts`                   |
+| Coleções e calendário           | `src/services/collections/`                          |
+| Dados da empresa no rodapé      | `src/config/company.ts`                              |
+| Termos e privacidade            | `src/config/legal-content.ts`                        |
+| O que está aberto ao público    | `src/config/tonart-launch-visibility.ts`             |
+
+## Falta ligar ou conferir
+
+1. Cadastro, confirmação por e-mail, login e recuperação de senha com conta
+   real. O endereço do site e o da prévia precisam estar liberados nos
+   redirecionamentos do Supabase Auth.
+2. Pedido completo: orçamento, valor, entrada no Pix, comprovante, etapas,
+   restante e entrega, vistos pelo cliente e pelo painel.
+3. Avisos por e-mail ao cliente e à equipe.
+4. Migration `20261223120000` (taxas do cartão): confirmar se foi aplicada.
+   Sem as taxas, o site mostra só o preço no Pix.
+5. `VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE=true` em produção, só com
+   aprovação do dono. Na prévia da Vercel as contas já abrem sozinhas
+   (`vite.config.ts`).
+6. Ferramentas que ainda vivem em `/admin` e devem ir para `/painel`: revisão
+   de imagens, rascunhos do Telegram, ofertas e central de pagamentos.
+
+## Cuidados
+
+- O banco aceita só as escalas conhecidas. Pedido por altura vai como `outro`,
+  com a altura na primeira linha das observações. Use `quoteSize` e `sizeText`;
+  não monte nem leia esse texto em outro lugar.
+- A prévia da Vercel grava no banco real da loja. Use "TESTE" no nome.
+- Sem conta conectada, `npm run dev` mostra dados de exemplo em conta e painel.
+- A peça é "impressa", nunca "modelada", e o site não fala em "3D".

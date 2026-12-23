@@ -263,6 +263,11 @@
   .ac-pair, .ac-forms, .ac-album, .ac-detail-grid { grid-template-columns: minmax(0, 1fr); }
   .ac-forms > :nth-child(2) { grid-column: auto; grid-row: auto; }
 }
+@media (min-width: 701px) and (max-width: 960px) {
+  /* Sete nomes não cabem lado a lado aqui: fica só o da etapa atual. */
+  .ac-tracker li { font-size: 0.8125rem; }
+  .ac-tracker li:not([data-state="now"]) > span:last-child { visibility: hidden; }
+}
 @media (max-width: 960px) {
   .ac { grid-template-columns: minmax(0, 1fr); background: none; }
   .ac-side { z-index: 10; gap: 0; min-height: 0; padding: 0.5rem 0; background: var(--ink); }

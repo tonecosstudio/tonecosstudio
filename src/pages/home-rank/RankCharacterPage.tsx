@@ -1,12 +1,20 @@
 import { Link, useParams } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
+import { CoverFan } from "@/components/home-rank/CoverFan";
 import { ModelCard } from "@/components/home-rank/ModelCard";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { SelectionBar } from "@/components/home-rank/SelectionBar";
 import { BRAND_NAME } from "@/config/brand";
-import { homeRankCharacterPath, homeRankModelPath, PUBLIC_ROUTES } from "@/config/routes";
-import { nextCatalogCursor, useCatalogGateway } from "@/hooks/useCatalogGateway";
+import {
+  homeRankCharacterPath,
+  homeRankModelPath,
+  PUBLIC_ROUTES,
+} from "@/config/routes";
+import {
+  nextCatalogCursor,
+  useCatalogGateway,
+} from "@/hooks/useCatalogGateway";
 
 /** Todas as versões de um personagem, a partir do modelo que o representa. */
 export default function RankCharacterPage() {
@@ -40,8 +48,13 @@ export default function RankCharacterPage() {
   });
   const rows = versions.data?.pages.flatMap((page) => page.items) ?? [];
   const total = versions.data?.pages[0]?.totalModels;
-  const failed = gateway === null || character.isError || (versions.isError && !rows.length);
-  const name = base ? catalogModelDisplayName(base) : failed ? "Personagem" : "Carregando…";
+  const failed =
+    gateway === null || character.isError || (versions.isError && !rows.length);
+  const name = base
+    ? catalogModelDisplayName(base)
+    : failed
+      ? "Personagem"
+      : "Carregando…";
 
   // Mesma frase que `api/personagem-shell.js` serve ao Google.
   const description =
@@ -51,19 +64,33 @@ export default function RankCharacterPage() {
   const cover = (base && gateway?.mediaUrl(base.coverStorageKey)) ?? undefined;
 
   return (
-    <RankChrome rank="S" title={base ? `Modelos de ${name} — ${BRAND_NAME}` : name} description={description} image={cover} url={base ? homeRankCharacterPath(base.slug) : undefined}>
+    <RankChrome
+      rank="S"
+      title={base ? `Modelos de ${name} — ${BRAND_NAME}` : name}
+      description={description}
+      image={cover}
+      url={base ? homeRankCharacterPath(base.slug) : undefined}
+    >
       <section className="hr-page-top">
         <div className="hr-wrap">
-          <Link className="hr-link hr-back" to={PUBLIC_ROUTES.homeRankCatalog}>
-            Voltar ao catálogo
-          </Link>
-          <h1>{name}</h1>
-          {base && (
-            <p>
-              {base.franchise}
-              {total ? `, ${total} ${total === 1 ? "versão" : "versões"}` : ""}
-            </p>
-          )}
+          <div>
+            <Link
+              className="hr-link hr-back"
+              to={PUBLIC_ROUTES.homeRankCatalog}
+            >
+              Voltar ao catálogo
+            </Link>
+            <h1>{name}</h1>
+            {base && (
+              <p>
+                {base.franchise}
+                {total
+                  ? `, ${total} ${total === 1 ? "versão" : "versões"}`
+                  : ""}
+              </p>
+            )}
+          </div>
+          {rows.length > 1 && <CoverFan items={rows} />}
         </div>
       </section>
       <section className="hr-section" aria-label="Versões">
@@ -75,7 +102,11 @@ export default function RankCharacterPage() {
                 <button
                   type="button"
                   className="hr-button"
-                  onClick={() => void (character.isError ? character.refetch() : versions.refetch())}
+                  onClick={() =>
+                    void (character.isError
+                      ? character.refetch()
+                      : versions.refetch())
+                  }
                 >
                   Tentar de novo
                 </button>
