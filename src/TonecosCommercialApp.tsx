@@ -19,6 +19,7 @@ import {
 } from "@/pages/commercial/CommercialPage";
 import { assertTonecosCommercialEnabled } from "@/config/tonecos-commercial-authority";
 import { startLandingRecentPrefetch } from "@/services/catalog/prefetch-landing-recent";
+import { startCatalogModelsPrefetch } from "@/services/catalog/prefetch-catalog-models";
 import {
   LOCAL_SUPABASE_FALLBACK,
   PREVIEW_READ_ONLY,
@@ -44,6 +45,21 @@ if (
   window.location.pathname === PUBLIC_ROUTES.home
 ) {
   startLandingRecentPrefetch();
+}
+
+// Same treatment for /modelos, the other measured LCP failure
+// (17.22s against a 4.5s bar on 2026-12-22): its grouped first-page
+// read used to start only after this chunk AND the page chunk had
+// downloaded and the page had mounted. Entered on the bare route —
+// no query string, the only scope the prefetch can stand in for —
+// start that exact read (and, when it lands, its first covers) now.
+// Filtered or paged entries keep the page's own read, unchanged.
+if (
+  typeof window !== "undefined" &&
+  window.location.pathname === PUBLIC_ROUTES.catalogModels &&
+  window.location.search === ""
+) {
+  startCatalogModelsPrefetch();
 }
 
 const Account = lazy(() => import("@/pages/commercial/TonecosAccountPage"));

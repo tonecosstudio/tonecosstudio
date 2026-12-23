@@ -31,6 +31,7 @@ import {
 } from "@/config/catalog-public-mvp";
 import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
 import {
+  thumbCoverKey,
   validCatalogSlug,
   type PublicCatalogModel,
 } from "@/services/catalog/public-catalog-gateway";
@@ -39,13 +40,6 @@ import { ApprovedModelShowcase } from "./catalog/ApprovedModelShowcase";
 const PAGE_SIZE = 36;
 const CATALOG_GRID_CLASS =
   "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 md:gap-4 2xl:gap-5";
-
-/** A grade endereça a variante leve; a chave canônica (card) segue pros destaques. */
-function thumbCoverKey(key: string | null): string | null {
-  return key && key.endsWith("/card.webp")
-    ? key.slice(0, -"card.webp".length) + "thumb.webp"
-    : key;
-}
 
 function ModelCover({
   model,
