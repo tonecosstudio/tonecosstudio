@@ -14,6 +14,8 @@ describe("LandingDeliveries", () => {
     expect(screen.getByText("100%")).toBeInTheDocument();
     expect(screen.getByText("Feitas e pintadas à mão")).toBeInTheDocument();
     expect(screen.getByText("Envio para todo o Brasil")).toBeInTheDocument();
+    // Os títulos são os h3 dos cartões: o nome da peça também aparece no
+    // carrossel (slide sem nome exibe a peça), então a busca é por heading.
     for (const title of [
       "Diorama Wolverine vs Dentes-de-Sabre",
       "Hulk gigante · escala 1/4",
@@ -26,7 +28,9 @@ describe("LandingDeliveries", () => {
       "Coleção de terror",
       "Prateleira do cliente",
     ]) {
-      expect(screen.getByText(title)).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: title }),
+      ).toBeInTheDocument();
     }
     expect(
       screen.getByRole("link", { name: "Ver o destaque Entregues" }),
