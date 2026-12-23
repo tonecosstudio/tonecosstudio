@@ -48,11 +48,13 @@ import {
 } from "@/components/ui/sheet";
 import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
 import {
+  thumbCoverKey,
   validCatalogFolder,
   validCatalogSlug,
   type PublicCatalogCharacterGroup,
   type PublicCatalogModel,
 } from "@/services/catalog/public-catalog-gateway";
+import { takeCatalogModelsPrefetch } from "@/services/catalog/prefetch-catalog-models";
 
 const PAGE_SIZE = 36;
 const CATALOG_GRID_CLASS =
@@ -80,13 +82,6 @@ function CatalogGridSkeleton() {
       </div>
     </>
   );
-}
-
-/** A grade endereça a variante leve; a chave canônica (card) segue pros destaques. */
-function thumbCoverKey(key: string | null): string | null {
-  return key && key.endsWith("/card.webp")
-    ? key.slice(0, -"card.webp".length) + "thumb.webp"
-    : key;
 }
 
 function CharacterCover({
@@ -226,7 +221,21 @@ export default function CatalogModelsArcade() {
   // ficha segue por modelo.
   const models = useQuery({
     queryKey: ["tonecos-catalog-grouped-list", scope, cursor],
+    // Consume the identical first-page read the commercial shell may
+    // have started while this chunk was loading (see
+    // prefetch-catalog-models) — only under the exact conditions that
+    // prefetch can stand in for: default scope, first page, no cursor.
+    // Any filter, search or page turn performs its own read, as before.
     queryFn: ({ signal }) =>
+      (search ||
+      category ||
+      franchise ||
+      folder ||
+      characterId ||
+      attributeId ||
+      cursor !== undefined
+        ? null
+        : takeCatalogModelsPrefetch()) ??
       gateway!.listGroupedPage(
         {
           category: category || undefined,
@@ -876,7 +885,7 @@ export default function CatalogModelsArcade() {
                           <CharacterCover
                             group={group}
                             mediaUrl={(key) => gateway.mediaUrl(key)}
-                            priority={index === 0}
+                            priority={index < 2}
                           />
                           <div className="p-3 pb-1 md:px-4 md:pt-4">
                             <CatalogCardIdentity name={displayName} />

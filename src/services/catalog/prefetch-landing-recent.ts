@@ -1,5 +1,6 @@
 import { isCatalogMediaUnderReview } from "@/config/catalog-public-mvp";
 import { createCanonicalPublicCatalogGateway } from "./catalog-gateway-provider";
+import { preloadCatalogImage } from "./preload-catalog-image";
 import type { PublicCatalogModel } from "./public-catalog-gateway";
 
 /**
@@ -19,6 +20,23 @@ import type { PublicCatalogModel } from "./public-catalog-gateway";
 
 /** Must match the LandingPage showcase query (limit 24). */
 const LANDING_RECENT_LIMIT = 24;
+/**
+ * Editorial exclusions apply only to Home, never to the catalog or
+ * media. They live here — not in the page — because the critical-path
+ * preload below must pick exactly the covers the showcase will render
+ * first, and the page imports the same set for its own filter.
+ */
+export const HOME_EXCLUDED_MODEL_IDS = new Set([
+  "mdl_20fd1bcacf1504630f1d", // Malevola
+  "mdl_93be42fe77b0641688f3", // Morrigan
+  "mdl_f49a9e4caa5e19646979", // Lilith
+]);
+/**
+ * Covers warmed as soon as the read lands: the first showcase row —
+ * 2 cards on mobile, 3 from the sm breakpoint up. The first of them is
+ * the measured home LCP; warming the row also feeds the M3 count.
+ */
+const LANDING_PRELOAD_COVER_COUNT = 3;
 /**
  * A taken prefetch must still be fresh enough to stand in for the query
  * (the showcase query staleTime is 60s). Anything older is dropped and
@@ -50,6 +68,22 @@ export function startLandingRecentPrefetch(): void {
     // rejection. A consumer awaiting the same promise still sees the
     // failure and the query keeps its error/retry behaviour.
     void promise.catch(() => undefined);
+    // The image half of the critical path: the moment the data lands,
+    // start the first showcase covers downloading. They are the LCP
+    // candidates, and waiting for the page chunk to render before the
+    // browser even asks for them was the serial hop the 2026-12-22
+    // re-measurement still caught. Same filter and order the page
+    // applies, so the warmed URLs are the ones the cards request.
+    void promise
+      .then((models) => {
+        const firstCovers = models
+          .filter((model) => !HOME_EXCLUDED_MODEL_IDS.has(model.id))
+          .slice(0, LANDING_PRELOAD_COVER_COUNT);
+        for (const model of firstCovers) {
+          preloadCatalogImage(gateway.mediaUrl(model.coverStorageKey));
+        }
+      })
+      .catch(() => undefined);
     slot = { promise, startedAt: Date.now() };
   } catch {
     slot = null;
