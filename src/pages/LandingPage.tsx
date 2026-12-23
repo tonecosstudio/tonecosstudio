@@ -17,6 +17,7 @@ import {
 import { FloatingParticles } from "@/components/arcade/ArcadeEffects";
 import { LandingMarquee } from "@/components/landing/LandingMarquee";
 import { LandingHowItWorks } from "@/components/landing/LandingHowItWorks";
+import { LandingDeliveries } from "@/components/landing/LandingDeliveries";
 import { usePricingSettings } from "@/hooks/usePricingSettings";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import {
@@ -449,6 +450,8 @@ export default function LandingPage() {
       {!publicReadOnly && (
         <LandingHowItWorks depositTiers={pricing.data?.depositTiers} />
       )}
+
+      {!publicReadOnly && <LandingDeliveries />}
 
       {commercialMvpAvailable &&
         isTonartCoinsPubliclyVisible() &&
