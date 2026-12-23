@@ -27,6 +27,20 @@ const exact: Record<string, string> = {
     "Informe um e-mail válido para localizar o cliente.",
   tonecos_coin_recipient_invalid:
     "O cadastro localizado não pôde ser validado.",
+  tonecos_coin_quote_payment_input_invalid:
+    "Escolha uma quantidade inteira de Coins.",
+  tonecos_coin_quote_payment_result_invalid:
+    "O servidor não confirmou o uso dos Coins. Atualize a página antes de tentar de novo.",
+  QUOTE_COINS_DISABLED:
+    "O uso de Coins em pedidos ainda não está liberado.",
+  QUOTE_COINS_NOT_ELIGIBLE:
+    "Este pedido não aceita Coins neste momento. Atualize a página para ver a situação dele.",
+  QUOTE_COINS_ALREADY_USED:
+    "Este pedido já tem Coins aplicados. Atualize a página para conferir.",
+  QUOTE_COINS_OVER_LIMIT:
+    "Essa quantidade passa do limite de Coins para este pedido.",
+  QUOTE_COINS_INSUFFICIENT:
+    "Seu saldo não cobre essa quantidade. Atualize a página para ver o saldo atual.",
   "Admin access required":
     "Acesso administrativo não autorizado.",
   "Coin recipient not found":

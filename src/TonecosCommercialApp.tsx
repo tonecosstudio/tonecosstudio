@@ -10,6 +10,7 @@ import {
   TONECOS_COMMERCIAL_ROUTES,
   loginReturnToPath,
 } from "@/config/routes";
+import { isDeskExample } from "@/services/admin/desk/example-mode";
 import { hasTonecosAdminAccess } from "@/services/auth/tonecos-admin-access";
 import { getTonecosCurrentUser } from "@/services/customer/tonecos-account-service";
 import {
@@ -23,6 +24,7 @@ import {
   PREVIEW_READ_ONLY,
 } from "@/config/supabase-environment";
 import TonecosCommercialNav from "@/pages/commercial/TonecosCommercialNav";
+import { rankAccountsOpen } from "@/components/home-rank/access";
 import { PromotionSelectionProvider } from "@/components/catalog/PromotionSelectionProvider";
 import {
   isTonartCoinsPubliclyVisible,
@@ -77,19 +79,40 @@ const AdminSubscriptionPayments = lazy(
 const AdminPaymentHub = lazy(
   () => import("@/pages/admin/payments/AdminPaymentHub"),
 );
+const RankAccess = lazy(() => import("@/pages/home-rank/RankAccessPage"));
+const AdminDesk = lazy(() => import("@/pages/home-rank/AdminDeskPage"));
+const RankAccount = lazy(() => import("@/pages/home-rank/RankAccountPage"));
+const RankQuote = lazy(() => import("@/pages/home-rank/RankQuotePage"));
+const RankRecovery = lazy(
+  () => import("@/pages/home-rank/RankRecoveryPage"),
+);
+const RankPieces = lazy(() => import("@/pages/home-rank/RankPiecesPage"));
+const RankSubscribe = lazy(() => import("@/pages/home-rank/RankSubscribePage"));
+const AdminCollectors = lazy(
+  () => import("@/pages/home-rank/AdminCollectorsPage"),
+);
 const SubscribeCollection = lazy(() => import("@/pages/SubscribeCollection"));
 const SubscriptionUnavailable = lazy(
   () => import("@/pages/commercial/TonecosSubscriptionUnavailable"),
 );
 
 /** Central UI gate; the database remains the only authority for admin operations. */
-function AdminAccessGate({ children }: { children: ReactNode }) {
+function AdminAccessGate({
+  children,
+  example = false,
+}: {
+  children: ReactNode;
+  /** A página tem dados de exemplo e pode abrir no ambiente local sem conta. */
+  example?: boolean;
+}) {
   const location = useLocation();
   const [status, setStatus] = useState<
     "checking" | "guest" | "allowed" | "denied" | "error"
   >("checking");
+  const local = example && isDeskExample();
 
   useEffect(() => {
+    if (local) return;
     let mounted = true;
     void (async () => {
       try {
@@ -107,8 +130,9 @@ function AdminAccessGate({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [local]);
 
+  if (local) return <>{children}</>;
   if (status === "checking") {
     return (
       <CommercialPage
@@ -122,7 +146,11 @@ function AdminAccessGate({ children }: { children: ReactNode }) {
   if (status === "guest") {
     return (
       <Navigate
-        to={loginReturnToPath(location.pathname + location.search)}
+        to={
+          example
+            ? `${PUBLIC_ROUTES.homeRankAccess}?depois=${encodeURIComponent(location.pathname + location.search)}`
+            : loginReturnToPath(location.pathname + location.search)
+        }
         replace
       />
     );
@@ -290,6 +318,52 @@ const commercialRoutes: ReactNode = (
           ) : (
             <SubscriptionUnavailable audience="admin" />
           )}
+        </AdminAccessGate>
+      }
+    />
+    {/* Sem conta aberta, o orçamento novo cai no pedido por e-mail. */}
+    <Route path={PUBLIC_ROUTES.homeRankQuote} element={<RankQuote />} />
+    {/* Nova identidade: mesmo portão de lançamento das contas do site. */}
+    {(
+      [
+        [PUBLIC_ROUTES.homeRankAccess, <RankAccess />],
+        [PUBLIC_ROUTES.homeRankRecovery, <RankRecovery />],
+        [PUBLIC_ROUTES.homeRankAccount, <RankAccount />],
+        [PUBLIC_ROUTES.homeRankAccountSection, <RankAccount />],
+        [PUBLIC_ROUTES.homeRankOrder, <RankAccount />],
+        [PUBLIC_ROUTES.homeRankPieces, <RankPieces />],
+        [PUBLIC_ROUTES.homeRankSubscribe, <RankSubscribe />],
+      ] as const
+    ).map(([path, page]) => (
+      <Route
+        key={path}
+        path={path}
+        element={
+          rankAccountsOpen() ? page : <Navigate to={PUBLIC_ROUTES.homeRank} replace />
+        }
+      />
+    ))}
+    {[
+      PUBLIC_ROUTES.homeRankAdmin,
+      PUBLIC_ROUTES.homeRankAdminSection,
+      PUBLIC_ROUTES.homeRankAdminOrder,
+      PUBLIC_ROUTES.homeRankAdminCollection,
+    ].map((path) => (
+      <Route
+        key={path}
+        path={path}
+        element={
+          <AdminAccessGate example>
+            <AdminDesk />
+          </AdminAccessGate>
+        }
+      />
+    ))}
+    <Route
+      path={TONECOS_COMMERCIAL_ROUTES.adminCollectors}
+      element={
+        <AdminAccessGate example>
+          <AdminCollectors />
         </AdminAccessGate>
       }
     />

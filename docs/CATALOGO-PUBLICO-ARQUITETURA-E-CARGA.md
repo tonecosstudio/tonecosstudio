@@ -123,3 +123,14 @@ A auditoria de saúde de produção de 17/12/2026 (`SITE-SAUDE-PRODUCAO-2026-12-
 - **Header:** saem do `vercel.json` os blocos amplos `/colecoes` e `/colecoes/:path*`. **Ficam** os blocos próprios das rotas transacionais `/colecoes/:slug/assinar` e `/colecoes/:slug/comprar` — assinatura e compra seguem `noindex` por desenho, agora só pela regra específica delas. `/admin`, `/minha-conta`, `/planos` e todos os demais `noindex`/`Disallow` ficam como estavam: a decisão é só sobre a vitrine de coleções.
 - **Sitemap:** `/colecoes` entra nas rotas estáticas (`PUBLIC_STATIC_PATHS`, 7 → 8) e nasce o filho `sitemap-colecoes.xml` com `/colecoes/<slug>` de cada coleção pública. A fonte é a superfície pública da própria seção — a tabela `collections` lida com a chave publicável sob o predicado exato da policy `tonart_collections_public_read` (`is_active AND status = 'active'`, repetido como filtro explícito na leitura): exatamente as linhas que a vitrine pública renderiza, nenhuma outra. Contagem é data-driven e a geração falha fechada se a leitura vier vazia, como já fazia com modelos e categorias. Total esperado do sitemap: o total anterior + 1 (índice da seção) + N (coleções ativas na leitura do build).
 - **Fora do ato:** as páginas de personagem dentro da coleção (`/colecoes/:slug/:characterId`) perdem o `noindex` junto (caíam no bloco amplo), mas **não** entram no sitemap — a página pública canônica do personagem é a do modelo (`/modelos/<slug>`, já listada). A allowlist do preview `VITE_PUBLIC_CATALOG_MVP` (`src/config/catalog-public-mvp.ts`) segue bloqueando `/colecoes` naquele host de preview: é outra superfície, não a indexação de produção.
+
+## 9. Gestão pelo painel do admin (migration aplicada em 22/12/2026)
+
+A migration `20261222210000_tonart_admin_order_progress_and_catalog.sql` permite ocultar, renomear e destacar modelos em `/home-rank/admin/catalogo`.
+
+- **Ocultar** tira o modelo de `public_catalog_models` e guarda a linha e as imagens inteiras em `public_catalog_hidden`; mostrar devolve tudo. As contagens de categorias, franquias e pastas acompanham.
+- **Renomear** grava em `public_catalog_overrides`. O nome antigo continua achando o modelo na busca.
+- **Destacar** grava em `public_catalog_featured` (até 12) e faz `public_catalog_recent` trazer os destaques antes dos recentes.
+- **Cargas:** gatilhos em `public_catalog_models` e `public_catalog_images` impedem que uma carga traga de volta um modelo oculto ou desfaça um nome corrigido.
+- **Conferência da carga (§4.3):** modelos ocultos não estão na tabela pública. Com N ocultos, `VERIFICACAO` e `--reconcile` leem N a menos; some `select count(*) from public_catalog_hidden` antes de tratar como falha. A carga regrava os agregados com os números do manifesto, então as contagens voltam a incluir os ocultos até o próximo ajuste.
+- **Quarentena:** este recurso é editorial e não substitui o bloqueio da §3.1.

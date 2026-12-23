@@ -25,6 +25,16 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 
 const Home = lazy(() => import("@/pages/LandingPage"));
+const HomeRank = lazy(() => import("@/pages/HomeRank"));
+const RankCatalog = lazy(() => import("@/pages/home-rank/RankCatalogPage"));
+const RankCharacter = lazy(
+  () => import("@/pages/home-rank/RankCharacterPage"),
+);
+const RankModel = lazy(() => import("@/pages/home-rank/RankModelPage"));
+const RankCollection = lazy(() => import("@/pages/home-rank/RankCollectionPage"));
+const RankWishes = lazy(() => import("@/pages/home-rank/RankWishesPage"));
+const RankContact = lazy(() => import("@/pages/home-rank/RankContactPage"));
+const RankLegal = lazy(() => import("@/pages/home-rank/RankLegalPage"));
 const NovaHome = lazy(() => import("@/pages/NovaHome"));
 const NovaHomeAccount = lazy(() => import("@/pages/NovaHomeAccount"));
 const Universe = lazy(() => import("@/pages/CatalogArcade"));
@@ -161,6 +171,42 @@ export function CatalogMvpShell({
                     }
                   />
                   <Route path={PUBLIC_ROUTES.landing} element={<Home />} />
+                  <Route
+                    path={PUBLIC_ROUTES.homeRank}
+                    element={<HomeRank />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.homeRankContact}
+                    element={<RankContact />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.homeRankTerms}
+                    element={<RankLegal key="terms" kind="terms" />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.homeRankPrivacy}
+                    element={<RankLegal key="privacy" kind="privacy" />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.homeRankCollection}
+                    element={<RankCollection />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.homeRankWishes}
+                    element={<RankWishes />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.homeRankCatalog}
+                    element={<RankCatalog />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.homeRankCharacter}
+                    element={<RankCharacter />}
+                  />
+                  <Route
+                    path={PUBLIC_ROUTES.homeRankModel}
+                    element={<RankModel />}
+                  />
                   {import.meta.env.VITE_TONECOS_COMMERCIAL_MVP !== "true" && (
                     <Route
                       path={PUBLIC_ROUTES.novaHome}

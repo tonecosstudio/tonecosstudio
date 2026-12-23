@@ -7,7 +7,7 @@
 
 import { type PropsWithChildren, type ReactNode, useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { PUBLIC_ROUTES } from "@/config/routes";
+import { isHomeRankRoute, PUBLIC_ROUTES } from "@/config/routes";
 
 
 import { ScanlineOverlay, AnimatedGridBg, ArcadeAnimationStyles } from "@/components/arcade/ArcadeEffects";
@@ -22,7 +22,12 @@ export function ArcadeFrame({ children, nav, footer }: PropsWithChildren<{ nav: 
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  if (pathname.replace(/\/$/, "") === PUBLIC_ROUTES.arcadeLab) return <>{children}</>;
+  // Páginas com visual próprio: sem scanline, grade, navegação e rodapé globais.
+  const route = pathname.replace(/\/$/, "");
+  if (route === PUBLIC_ROUTES.arcadeLab) return <>{children}</>;
+  if (isHomeRankRoute(route)) {
+    return <main id="conteudo-principal">{children}</main>;
+  }
 
   return (
     <div className="min-h-screen bg-[hsl(0,0%,5%)] text-[hsl(0,0%,98%)] relative overflow-x-hidden">

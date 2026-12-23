@@ -7,8 +7,11 @@ import {
 } from "@/config/routes";
 import { CatalogCopyLink } from "@/components/catalog/CatalogCopyLink";
 import { CONTACT } from "@/config/constants";
-import { buildSafeMailtoHref } from "@/lib/security/safe-open";
-import type { PublicCatalogModel } from "@/services/catalog/public-catalog-gateway";
+import {
+  guestQuoteEmailDraft,
+  quotePhone,
+  savedQuotePostalCode,
+} from "@/lib/quote-request-helpers";
 import { useCatalogBrowsing } from "@/services/catalog/catalog-browsing-context";
 import {
   isTonartCustomerAccountsPubliclyVisible,
@@ -41,17 +44,6 @@ import { useTonecosSignupAvailability } from "@/hooks/auth/useTonecosSignupAvail
 
 type Identity = { id: string; email: string | null };
 type CustomerProfile = Awaited<ReturnType<typeof getMyTonecosProfile>>;
-function quotePhone(phone: string | null): string {
-  const digits = (phone ?? "").replace(/\D/g, "");
-  return /^(?:55)?[1-9][0-9]{9,10}$/.test(digits) ? digits : "";
-}
-function savedQuotePostalCode(profile: CustomerProfile): string {
-  const address = profile.delivery_address;
-  if (!address || typeof address !== "object" || Array.isArray(address))
-    return "";
-  const code = address.zipCode;
-  return typeof code === "string" && /^[0-9]{8}$/.test(code) ? code : "";
-}
 
 /** Entrada escalonada da SSOT comercial; sem faixas, texto genérico sem valor fixo. */
 function depositScheduleText(tiers: DepositTiers | null): string {
@@ -59,43 +51,6 @@ function depositScheduleText(tiers: DepositTiers | null): string {
     return "Entrada escalonada conforme o valor da peça, só via Pix.";
   }
   return `Entrada escalonada e só via Pix: até ${formatCurrency(tiers.tier1MaxPrice)} — ${formatCurrency(tiers.tier1Amount)}; até ${formatCurrency(tiers.tier2MaxPrice)} — ${formatCurrency(tiers.tier2Amount)}; acima — ${formatCurrency(tiers.tier3Amount)}.`;
-}
-
-/** Public email contact uses the existing studio inbox, not an anonymous Supabase write. */
-function guestQuoteEmailDraft(
-  models: readonly PublicCatalogModel[],
-): { href: string; body: string; prefilled: boolean } | null {
-  const recipient = buildSafeMailtoHref(CONTACT.CONTACT_EMAIL);
-  if (!recipient) return null;
-  const references = models.map((model, index) => {
-    const name = model.name.replace(/[\r\n]+/g, " ").slice(0, 100);
-    const code = model.code.replace(/[\r\n]+/g, " ").slice(0, 80);
-    return `${index + 1}. ${name} — código ${code}`;
-  });
-  const body = [
-    "Olá, TONART! Quero solicitar um orçamento sem cadastro.",
-    "",
-    "Modelos selecionados:",
-    ...(references.length
-      ? references
-      : ["Gostaria de ajuda para escolher os modelos."]),
-    "",
-    "Escala desejada:",
-    "Acabamento:",
-    "CEP para estimativa de entrega:",
-    "Observações:",
-    "",
-    "Podem informar disponibilidade, valor e prazo? Nenhum pagamento está autorizado por este contato.",
-  ].join("\n");
-  const href =
-    recipient +
-    "?subject=" +
-    encodeURIComponent("Orçamento TONART — consulta por e-mail") +
-    "&body=" +
-    encodeURIComponent(body);
-  // Keep every model in the copyable body even when mailto URLs become too long.
-  const prefilled = href.length <= 7000;
-  return { href: prefilled ? href : recipient, body, prefilled };
 }
 
 export default function TonecosQuoteRequestPage() {

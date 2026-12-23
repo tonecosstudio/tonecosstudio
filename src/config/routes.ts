@@ -15,6 +15,28 @@ export const PUBLIC_ROUTES = {
   /** Minha Conta pública (exemplo, sem login) — página da Nova Home. */
   account: "/minha-conta",
   arcadeLab: "/arcade-lab",
+  /** Prévia da nova identidade (card de colecionador com ranks). */
+  homeRank: "/home-rank",
+  homeRankCatalog: "/home-rank/catalogo",
+  homeRankCharacter: "/home-rank/catalogo/personagem/:slug",
+  homeRankModel: "/home-rank/catalogo/:slug",
+  homeRankContact: "/home-rank/contato",
+  homeRankTerms: "/home-rank/termos",
+  homeRankPrivacy: "/home-rank/privacidade",
+  homeRankRecovery: "/home-rank/recuperar-senha",
+  homeRankWishes: "/home-rank/desejos",
+  homeRankQuote: "/home-rank/orcamento",
+  homeRankAccess: "/home-rank/entrar",
+  homeRankAccount: "/home-rank/conta",
+  homeRankAccountSection: "/home-rank/conta/:secao",
+  homeRankOrder: "/home-rank/conta/pedidos/:pedido",
+  homeRankAdmin: "/home-rank/admin",
+  homeRankAdminSection: "/home-rank/admin/:secao",
+  homeRankAdminOrder: "/home-rank/admin/pedidos/:pedido",
+  homeRankPieces: "/home-rank/minhas-pecas",
+  homeRankSubscribe: "/home-rank/assinar",
+  homeRankCollection: "/home-rank/colecoes/:slug",
+  homeRankAdminCollection: "/home-rank/admin/colecoes/:colecao",
   migrateOrder: "/migrar-pedido",
   catalog: "/universo",
   catalogHub: "/catalogo",
@@ -68,6 +90,34 @@ export function isNovaHomeRoute(pathname: string): boolean {
   );
 }
 
+export const homeRankModelPath = (slug: string) =>
+  PUBLIC_ROUTES.homeRankModel.replace(":slug", encodeURIComponent(slug));
+export const homeRankOrderPath = (id: string) =>
+  PUBLIC_ROUTES.homeRankOrder.replace(":pedido", encodeURIComponent(id));
+export const homeRankAdminOrderPath = (id: string) =>
+  PUBLIC_ROUTES.homeRankAdminOrder.replace(":pedido", encodeURIComponent(id));
+export const homeRankCollectionPath = (slug: string) =>
+  PUBLIC_ROUTES.homeRankCollection.replace(":slug", encodeURIComponent(slug));
+export const homeRankAdminCollectionPath = (id: string) =>
+  PUBLIC_ROUTES.homeRankAdminCollection.replace(":colecao", encodeURIComponent(id));
+export const homeRankSubscribePath = (slug: string, pieces?: number, mode?: string) =>
+  `${PUBLIC_ROUTES.homeRankSubscribe}?${new URLSearchParams({
+    colecao: slug,
+    ...(pieces ? { plano: String(pieces) } : {}),
+    ...(mode ? { pagamento: mode } : {}),
+  })}`;
+export const homeRankCharacterPath = (slug: string) =>
+  PUBLIC_ROUTES.homeRankCharacter.replace(":slug", encodeURIComponent(slug));
+
+/** Páginas da nova identidade: têm topo e rodapé próprios em qualquer entrada. */
+export function isHomeRankRoute(pathname: string): boolean {
+  return (
+    pathname === PUBLIC_ROUTES.homeRank ||
+    pathname.startsWith(PUBLIC_ROUTES.homeRank + "/") ||
+    pathname === TONECOS_COMMERCIAL_ROUTES.adminCollectors
+  );
+}
+
 export const PUBLIC_CATALOG_LABELS = {
   historical: "Catálogo",
   review: "Catálogo em organização",
@@ -83,6 +133,7 @@ export const TONECOS_COMMERCIAL_ROUTES = {
   adminHome: "/admin",
   adminQuotes: "/admin/orcamentos",
   adminCoins: "/admin/moedas",
+  adminCollectors: "/admin/colecionadores",
   adminSubscriptions: "/admin/assinaturas",
   adminCommercialOffers: "/admin/ofertas",
   adminBlackFriday: "/admin/blackfriday",

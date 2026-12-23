@@ -5,6 +5,12 @@ const PUBLIC = new Set<string>([
   PUBLIC_ROUTES.home,
   PUBLIC_ROUTES.landing,
   PUBLIC_ROUTES.novaHome,
+  PUBLIC_ROUTES.homeRank,
+  PUBLIC_ROUTES.homeRankCatalog,
+  PUBLIC_ROUTES.homeRankWishes,
+  PUBLIC_ROUTES.homeRankContact,
+  PUBLIC_ROUTES.homeRankTerms,
+  PUBLIC_ROUTES.homeRankPrivacy,
   PUBLIC_ROUTES.novaHomeAccount,
   PUBLIC_ROUTES.account,
   PUBLIC_ROUTES.catalog,
@@ -40,6 +46,11 @@ export function isPublicCatalogMvpPath(path: string): boolean {
     path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
   if (PUBLIC.has(normalized)) return true;
   const parts = normalized.split("/").slice(1);
+  if (parts[0] === "home-rank" && parts[1] === "catalogo")
+    return (
+      (parts.length === 3 && SLUG.test(parts[2])) ||
+      (parts.length === 4 && parts[2] === "personagem" && SLUG.test(parts[3]))
+    );
   if (parts[0] === "modelos" && parts.length === 2) return SLUG.test(parts[1]);
   if (parts[0] === "universo" && parts.length >= 2 && parts.length <= 4)
     return parts.slice(1).every((segment) => SLUG.test(segment));

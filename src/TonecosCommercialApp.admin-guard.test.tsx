@@ -46,8 +46,17 @@ vi.mock("@/pages/commercial/TonecosAdminQuotesPage", () => ({
   default: () => <p>Área protegida de orçamentos</p>,
 }));
 
+vi.mock("@/pages/home-rank/AdminDeskPage", () => ({
+  default: () => <p>Painel novo da loja</p>,
+}));
+
+vi.mock("@/pages/home-rank/RankAccessPage", () => ({
+  default: () => <p>Acesso da nova identidade</p>,
+}));
+
 vi.mock("@/services/customer/tonecos-account-service", () => ({
   getTonecosCurrentUser: mocks.getUser,
+  isTonecosLocalPreviewEnabled: () => false,
 }));
 
 vi.mock("@/services/auth/tonecos-admin-access", () => ({
@@ -179,5 +188,32 @@ describe("commercial admin route authorization", () => {
       await screen.findByText("Área protegida de orçamentos"),
     ).toBeInTheDocument();
     expect(mocks.hasAdminAccess).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the new store panel behind the same administrative grants", async () => {
+    mocks.getUser.mockResolvedValue({ id: "customer-1" });
+    mocks.hasAdminAccess.mockResolvedValue(false);
+    mocks.pathname = "/home-rank/admin/pedidos/11111111-1111-4111-8111-111111111111";
+    await renderCommercialAdminRoute();
+
+    expect(
+      await screen.findByText(
+        "Sua conta não possui autorização administrativa ativa.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Painel novo da loja")).not.toBeInTheDocument();
+  });
+
+  it("sends guests of the new store panel to the new access page and back", async () => {
+    mocks.getUser.mockResolvedValue(null);
+    mocks.pathname = "/home-rank/admin/catalogo";
+    await renderCommercialAdminRoute();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("current-location")).toHaveTextContent(
+        "/home-rank/entrar?depois=%2Fhome-rank%2Fadmin%2Fcatalogo",
+      ),
+    );
+    expect(screen.queryByText("Painel novo da loja")).not.toBeInTheDocument();
   });
 });

@@ -327,7 +327,7 @@ export async function reverseTonecosCoinEntry(input: {
   };
 }
 
-/** Kept only for compatibility with older callers; quotes are never Coins-eligible. */
+/** The database checks the switch, the cap, the balance and the payment stage. */
 export async function applyTonecosCoinsToQuote(input: {
   quoteId: string;
   amount: number;
@@ -345,7 +345,47 @@ export async function applyTonecosCoinsToQuote(input: {
   ) {
     throw new Error("tonecos_coin_quote_payment_input_invalid");
   }
-  throw new Error("tonecos_coins_not_eligible_for_quotes");
+  await requireOwnAccount();
+  const { data, error } = await tonecos.rpc("apply_tonecos_coins_to_quote", {
+    p_quote_id: input.quoteId,
+    p_amount: input.amount,
+  });
+  if (error) throw error;
+  const result = object(data);
+  const balance = coinHundredths(result.balance);
+  const remaining = coinHundredths(result.remaining_amount);
+  if (
+    result.quote_id !== input.quoteId ||
+    result.spent !== input.amount ||
+    balance === null ||
+    balance < 0 ||
+    remaining === null ||
+    remaining <= 0 ||
+    typeof result.idempotent !== "boolean"
+  ) {
+    throw new Error("tonecos_coin_quote_payment_result_invalid");
+  }
+  return {
+    quoteId: input.quoteId,
+    spent: input.amount,
+    balance: balance / 100,
+    remainingAmount: remaining / 100,
+    idempotent: result.idempotent,
+  };
+}
+
+/** Returns the Coins of an unpaid order to the wallet, with the validity they had. */
+export async function removeTonecosCoinsFromQuote(quoteId: string): Promise<void> {
+  assertTonecosCoinsEnabled();
+  if (isTonecosLocalPreviewEnabled()) {
+    throw new Error("tonecos_local_preview_read_only");
+  }
+  if (!uuidPattern.test(quoteId)) {
+    throw new Error("tonecos_coin_quote_payment_input_invalid");
+  }
+  await requireOwnAccount();
+  const { error } = await tonecos.rpc("remove_tonecos_coins_from_quote", { p_quote_id: quoteId });
+  if (error) throw error;
 }
 
 export type TonecosCoinRecipient = {
