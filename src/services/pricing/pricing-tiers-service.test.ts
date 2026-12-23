@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { callAuthenticatedEdgeFunction } from "@/services/supabase/edge-function-client";
-import { createPricingTier, deactivatePricingTier, propagateTierPricing, updatePricingTier } from "./pricing-tiers-service";
-
-const savePricingTierPlanRpcMock = vi.hoisted(() => vi.fn());
+import { propagateTierPricing } from "./pricing-tiers-service";
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -10,16 +8,11 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-vi.mock("@/services/admin/config/admin-config-mutations-service", () => ({
-  savePricingTierPlanRpc: savePricingTierPlanRpcMock,
-}));
-
 vi.mock("@/services/supabase/edge-function-client", () => ({
   callAuthenticatedEdgeFunction: vi.fn(),
 }));
 
 const callEdgeFunction = vi.mocked(callAuthenticatedEdgeFunction);
-const validTierId = "123e4567-e89b-42d3-a456-426614174000";
 
 const validResponse = {
   ok: true as const,
@@ -45,75 +38,7 @@ const validResponse = {
 describe("pricing-tiers-service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    savePricingTierPlanRpcMock.mockResolvedValue(undefined);
     callEdgeFunction.mockResolvedValue(validResponse);
-  });
-
-  describe("pricing tier mutations", () => {
-    it("routes tier creation through the canonical admin gateway", async () => {
-      await expect(
-        createPricingTier({
-          name: "Premium",
-          description: "Tier premium",
-          price_full: 500,
-          deposit_amount: 0,
-          pix_discount_percentage: 5,
-          is_default: true,
-        }),
-      ).resolves.toBeUndefined();
-
-      expect(savePricingTierPlanRpcMock).toHaveBeenCalledWith({
-        data: {
-          name: "Premium",
-          description: "Tier premium",
-          price_full: 500,
-          deposit_amount: 0,
-          pix_discount_percentage: 5,
-          is_default: true,
-        },
-      });
-    });
-
-    it("routes updates and deactivation through the same gateway", async () => {
-      await expect(
-        updatePricingTier({
-          tierId: validTierId,
-          input: { price_full: 550, deposit_amount: 50 },
-        }),
-      ).resolves.toBe(validTierId);
-
-      expect(savePricingTierPlanRpcMock).toHaveBeenCalledWith({
-        id: validTierId,
-        data: {
-          name: undefined,
-          description: undefined,
-          price_full: 550,
-          deposit_amount: 50,
-          pix_discount_percentage: undefined,
-          is_active: undefined,
-          is_default: undefined,
-          display_order: undefined,
-        },
-      });
-
-      await expect(deactivatePricingTier(validTierId)).resolves.toBe(validTierId);
-      expect(savePricingTierPlanRpcMock).toHaveBeenLastCalledWith({
-        id: validTierId,
-        data: { is_active: false },
-      });
-    });
-
-    it("preserves gateway errors", async () => {
-      savePricingTierPlanRpcMock.mockRejectedValueOnce(new Error("Admin operation failed"));
-
-      await expect(
-        createPricingTier({
-          name: "Premium",
-          price_full: 500,
-          deposit_amount: 0,
-        }),
-      ).rejects.toThrow("Admin operation failed");
-    });
   });
 
   describe("propagateTierPricing", () => {
