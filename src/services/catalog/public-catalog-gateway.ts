@@ -484,6 +484,19 @@ export async function probeCanonicalCatalogMediaByte(
 }
 
 /**
+ * The grids address the light variant of a cover; the canonical key
+ * (card) remains the one highlights and headers use. Single source for
+ * the key rule: the grid cards and the /modelos critical-path preload
+ * must resolve the exact same URL or the preload warms a file the page
+ * never asks for.
+ */
+export function thumbCoverKey(key: string | null): string | null {
+  return key && key.endsWith("/card.webp")
+    ? key.slice(0, -"card.webp".length) + "thumb.webp"
+    : key;
+}
+
+/**
  * Validates an untrusted catalog media key and returns its encoded route.
  * Shared by both transports: media/* keys are only ever resolved against
  * the canonical Cloudflare media base (the Worker/Pages proxy), never

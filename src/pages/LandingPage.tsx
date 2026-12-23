@@ -29,7 +29,10 @@ import {
 } from "@/components/catalog/CatalogTaxonomy";
 import { PUBLIC_ROUTES, catalogModelDetailsPath } from "@/config/routes";
 import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
-import { takeLandingRecentPrefetch } from "@/services/catalog/prefetch-landing-recent";
+import {
+  HOME_EXCLUDED_MODEL_IDS,
+  takeLandingRecentPrefetch,
+} from "@/services/catalog/prefetch-landing-recent";
 import { approvedPublicRenders } from "@/services/catalog/approved-public-renders";
 import { ApprovedHomeHighlights } from "./catalog/ApprovedModelShowcase";
 
@@ -101,12 +104,8 @@ export function landingCopyForMode(publicReadOnly: boolean) {
       };
 }
 
-// Editorial exclusions apply only to Home, never to the catalog or media.
-const HOME_EXCLUDED_MODEL_IDS = new Set([
-  "mdl_20fd1bcacf1504630f1d", // Malevola
-  "mdl_93be42fe77b0641688f3", // Morrigan
-  "mdl_f49a9e4caa5e19646979", // Lilith
-]);
+// Editorial exclusions live with the landing prefetch (single source:
+// the critical-path preload must filter by the same set).
 const homeApprovedRenders = approvedPublicRenders.filter(
   (entry) => !HOME_EXCLUDED_MODEL_IDS.has(entry.modelId),
 );
@@ -416,7 +415,13 @@ export default function LandingPage() {
                           <CanonicalCatalogImage
                             src={imageUrl}
                             alt={"Referência visual de " + model.name}
-                            loading={index === 0 ? "eager" : "lazy"}
+                            // The showcase is six bounded cards and its
+                            // covers are the home LCP/M3 candidates:
+                            // none of them may wait for lazy-load
+                            // proximity. The first keeps high priority;
+                            // the row is also preloaded by the landing
+                            // prefetch the moment the data lands.
+                            loading="eager"
                             fetchPriority={index === 0 ? "high" : undefined}
                             imageClassName="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
                           />
