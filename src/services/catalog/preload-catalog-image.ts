@@ -31,9 +31,12 @@ export function preloadCatalogImage(url: string | null | undefined): void {
     }
   }
   const link = document.createElement("link");
-  link.rel = "preload";
-  link.as = "image";
-  link.href = url;
+  // Attributes, not properties: the `as` property does not reflect to
+  // the attribute in every DOM implementation, and the scan above (and
+  // any later dedupe) reads attributes.
+  link.setAttribute("rel", "preload");
+  link.setAttribute("as", "image");
+  link.setAttribute("href", url);
   link.setAttribute("fetchpriority", "high");
   document.head.appendChild(link);
   injectedUrls.add(url);

@@ -42,9 +42,9 @@ describe("preloadCatalogImage", () => {
 
   it("leaves a preload that is already in the document alone", () => {
     const existing = document.createElement("link");
-    existing.rel = "preload";
-    existing.as = "image";
-    existing.href = "https://media.test/media/c/card.webp";
+    existing.setAttribute("rel", "preload");
+    existing.setAttribute("as", "image");
+    existing.setAttribute("href", "https://media.test/media/c/card.webp");
     document.head.appendChild(existing);
 
     preloadCatalogImage("https://media.test/media/c/card.webp");
