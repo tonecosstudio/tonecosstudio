@@ -1,13 +1,16 @@
 import { Link } from "react-router-dom";
-import { CollectionFan } from "@/components/home-rank/AlbumSection";
-import { rankQuotePath } from "@/components/home-rank/access";
+import { CollectionFan } from "@/components/home-rank/CollectionFan";
 import { stateText } from "@/components/home-rank/CollectionJoin";
 import { PageTop } from "@/components/home-rank/PageTop";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { formatMoney, pieceLabel } from "@/components/home-rank/ranks";
-import { homeRankCollectionPath } from "@/config/routes";
+import { homeRankCollectionPath, PUBLIC_ROUTES } from "@/config/routes";
 import { useCollections, useOffers } from "@/hooks/useCollections";
-import { monthOf, monthShort, type Collection } from "@/services/collections/collection-calendar";
+import {
+  monthOf,
+  monthShort,
+  type Collection,
+} from "@/services/collections/collection-calendar";
 
 /** Um volume da estante: a lombada na cor da coleção e o que sai em cada mês. */
 function Volume({ collection }: { collection: Collection }) {
@@ -15,7 +18,9 @@ function Volume({ collection }: { collection: Collection }) {
   const single = offers.find((plan) => plan.pieces === 1);
   const best = offers.filter((plan) => plan.pieces > 1).at(-1);
   const now = monthOf(new Date());
-  const revealed = collection.items.filter((item) => item.name && !item.hiddenNow);
+  const revealed = collection.items.filter(
+    (item) => item.name && !item.hiddenNow,
+  );
   const open = collection.state === "open";
   return (
     <li data-rank={collection.accent} data-state={collection.state}>
@@ -23,15 +28,7 @@ function Volume({ collection }: { collection: Collection }) {
         <div className="hr-volume-spine">
           <h3>{collection.name}</h3>
           <b>{stateText(collection)}</b>
-          {collection.items.some((item) => item.coverStorageKey) ? (
-            <CollectionFan collection={collection} />
-          ) : (
-            <span className="hr-fan hr-fan-sealed" aria-hidden="true">
-              <span>?</span>
-              <span>?</span>
-              <span>?</span>
-            </span>
-          )}
+          <CollectionFan collection={collection} />
         </div>
         <div className="hr-volume-body">
           {collection.description && <p>{collection.description}</p>}
@@ -58,17 +55,28 @@ function Volume({ collection }: { collection: Collection }) {
           </dl>
           <ol className="hr-volume-months" aria-label="Personagens por mês">
             {collection.items.map((item) => (
-              <li key={item.id} data-now={item.month === now} data-shown={Boolean(item.name && !item.hiddenNow)}>
+              <li
+                key={item.id}
+                data-now={item.month === now}
+                data-shown={Boolean(item.name && !item.hiddenNow)}
+              >
                 {item.month ? monthShort(item.month) : item.position}
               </li>
             ))}
           </ol>
           <p className="hr-volume-names">
             {revealed.length > 0
-              ? `Já revelados: ${revealed.slice(0, 4).map((item) => item.name).join(", ")}${revealed.length > 4 ? ` e mais ${revealed.length - 4}` : ""}.`
+              ? `Já revelados: ${revealed
+                  .slice(0, 4)
+                  .map((item) => item.name)
+                  .join(
+                    ", ",
+                  )}${revealed.length > 4 ? ` e mais ${revealed.length - 4}` : ""}.`
               : "Os personagens ainda serão revelados."}
           </p>
-          <span className="hr-volume-go">{open ? "Ver calendário e assinar" : "Ver a coleção"}</span>
+          <span className="hr-volume-go">
+            {open ? "Ver calendário e assinar" : "Ver a coleção"}
+          </span>
         </div>
       </Link>
     </li>
@@ -86,9 +94,16 @@ export default function RankCollectionsPage() {
   const collections = useCollections();
   const list = collections.data ?? [];
   return (
-    <RankChrome rank="A" title="Coleções" description="Coleções da Tonart: um tema, um personagem por mês e preço fixo.">
+    <RankChrome
+      rank="A"
+      title="Coleções"
+      description="Coleções da Tonart: um tema, um personagem por mês e preço fixo."
+    >
       <PageTop title="Um tema, um personagem por mês" figure="A">
-        <p>Cada coleção tem calendário próprio e um preço fixo para qualquer peça. Assine e receba uma por vez, ou leve só a que você quer.</p>
+        <p>
+          Cada coleção tem calendário próprio e um preço fixo para qualquer
+          peça. Assine e receba uma por vez, ou leve só a que você quer.
+        </p>
       </PageTop>
       <section className="hr-section">
         <div className="hr-wrap">
@@ -96,8 +111,11 @@ export default function RankCollectionsPage() {
             <p role="status">Abrindo as coleções…</p>
           ) : list.length === 0 ? (
             <div className="hr-empty">
-              <p>Nenhuma coleção no ar agora. Você ainda pode pedir qualquer peça do catálogo.</p>
-              <Link className="hr-button" to={rankQuotePath()}>
+              <p>
+                Nenhuma coleção no ar agora. Você ainda pode pedir qualquer peça
+                do catálogo.
+              </p>
+              <Link className="hr-button" to={PUBLIC_ROUTES.homeRankQuote}>
                 Pedir orçamento
               </Link>
             </div>

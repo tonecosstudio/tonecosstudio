@@ -50,11 +50,14 @@ function Gallery({ model }: { model: PublicCatalogDetail }) {
       )
     : [];
   const name = catalogModelDisplayName(model);
+  // A miniatura já está na página: segura o lugar enquanto a foto grande chega.
+  const preview = gateway.mediaUrl(active?.variantKeys.thumb ?? null);
 
   return (
     <div className="hr-gallery">
       <div
         className="hr-gallery-main"
+        style={preview ? { backgroundImage: `url("${preview}")` } : undefined}
         onPointerMove={(event) => {
           if (event.pointerType === "touch") return;
           const box = event.currentTarget.getBoundingClientRect();
@@ -168,8 +171,8 @@ export default function RankModelPage() {
                 {model.description && <p>{model.description}</p>}
                 <dl className="hr-summary">
                   <div>
-                    <dt>Escala</dt>
-                    <dd>Você escolhe no pedido</dd>
+                    <dt>Tamanho</dt>
+                    <dd>Por escala ou por altura, você escolhe</dd>
                   </div>
                   <div>
                     <dt>Acabamento</dt>
@@ -177,7 +180,7 @@ export default function RankModelPage() {
                   </div>
                   {model.heightCm ? (
                     <div>
-                      <dt>Altura da referência</dt>
+                      <dt>Altura da estatueta</dt>
                       <dd>{model.heightCm.toLocaleString("pt-BR")} cm</dd>
                     </div>
                   ) : null}
@@ -217,7 +220,7 @@ export default function RankModelPage() {
           )}
         </div>
       </section>
-      {model && <SizeTool />}
+      {model && <SizeTool key={model.slug} pieceCm={model.heightCm} />}
       {model && gateway && others.length > 0 && (
         <section className="hr-section" aria-labelledby="hr-others">
           <div className="hr-wrap">

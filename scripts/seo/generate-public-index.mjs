@@ -1,7 +1,7 @@
 /**
  * Vercel production release-gated robots/sitemap for the existing TONART SPA.
  *
- * The static leg (robots + the 8 static routes) never queries the catalog,
+ * The static leg (robots + the static routes) never queries the catalog,
  * D1, R2 or any remote network. Only in release mode does this script also
  * run the catalog leg (generate-catalog-sitemap.mjs), which reads the
  * public catalog over Supabase PostgREST with the publishable key and
@@ -15,29 +15,13 @@ import { generateCatalogSitemap } from "./generate-catalog-sitemap.mjs";
 
 export const PUBLIC_STATIC_PATHS = Object.freeze([
   "/",
-  "/universo",
   "/modelos",
   "/colecoes",
-  "/sobre",
+  "/como-funciona",
   "/contato",
   "/termos",
   "/privacidade",
 ]);
-
-/**
- * Static pages of the site being published. After the switch to the new
- * identity (VITE_TONART_RANK_SITE), /universo and /sobre redirect, so they
- * leave the sitemap and /como-funciona enters.
- */
-export function publicStaticPaths(env = process.env) {
-  if (env.VITE_TONART_RANK_SITE !== "true") return PUBLIC_STATIC_PATHS;
-  return [
-    ...PUBLIC_STATIC_PATHS.filter(
-      (path) => path !== "/universo" && path !== "/sobre",
-    ),
-    "/como-funciona",
-  ];
-}
 
 export function resolveIndexingRelease(env = process.env) {
   const flag = (env.TONECOS_PUBLIC_INDEXING_RELEASE || "").trim();
@@ -216,7 +200,7 @@ export async function generatePublicIndex(env = process.env) {
     origin: release.origin,
     env,
     dist,
-    staticSitemap: renderSitemap(release.origin, publicStaticPaths(env)),
+    staticSitemap: renderSitemap(release.origin),
   });
   return { ...release, catalog };
 }

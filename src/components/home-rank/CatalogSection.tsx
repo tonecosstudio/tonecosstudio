@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { PUBLIC_ROUTES, homeRankCatalogPath, homeRankModelPath } from "@/config/routes";
 import { useCatalogGateway } from "@/hooks/useCatalogGateway";
+import { useCatalogUniverses } from "@/hooks/useCatalogUniverses";
 import { HOME_EXCLUDED_MODEL_IDS, takeLandingRecentPrefetch } from "@/services/catalog/prefetch-landing-recent";
 import { ModelCard } from "./ModelCard";
 
@@ -21,20 +22,11 @@ export function CatalogSection() {
     retry: false,
     staleTime: 60_000,
   });
-  const categoriesQuery = useQuery({
-    queryKey: ["home-rank-categories"],
-    queryFn: ({ signal }) => gateway!.listCategories(signal),
-    enabled: gateway !== null,
-    retry: false,
-    staleTime: 5 * 60_000,
-  });
+  const categoriesQuery = useCatalogUniverses();
   const models = (recent.data ?? [])
     .filter((model) => !HOME_EXCLUDED_MODEL_IDS.has(model.id))
     .slice(0, CARDS);
-  const categories = (categoriesQuery.data ?? [])
-    .filter((category) => category.count > 0)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, CATEGORIES);
+  const categories = (categoriesQuery.data ?? []).slice(0, CATEGORIES);
   const failed = gateway === null || recent.isError;
 
   return (

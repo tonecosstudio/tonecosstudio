@@ -34,12 +34,12 @@ vi.mock("@/pages/commercial/TonecosCommercialNav", () => ({
   default: () => null,
 }));
 
-vi.mock("@/pages/commercial/TonecosAccountPage", () => ({
-  default: () => <p>Formulário público de entrada</p>,
+vi.mock("@/pages/home-rank/RankAccountPage", () => ({
+  default: () => <p>Conta do cliente</p>,
 }));
 
-vi.mock("@/pages/commercial/TonecosCustomerAccountComingSoonPage", () => ({
-  default: () => <p>Área do cliente em preparação para clientes</p>,
+vi.mock("@/pages/home-rank/RankRecoveryPage", () => ({
+  default: () => <p>Nova senha</p>,
 }));
 
 vi.mock("@/pages/commercial/TonecosAdminQuotesPage", () => ({
@@ -48,7 +48,11 @@ vi.mock("@/pages/commercial/TonecosAdminQuotesPage", () => ({
 
 vi.mock("@/pages/home-rank/RankAdminGate", () => ({
   default: ({ status }: { status: string }) => (
-    <p>{status === "denied" ? "Sua conta não possui autorização administrativa ativa." : status}</p>
+    <p>
+      {status === "denied"
+        ? "Sua conta não possui autorização administrativa ativa."
+        : status}
+    </p>
   ),
 }));
 
@@ -93,32 +97,33 @@ async function renderCommercialAdminRoute() {
 }
 
 describe("commercial admin route authorization", () => {
-  it("shows the account preparation page instead of exposing customer account routes", async () => {
-    mocks.pathname = "/perfil";
+  it.each([
+    ["true", "/minha-conta/pedidos", "Conta do cliente"],
+    ["false", "/login", "Acesso da nova identidade"],
+    ["false", "/recuperar-senha", "Nova senha"],
+  ])("com contas abertas = %s, %s mostra %s", async (open, path, text) => {
+    vi.stubEnv("DEV", false);
+    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", open);
+    mocks.pathname = path;
     await renderCommercialAdminRoute();
-    expect(
-      await screen.findByText("Área do cliente em preparação para clientes"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(text)).toBeInTheDocument();
     expect(mocks.hasAdminAccess).not.toHaveBeenCalled();
   });
 
-  it("shows the preparation page for quote history until the account system is launched", async () => {
-    mocks.pathname = "/meus-orcamentos";
-    await renderCommercialAdminRoute();
-    expect(
-      await screen.findByText("Área do cliente em preparação para clientes"),
-    ).toBeInTheDocument();
-    expect(mocks.hasAdminAccess).not.toHaveBeenCalled();
-  });
-
-  it("restores the customer account route only after its launch flag is enabled", async () => {
-    vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "true");
-    mocks.pathname = "/perfil";
-    await renderCommercialAdminRoute();
-    expect(
-      await screen.findByText("Formulário público de entrada"),
-    ).toBeInTheDocument();
-  });
+  it.each(["/minha-conta", "/minhas-pecas", "/assinar"])(
+    "com as contas fechadas, %s volta à home",
+    async (path) => {
+      vi.stubEnv("DEV", false);
+      vi.stubEnv("VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE", "false");
+      mocks.pathname = path;
+      await renderCommercialAdminRoute();
+      await waitFor(() =>
+        expect(screen.getByTestId("current-location")).toHaveTextContent(
+          /^\/$/,
+        ),
+      );
+    },
+  );
 
   it("redirects guests to login with the original admin destination and never checks admin grants", async () => {
     mocks.getUser.mockResolvedValue(null);
@@ -128,11 +133,11 @@ describe("commercial admin route authorization", () => {
 
     await waitFor(() =>
       expect(screen.getByTestId("current-location")).toHaveTextContent(
-        "/login?next=%2Fadmin%2Forcamentos%3Fquote%3D11111111-1111-4111-8111-111111111111",
+        "/login?depois=%2Fadmin%2Forcamentos%3Fquote%3D11111111-1111-4111-8111-111111111111",
       ),
     );
     expect(
-      await screen.findByText("Formulário público de entrada"),
+      await screen.findByText("Acesso da nova identidade"),
     ).toBeInTheDocument();
     expect(mocks.hasAdminAccess).not.toHaveBeenCalled();
     expect(
@@ -199,7 +204,7 @@ describe("commercial admin route authorization", () => {
   it("keeps the new store panel behind the same administrative grants", async () => {
     mocks.getUser.mockResolvedValue({ id: "customer-1" });
     mocks.hasAdminAccess.mockResolvedValue(false);
-    mocks.pathname = "/home-rank/admin/pedidos/11111111-1111-4111-8111-111111111111";
+    mocks.pathname = "/painel/pedidos/11111111-1111-4111-8111-111111111111";
     await renderCommercialAdminRoute();
 
     expect(
@@ -212,12 +217,12 @@ describe("commercial admin route authorization", () => {
 
   it("sends guests of the new store panel to the new access page and back", async () => {
     mocks.getUser.mockResolvedValue(null);
-    mocks.pathname = "/home-rank/admin/catalogo";
+    mocks.pathname = "/painel/catalogo";
     await renderCommercialAdminRoute();
 
     await waitFor(() =>
       expect(screen.getByTestId("current-location")).toHaveTextContent(
-        "/home-rank/entrar?depois=%2Fhome-rank%2Fadmin%2Fcatalogo",
+        "/login?depois=%2Fpainel%2Fcatalogo",
       ),
     );
     expect(screen.queryByText("Painel novo da loja")).not.toBeInTheDocument();

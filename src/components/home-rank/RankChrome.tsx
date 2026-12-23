@@ -8,7 +8,7 @@ import { useCollectorSession } from "@/hooks/useCollectorSession";
 import { useNotices } from "@/hooks/useNotices";
 import type { RankLetter } from "@/services/collector/rank-points";
 import { useCatalogBrowsing } from "@/services/catalog/catalog-browsing-context";
-import { rankAccountsOpen, rankQuotePath } from "./access";
+import { rankAccountsOpen } from "./access";
 import { openQuickSearch, QuickSearch } from "./QuickSearch";
 import { useWishes } from "./wishes";
 import "./home-rank.css";
@@ -62,21 +62,38 @@ export function RankChrome({
   }, [pathname, hash]);
 
   return (
-    <Page title={title} description={description} image={image} url={url} type={type} noindex={noindex || inAccount}>
+    <Page
+      title={title}
+      description={description}
+      image={image}
+      url={url}
+      type={type}
+      noindex={noindex || inAccount}
+    >
       <div className="hr" data-rank={rank}>
         <header className="hr-header">
           <div className="hr-wrap">
             <Link className="hr-logo" to={PUBLIC_ROUTES.homeRank}>
               {BRAND_SHORT_NAME}
             </Link>
-            <nav id="hr-nav" aria-label="Navegação principal" data-open={menuOpen}>
+            <nav
+              id="hr-nav"
+              aria-label="Navegação principal"
+              data-open={menuOpen}
+            >
               <Link to={PUBLIC_ROUTES.homeRankCatalog}>Catálogo</Link>
-              {!inAccount && <Link to={PUBLIC_ROUTES.homeRankCollections}>Coleções</Link>}
-              {!inAccount && NAV.map((item) => (
-                <Link key={item.id} to={`${PUBLIC_ROUTES.homeRank}#${item.id}`}>
-                  {item.label}
-                </Link>
-              ))}
+              {!inAccount && (
+                <Link to={PUBLIC_ROUTES.homeRankCollections}>Coleções</Link>
+              )}
+              {!inAccount &&
+                NAV.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={`${PUBLIC_ROUTES.homeRank}#${item.id}`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
               {accounts && (
                 <Link
                   to={
@@ -88,21 +105,36 @@ export function RankChrome({
                   {signedIn ? "Minha conta" : "Entrar"}
                 </Link>
               )}
-              <Link className="hr-button" to={rankQuotePath()}>
+              <Link className="hr-button" to={PUBLIC_ROUTES.homeRankQuote}>
                 Pedir orçamento{chosen > 0 ? ` (${chosen})` : ""}
               </Link>
             </nav>
             <div className="hr-tools">
-              <button type="button" aria-label="Buscar no catálogo" title="Buscar (Ctrl+K)" onClick={openQuickSearch}>
+              <button
+                type="button"
+                aria-label="Buscar no catálogo"
+                title="Buscar (Ctrl+K)"
+                onClick={openQuickSearch}
+              >
                 <Search size={24} strokeWidth={2.5} aria-hidden="true" />
               </button>
               {accounts && signedIn && (
-                <Link to={`${PUBLIC_ROUTES.homeRankAccount}/avisos`} aria-label={unread === 0 ? "Avisos" : `Avisos, ${unread} ${unread === 1 ? "novo" : "novos"}`}>
+                <Link
+                  to={`${PUBLIC_ROUTES.homeRankAccount}/avisos`}
+                  aria-label={
+                    unread === 0
+                      ? "Avisos"
+                      : `Avisos, ${unread} ${unread === 1 ? "novo" : "novos"}`
+                  }
+                >
                   <Bell size={24} strokeWidth={2.5} aria-hidden="true" />
                   {unread > 0 && <b aria-hidden="true">{unread}</b>}
                 </Link>
               )}
-              <Link to={PUBLIC_ROUTES.homeRankWishes} aria-label={`Lista de desejos, ${wishes} ${wishes === 1 ? "peça" : "peças"}`}>
+              <Link
+                to={PUBLIC_ROUTES.homeRankWishes}
+                aria-label={`Lista de desejos, ${wishes} ${wishes === 1 ? "peça" : "peças"}`}
+              >
                 <Heart size={24} strokeWidth={2.5} aria-hidden="true" />
                 {wishes > 0 && <b aria-hidden="true">{wishes}</b>}
               </Link>
@@ -124,8 +156,16 @@ export function RankChrome({
           <div className="hr-wrap">
             <div>
               <strong className="hr-logo">{BRAND_SHORT_NAME}</strong>
-              <p>Estatuetas colecionáveis sob encomenda, com pintura feita à mão, uma a uma.</p>
-              <a className="hr-link" href="https://www.instagram.com/tonecosstudios/" target="_blank" rel="noreferrer">
+              <p>
+                Estatuetas colecionáveis sob encomenda, com pintura feita à mão,
+                uma a uma.
+              </p>
+              <a
+                className="hr-link"
+                href="https://www.instagram.com/tonecosstudios/"
+                target="_blank"
+                rel="noreferrer"
+              >
                 @tonecosstudios
               </a>
             </div>
@@ -133,14 +173,18 @@ export function RankChrome({
               <h2>Comprar</h2>
               <Link to={PUBLIC_ROUTES.homeRankCatalog}>Catálogo</Link>
               <Link to={PUBLIC_ROUTES.homeRankCollections}>Coleções</Link>
-              <Link to={rankQuotePath()}>Pedir orçamento</Link>
+              <Link to={PUBLIC_ROUTES.homeRankQuote}>Pedir orçamento</Link>
               <Link to={PUBLIC_ROUTES.homeRankWishes}>Lista de desejos</Link>
             </nav>
             <nav aria-label="Colecionador">
               <h2>Colecionador</h2>
-              <Link to={`${PUBLIC_ROUTES.homeRank}#ranks`}>Como subir de rank</Link>
+              <Link to={`${PUBLIC_ROUTES.homeRank}#ranks`}>
+                Como subir de rank
+              </Link>
               <Link to={`${PUBLIC_ROUTES.homeRank}#coins`}>Coins</Link>
-              <Link to={`${PUBLIC_ROUTES.homeRank}#ja-sou-cliente`}>Já sou cliente</Link>
+              <Link to={`${PUBLIC_ROUTES.homeRank}#ja-sou-cliente`}>
+                Já sou cliente
+              </Link>
             </nav>
             <nav aria-label="Ajuda">
               <h2>Ajuda</h2>

@@ -16,6 +16,12 @@ if (process.env.VITE_PUBLIC_CATALOG_MVP === "true" &&
   process.exit(1);
 }
 
+if (process.env.VITE_PUBLIC_CATALOG_MVP !== "true" &&
+    process.env.VITE_TONECOS_COMMERCIAL_MVP !== "true") {
+  console.error("Build bloqueado: defina VITE_TONECOS_COMMERCIAL_MVP=true (loja) ou VITE_PUBLIC_CATALOG_MVP=true (biblioteca).");
+  process.exit(1);
+}
+
 // Media restriction is now exact-key SpecialSTL quarantine, independent of build flags.
 
 if (process.env.VITE_TONECOS_COMMERCIAL_MVP === "true" &&

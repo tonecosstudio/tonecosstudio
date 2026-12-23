@@ -11,8 +11,8 @@
 
 /* Hoje */
 .ad-today { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: 2rem clamp(2rem, 5vw, 5rem); padding: clamp(1.5rem, 3.5vw, 3rem); border-radius: 18px; background: #ffc81a; }
-.ad-today strong { display: block; font: 400 clamp(6rem, 13vw, 11rem)/0.85 var(--display); }
-.ad-today h1 { margin-top: 1rem; font-size: clamp(1.375rem, 2.4vw, 2rem); }
+.ad-today strong { display: block; font: var(--title-face) clamp(7.8rem, 16.9vw, 14.3rem)/0.85 var(--title); }
+.ad-today h1 { margin-top: 1rem; font-size: clamp(1.7875rem, 3.12vw, 2.6rem); }
 .ad-today ul { display: grid; gap: 0.5rem; }
 .ad-today li a { display: flex; align-items: center; gap: 1rem; min-height: 3.5rem; padding: 0.5rem 1rem 0.5rem 0.625rem; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 700; line-height: 1.3; }
 .ad-today li a:hover { background: #2b2f6b; }
@@ -24,7 +24,7 @@
 .ad-lanes a > i > i { display: block; height: 100%; border-radius: 4px; background: var(--ink); }
 .ad-lanes b { font-weight: 900; font-variant-numeric: tabular-nums; text-align: right; }
 .ad-money > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; padding-block: 1rem; border-top: 2px solid var(--line); }
-.ad-money dd { font: 400 1.625rem/1.1 var(--display); }
+.ad-money dd { font: var(--title-face) 2.1125rem/1.02 var(--title); }
 
 /* Pedidos */
 .ad-board { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
@@ -36,7 +36,7 @@
 .ad-column { display: grid; gap: 0.875rem; align-content: start; min-width: 0; }
 .ad-columns .ad-column { padding: 0.875rem; border-radius: 14px; background: #dfe4f0; }
 .ad-column header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.125rem 0.75rem; }
-.ad .ad-column h2 { font-size: 1.125rem; }
+.ad .ad-column h2 { font-size: 1.4625rem; }
 .ad-column header b { display: grid; place-items: center; min-width: 2rem; height: 2rem; padding-inline: 0.375rem; border-radius: 6px; background: #fff; font-weight: 900; }
 .ad-column[data-yours="true"] header b { background: #ffc81a; }
 .ad-column header p { grid-column: 1 / -1; font-size: 0.9375rem; color: var(--soft); }
@@ -59,7 +59,7 @@
 .ad-act h2 { margin: 0; }
 .ad-act[data-due="true"] { background: #ffc81a; }
 .ad-act .hr-note { margin: 0; }
-.ad-value { font: 400 2.75rem/1 var(--display); }
+.ad-value { font: var(--title-face) 3.575rem/0.93 var(--title); }
 .ad-two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; }
 .ad-two label { display: grid; gap: 0.375rem; align-content: end; font-weight: 700; }
 .ad-credit { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
@@ -162,7 +162,7 @@
 .ad-sagas > li > a { display: grid; gap: 1rem; height: 100%; align-content: start; padding: 1.25rem; border-radius: 14px; background: #fff; box-shadow: inset 0 8px 0 var(--rank); padding-top: 1.75rem; }
 .ad-sagas > li > a:hover { box-shadow: inset 0 8px 0 var(--rank), 0 0 0 3px var(--ink); }
 .ad-sagas header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
-.ad-sagas header strong { font: 400 1.5rem/1.15 var(--display); }
+.ad-sagas header strong { font: var(--title-face) 1.95rem/1.07 var(--title); }
 .ad-sagas header b { flex: none; padding: 0.125rem 0.625rem; border-radius: 4px; background: var(--paper); }
 .ad-sagas em { justify-self: start; padding: 0.25rem 0.75rem; border-radius: 6px; background: #ffc81a; font-style: normal; font-weight: 700; }
 .ad-film { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.375rem; }
@@ -176,13 +176,13 @@
 .ad-editor > div, .ad-editor > aside { display: grid; gap: 1.5rem; min-width: 0; }
 .ad-editor > aside { gap: 1rem; }
 .ad-editor .hr-panel, .ad-act { display: grid; gap: 1rem; }
-.ad-editor .hr-panel h2 { margin: 0; font-size: 1.25rem; }
+.ad-editor .hr-panel h2 { margin: 0; font-size: 1.625rem; }
 .ad-editor label:not(.hr-check) { display: grid; gap: 0.375rem; font-weight: 700; }
 .ad-editor :is(input:not([type="checkbox"]), select) { width: 100%; min-width: 0; min-height: 3rem; padding-inline: 0.75rem; border: 2px solid var(--ink); border-radius: 8px; background: #fff; font-weight: 500; }
 .ad-editor .hr-note { margin: 0; }
 .ad-editor .hr-link { display: inline-flex; align-items: center; gap: 0.5rem; justify-self: start; }
 .ad-editor-top { display: grid; gap: 0.75rem; }
-.ad .ad-editor .ad-editor-top .ad-name { min-height: 4.25rem; padding-inline: 1rem; border: 0; border-left: 14px solid var(--rank); border-radius: 0 10px 10px 0; font: 400 clamp(1.5rem, 3vw, 2.25rem)/1.1 var(--display); }
+.ad .ad-editor .ad-editor-top .ad-name { min-height: 4.25rem; padding-inline: 1rem; border: 0; border-left: 14px solid var(--rank); border-radius: 0 10px 10px 0; font: var(--title-face) clamp(1.95rem, 3.9vw, 2.925rem)/1.02 var(--title); }
 .ad-when { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-block: 1rem; }
 .ad-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; margin-top: 1.25rem; }
 .ad-slots > li { display: grid; gap: 0.5rem; align-content: start; padding: 0.625rem; border-radius: 12px; background: #fff; }
@@ -243,7 +243,7 @@
 .ad-batch { overflow: hidden; border-radius: 14px; background: #fff; box-shadow: inset 8px 0 0 var(--rank); }
 .ad-batch > header { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1.5rem; align-items: center; padding: 1.25rem 1.25rem 1.25rem 1.75rem; }
 .ad-batch > header .ac-picture { height: 10rem; overflow: hidden; border-radius: 10px; }
-.ad-batch h3 { font: 400 1.75rem/1.15 var(--display); }
+.ad-batch h3 { font: var(--title-face) 2.275rem/1.07 var(--title); }
 .ad-batch .hr-actions { margin-top: 1rem; }
 .ad-batch > ul > li { display: grid; grid-template-columns: minmax(9rem, 1.2fr) minmax(11rem, 1.3fr) 10rem minmax(9rem, 1fr) auto; align-items: center; gap: 0.5rem 1rem; padding: 0.75rem 1.25rem 0.75rem 1.75rem; border-top: 2px solid var(--line); }
 .ad-batch li p { line-height: 1.35; }
@@ -279,7 +279,7 @@
 /* Calculadora do cartão */
 .ad-calc { display: grid; gap: 1.25rem; }
 .ad-calc > label { display: grid; gap: 0.375rem; max-width: 20rem; font-weight: 700; }
-.ad-calc > label input { font: 400 1.75rem/1.2 var(--display); }
+.ad-calc > label input { font: var(--title-face) 2.275rem/1.12 var(--title); }
 .ad-calc .hr-modes { max-width: 30rem; }
 .ad-calc-table { overflow-x: auto; }
 .ad-calc table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -291,6 +291,10 @@
 .ad-rates label > span { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
 .ad-rates input { min-width: 0; width: 100%; }
 @media (max-width: 37.5rem) {
+  .ad-calc :is(th, td) { padding-inline: 0.25rem; font-size: 0.875rem; }
   .ad-calc :is(th, td):nth-child(3) { display: none; }
+  .ad-calc :is(th, td):last-child { padding-right: 0; }
+  .ad-calc thead th { white-space: normal; }
+  .ad-calc .hr-modes button { font-size: 0.9375rem; line-height: 1.2; }
 }
 .ad-fixed { justify-self: start; text-align: left; }

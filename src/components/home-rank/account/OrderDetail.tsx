@@ -1,3 +1,4 @@
+import { sizeText } from "@/components/home-rank/piece-size";
 import { useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -373,7 +374,7 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
             <dl className="hr-summary">
               <div>
                 <dt>Tamanho</dt>
-                <dd>{scale === "a definir" ? "A combinar" : `Escala ${scale}`}</dd>
+                <dd>{sizeText(scale, quote.notes)}</dd>
               </div>
               <div>
                 <dt>Acabamento</dt>

@@ -21,6 +21,7 @@ export function savedQuotePostalCode(profile: CustomerProfile): string {
 /** Public email contact uses the existing studio inbox, not an anonymous Supabase write. */
 export function guestQuoteEmailDraft(
   models: readonly PublicCatalogModel[],
+  size = "",
 ): { href: string; body: string; prefilled: boolean } | null {
   const recipient = buildSafeMailtoHref(CONTACT.CONTACT_EMAIL);
   if (!recipient) return null;
@@ -37,7 +38,7 @@ export function guestQuoteEmailDraft(
       ? references
       : ["Gostaria de ajuda para escolher os modelos."]),
     "",
-    "Escala desejada:",
+    `Tamanho desejado (escala ou altura em cm): ${size}`.trim(),
     "Acabamento:",
     "CEP para estimativa de entrega:",
     "Observações:",

@@ -5,6 +5,7 @@ import { CollectorCard } from "@/components/home-rank/CollectorCard";
 import { PasswordChecks } from "@/components/home-rank/PasswordChecks";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { isPasswordPolicyCompliant } from "@/config/auth";
+import { rankAccountsOpen } from "@/components/home-rank/access";
 import { afterLogin } from "@/config/rank-routes";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { useTonecosSignupAvailability } from "@/hooks/auth/useTonecosSignupAvailability";
@@ -31,7 +32,11 @@ export default function RankAccessPage() {
   const local = isTonecosLocalPreviewEnabled();
   const session = useCollectorSession();
   const remoteSignup = useTonecosSignupAvailability(!local);
-  const signup = local ? "enabled" : remoteSignup;
+  const signup = local
+    ? "enabled"
+    : rankAccountsOpen()
+      ? remoteSignup
+      : "disabled";
   const [wantsLogin, setWantsLogin] = useState(params.get("modo") === "entrar");
   const creating = !wantsLogin && signup !== "disabled";
 
@@ -69,14 +74,18 @@ export default function RankAccessPage() {
     try {
       if (local) {
         // Prévia local: não existe login; só o nome digitado vai para o card.
-        if (creating) await updateMyTonecosProfile({ fullName: name, phone: "" });
+        if (creating)
+          await updateMyTonecosProfile({ fullName: name, phone: "" });
         await enter();
       } else if (creating) {
         const result = await registerTonecosAccount({
           email,
           password,
           fullName: name,
-          legalAcceptance: { termsAccepted: accepted, privacyAccepted: accepted },
+          legalAcceptance: {
+            termsAccepted: accepted,
+            privacyAccepted: accepted,
+          },
         });
         setPassword("");
         if (result.emailConfirmationRequired) setConfirming(true);
@@ -112,13 +121,21 @@ export default function RankAccessPage() {
       <section className="hr-hero hr-access">
         <div className="hr-wrap">
           <div className="hr-access-card">
-            <h1>{creating ? "Crie seu card de colecionador" : "Seu card está te esperando"}</h1>
+            <h1>
+              {creating
+                ? "Crie seu card de colecionador"
+                : "Seu card está te esperando"}
+            </h1>
             <CollectorCard
               pieces={0}
               points={0}
               pointsRules={settings.points}
               coinsRules={coinsRules}
-              name={creating ? name.trim().split(/\s+/).slice(0, 2).join(" ").slice(0, 18) : ""}
+              name={
+                creating
+                  ? name.trim().split(/\s+/).slice(0, 2).join(" ").slice(0, 18)
+                  : ""
+              }
             />
           </div>
 
@@ -135,7 +152,11 @@ export default function RankAccessPage() {
                   para trazer sua coleção.
                 </p>
               )}
-              {error && <p className="hr-error" role="alert">{error}</p>}
+              {error && (
+                <p className="hr-error" role="alert">
+                  {error}
+                </p>
+              )}
               <div className="hr-actions">
                 <button
                   type="button"
@@ -147,18 +168,36 @@ export default function RankAccessPage() {
                 >
                   Já confirmei, entrar
                 </button>
-                <button type="button" className="hr-link" disabled={resent} onClick={() => void resend()}>
+                <button
+                  type="button"
+                  className="hr-link"
+                  disabled={resent}
+                  onClick={() => void resend()}
+                >
                   {resent ? "Link reenviado" : "Reenviar o link"}
                 </button>
               </div>
             </div>
           ) : (
             <form className="hr-panel" onSubmit={submit}>
-              <div className="hr-modes" role="group" aria-label="Tipo de acesso">
-                <button type="button" aria-pressed={creating} disabled={signup === "disabled"} onClick={() => setWantsLogin(false)}>
+              <div
+                className="hr-modes"
+                role="group"
+                aria-label="Tipo de acesso"
+              >
+                <button
+                  type="button"
+                  aria-pressed={creating}
+                  disabled={signup === "disabled"}
+                  onClick={() => setWantsLogin(false)}
+                >
                   Criar conta
                 </button>
-                <button type="button" aria-pressed={!creating} onClick={() => setWantsLogin(true)}>
+                <button
+                  type="button"
+                  aria-pressed={!creating}
+                  onClick={() => setWantsLogin(true)}
+                >
                   Já tenho conta
                 </button>
               </div>
@@ -168,12 +207,25 @@ export default function RankAccessPage() {
               {creating && (
                 <label>
                   Nome
-                  <input required maxLength={160} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
+                  <input
+                    required
+                    maxLength={160}
+                    autoComplete="name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                  />
                 </label>
               )}
               <label>
                 E-mail
-                <input required type="email" maxLength={320} autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+                <input
+                  required
+                  type="email"
+                  maxLength={320}
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
               </label>
               <label>
                 Senha
@@ -186,24 +238,51 @@ export default function RankAccessPage() {
                 />
               </label>
               <label className="hr-check">
-                <input type="checkbox" checked={showPassword} onChange={(event) => setShowPassword(event.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={showPassword}
+                  onChange={(event) => setShowPassword(event.target.checked)}
+                />
                 Mostrar senha
               </label>
               {creating ? (
                 <>
                   <PasswordChecks value={password} />
                   <label className="hr-check hr-check-box">
-                    <input type="checkbox" checked={veteran} onChange={(event) => setVeteran(event.target.checked)} />
+                    <input
+                      type="checkbox"
+                      checked={veteran}
+                      onChange={(event) => setVeteran(event.target.checked)}
+                    />
                     <span>
                       <b>Já comprei da Tonart antes</b>
                       Depois do cadastro você registra as peças que já tem.
                     </span>
                   </label>
                   <label className="hr-check">
-                    <input required type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
+                    <input
+                      required
+                      type="checkbox"
+                      checked={accepted}
+                      onChange={(event) => setAccepted(event.target.checked)}
+                    />
                     <span>
-                      Li e aceito os <Link className="hr-link" to={PUBLIC_ROUTES.homeRankTerms} target="_blank">Termos</Link> e a{" "}
-                      <Link className="hr-link" to={PUBLIC_ROUTES.homeRankPrivacy} target="_blank">Política de Privacidade</Link>
+                      Li e aceito os{" "}
+                      <Link
+                        className="hr-link"
+                        to={PUBLIC_ROUTES.homeRankTerms}
+                        target="_blank"
+                      >
+                        Termos
+                      </Link>{" "}
+                      e a{" "}
+                      <Link
+                        className="hr-link"
+                        to={PUBLIC_ROUTES.homeRankPrivacy}
+                        target="_blank"
+                      >
+                        Política de Privacidade
+                      </Link>
                     </span>
                   </label>
                 </>
@@ -212,8 +291,16 @@ export default function RankAccessPage() {
                   Esqueci minha senha
                 </Link>
               )}
-              {error && <p className="hr-error" role="alert">{error}</p>}
-              <button type="submit" className="hr-button" disabled={busy || (creating && signup === "checking")}>
+              {error && (
+                <p className="hr-error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button
+                type="submit"
+                className="hr-button"
+                disabled={busy || (creating && signup === "checking")}
+              >
                 {busy ? "Aguarde…" : creating ? "Criar conta" : "Entrar"}
               </button>
               {local && (

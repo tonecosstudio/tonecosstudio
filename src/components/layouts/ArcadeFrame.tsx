@@ -1,22 +1,36 @@
 /**
- * MainLayout - Layout principal da aplicação
- * 
- * Responsável por renderizar header e footer fixos.
- * Todas as páginas são renderizadas dentro deste layout.
+ * Moldura das páginas. As da loja têm topo, rodapé e fontes próprios; só as
+ * ferramentas em `/admin` usam o visual anterior, com as fontes dele.
  */
-
-import { type PropsWithChildren, type ReactNode, useState, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import {
+  type PropsWithChildren,
+  type ReactNode,
+  useEffect,
+  useState,
+} from "react";
 import { Helmet } from "react-helmet-async";
+import { useLocation } from "react-router-dom";
+import {
+  AnimatedGridBg,
+  ArcadeAnimationStyles,
+  ScanlineOverlay,
+} from "@/components/arcade/ArcadeEffects";
 import { PREVIOUS_FONTS_URL } from "@/config/previous-fonts";
-import { RANK_SITE_LIVE } from "@/config/rank-routes";
-import { isHomeRankRoute, PUBLIC_ROUTES } from "@/config/routes";
+import { isHomeRankRoute } from "@/config/routes";
 
-
-import { ScanlineOverlay, AnimatedGridBg, ArcadeAnimationStyles } from "@/components/arcade/ArcadeEffects";
-
-export function ArcadeFrame({ children, nav, footer }: PropsWithChildren<{ nav: ReactNode; footer: ReactNode }>) {
+export function ArcadeFrame({
+  children,
+  nav,
+}: PropsWithChildren<{ nav?: ReactNode }>) {
   const { pathname } = useLocation();
+  return isHomeRankRoute(pathname.replace(/\/$/, "")) ? (
+    <main id="conteudo-principal">{children}</main>
+  ) : (
+    <ToolsFrame nav={nav}>{children}</ToolsFrame>
+  );
+}
+
+function ToolsFrame({ children, nav }: PropsWithChildren<{ nav?: ReactNode }>) {
   const [scrollY, setScrollY] = useState(0);
 
   useEffect(() => {
@@ -25,20 +39,11 @@ export function ArcadeFrame({ children, nav, footer }: PropsWithChildren<{ nav: 
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Páginas com visual próprio: sem scanline, grade, navegação e rodapé globais.
-  const route = pathname.replace(/\/$/, "");
-  if (route === PUBLIC_ROUTES.arcadeLab) return <>{children}</>;
-  if (isHomeRankRoute(route)) {
-    return <main id="conteudo-principal">{children}</main>;
-  }
-
   return (
     <div className="min-h-screen bg-[hsl(0,0%,5%)] text-[hsl(0,0%,98%)] relative overflow-x-hidden">
-      {RANK_SITE_LIVE && (
-        <Helmet>
-          <link rel="stylesheet" href={PREVIOUS_FONTS_URL} />
-        </Helmet>
-      )}
+      <Helmet>
+        <link rel="stylesheet" href={PREVIOUS_FONTS_URL} />
+      </Helmet>
       <a
         href="#conteudo-principal"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:border focus:border-[hsl(var(--gold-accent))] focus:bg-[hsl(0,0%,5%)] focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-wider focus:text-[hsl(var(--gold-accent))]"
@@ -48,10 +53,13 @@ export function ArcadeFrame({ children, nav, footer }: PropsWithChildren<{ nav: 
       <ScanlineOverlay />
       <AnimatedGridBg scrollY={scrollY} />
       {nav}
-      <main id="conteudo-principal" tabIndex={-1} className="relative z-10 outline-none">
+      <main
+        id="conteudo-principal"
+        tabIndex={-1}
+        className="relative z-10 outline-none"
+      >
         {children}
       </main>
-      {footer}
       <ArcadeAnimationStyles />
     </div>
   );

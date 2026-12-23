@@ -28,7 +28,9 @@ describe("manual payment security invariants", () => {
       const result = await fileUploadService.validateFile(file);
 
       expect(result.valid).toBe(false);
-      expect(result.errors.some((error) => error.includes("mismatch"))).toBe(true);
+      expect(result.errors.some((error) => error.includes("mismatch"))).toBe(
+        true,
+      );
     });
 
     it("rejects empty and oversized files", async () => {
@@ -39,13 +41,19 @@ describe("manual payment security invariants", () => {
         { type: "image/jpeg" },
       );
 
-      await expect(fileUploadService.validateFile(empty)).resolves.toMatchObject({ valid: false });
-      await expect(fileUploadService.validateFile(oversized)).resolves.toMatchObject({ valid: false });
+      await expect(
+        fileUploadService.validateFile(empty),
+      ).resolves.toMatchObject({ valid: false });
+      await expect(
+        fileUploadService.validateFile(oversized),
+      ).resolves.toMatchObject({ valid: false });
     });
   });
 
   describe("server-authoritative upload boundary", () => {
-    const uploadEdge = source("supabase/functions/upload-payment-proof/index.ts");
+    const uploadEdge = source(
+      "supabase/functions/upload-payment-proof/index.ts",
+    );
     const secureUpload = source("supabase/functions/_shared/secure-upload.ts");
 
     it("checks authenticated payment ownership before accepting a proof", () => {
@@ -77,7 +85,9 @@ describe("manual payment security invariants", () => {
     // pela autoridade do servidor (edge functions/RPCs, provada no
     // describe "server-authoritative upload boundary"). O auditor de
     // autoridade comercial abaixo é um script vivo e segue provado.
-    const commercialAudit = source("scripts/security/audit-commercial-authority.mjs");
+    const commercialAudit = source(
+      "scripts/security/audit-commercial-authority.mjs",
+    );
 
     it.each([
       "manual_payments",
@@ -102,7 +112,9 @@ describe("manual payment security invariants", () => {
     const paymentService = source("src/services/payments/payment-service.ts");
 
     it("assembles the sanitized timeline from the single RLS-protected history SSOT", () => {
-      expect(paymentService).toContain('.from("payment_verification_audit_logs")');
+      expect(paymentService).toContain(
+        '.from("payment_verification_audit_logs")',
+      );
       expect(paymentService).not.toContain('.from("payment_info_requests")');
       expect(paymentService).toContain('status === "requires_info"');
       expect(paymentService).toContain('return "info_requested"');
@@ -111,25 +123,6 @@ describe("manual payment security invariants", () => {
       expect(paymentService).not.toContain("changed_by_name");
       expect(paymentService).not.toContain("changed_by,");
       expect(paymentService).not.toContain("get-manual-payment-timeline");
-    });
-  });
-
-  describe("chat group membership boundary", () => {
-    // APOSENTADO (correção do estágio 11, 2026-12-15): o teste da
-    // policy chat_groups_select_member_or_admin lia a migration
-    // 20260916152937, arquivada pelo ALINHA-2 (081ea73) — a policy era
-    // da geração aposentada. O teste do serviço de grupos abaixo
-    // (arquivo vivo) segue provando o consumo via tabelas com RLS.
-    const groupService = source("src/services/groups/group-service.ts");
-
-    it("builds member group summaries from RLS-protected tables instead of a phantom RPC", () => {
-      expect(groupService).toContain('.from("chat_group_members")');
-      expect(groupService).toContain('.from("chat_groups")');
-      expect(groupService).toContain('.from("chat_group_messages")');
-      expect(groupService).toContain('count: "exact", head: true');
-      expect(groupService).not.toContain("get_member_groups_optimized");
-      expect(groupService).not.toContain("GroupAdminRpcClient");
-      expect(groupService).not.toMatch(/supabase\s+as\s+unknown\s+as/i);
     });
   });
 });

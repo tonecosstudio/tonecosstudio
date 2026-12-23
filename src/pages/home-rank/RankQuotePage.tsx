@@ -6,7 +6,14 @@ import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImag
 import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { rankAccountsOpen } from "@/components/home-rank/access";
-import { rememberedScale, SCALES, type ScaleValue } from "@/components/home-rank/piece-size";
+import {
+  choiceText,
+  PIECE_CM,
+  quoteSize,
+  rememberedSize,
+  SIZES,
+  type SizeValue,
+} from "@/components/home-rank/piece-size";
 import { PageTop } from "@/components/home-rank/PageTop";
 import { pieceLabel } from "@/components/home-rank/ranks";
 import { CONTACT } from "@/config/constants";
@@ -55,7 +62,7 @@ export default function RankQuotePage() {
   const local = isTonecosLocalPreviewEnabled();
 
   const [quantities, setQuantities] = useState<Record<string, number>>({});
-  const [scale, setScale] = useState<ScaleValue>(rememberedScale);
+  const [size, setSize] = useState(rememberedSize);
   const [finishing, setFinishing] = useState<(typeof FINISHES)[number]["value"]>("pintado");
   const [notes, setNotes] = useState("");
   const [intent, setIntent] = useState<CatalogQuoteIntent>("quote");
@@ -81,10 +88,11 @@ export default function RankQuotePage() {
     (sum, model) => sum + (quantities[model.slug] ?? 1),
     0,
   );
-  const draft = guestQuoteEmailDraft(selectedModels);
+  const draft = guestQuoteEmailDraft(selectedModels, choiceText(size));
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const wanted = quoteSize(size, notes);
     if (busy || !user || !saved || selectedModels.length === 0) return;
     setBusy(true);
     setError("");
@@ -106,11 +114,11 @@ export default function RankQuotePage() {
             ...item,
             quantity: quantities[item.slug] ?? 1,
           })),
-          notes,
+          wanted.notes,
           {
             whatsapp: quotePhone(current.whatsapp) || quotePhone(current.phone),
             postalCode: savedQuotePostalCode(current),
-            scale,
+            scale: wanted.scale,
             finishing,
           },
           intent,
@@ -254,14 +262,33 @@ export default function RankQuotePage() {
           <h2>Como você quer?</h2>
           <label>
             Tamanho
-            <select value={scale} onChange={(event) => setScale(event.target.value as typeof scale)}>
-              {SCALES.map((item) => (
+            <select value={size.value} onChange={(event) => setSize({ ...size, value: event.target.value as SizeValue })}>
+              {SIZES.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
                 </option>
               ))}
             </select>
           </label>
+          {size.value === "altura" && (
+            <label>
+              Altura da estatueta, em cm
+              <input
+                required
+                type="number"
+                inputMode="numeric"
+                min={PIECE_CM.min}
+                max={PIECE_CM.max}
+                placeholder="Ex.: 20"
+                value={size.cm}
+                onChange={(event) => setSize({ ...size, cm: event.target.value })}
+              />
+            </label>
+          )}
+          <p className="hr-note">
+            A escala mede só o personagem em pé. A altura conta a estatueta
+            inteira, com a base.
+          </p>
           <div className="hr-chips" role="group" aria-label="Acabamento">
             {FINISHES.map((item) => (
               <button key={item.value} type="button" aria-pressed={item.value === finishing} onClick={() => setFinishing(item.value)}>
@@ -271,7 +298,7 @@ export default function RankQuotePage() {
           </div>
           <label>
             Detalhes (opcional)
-            <textarea rows={3} maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
+            <textarea rows={3} maxLength={1950} value={notes} onChange={(event) => setNotes(event.target.value)} />
           </label>
           {isTonartPreorderEntryPubliclyVisible() && (
             <label className="hr-check">

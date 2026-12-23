@@ -9,7 +9,11 @@ import {
   adminNavigationConfig,
   type NavigationItem,
 } from "@/config/admin-navigation.config";
-import { ADMIN_ROUTES, TONECOS_COMMERCIAL_ROUTES } from "@/config/routes";
+import {
+  PUBLIC_ROUTES,
+  ADMIN_ROUTES,
+  TONECOS_COMMERCIAL_ROUTES,
+} from "@/config/routes";
 import {
   getTonartAdminOverview,
   type TonartAdminCoinEntry,
@@ -385,13 +389,10 @@ export default function TonecosAdminHomePage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link
-            to={TONECOS_COMMERCIAL_ROUTES.account}
-            className={secondaryClass}
-          >
-            Minha conta
+          <Link to={PUBLIC_ROUTES.homeRankAdmin} className={secondaryClass}>
+            Painel da loja
           </Link>
-          <Link to="/modelos" className={secondaryClass}>
+          <Link to={PUBLIC_ROUTES.homeRankCatalog} className={secondaryClass}>
             Ver catálogo
           </Link>
         </div>

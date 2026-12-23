@@ -60,7 +60,6 @@ const EDGE_RATE_LIMIT_EXEMPT_FUNCTIONS = new Set([
 ]);
 const APP_HARDCODED_ADMIN_ROLE_REFERENCE =
   /["']super_admin["']|\[\s*["']admin["']\s*,\s*["']super_admin["']\s*\]/;
-const APP_ADMIN_ROLES_PATH = "src/lib/permissions/adminRoles.ts";
 const GENERATED_SUPABASE_TYPES_PATH = "src/integrations/supabase/types.ts";
 const EDGE_ROLES_SHARED_PATH = "supabase/functions/_shared/roles.ts";
 const LEGACY_ROOT_SERVICE_IMPORTS = [
@@ -479,7 +478,6 @@ for (const file of productionFiles) {
 
   if (
     APP_HARDCODED_ADMIN_ROLE_REFERENCE.test(source) &&
-    file.repoPath !== APP_ADMIN_ROLES_PATH &&
     file.repoPath !== GENERATED_SUPABASE_TYPES_PATH
   ) {
     forbiddenAppHardcodedAdminRoleRefs.push(file.repoPath);

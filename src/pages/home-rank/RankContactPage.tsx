@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AtSign, Copy, Mail } from "lucide-react";
-import { rankAccountsOpen, rankQuotePath } from "@/components/home-rank/access";
+import { rankAccountsOpen } from "@/components/home-rank/access";
 import { PageTop } from "@/components/home-rank/PageTop";
 import { openQuickSearch } from "@/components/home-rank/QuickSearch";
 import { RankChrome } from "@/components/home-rank/RankChrome";
@@ -18,37 +18,47 @@ type Topic = {
   shortcut?: { text: string; label: string; to: string };
 };
 
-/** Só existem com a entrada comercial aberta; senão a conversa resolve. */
 function topics(): Topic[] {
-  const quote = rankQuotePath();
   const accounts = rankAccountsOpen();
   return [
     {
       id: "peca",
       label: "Quero uma peça",
       subject: "Quero uma peça",
-      message: "Oi, Tonart! Quero uma peça.\n\nPersonagem ou link: \nTamanho: \nCom ou sem pintura: \nCEP para entrega: ",
-      shortcut:
-        quote === PUBLIC_ROUTES.homeRankContact
-          ? undefined
-          : { text: "Pelo site o pedido já chega completo para a equipe.", label: "Pedir orçamento no site", to: quote },
+      message:
+        "Oi, Tonart! Quero uma peça.\n\nPersonagem ou link: \nTamanho: \nCom ou sem pintura: \nCEP para entrega: ",
+      shortcut: {
+        text: "Pelo site o pedido já chega completo para a equipe.",
+        label: "Pedir orçamento no site",
+        to: PUBLIC_ROUTES.homeRankQuote,
+      },
     },
     {
       id: "pedido",
       label: "Meu pedido",
       subject: "Sobre meu pedido",
-      message: "Oi, Tonart! Queria saber do meu pedido.\n\nPeça: \nNome usado na compra: \nMinha dúvida: ",
+      message:
+        "Oi, Tonart! Queria saber do meu pedido.\n\nPeça: \nNome usado na compra: \nMinha dúvida: ",
       shortcut: accounts
-        ? { text: "Na sua conta você vê a etapa da produção e o rastreio.", label: "Ver meus pedidos", to: `${PUBLIC_ROUTES.homeRankAccount}/pedidos` }
+        ? {
+            text: "Na sua conta você vê a etapa da produção e o rastreio.",
+            label: "Ver meus pedidos",
+            to: `${PUBLIC_ROUTES.homeRankAccount}/pedidos`,
+          }
         : undefined,
     },
     {
       id: "antigas",
       label: "Já comprei antes",
       subject: "Registrar peças que já comprei",
-      message: "Oi, Tonart! Já comprei com vocês e quero registrar minhas peças.\n\nPeças: \nNome ou @ que eu usava: \nAno aproximado: ",
+      message:
+        "Oi, Tonart! Já comprei com vocês e quero registrar minhas peças.\n\nPeças: \nNome ou @ que eu usava: \nAno aproximado: ",
       shortcut: accounts
-        ? { text: "Dá para registrar todas de uma vez pelo site.", label: "Registrar minhas peças", to: PUBLIC_ROUTES.homeRankPieces }
+        ? {
+            text: "Dá para registrar todas de uma vez pelo site.",
+            label: "Registrar minhas peças",
+            to: PUBLIC_ROUTES.homeRankPieces,
+          }
         : undefined,
     },
     {
@@ -105,7 +115,11 @@ export default function RankContactPage() {
   };
 
   return (
-    <RankChrome rank="B" title="Contato" description="Fale com a Tonart sobre peças, pedidos e coleções.">
+    <RankChrome
+      rank="B"
+      title="Contato"
+      description="Fale com a Tonart sobre peças, pedidos e coleções."
+    >
       <PageTop title="Fale com a gente" figure="B">
         <p>Escolha o assunto e já deixamos a mensagem começada para você.</p>
       </PageTop>
@@ -141,14 +155,27 @@ export default function RankContactPage() {
           <div className="hr-panel">
             <label>
               Sua mensagem
-              <textarea rows={7} maxLength={1500} value={message} onChange={(event) => setMessage(event.target.value)} />
+              <textarea
+                rows={7}
+                maxLength={1500}
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+              />
             </label>
-            <button type="button" className="hr-button" onClick={() => void copy()}>
+            <button
+              type="button"
+              className="hr-button"
+              onClick={() => void copy()}
+            >
               <Copy size={20} aria-hidden="true" /> Copiar mensagem
             </button>
             {notice && <p role="status">{notice}</p>}
             <div className="hr-channels">
-              <a href={CONTACT.DIRECT_URL} target="_blank" rel="noopener noreferrer">
+              <a
+                href={CONTACT.DIRECT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <AtSign size={24} aria-hidden="true" />
                 <span>
                   <b>Instagram</b>
@@ -156,7 +183,9 @@ export default function RankContactPage() {
                 </span>
               </a>
               {mail && (
-                <a href={`${mail}?subject=${encodeURIComponent(topic.subject)}&body=${encodeURIComponent(message)}`}>
+                <a
+                  href={`${mail}?subject=${encodeURIComponent(topic.subject)}&body=${encodeURIComponent(message)}`}
+                >
                   <Mail size={24} aria-hidden="true" />
                   <span>
                     <b>E-mail</b>

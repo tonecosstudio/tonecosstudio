@@ -1,3 +1,4 @@
+import { sizeText } from "@/components/home-rank/piece-size";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -502,7 +503,7 @@ export function OrderDesk({ id, desk }: { id: string; desk: Desk }) {
             <dl className="hr-summary">
               <div>
                 <dt>Tamanho</dt>
-                <dd>{order.scale === "a definir" ? "A combinar" : `Escala ${order.scale}`}</dd>
+                <dd>{sizeText(order.scale, order.notes)}</dd>
               </div>
               <div>
                 <dt>Forma de pagamento</dt>

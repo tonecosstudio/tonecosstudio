@@ -104,18 +104,18 @@ export function CoinsSection({
             ))}
           </div>
           <dl aria-live="polite">
-            <div>
-              <dt>Entrada no Pix</dt>
-              <dd>{deposit === null ? "A confirmar" : formatMoney(deposit)}</dd>
-            </div>
-            <div>
-              <dt>Restante, com a peça pronta</dt>
-              <dd>
-                {deposit === null
-                  ? "A confirmar"
-                  : formatMoney(Math.max(0, value - deposit))}
-              </dd>
-            </div>
+            {deposit !== null && (
+              <>
+                <div>
+                  <dt>Entrada no Pix</dt>
+                  <dd>{formatMoney(deposit)}</dd>
+                </div>
+                <div>
+                  <dt>Restante, com a peça pronta</dt>
+                  <dd>{formatMoney(Math.max(0, value - deposit))}</dd>
+                </div>
+              </>
+            )}
             <div className="hr-calc-win">
               <dt>
                 <i className="hr-coin" aria-hidden="true">

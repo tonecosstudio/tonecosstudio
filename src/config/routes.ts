@@ -1,85 +1,30 @@
-import { isRankPath, RANK_ROUTES, RANK_SITE_LIVE } from "./rank-routes";
+import { afterLogin, RANK_ROUTES } from "./rank-routes";
 
 export const PUBLIC_ROUTES = {
-  home: "/",
-  landing: "/landing",
-  /**
-   * Nova Home TONART — endereço legado. A home principal agora é a
-   * raiz (PUBLIC_ROUTES.home); /nova-home redireciona para lá.
-   */
-  novaHome: "/nova-home",
-  /**
-   * Minha Conta da Nova Home (exemplo, sem login) — endereço legado.
-   * A conta pública agora é /minha-conta (PUBLIC_ROUTES.account);
-   * /nova-home/minha-conta redireciona para lá.
-   */
-  novaHomeAccount: "/nova-home/minha-conta",
-  /** Minha Conta pública (exemplo, sem login) — página da Nova Home. */
-  account: "/minha-conta",
-  arcadeLab: "/arcade-lab",
-  /** Nova identidade: os endereços vivem em `rank-routes.ts`. */
+  /** Páginas da loja: os endereços vivem em `rank-routes.ts`. */
   ...RANK_ROUTES,
-  migrateOrder: "/migrar-pedido",
-  catalog: "/universo",
-  catalogHub: "/catalogo",
-  catalogHistorical: "/catalogo/antigos",
+  /** Só na biblioteca de catalogo.tonartstudio.com.br. */
   catalogReview: "/catalogo/em-revisao",
   catalogReviewStudios: "/catalogo/em-revisao/estudios",
   catalogUnidentified: "/catalogo/a-identificar",
   catalogUnidentifiedStudios: "/catalogo/a-identificar/estudios",
-  catalogModels: "/modelos",
-  catalogCharacterModels: "/modelos/personagem/:slug",
-  catalogUniverseTheme: "/universo/:themeKey",
-  catalogUniverseFranchise: "/universo/:themeKey/:franchiseKey",
-  catalogUniverseCharacter: "/universo/:themeKey/:franchiseKey/:characterSlug",
-  catalogCharacter: "/universo/personagem/:slug",
-  catalogDetails: "/modelos/:id",
-  about: "/sobre",
-  plans: "/planos",
-  collections: "/colecoes",
-  collectionsArcade: "/colecoes-arcade",
-  collectionCharacterDetails: "/colecoes/:slug/:characterId",
-  characterDetails: "/personagem/:characterId",
-  characterSelect: "/selecionar-personagem",
-  collectionDetails: "/colecoes/:slug",
-  buyCharacter: "/colecoes/:slug/comprar",
-  terms: "/termos",
-  privacy: "/privacidade",
-  contact: "/contato",
-  quoteRequest: "/solicitar-orcamento",
-  quotePortal: "/gestao",
-  login: "/login",
-  preLaunch: "/pre-lancamento",
 } as const;
 
-// Public catalog labels describe editorial status, never ingestion provenance.
-/**
- * Rotas cuja página renderiza o próprio chrome da Nova Home
- * (NovaHomeHeader/NovaHomeFooter): o shell global não renderiza a
- * navegação/rodapé do catálogo nelas — um só chrome por rota, em todas
- * as entradas (PublicSiteApp, CatalogMvpShell e App).
- */
-export function isNovaHomeRoute(pathname: string): boolean {
-  const normalized =
-    pathname.length > 1 && pathname.endsWith("/")
-      ? pathname.slice(0, -1)
-      : pathname;
-  return (
-    normalized === PUBLIC_ROUTES.home ||
-    normalized === PUBLIC_ROUTES.account ||
-    normalized === PUBLIC_ROUTES.novaHome ||
-    normalized === PUBLIC_ROUTES.novaHomeAccount
-  );
-}
-
 /** Universo e série têm endereço próprio, que o Google indexa; a busca, não. */
-export function homeRankCatalogPath({ q, category, franchise }: { q?: string; category?: string; franchise?: string } = {}): string {
+export function homeRankCatalogPath({
+  q,
+  category,
+  franchise,
+}: { q?: string; category?: string; franchise?: string } = {}): string {
   const base = !category
     ? PUBLIC_ROUTES.homeRankCatalog
-    : (franchise ? PUBLIC_ROUTES.homeRankFranchise.replace(":franchise", encodeURIComponent(franchise)) : PUBLIC_ROUTES.homeRankCategory).replace(
-        ":category",
-        encodeURIComponent(category),
-      );
+    : (franchise
+        ? PUBLIC_ROUTES.homeRankFranchise.replace(
+            ":franchise",
+            encodeURIComponent(franchise),
+          )
+        : PUBLIC_ROUTES.homeRankCategory
+      ).replace(":category", encodeURIComponent(category));
   return q ? `${base}?${new URLSearchParams({ q })}` : base;
 }
 export const homeRankModelPath = (slug: string) =>
@@ -91,8 +36,15 @@ export const homeRankAdminOrderPath = (id: string) =>
 export const homeRankCollectionPath = (slug: string) =>
   PUBLIC_ROUTES.homeRankCollection.replace(":slug", encodeURIComponent(slug));
 export const homeRankAdminCollectionPath = (id: string) =>
-  PUBLIC_ROUTES.homeRankAdminCollection.replace(":colecao", encodeURIComponent(id));
-export const homeRankSubscribePath = (slug: string, pieces?: number, mode?: string) =>
+  PUBLIC_ROUTES.homeRankAdminCollection.replace(
+    ":colecao",
+    encodeURIComponent(id),
+  );
+export const homeRankSubscribePath = (
+  slug: string,
+  pieces?: number,
+  mode?: string,
+) =>
   `${PUBLIC_ROUTES.homeRankSubscribe}?${new URLSearchParams({
     colecao: slug,
     ...(pieces ? { plano: String(pieces) } : {}),
@@ -101,14 +53,12 @@ export const homeRankSubscribePath = (slug: string, pieces?: number, mode?: stri
 export const homeRankCharacterPath = (slug: string) =>
   PUBLIC_ROUTES.homeRankCharacter.replace(":slug", encodeURIComponent(slug));
 
-/**
- * Páginas da nova identidade: têm topo e rodapé próprios em qualquer entrada.
- * Depois da troca, só o painel antigo em `/admin` mantém o visual anterior.
- */
+/** Páginas da loja, com topo e rodapé próprios: todas, menos as ferramentas em `/admin`. */
 export function isHomeRankRoute(pathname: string): boolean {
-  if (pathname === TONECOS_COMMERCIAL_ROUTES.adminCollectors) return true;
-  if (RANK_SITE_LIVE) return !/^\/admin(?:\/|$)/.test(pathname);
-  return isRankPath(pathname) || pathname.startsWith(RANK_ROUTES.homeRank + "/");
+  return (
+    pathname === TONECOS_COMMERCIAL_ROUTES.adminCollectors ||
+    !/^\/admin(?:\/|$)/.test(pathname)
+  );
 }
 
 export const PUBLIC_CATALOG_LABELS = {
@@ -116,13 +66,8 @@ export const PUBLIC_CATALOG_LABELS = {
   review: "Catálogo em organização",
 } as const;
 
+/** Ferramentas em `/admin` que ainda não passaram para o painel novo. */
 export const TONECOS_COMMERCIAL_ROUTES = {
-  login: PUBLIC_ROUTES.login,
-  account: "/perfil",
-  recovery: "/recuperar-senha",
-  request: PUBLIC_ROUTES.quoteRequest,
-  history: "/meus-orcamentos",
-  coins: "/moedas",
   adminHome: "/admin",
   adminQuotes: "/admin/orcamentos",
   adminCoins: "/admin/moedas",
@@ -132,97 +77,43 @@ export const TONECOS_COMMERCIAL_ROUTES = {
   adminBlackFriday: "/admin/blackfriday",
 } as const;
 
-const TONECOS_CUSTOMER_RETURN_ROUTES = new Set<string>([
-  TONECOS_COMMERCIAL_ROUTES.account,
-  TONECOS_COMMERCIAL_ROUTES.request,
-  TONECOS_COMMERCIAL_ROUTES.history,
-]);
-
-/** The original account sections are the only permitted deep links after
- * authentication. Reject arbitrary paths, nested routes and external URLs.
+/**
+ * Página a que o cliente volta depois de confirmar o e-mail ou trocar a senha.
+ * Um link de e-mail nunca leva à administração nem para fora do site.
  */
-const TONECOS_CUSTOMER_SECTION_RETURN_PATH =
-  /^\/perfil\/(?:conta|dados-pessoais|endereco|pedidos|producao|colecao|preferencias|pagamentos|assinatura|assinaturas|notificacoes|suporte)$/;
-
-/** Customer quote links are only returnable with one strict UUID, never
- * with arbitrary query strings or external/nested redirect destinations.
- */
-const TONECOS_CUSTOMER_QUOTE_RETURN_PATH =
-  /^\/meus-orcamentos\?quote=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Allow only customer-owned commercial destinations after email auth flows. */
 export function resolveTonecosCustomerReturnPath(
   value: string | null | undefined,
 ): string {
-  return typeof value === "string" &&
-    (TONECOS_CUSTOMER_RETURN_ROUTES.has(value) ||
-      TONECOS_CUSTOMER_SECTION_RETURN_PATH.test(value) ||
-      TONECOS_CUSTOMER_QUOTE_RETURN_PATH.test(value))
-    ? value
-    : TONECOS_COMMERCIAL_ROUTES.account;
+  const next = afterLogin(value ?? null);
+  return /^\/(?:admin|painel)(?:[/?#]|$)/.test(next)
+    ? PUBLIC_ROUTES.homeRankAccount
+    : next;
 }
 
 export function tonecosLoginReturnPath(
   value: string | null | undefined,
 ): string {
-  const returnTo = resolveTonecosCustomerReturnPath(value);
-  return returnTo === TONECOS_COMMERCIAL_ROUTES.account
-    ? TONECOS_COMMERCIAL_ROUTES.login
-    : TONECOS_COMMERCIAL_ROUTES.login + "?next=" + encodeURIComponent(returnTo);
+  const next = resolveTonecosCustomerReturnPath(value);
+  return next === PUBLIC_ROUTES.homeRankAccount
+    ? PUBLIC_ROUTES.homeRankAccess
+    : `${PUBLIC_ROUTES.homeRankAccess}?next=${encodeURIComponent(next)}`;
 }
 
 export function tonecosRecoveryPath(
   value: string | null | undefined,
   update = false,
 ): string {
-  const returnTo = resolveTonecosCustomerReturnPath(value);
+  const next = resolveTonecosCustomerReturnPath(value);
   const params = new URLSearchParams();
   if (update) params.set("action", "update");
-  if (returnTo !== TONECOS_COMMERCIAL_ROUTES.account) {
-    params.set("next", returnTo);
-  }
+  if (next !== PUBLIC_ROUTES.homeRankAccount) params.set("next", next);
   const query = params.toString();
-  return query
-    ? TONECOS_COMMERCIAL_ROUTES.recovery + "?" + query
-    : TONECOS_COMMERCIAL_ROUTES.recovery;
+  return PUBLIC_ROUTES.homeRankRecovery + (query ? "?" + query : "");
 }
 
-export const PUBLIC_COLLECTIONS_ENABLED = false;
-// Subscription pages use their own migration gate; legacy collection routes
-// stay independently disabled until their full schema is installed.
+/** Assinaturas nas ferramentas em `/admin`; na loja, quem decide é o banco. */
 export const PUBLIC_SUBSCRIPTIONS_ENABLED =
   import.meta.env.VITE_TONECOS_SUBSCRIPTIONS_ENABLED === "true";
-
-export const AUTH_ROUTES = {
-  profile: "/perfil",
-  profileSection: "/perfil/:section",
-  payments: "/perfil/pagamentos",
-  paymentDetails: "/perfil/pagamentos/:paymentId",
-  subscribeCollection: "/colecoes/:slug/assinar",
-  wishlist: "/wishlist",
-  dashboard: "/dashboard",
-  notifications: "/notificacoes",
-  orderProgress: "/pedido/:orderType/:orderId/progresso",
-  groups: "/grupos",
-  groupDetails: "/grupos/:groupId",
-  subscriberDashboard: "/painel-assinante",
-} as const;
-
-const PROFILE_SECTION_SEGMENTS = {
-  info: "conta",
-  payment: "pagamentos",
-  notifications: "notificacoes",
-  subscriptions: "assinatura",
-} as const;
-
-type ProfileSectionRouteId = keyof typeof PROFILE_SECTION_SEGMENTS;
-
-const PROFILE_SECTION_ROUTE_SEGMENTS = Object.fromEntries(
-  Object.entries(PROFILE_SECTION_SEGMENTS).map(([sectionId, segment]) => [
-    segment,
-    sectionId,
-  ]),
-) as Record<string, ProfileSectionRouteId>;
 
 export const ADMIN_ROUTES = {
   home: "/admin",
@@ -269,48 +160,10 @@ export const ADMIN_ROUTES = {
   groupDetails: "/admin/grupos/:groupId",
 } as const;
 
-export const APP_ROUTES = {
-  ...PUBLIC_ROUTES,
-  ...AUTH_ROUTES,
-  admin: ADMIN_ROUTES,
-} as const;
-
-
 export function adminPaymentDetailsPath(paymentId: string) {
   return ADMIN_ROUTES.paymentDetails.replace(
     ":paymentId",
     encodeURIComponent(paymentId),
-  );
-}
-
-
-export function paymentDetailsPath(paymentId: string) {
-  return AUTH_ROUTES.paymentDetails.replace(
-    ":paymentId",
-    encodeURIComponent(paymentId),
-  );
-}
-
-export function collectionDetailsPath(slug: string) {
-  return PUBLIC_ROUTES.collectionDetails.replace(
-    ":slug",
-    encodeURIComponent(slug),
-  );
-}
-
-export function collectionCharacterDetailsPath(
-  slug: string,
-  characterId: string,
-) {
-  return PUBLIC_ROUTES.collectionCharacterDetails
-    .replace(":slug", encodeURIComponent(slug))
-    .replace(":characterId", encodeURIComponent(characterId));
-}
-
-export function characterDetailsPath(characterId: string) {
-  return PUBLIC_ROUTES.characterDetails.replace(
-    ":characterId",
-    encodeURIComponent(characterId),
   );
 }
 
@@ -330,70 +183,21 @@ function slugifyPathSegment(value: string) {
     .slice(0, 80);
 }
 
-
-export function catalogCharacterModelsPath(slug: string) {
-  return PUBLIC_ROUTES.catalogCharacterModels.replace(
-    ":slug",
-    encodeURIComponent(slug),
-  );
-}
-
 export function catalogModelDetailsPath(
   modelId: string,
   slugSource?: string | null,
 ) {
   const safeId = encodeURIComponent(modelId);
   if (!isUuid(modelId)) {
-    return PUBLIC_ROUTES.catalogDetails.replace(":id", safeId);
+    return PUBLIC_ROUTES.homeRankModel.replace(":slug", safeId);
   }
 
   const slug = slugifyPathSegment(slugSource ?? "");
   const routeParam = slug ? `${slug}-${modelId}` : modelId;
-  return PUBLIC_ROUTES.catalogDetails.replace(
-    ":id",
+  return PUBLIC_ROUTES.homeRankModel.replace(
+    ":slug",
     encodeURIComponent(routeParam),
   );
-}
-
-
-
-
-
-export function subscribeCollectionPath(slug: string) {
-  return AUTH_ROUTES.subscribeCollection.replace(
-    ":slug",
-    encodeURIComponent(slug),
-  );
-}
-
-function resolveProfileSectionId(
-  section: string | null | undefined,
-): ProfileSectionRouteId | null {
-  if (!section) return null;
-  const normalized = section.trim().toLocaleLowerCase();
-  if (normalized in PROFILE_SECTION_SEGMENTS)
-    return normalized as ProfileSectionRouteId;
-  return PROFILE_SECTION_ROUTE_SEGMENTS[normalized] ?? null;
-}
-
-export function resolveProfileRouteSectionId(
-  section: string | null | undefined,
-): ProfileSectionRouteId | null {
-  if (!section) return null;
-  const normalized = section.trim().toLocaleLowerCase();
-  return PROFILE_SECTION_ROUTE_SEGMENTS[normalized] ?? null;
-}
-
-export function profileSectionPath(section: string) {
-  const resolvedSection = resolveProfileSectionId(section) ?? "info";
-  return `${AUTH_ROUTES.profile}/${PROFILE_SECTION_SEGMENTS[resolvedSection]}`;
-}
-
-export function loginReturnToPath(returnTo: string) {
-  const safeReturnTo = isSafeInAppPath(returnTo)
-    ? returnTo
-    : PUBLIC_ROUTES.home;
-  return `${PUBLIC_ROUTES.login}?next=${encodeURIComponent(safeReturnTo)}`;
 }
 
 function hasControlCharacter(value: string): boolean {
@@ -409,25 +213,5 @@ export function isSafeInAppPath(path: string): boolean {
     path.startsWith("/") &&
     !path.startsWith("//") &&
     !hasControlCharacter(path)
-  );
-}
-
-export function adminUserDetailsPath(userId: string) {
-  return ADMIN_ROUTES.userDetails.replace(
-    ":userId",
-    encodeURIComponent(userId),
-  );
-}
-
-export function adminUserDetailsSectionPath(userId: string, section: string) {
-  return ADMIN_ROUTES.userDetailsSection
-    .replace(":userId", encodeURIComponent(userId))
-    .replace(":section", encodeURIComponent(section));
-}
-
-export function adminGroupDetailsPath(groupId: string) {
-  return ADMIN_ROUTES.groupDetails.replace(
-    ":groupId",
-    encodeURIComponent(groupId),
   );
 }

@@ -30,6 +30,7 @@ export async function drawShareCard({ rank, name, pieces, points }: ShareCard): 
   const [figure] = await Promise.all([
     load(info.cutout.src),
     document.fonts.load('80px "Dela Gothic One"'),
+    document.fonts.load('italic 900 80px "Barlow Condensed"'),
     document.fonts.load('700 40px "Zen Kaku Gothic New"'),
   ]);
   const canvas = document.createElement("canvas");
@@ -37,6 +38,7 @@ export async function drawShareCard({ rank, name, pieces, points }: ShareCard): 
   canvas.height = H;
   const c = canvas.getContext("2d")!;
   const display = (size: number) => `${size}px "Dela Gothic One", sans-serif`;
+  const title = (size: number) => `italic 900 ${size}px "Barlow Condensed", sans-serif`;
   const body = (size: number) => `700 ${size}px "Zen Kaku Gothic New", sans-serif`;
 
   c.fillStyle = paint;
@@ -83,20 +85,21 @@ export async function drawShareCard({ rank, name, pieces, points }: ShareCard): 
   c.fillStyle = "#fff";
   c.textAlign = "left";
   const label = name.trim() || "Colecionador";
-  let size = 84;
-  do c.font = display(size);
-  while (c.measureText(label).width > 940 && (size -= 4) > 40);
+  let size = 124;
+  do c.font = title(size);
+  while (c.measureText(label).width > 940 && (size -= 4) > 56);
   c.fillText(label, 70, 1100);
   c.font = body(42);
   c.fillStyle = "#c3c7e4";
   c.fillText(`Rank ${rank}, ${info.level}`, 70, 1160);
   c.fillStyle = "#fff";
-  c.font = display(46);
+  c.font = title(66);
   const count = `${pieces} ${pieces === 1 ? "peça" : "peças"}`;
   c.fillText(count, 70, 1262);
   c.fillText(`${Math.round(points).toLocaleString("pt-BR")} pontos`, 110 + c.measureText(count).width, 1262);
   c.textAlign = "right";
   c.fillStyle = "#ffc81a";
+  c.font = display(46);
   c.fillText("TONART", W - 70, 1262);
 
   return new Promise((resolve, reject) =>

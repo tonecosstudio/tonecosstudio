@@ -24,7 +24,7 @@ describe("catalogImageSaveGuardProps", () => {
   });
 
   it("leaves an unguarded image untouched", () => {
-    render(<img src="/nova-home/hero.webp" alt="Arte do site" />);
+    render(<img src="/home-rank/hulk.webp" alt="Arte do site" />);
     const image = screen.getByRole("img", { name: "Arte do site" });
     expect(image).not.toHaveAttribute("draggable", "false");
     expect(fireEvent.contextMenu(image)).toBe(true);

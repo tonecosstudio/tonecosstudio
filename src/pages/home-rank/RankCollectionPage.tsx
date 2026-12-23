@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { CollectionFan } from "@/components/home-rank/AlbumSection";
+import { CollectionFan } from "@/components/home-rank/CollectionFan";
 import { CollectionCalendar } from "@/components/home-rank/CollectionCalendar";
 import { CollectionJoin, stateText, usePlanChoice } from "@/components/home-rank/CollectionJoin";
 import { RankChrome } from "@/components/home-rank/RankChrome";

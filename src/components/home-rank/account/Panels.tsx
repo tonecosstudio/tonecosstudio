@@ -1,3 +1,4 @@
+import { PUBLIC_ROUTES } from "@/config/routes";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Minus } from "lucide-react";
@@ -7,7 +8,6 @@ import {
   pointsForPiece,
   RANK_ORDER,
 } from "@/services/collector/rank-points";
-import { rankQuotePath } from "../access";
 import {
   formatMoney,
   formatPoints,
@@ -25,33 +25,56 @@ import { REPLAY } from "./RankUp";
 export function OrdersPanel({ data }: { data: AccountData }) {
   const { account } = data;
   const [filter, setFilter] = useState<"open" | "done">("open");
-  if (account.isError) return <LoadError what="Seus pedidos" retry={() => void account.refetch()} />;
-  if (!account.data) return <div className="ac-skeleton" role="status" aria-label="Carregando pedidos" />;
+  if (account.isError)
+    return (
+      <LoadError what="Seus pedidos" retry={() => void account.refetch()} />
+    );
+  if (!account.data)
+    return (
+      <div
+        className="ac-skeleton"
+        role="status"
+        aria-label="Carregando pedidos"
+      />
+    );
   const open = account.data.orders.filter((order) => !orderView(order).done);
   const done = account.data.orders.filter((order) => orderView(order).done);
   // Primeiro o que espera o cliente, depois o que está mais perto de chegar.
   const rows = (filter === "open" ? open : done).sort((a, b) => {
     const [x, y] = [orderView(a), orderView(b)];
-    return Number(y.waitingCustomer) - Number(x.waitingCustomer) || (y.step ?? -1) - (x.step ?? -1);
+    return (
+      Number(y.waitingCustomer) - Number(x.waitingCustomer) ||
+      (y.step ?? -1) - (x.step ?? -1)
+    );
   });
   return (
     <>
       <div className="ac-bar">
         <div className="hr-chips" role="group" aria-label="Filtrar pedidos">
-          <button type="button" aria-pressed={filter === "open"} onClick={() => setFilter("open")}>
+          <button
+            type="button"
+            aria-pressed={filter === "open"}
+            onClick={() => setFilter("open")}
+          >
             Em andamento ({open.length})
           </button>
-          <button type="button" aria-pressed={filter === "done"} onClick={() => setFilter("done")}>
+          <button
+            type="button"
+            aria-pressed={filter === "done"}
+            onClick={() => setFilter("done")}
+          >
             Concluídos ({done.length})
           </button>
         </div>
-        <Link className="hr-button" to={rankQuotePath()}>
+        <Link className="hr-button" to={PUBLIC_ROUTES.homeRankQuote}>
           Novo pedido
         </Link>
       </div>
       {rows.length === 0 ? (
         <p className="hr-note">
-          {filter === "open" ? "Nenhum pedido em andamento." : "Nenhum pedido concluído pelo site ainda."}
+          {filter === "open"
+            ? "Nenhum pedido em andamento."
+            : "Nenhum pedido concluído pelo site ainda."}
         </p>
       ) : (
         <div className="ac-orders">
@@ -73,8 +96,16 @@ const SORTS = {
 export function ShelfPanel({ data }: { data: AccountData }) {
   const { shelf, card } = data;
   const [sort, setSort] = useState<keyof typeof SORTS>("recent");
-  if (card.isError) return <LoadError what="Sua estante" retry={() => void card.refetch()} />;
-  if (card.isPending) return <div className="ac-skeleton" role="status" aria-label="Carregando estante" />;
+  if (card.isError)
+    return <LoadError what="Sua estante" retry={() => void card.refetch()} />;
+  if (card.isPending)
+    return (
+      <div
+        className="ac-skeleton"
+        role="status"
+        aria-label="Carregando estante"
+      />
+    );
   const pieces = [...shelf].sort((a, b) =>
     sort === "name"
       ? a.title.localeCompare(b.title, "pt-BR")
@@ -104,7 +135,12 @@ export function ShelfPanel({ data }: { data: AccountData }) {
       <div className="ac-bar">
         <div className="hr-chips" role="group" aria-label="Ordenar estante">
           {(Object.keys(SORTS) as Array<keyof typeof SORTS>).map((key) => (
-            <button key={key} type="button" aria-pressed={sort === key} onClick={() => setSort(key)}>
+            <button
+              key={key}
+              type="button"
+              aria-pressed={sort === key}
+              onClick={() => setSort(key)}
+            >
               {SORTS[key]}
             </button>
           ))}
@@ -117,9 +153,13 @@ export function ShelfPanel({ data }: { data: AccountData }) {
             {claims.map((claim) => (
               <li key={claim.id}>
                 <div>
-                  <strong>{claim.items.map((item) => item.title).join(", ")}</strong>
+                  <strong>
+                    {claim.items.map((item) => item.title).join(", ")}
+                  </strong>
                   <span>Enviado em {formatDate(claim.createdAt)}</span>
-                  {claim.reply && <span>Resposta da Tonart: {claim.reply}</span>}
+                  {claim.reply && (
+                    <span>Resposta da Tonart: {claim.reply}</span>
+                  )}
                 </div>
                 <b>
                   {claim.status === "pending"
@@ -159,7 +199,11 @@ export function RankPanel({ data }: { data: AccountData }) {
           </p>
         </div>
         <RankRoad points={points} rules={settings.points} />
-        <button type="button" className="hr-button" onClick={() => window.dispatchEvent(new Event(REPLAY))}>
+        <button
+          type="button"
+          className="hr-button"
+          onClick={() => window.dispatchEvent(new Event(REPLAY))}
+        >
           Rever minha subida
         </button>
       </section>
@@ -167,7 +211,9 @@ export function RankPanel({ data }: { data: AccountData }) {
         <Block title={`Como chegar ao rank ${progress.next}`}>
           <ul className="ac-ways">
             {examples.map((price) => {
-              const count = Math.ceil(progress.missing / pointsForPiece(price, settings.points));
+              const count = Math.ceil(
+                progress.missing / pointsForPiece(price, settings.points),
+              );
               return (
                 <li key={price}>
                   <strong>{pieceLabel(count)}</strong>
@@ -185,7 +231,11 @@ export function RankPanel({ data }: { data: AccountData }) {
               <tr>
                 <th scope="col">Vantagem</th>
                 {RANKS.map((item) => (
-                  <th key={item.letter} scope="col" data-now={item.letter === rank}>
+                  <th
+                    key={item.letter}
+                    scope="col"
+                    data-now={item.letter === rank}
+                  >
                     {item.letter}
                   </th>
                 ))}
@@ -196,7 +246,9 @@ export function RankPanel({ data }: { data: AccountData }) {
                 <th scope="row">Pontos</th>
                 {RANKS.map((item) => (
                   <td key={item.letter} data-now={item.letter === rank}>
-                    {settings.points.minimum[item.letter].toLocaleString("pt-BR")}
+                    {settings.points.minimum[item.letter].toLocaleString(
+                      "pt-BR",
+                    )}
                   </td>
                 ))}
               </tr>
@@ -204,7 +256,9 @@ export function RankPanel({ data }: { data: AccountData }) {
                 <th scope="row">Cashback em Coins</th>
                 {RANKS.map((item) => (
                   <td key={item.letter} data-now={item.letter === rank}>
-                    {coinsRules ? `${cashbackForRank(item.letter, coinsRules)}%` : "…"}
+                    {coinsRules
+                      ? `${cashbackForRank(item.letter, coinsRules)}%`
+                      : "…"}
                   </td>
                 ))}
               </tr>

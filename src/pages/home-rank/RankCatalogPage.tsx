@@ -1,13 +1,26 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ModelCard } from "@/components/home-rank/ModelCard";
 import { PageTop } from "@/components/home-rank/PageTop";
 import { RankChrome } from "@/components/home-rank/RankChrome";
-import { rankQuotePath } from "@/components/home-rank/access";
 import { SelectionBar } from "@/components/home-rank/SelectionBar";
-import { homeRankCatalogPath, homeRankCharacterPath, homeRankModelPath, PUBLIC_ROUTES } from "@/config/routes";
-import { nextCatalogCursor, useCatalogGateway } from "@/hooks/useCatalogGateway";
+import {
+  homeRankCatalogPath,
+  homeRankCharacterPath,
+  homeRankModelPath,
+  PUBLIC_ROUTES,
+} from "@/config/routes";
+import {
+  nextCatalogCursor,
+  useCatalogGateway,
+} from "@/hooks/useCatalogGateway";
+import { useCatalogUniverses } from "@/hooks/useCatalogUniverses";
 import { takeCatalogModelsPrefetch } from "@/services/catalog/prefetch-catalog-models";
 import {
   validCatalogSlug,
@@ -45,8 +58,13 @@ async function loadGroups(
 ): Promise<GroupsPage> {
   if (!filters.cursor?.startsWith(PLAIN)) {
     try {
-      const first = !filters.cursor && !filters.search && !filters.category && !filters.franchise;
-      const page = await ((first ? takeCatalogModelsPrefetch() : null) ?? gateway.listGroupedPage(filters, signal));
+      const first =
+        !filters.cursor &&
+        !filters.search &&
+        !filters.category &&
+        !filters.franchise;
+      const page = await ((first ? takeCatalogModelsPrefetch() : null) ??
+        gateway.listGroupedPage(filters, signal));
       return {
         items: page.items,
         nextCursor: page.nextCursor,
@@ -86,13 +104,7 @@ export default function RankCatalogPage() {
 
   const gateway = useCatalogGateway();
   const searchable = search.length === 0 || search.length >= MIN_SEARCH;
-  const categories = useQuery({
-    queryKey: ["home-rank-categories"],
-    queryFn: ({ signal }) => gateway!.listCategories(signal),
-    enabled: gateway !== null,
-    retry: false,
-    staleTime: 15 * 60_000,
-  });
+  const categories = useCatalogUniverses();
   const franchises = useQuery({
     queryKey: ["home-rank-franchises", category],
     queryFn: ({ signal }) =>
@@ -124,15 +136,15 @@ export default function RankCatalogPage() {
 
   const rows = groups.data?.pages.flatMap((page) => page.items) ?? [];
   const totals = groups.data?.pages[0]?.totals;
-  const categoryLabel = categories.data?.find((item) => item.id === category)?.label;
+  const categoryLabel = categories.data?.find(
+    (item) => item.id === category,
+  )?.label;
   const franchiseLabel = franchise
     ? (franchises.data?.items.find((item) => item.id === franchise)?.label ??
       rows[0]?.representative.franchise)
     : undefined;
 
-  const sorted = (categories.data ?? [])
-    .filter((item) => item.count > 0)
-    .sort((a, b) => b.count - a.count);
+  const sorted = categories.data ?? [];
   const go = (next: { q?: string; category?: string; franchise?: string }) => {
     const values = { q: search, category, franchise, ...next };
     navigate(homeRankCatalogPath(values));
@@ -150,7 +162,8 @@ export default function RankCatalogPage() {
 
   // Cada universo tem sua cor; sem filtro, o dourado da marca.
   const position = sorted.findIndex((item) => item.id === category);
-  const rank = position < 0 ? "S" : UNIVERSE_RANKS[position % UNIVERSE_RANKS.length];
+  const rank =
+    position < 0 ? "S" : UNIVERSE_RANKS[position % UNIVERSE_RANKS.length];
   const title = search
     ? `Resultados para “${search}”`
     : (franchiseLabel ?? categoryLabel ?? "Catálogo");
@@ -164,52 +177,64 @@ export default function RankCatalogPage() {
       description="Busque entre milhares de modelos de anime, games e quadrinhos e peça o orçamento da sua estatueta."
     >
       <PageTop title={title} figure={rank} className="hr-catalog-top">
-          <form className="hr-search" role="search" onSubmit={submit}>
-            <label htmlFor="hr-catalog-q">Personagem ou série</label>
-            <div>
-              <input
-                id="hr-catalog-q"
-                type="search"
-                maxLength={80}
-                value={text}
-                aria-describedby={hint ? "hr-catalog-hint" : undefined}
-                onChange={(event) => setText(event.target.value)}
-              />
-              <button type="submit">Buscar</button>
-            </div>
-            {hint && (
-              <p id="hr-catalog-hint" role="alert">
-                {hint}
-              </p>
-            )}
-          </form>
+        <form className="hr-search" role="search" onSubmit={submit}>
+          <label htmlFor="hr-catalog-q">Personagem ou série</label>
+          <div>
+            <input
+              id="hr-catalog-q"
+              type="search"
+              maxLength={80}
+              value={text}
+              aria-describedby={hint ? "hr-catalog-hint" : undefined}
+              onChange={(event) => setText(event.target.value)}
+            />
+            <button type="submit">Buscar</button>
+          </div>
+          {hint && (
+            <p id="hr-catalog-hint" role="alert">
+              {hint}
+            </p>
+          )}
+        </form>
       </PageTop>
 
       <section className="hr-section hr-catalog" aria-label="Modelos">
         <div className="hr-wrap">
           <nav className="hr-tabs" aria-label="Universos">
-            <button type="button" aria-pressed={!category} onClick={() => go({ category: "", franchise: "" })}>
+            <button
+              type="button"
+              aria-pressed={!category}
+              onClick={() => go({ category: "", franchise: "" })}
+            >
               Tudo
             </button>
             {sorted.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={item.id === category}
-                  onClick={() => go({ category: item.id, franchise: "" })}
-                >
-                  {item.label} <span>{number.format(item.count)}</span>
-                </button>
-              ))}
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={item.id === category}
+                onClick={() => go({ category: item.id, franchise: "" })}
+              >
+                {item.label} <span>{number.format(item.count)}</span>
+              </button>
+            ))}
           </nav>
           {category && (franchises.data?.items.length ?? 0) > 1 && (
             <label className="hr-franchise">
               Série ou jogo
-              <select value={franchise} onChange={(event) => go({ franchise: event.target.value })}>
+              <select
+                value={franchise}
+                onChange={(event) => go({ franchise: event.target.value })}
+              >
                 <option value="">Todos</option>
-                {franchise && !franchises.data?.items.some((item) => item.id === franchise) && (
-                  <option value={franchise}>{franchiseLabel ?? franchise}</option>
-                )}
+                {franchise &&
+                  !franchises.data?.items.some(
+                    (item) => item.id === franchise,
+                  ) && (
+                    <option value={franchise}>
+                      {franchiseLabel ?? franchise}
+                    </option>
+                  )}
                 {franchises.data?.items.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.label} ({number.format(item.count)})
@@ -235,7 +260,11 @@ export default function RankCatalogPage() {
             <div className="hr-empty" role="alert">
               <p>O catálogo não carregou agora.</p>
               {gateway && (
-                <button type="button" className="hr-button" onClick={() => void groups.refetch()}>
+                <button
+                  type="button"
+                  className="hr-button"
+                  onClick={() => void groups.refetch()}
+                >
                   Tentar de novo
                 </button>
               )}
@@ -247,10 +276,14 @@ export default function RankCatalogPage() {
                 peça que você imaginou.
               </p>
               <div className="hr-actions">
-                <button type="button" className="hr-button" onClick={() => navigate(PUBLIC_ROUTES.homeRankCatalog)}>
+                <button
+                  type="button"
+                  className="hr-button"
+                  onClick={() => navigate(PUBLIC_ROUTES.homeRankCatalog)}
+                >
                   Ver todo o catálogo
                 </button>
-                <Link className="hr-link" to={rankQuotePath()}>
+                <Link className="hr-link" to={PUBLIC_ROUTES.homeRankQuote}>
                   Pedir por mensagem
                 </Link>
               </div>

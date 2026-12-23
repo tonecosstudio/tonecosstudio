@@ -5,6 +5,7 @@ import { Eye, EyeOff, Layers, Pencil, Star } from "lucide-react";
 import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
 import { homeRankModelPath } from "@/config/routes";
 import { nextCatalogCursor, useCatalogGateway } from "@/hooks/useCatalogGateway";
+import { useCatalogUniverses } from "@/hooks/useCatalogUniverses";
 import { useDeskAction } from "@/hooks/useDesk";
 import { loadCatalogPage, MAX_FEATURED, renameModel, saveFeatured, setModelVisible, type CatalogKind, type CatalogRow } from "@/services/admin/desk/catalog-desk-service";
 import { monthShort } from "@/services/collections/collection-calendar";
@@ -136,13 +137,7 @@ export function CatalogDesk() {
   // A busca pública pede três letras; os recortes do admin não.
   const searchable = kind !== "all" || query === "" || query.length >= 3;
 
-  const categories = useQuery({
-    queryKey: ["home-rank-categories"],
-    queryFn: ({ signal }) => gateway!.listCategories(signal),
-    enabled: gateway !== null,
-    retry: false,
-    staleTime: 15 * 60_000,
-  });
+  const categories = useCatalogUniverses();
   const franchises = useQuery({
     queryKey: ["desk-franchises", category],
     queryFn: ({ signal }) => gateway!.listFranchises({ category, limit: 100 }, signal),
