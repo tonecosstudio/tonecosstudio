@@ -389,7 +389,7 @@ function Editor({ initial, incoming }: { initial: DeskCollection; incoming: stri
           </fieldset>
         </section>
         <section className="hr-panel">
-          <h2>Preços</h2>
+          <h2>Preços no Pix</h2>
           <label className="hr-check">
             <input
               type="checkbox"
@@ -410,7 +410,7 @@ function Editor({ initial, incoming }: { initial: DeskCollection; incoming: stri
             <>
               {priceRows.map((pieces) => (
                 <label key={pieces}>
-                  {pieces === 1 ? "Peça avulsa (R$)" : pieces === draft.items.length ? `Completa, ${pieceLabel(pieces)} (R$)` : `${pieceLabel(pieces)} (R$)`}
+                  {pieces === 1 ? "Qualquer peça avulsa (R$)" : pieces === draft.items.length ? `Completa, ${pieceLabel(pieces)} (R$)` : `${pieceLabel(pieces)} (R$)`}
                   <input
                     type="number"
                     min="1"
@@ -434,7 +434,7 @@ function Editor({ initial, incoming }: { initial: DeskCollection; incoming: stri
                 .filter((plan) => plan.pieces <= draft.items.length)
                 .map((plan) => (
                   <div key={plan.pieces}>
-                    <dt>{plan.pieces === 1 ? "Avulsa" : pieceLabel(plan.pieces)}</dt>
+                    <dt>{plan.pieces === 1 ? "Qualquer peça avulsa" : pieceLabel(plan.pieces)}</dt>
                     <dd>{formatMoney(plan.price)}</dd>
                   </div>
                 ))}

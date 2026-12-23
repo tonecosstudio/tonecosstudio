@@ -109,7 +109,7 @@ function Subscribe({ collection }: { collection: Collection }) {
                     <dd>{formatMoney(cost.installment)}</dd>
                   </div>
                   <div>
-                    <dt>Total</dt>
+                    <dt>Total no Pix</dt>
                     <dd>{formatMoney(cost.total)}</dd>
                   </div>
                   {plan.bonusCoins > 0 && (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { Boxes, ClipboardCheck, Coins, Gauge, Layers, Package, SlidersHorizontal, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { Boxes, Calculator, ClipboardCheck, Coins, Gauge, Layers, Package, SlidersHorizontal, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { CalculatorDesk } from "@/components/home-rank/admin/CalculatorDesk";
 import { CatalogDesk } from "@/components/home-rank/admin/CatalogDesk";
 import { CoinsDesk } from "@/components/home-rank/admin/CoinsDesk";
 import { CollectionEditor } from "@/components/home-rank/admin/CollectionEditor";
@@ -27,6 +28,7 @@ const SECTIONS: Record<AdminSection, { label: string; intro: string; icon: Lucid
   clientes: { label: "Clientes", intro: "Contato, rank, pedidos e Coins de cada pessoa.", icon: UsersRound, view: (desk) => <CustomersDesk desk={desk} /> },
   coins: { label: "Coins", intro: "Tudo que entrou e saiu, e créditos manuais.", icon: Coins, view: (desk) => <CoinsDesk desk={desk} /> },
   registros: { label: "Registros", intro: "Peças de clientes antigos e pedidos de coleção.", icon: ClipboardCheck, view: (desk) => <RecordsDesk desk={desk} /> },
+  calculadora: { label: "Calculadora", intro: "Do preço no Pix para o cartão, parcela por parcela.", icon: Calculator, view: () => <CalculatorDesk /> },
   regras: { label: "Regras", intro: "Entrada, Coins, ranks e coleções. Vale para o site inteiro.", icon: SlidersHorizontal, view: () => <RulesDesk /> },
 };
 const ORDER = Object.keys(SECTIONS) as AdminSection[];

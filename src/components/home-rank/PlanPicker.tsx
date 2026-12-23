@@ -5,6 +5,7 @@ import {
   type CollectionPaymentRules,
 } from "@/services/collector/collection-payment";
 import type { CollectionOffer } from "@/services/collections/collection-calendar";
+import { CardPrice } from "./CardPrice";
 import { formatMoney, pieceLabel } from "./ranks";
 
 const MODE_LABELS: Record<CollectionPaymentMode, string> = {
@@ -34,6 +35,7 @@ export function PlanPicker({
   payment: CollectionPaymentRules;
 }) {
   const modes = enabledPaymentModes(payment);
+  const chosen = plans.find((plan) => plan.pieces === selected);
   return (
     <>
       {modes.length > 1 && (
@@ -58,6 +60,8 @@ export function PlanPicker({
           );
         })}
       </div>
+      <p className="hr-plans-note">Preços no Pix. O frete é confirmado antes de você pagar.</p>
+      {chosen && <CardPrice price={collectionPayment(chosen, "full", payment).total} />}
     </>
   );
 }

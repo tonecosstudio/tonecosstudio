@@ -17,6 +17,7 @@ import {
 } from "@/services/collections/collection-calendar";
 import { setCollectionInterest } from "@/services/collections/collections-service";
 import { rankAccountsOpen, rankQuotePath } from "./access";
+import { CardPrice } from "./CardPrice";
 import { PlanPicker, usableMode } from "./PlanPicker";
 import { formatMoney } from "./ranks";
 
@@ -147,7 +148,18 @@ export function CollectionJoin({ collection, choice }: { collection: Collection;
       <Link className="hr-button" to={rankAccountsOpen() ? homeRankSubscribePath(collection.slug, plan?.pieces, mode) : rankQuotePath()}>
         Quero esta coleção
       </Link>
-      {single && <p className="hr-note">Quer só uma? A peça avulsa desta coleção sai por {formatMoney(single.price)}.</p>}
+      {single && (
+        <div className="hr-single">
+          <p>
+            <b>Quer só uma?</b> Qualquer peça avulsa desta coleção{collection.scale ? `, na escala ${collection.scale},` : ""} custa{" "}
+            <b>{formatMoney(single.price)} no Pix</b>.
+          </p>
+          <CardPrice price={single.price} />
+          <Link className="hr-link" to={rankQuotePath()}>
+            Pedir uma avulsa
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

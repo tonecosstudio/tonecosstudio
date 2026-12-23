@@ -21,6 +21,7 @@ import {
   validatePaymentVoucher,
 } from "@/services/payments/payment-voucher-storage-service";
 import { loadCatalogQuoteHistory } from "@/services/quotes/catalog-quote-history-service";
+import { CardPrice } from "../CardPrice";
 import { formatMoney } from "../ranks";
 import { orderView, type OrderView } from "./order-status";
 import { formatDate, LoadError, Picture, Tracker } from "./parts";
@@ -163,6 +164,7 @@ function Payment({ quote, view, example, onChange }: { quote: CustomerCatalogQuo
             Não conseguimos aceitar o último comprovante: {quote.paymentVoucherRejectionReason}
           </p>
         )}
+        {step.type !== "deposit" && step.amount !== null && !quote.commercialOfferSnapshot && <CardPrice price={step.amount} />}
         {step.pixKey && <CopyKey value={step.pixKey} />}
         {step.link && (
           <a className="hr-button" href={step.link} target="_blank" rel="noreferrer">
@@ -406,6 +408,7 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
           <Payment quote={quote} view={view} example={example} onChange={refresh} />
           <UseCoins quote={quote} data={data} onChange={refresh} />
           <Values quote={quote} />
+          {quote.isPreorder && quote.paymentStatus === "deposit_paid" && !paymentStep(quote).ready && quote.remainingAmount !== null && <CardPrice price={quote.remainingAmount} />}
           <p className="hr-note">
             Dúvida sobre este pedido?{" "}
             <a className="hr-link" href="https://ig.me/m/tonecosstudios" target="_blank" rel="noreferrer">

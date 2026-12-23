@@ -249,6 +249,7 @@ li:nth-child(2) > .hr-hand-card { transition-delay: 0.22s; } li:nth-child(3) > .
 .hr-plans button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
 .hr-plans strong, .hr-plans b { font-weight: 900; }
 .hr-plans b { text-align: right; font-variant-numeric: tabular-nums; }
+.hr-plans-note { margin: -0.5rem 0 1.25rem; font-size: 0.9375rem; }
 .hr-binder p { margin-top: 1rem; font-weight: 700; }
 
 .hr-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 0.75rem; margin-bottom: 3.5rem; }
@@ -416,6 +417,7 @@ li:nth-child(2) > .hr-hand-card { transition-delay: 0.22s; } li:nth-child(3) > .
 .hr-calendar[data-compact="true"] .hr-slot-art i { width: 1.75rem; height: 1.75rem; border-width: 2px; font-size: 0.8125rem; }
 .hr-join { display: grid; justify-items: start; gap: 1rem; margin-top: 1.25rem; }
 .hr-join > :is(.hr-plans, .hr-modes) { width: 100%; margin: 0; }
+.hr-join > .hr-plans-note { width: 100%; margin: 0; }
 .hr-join .hr-button { gap: 0.625rem; margin-top: 0; }
 .hr-join-first { text-wrap: pretty; }
 .hr-binder > .hr-link { display: inline-block; margin-top: 1rem; }
@@ -473,3 +475,15 @@ li:nth-child(2) > .hr-hand-card { transition-delay: 0.22s; } li:nth-child(3) > .
   .hr-arrivals li { grid-template-columns: minmax(0, 1fr) auto; }
   .hr-arrivals b { grid-column: 1 / -1; }
 }
+
+/* Preço no cartão */
+.hr-card-price { width: 100%; }
+.hr-card-price summary { display: inline-block; min-height: 2.75rem; padding-block: 0.625rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.hr-card-price table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.hr-card-price :is(th, td) { padding: 0.5rem 0; border-bottom: 1px solid var(--line); text-align: left; }
+.hr-card-price tbody th { font-weight: 500; }
+.hr-card-price :is(th, td):last-child { text-align: right; }
+.hr-card-price td { font-weight: 700; }
+.hr-card-price > p { margin-top: 0.5rem; font-size: 0.9375rem; }
+.hr-single { display: grid; gap: 0.25rem; justify-items: start; width: 100%; margin-top: 1.25rem; }
+.hr-join > .hr-single { margin-top: 0; padding-top: 1.25rem; border-top: 2px solid var(--line); }
