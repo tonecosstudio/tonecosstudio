@@ -4,24 +4,34 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta name="theme-color" content="#14163b" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>TONART Studio — Personagens e Esculturas Colecionáveis</title>
-    <meta name="description" content="Explore personagens, modelos e referências digitais de esculturas colecionáveis no catálogo TONART Studio." />
+    <meta name="description" content="Estatuetas colecionáveis de anime, games e quadrinhos, feitas sob encomenda e pintadas à mão pela TONART Studio." />
     <meta name="author" content="TONART Studio" />
     <meta name="keywords" content="colecionáveis, estatuetas, esculturas sob encomenda, tonart studio, pintura à mão" />
 
     <meta property="og:title" content="TONART Studio — Personagens e Esculturas Colecionáveis" />
-    <meta property="og:description" content="Descubra personagens e referências digitais para inspirar sua próxima peça colecionável." />
+    <meta property="og:description" content="Escolha entre mais de 23 mil modelos. A gente imprime e pinta à mão, uma a uma." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="TONART Studio" />
 
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="TONART Studio — Personagens e Esculturas Colecionáveis" />
-    <meta name="twitter:description" content="Conheça modelos, personagens e referências de esculturas no acervo digital da TONART Studio." />
+    <meta name="twitter:description" content="Escolha entre mais de 23 mil modelos. A gente imprime e pinta à mão, uma a uma." />
+    <style>
+      /* Abertura: cobre a tela enquanto a página ainda não chegou. */
+      .splash { display: none; position: fixed; inset: 0; z-index: 99; place-items: center; background: #14163b; }
+      .splash img { width: min(60vw, 18rem); animation: splash 1.1s ease-in-out infinite alternate; }
+      #root:empty + .splash, #root:has([data-loading]) + .splash { display: grid; }
+      @keyframes splash { to { opacity: 0.35; } }
+      @media (prefers-reduced-motion: reduce) { .splash img { animation: none; } }
+    </style>
   </head>
 
   <body>
     <div id="root"></div>
+    <div class="splash" role="status" aria-label="Carregando"><img src="/tonart-wordmark.svg" alt="" /></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

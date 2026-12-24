@@ -18,15 +18,8 @@ createRoot(document.getElementById("root")!).render(
   <>
     <ErrorBoundary>
       <HelmetProvider>
-        <Suspense
-          fallback={
-            <div
-              role="status"
-              className="min-h-screen"
-              aria-label="Carregando"
-            />
-          }
-        >
+        {/* Enquanto nada aparece, a abertura de `index.html` segura a tela. */}
+        <Suspense fallback={null}>
           <App />
         </Suspense>
       </HelmetProvider>

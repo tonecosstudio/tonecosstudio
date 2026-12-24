@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="tonart-icon-title">
-  <title id="tonart-icon-title">TONART Studio</title>
-  <rect width="64" height="64" rx="9" fill="#111111"/>
-  <text x="31" y="44" fill="#FFFFFF" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="38" letter-spacing="-4">TA</text>
-  <path d="M10 47Q30 32 55 46" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t">
+  <title id="t">TONART Studio</title>
+  <rect width="64" height="64" rx="14" fill="#14163b"/>
+  <path fill="#ffc81a" transform="translate(13.42 46.37) scale(0.0396)" d="M899 -516Q742 -521 594 -522V0H344V-522Q195 -521 40 -516V-726H899Z"/>
 </svg>

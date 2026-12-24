@@ -59,6 +59,14 @@ export function RankChrome({
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => setMenuOpen(false), [pathname, hash]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    addEventListener("keydown", close);
+    return () => removeEventListener("keydown", close);
+  }, [menuOpen]);
   // O roteador não rola até a âncora ao chegar de outra página.
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
@@ -83,6 +91,8 @@ export function RankChrome({
               id="hr-nav"
               aria-label="Navegação principal"
               data-open={menuOpen}
+              // Tocar na página em que já se está não muda o endereço.
+              onClick={() => setMenuOpen(false)}
             >
               <Link to={PUBLIC_ROUTES.homeRankCatalog}>Catálogo</Link>
               {!inAccount && (

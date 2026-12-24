@@ -105,13 +105,8 @@ export function CatalogMvpShell({
           <PublicRouteScrollReset />
           <CatalogBrowsingProvider>
             <ArcadeFrame nav={navigation}>
-              <Suspense
-                fallback={
-                  <div role="status" className="min-h-[50vh] p-12 text-center">
-                    Carregando...
-                  </div>
-                }
-              >
+              {/* Mostra a abertura com a marca, definida em `index.html`. */}
+              <Suspense fallback={<div data-loading />}>
                 <Routes>
                   {rankPages}
                   {previousAddresses}
