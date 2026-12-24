@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { Download, Trash2, RefreshCw } from "lucide-react";
 import {
   listPromotionImages,
   removePromotionImage,
   type PromotionSnapshot,
 } from "@/services/catalog/promotion-selection-service";
-import { secondaryClass } from "./CommercialPage";
+import { secondaryClass } from "./tool-classes";
 
 export default function TonartPromotionSelection() {
   const [data, setData] = useState<PromotionSnapshot | null>(null);
@@ -88,26 +87,14 @@ export default function TonartPromotionSelection() {
   }
   return (
     <section aria-label="Seleção Black Friday" className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-semibold">Black Friday</h2>
-          <p className="mt-2 max-w-xl text-sm text-white/60">
-            Imagens selecionadas no catálogo. A exportação gera referências para
-            sincronização com o Drive; nenhuma imagem é copiada neste site.
-          </p>
-        </div>
-        <Link to="/catalogo" className={secondaryClass}>
-          Selecionar no catálogo
-        </Link>
-      </header>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {[
           ["Selecionadas", items.length],
           ["Liberadas para exportar", eligible],
           ["Retidas", items.length - eligible],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-sm border border-white/15 p-4">
-            <p className="text-xs text-white/60">{label}</p>
+          <div key={label} className="rounded-lg border border-white/15 p-4">
+            <p className="text-xs text-white/75">{label}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums">
               {data ? value : "—"}
             </p>
@@ -119,7 +106,7 @@ export default function TonartPromotionSelection() {
           aria-label="Filtrar categoria"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="min-h-11 rounded-sm border border-white/20 bg-black px-3 text-sm"
+          className="min-h-11 rounded-lg border border-white/20 bg-black/25 px-3 text-sm"
         >
           <option value="">Todas as categorias</option>
           {categories.map((c) => (
@@ -131,14 +118,14 @@ export default function TonartPromotionSelection() {
           disabled={loading || !!busy}
           onClick={() => setReload((n) => n + 1)}
         >
-          <RefreshCw size={16} /> Atualizar
+          <RefreshCw size={16} className="mr-2" /> Atualizar
         </button>
         <button
           className={secondaryClass}
           disabled={loading || !!busy || !eligible}
           onClick={() => void exportManifest()}
         >
-          <Download size={16} /> Exportar seleção JSON
+          <Download size={16} className="mr-2" /> Exportar seleção
         </button>
       </div>
       {error && (
@@ -147,12 +134,12 @@ export default function TonartPromotionSelection() {
         </p>
       )}
       {loading && (
-        <p role="status" className="text-sm text-white/60">
+        <p role="status" className="text-sm text-white/75">
           Carregando seleção…
         </p>
       )}
       {!loading && data && !visible.length && (
-        <p className="rounded-sm border border-dashed border-white/20 p-8 text-center text-sm text-white/60">
+        <p className="rounded-lg border border-dashed border-white/20 p-8 text-center text-sm text-white/75">
           Nenhuma imagem nesta seleção.
         </p>
       )}
@@ -160,24 +147,24 @@ export default function TonartPromotionSelection() {
         {visible.map((item) => (
           <article
             key={item.sha256}
-            className="overflow-hidden rounded-sm border border-white/15 bg-white/[0.025]"
+            className="overflow-hidden rounded-lg border border-white/15 bg-white/[0.025]"
           >
             {item.mediaPath ? (
               <img
                 loading="lazy"
                 src={"/catalogo-api" + item.mediaPath}
                 alt={item.name}
-                className="aspect-square w-full bg-black object-contain"
+                className="aspect-square w-full bg-black/25 object-contain"
               />
             ) : (
-              <div className="flex aspect-square items-center justify-center bg-black text-xs text-white/50">
+              <div className="flex aspect-square items-center justify-center bg-black/25 text-xs text-white/75">
                 Mídia indisponível
               </div>
             )}
             <div className="space-y-2 p-3">
-              <p className="text-xs text-white/60">{item.category}</p>
+              <p className="text-xs text-white/75">{item.category}</p>
               <h3 className="font-medium">{item.name}</h3>
-              <p className="text-xs text-white/60">{item.franchise}</p>
+              <p className="text-xs text-white/75">{item.franchise}</p>
               <p
                 className={
                   item.exportable
@@ -199,7 +186,7 @@ export default function TonartPromotionSelection() {
           </article>
         ))}
       </div>
-      <p className="text-xs text-white/50">
+      <p className="text-xs text-white/75">
         Remover daqui não exclui arquivos já existentes no Google Drive. A
         seleção não altera direitos, ofertas nem publicação do modelo.
       </p>

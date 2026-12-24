@@ -21,11 +21,11 @@ export const RANK_ROUTES = {
   homeRankAccount: "/minha-conta",
   homeRankAccountSection: "/minha-conta/:secao",
   homeRankOrder: "/minha-conta/pedidos/:pedido",
-  // `/admin` continua com as ferramentas que ainda só existem no painel antigo.
   homeRankAdmin: "/painel",
   homeRankAdminSection: "/painel/:secao",
   homeRankAdminOrder: "/painel/pedidos/:pedido",
   homeRankAdminCollection: "/painel/colecoes/:colecao",
+  homeRankAdminTool: "/painel/ferramentas/:ferramenta",
   homeRankPieces: "/minhas-pecas",
   homeRankSubscribe: "/assinar",
   homeRankCollections: "/colecoes",
@@ -61,6 +61,7 @@ const TRIAL_ROUTES: RankRoutes = {
   homeRankAdminSection: "/home-rank/admin/:secao",
   homeRankAdminOrder: "/home-rank/admin/pedidos/:pedido",
   homeRankAdminCollection: "/home-rank/admin/colecoes/:colecao",
+  homeRankAdminTool: "/home-rank/admin/ferramentas/:ferramenta",
   homeRankPieces: "/home-rank/minhas-pecas",
   homeRankSubscribe: "/home-rank/assinar",
   homeRankCollections: "/home-rank/colecoes",
@@ -111,6 +112,11 @@ const account = (section?: string) =>
   section
     ? `${RANK_ROUTES.homeRankAccount}/${section}`
     : RANK_ROUTES.homeRankAccount;
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const desk = (section: string) => `${RANK_ROUTES.homeRankAdmin}/${section}`;
+/** Pedido citado no link, ou a lista de pedidos quando não há um válido. */
+const orderIn = (id: string, page: RankRoute, list: string) =>
+  UUID.test(id) ? generatePath(RANK_ROUTES[page], { pedido: id }) : list;
 const PROFILE: Record<string, string | undefined> = {
   pedidos: "pedidos",
   producao: "pedidos",
@@ -123,7 +129,6 @@ const PROFILE: Record<string, string | undefined> = {
   endereco: "dados",
   preferencias: "dados",
 };
-const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Páginas do site anterior e para onde cada uma leva. */
 export const LEGACY_REDIRECTS: ReadonlyArray<
@@ -167,19 +172,12 @@ export const LEGACY_REDIRECTS: ReadonlyArray<
   ["/perfil/:section/*", ({ section = "" }) => account(PROFILE[section])],
   [
     "/meus-orcamentos",
-    (_, search) => {
-      const quote = search.get("quote") ?? "";
-      return UUID.test(quote)
-        ? generatePath(RANK_ROUTES.homeRankOrder, { pedido: quote })
-        : account("pedidos");
-    },
+    (_, search) =>
+      orderIn(search.get("quote") ?? "", "homeRankOrder", account("pedidos")),
   ],
   [
     "/pedido/:type/:id/progresso",
-    ({ id = "" }) =>
-      UUID.test(id)
-        ? generatePath(RANK_ROUTES.homeRankOrder, { pedido: id })
-        : account("pedidos"),
+    ({ id = "" }) => orderIn(id, "homeRankOrder", account("pedidos")),
   ],
   ["/moedas", account("coins")],
   ["/wishlist", RANK_ROUTES.homeRankWishes],
@@ -187,6 +185,29 @@ export const LEGACY_REDIRECTS: ReadonlyArray<
   ["/dashboard", account()],
   ["/painel-assinante", account("colecoes")],
   ["/migrar-pedido", RANK_ROUTES.homeRankPieces],
+  [
+    "/admin/orcamentos",
+    (_, search) =>
+      orderIn(search.get("quote") ?? "", "homeRankAdminOrder", desk("pedidos")),
+  ],
+  ["/admin/pedidos/*", desk("pedidos")],
+  ["/admin/producao/*", desk("pedidos")],
+  ["/admin/production/*", desk("pedidos")],
+  ["/admin/pagamentos/calculadora", desk("calculadora")],
+  ["/admin/pagamentos/*", desk("pedidos")],
+  ["/admin/financeiro/*", desk("pedidos")],
+  ["/admin/moedas", desk("coins")],
+  ["/admin/creditos/*", desk("coins")],
+  ["/admin/users/*", desk("clientes")],
+  ["/admin/colecionadores", desk("registros")],
+  ["/admin/assinaturas", desk("colecoes")],
+  ["/admin/catalogo/colecoes", desk("colecoes")],
+  ["/admin/catalogo", desk("ferramentas/telegram")],
+  ["/admin/telegram-collector", desk("ferramentas/telegram")],
+  ["/admin/ofertas", desk("ferramentas/ofertas")],
+  ["/admin/blackfriday", desk("ferramentas/black-friday")],
+  ["/admin/configuracoes/*", desk("regras")],
+  ["/admin/*", RANK_ROUTES.homeRankAdmin],
 ];
 
 /** Destino atual de um endereço antigo, ou `null` se ele não mudou. */

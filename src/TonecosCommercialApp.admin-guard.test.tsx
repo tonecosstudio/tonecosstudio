@@ -5,7 +5,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter, Routes, useLocation } from "react-router-dom";
 
 const mocks = vi.hoisted(() => ({
-  pathname: "/admin/orcamentos",
+  pathname: "/painel/pedidos",
   getUser: vi.fn(),
   hasAdminAccess: vi.fn(),
 }));
@@ -30,20 +30,12 @@ vi.mock("@/CatalogMvpShell", () => ({
   ),
 }));
 
-vi.mock("@/pages/commercial/TonecosCommercialNav", () => ({
-  default: () => null,
-}));
-
 vi.mock("@/pages/home-rank/RankAccountPage", () => ({
   default: () => <p>Conta do cliente</p>,
 }));
 
 vi.mock("@/pages/home-rank/RankRecoveryPage", () => ({
   default: () => <p>Nova senha</p>,
-}));
-
-vi.mock("@/pages/commercial/TonecosAdminQuotesPage", () => ({
-  default: () => <p>Área protegida de orçamentos</p>,
 }));
 
 vi.mock("@/pages/home-rank/RankAdminGate", () => ({
@@ -74,7 +66,7 @@ vi.mock("@/services/auth/tonecos-admin-access", () => ({
 }));
 
 beforeEach(() => {
-  mocks.pathname = "/admin/orcamentos";
+  mocks.pathname = "/painel/pedidos";
   mocks.getUser.mockReset();
   mocks.hasAdminAccess.mockReset();
   vi.stubEnv("VITE_TONECOS_COMMERCIAL_MVP", "true");
@@ -127,22 +119,19 @@ describe("commercial admin route authorization", () => {
 
   it("redirects guests to login with the original admin destination and never checks admin grants", async () => {
     mocks.getUser.mockResolvedValue(null);
-    mocks.pathname =
-      "/admin/orcamentos?quote=11111111-1111-4111-8111-111111111111";
+    mocks.pathname = "/painel/pedidos?fase=answer";
     await renderCommercialAdminRoute();
 
     await waitFor(() =>
       expect(screen.getByTestId("current-location")).toHaveTextContent(
-        "/login?depois=%2Fadmin%2Forcamentos%3Fquote%3D11111111-1111-4111-8111-111111111111",
+        "/login?depois=%2Fpainel%2Fpedidos%3Ffase%3Danswer",
       ),
     );
     expect(
       await screen.findByText("Acesso da nova identidade"),
     ).toBeInTheDocument();
     expect(mocks.hasAdminAccess).not.toHaveBeenCalled();
-    expect(
-      screen.queryByText("Área protegida de orçamentos"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Painel novo da loja")).not.toBeInTheDocument();
   });
 
   it("blocks signed-in customers without administrative grants", async () => {
@@ -157,11 +146,9 @@ describe("commercial admin route authorization", () => {
     ).toBeInTheDocument();
     expect(mocks.hasAdminAccess).toHaveBeenCalledOnce();
     expect(screen.getByTestId("current-location")).toHaveTextContent(
-      "/admin/orcamentos",
+      "/painel/pedidos",
     );
-    expect(
-      screen.queryByText("Área protegida de orçamentos"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Painel novo da loja")).not.toBeInTheDocument();
   });
 
   it("fails closed if the admin authority cannot be checked", async () => {
@@ -169,25 +156,8 @@ describe("commercial admin route authorization", () => {
     mocks.hasAdminAccess.mockRejectedValue(new Error("transport unavailable"));
     await renderCommercialAdminRoute();
 
-    expect(
-      await screen.findByText(
-        "Não foi possível validar a autorização neste momento.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("Área protegida de orçamentos"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("shows the unavailable page for payment routes while subscriptions are disabled", async () => {
-    mocks.getUser.mockResolvedValue({ id: "administrator-1" });
-    mocks.hasAdminAccess.mockResolvedValue(true);
-    mocks.pathname = "/admin/pagamentos";
-    await renderCommercialAdminRoute();
-
-    expect(
-      await screen.findByText("Fila de comprovantes de pagamento indisponível"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("error")).toBeInTheDocument();
+    expect(screen.queryByText("Painel novo da loja")).not.toBeInTheDocument();
   });
 
   it("renders the existing admin workspace only after active grants are verified", async () => {
@@ -195,9 +165,7 @@ describe("commercial admin route authorization", () => {
     mocks.hasAdminAccess.mockResolvedValue(true);
     await renderCommercialAdminRoute();
 
-    expect(
-      await screen.findByText("Área protegida de orçamentos"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Painel novo da loja")).toBeInTheDocument();
     expect(mocks.hasAdminAccess).toHaveBeenCalledOnce();
   });
 

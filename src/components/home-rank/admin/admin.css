@@ -298,3 +298,17 @@
   .ad-calc .hr-modes button { font-size: 0.9375rem; line-height: 1.2; }
 }
 .ad-fixed { justify-self: start; text-align: left; }
+
+/* Ferramentas */
+.ad-toolbox { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 0.75rem; }
+.ad-toolbox a { display: grid; align-content: space-between; gap: 1.5rem; height: 100%; min-height: 11rem; padding: 1.25rem; border-radius: 12px; background: radial-gradient(circle, rgb(255 255 255 / 0.14) 30%, transparent 34%) 0 0 / 14px 14px, var(--rank); color: var(--on); }
+.ad-toolbox a:hover { box-shadow: 0 0 0 4px var(--ink); }
+.ad-toolbox strong { font: var(--title-face) 2rem/1 var(--title); }
+/* As ferramentas trabalham sobre fundo escuro, para julgar as fotos. */
+.ad-tool { --gold-accent: 46 100% 55%; min-width: 0; padding: clamp(1rem, 3vw, 1.75rem); border-radius: 14px; background: var(--ink); color: #fff; }
+.hr .ad-tool :is(h2, h3, h4) { max-width: none; color: #fff; font-style: italic; font-weight: 900; font-family: var(--title); font-size: 1.625rem; line-height: 1.1; }
+.ad-tool :is(input, select, textarea) { max-width: 100%; }
+.hr .ad-tool :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select, textarea) { min-height: 3rem; border: 2px solid #fff; border-radius: 8px; background: #fff; color: var(--ink); font-size: 1rem; }
+.hr .ad-tool :is(input, textarea)::placeholder { color: #5a5f80; opacity: 1; }
+.hr .ad-tool :is(input, select, textarea):focus-visible { border-color: #ffc81a; outline: 3px solid #ffc81a; outline-offset: 0; }
+.ad-tool :is(input[type="checkbox"], input[type="radio"]) { accent-color: #ffc81a; }

@@ -72,7 +72,8 @@ it("uses only TONART visual assets for public pages and browser notifications", 
   );
   expect(icon).toContain(">TONART Studio</title>");
   expect(icon).not.toMatch(/ordax|lovable/i);
-  expect(fallback).toContain(">TONART</text>");
+  expect(fallback).toContain(">Sem foto por enquanto</text>");
+  expect(fallback).toContain('fill="#14163b"');
   expect(fallback).not.toMatch(/ordax/i);
   expect(constants).toContain('DEFAULT_ICON_URL: "/favicon.svg"');
   expect(existsSync(resolve(process.cwd(), "public/favicon.ico"))).toBe(false);
@@ -208,10 +209,6 @@ it("keeps the previous brand out of customer-visible pages", () => {
   const publicFiles = [
     "index.html",
     ...STORE_PAGES,
-    "src/pages/commercial/CommercialPage.tsx",
-    "src/pages/commercial/TonecosAdminCoinsPage.tsx",
-    "src/pages/commercial/TonecosAdminQuotesPage.tsx",
-    "src/pages/commercial/TonecosCommercialNav.tsx",
     "scripts/seo/generate-public-index.mjs",
     "public/image-fallback.svg",
     "public/favicon.svg",

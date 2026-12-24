@@ -132,9 +132,7 @@ describe("TONART canonical admin catalog review", () => {
     );
     expect(screen.queryByText("Modelo de teste")).not.toBeInTheDocument();
     expect(screen.getByText("Modelo sem capa")).toBeInTheDocument();
-    expect(
-      screen.getByText(/1 sem chave de capa nesta página/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/1 sem capa nesta página/)).toBeInTheDocument();
     expect(mocks.listPage).toHaveBeenCalledTimes(originalCalls);
     expect(screen.getByRole("link", { name: "Abrir ficha" })).toHaveAttribute(
       "href",
@@ -196,7 +194,7 @@ describe("TONART canonical admin catalog review", () => {
       limit: 4,
     });
     expect(
-      screen.getByText(/não comprova a integridade das demais versões/),
+      screen.getByText(/não garante que a foto grande esteja boa/),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("img", { name: "Capa do modelo Modelo de teste" }),

@@ -53,10 +53,17 @@ describe("endereços da loja", () => {
     );
     expect(legacyTarget("/minha-conta/avisos")).toBeNull();
   });
-  it("não toma o painel de ferramentas", () => {
+  it("leva cada endereço do painel antigo ao novo", () => {
     expect(isRankPath("/admin/orcamentos")).toBe(false);
-    expect(isRankPath("/painel/pedidos")).toBe(true);
-    expect(legacyTarget("/admin/producao")).toBeNull();
+    expect(legacyTarget(`/admin/orcamentos?quote=${ID}`)).toBe(
+      `/painel/pedidos/${ID}`,
+    );
+    expect(legacyTarget("/admin/orcamentos")).toBe("/painel/pedidos");
+    expect(legacyTarget("/admin/producao/kanban")).toBe("/painel/pedidos");
+    expect(legacyTarget("/admin/moedas")).toBe("/painel/coins");
+    expect(legacyTarget("/admin/ofertas")).toBe("/painel/ferramentas/ofertas");
+    expect(legacyTarget("/admin")).toBe("/painel");
+    expect(legacyTarget("/admin/qualquer/coisa")).toBe("/painel");
   });
 });
 

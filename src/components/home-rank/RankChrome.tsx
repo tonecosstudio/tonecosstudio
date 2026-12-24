@@ -3,7 +3,6 @@ import { Link, useLocation } from "react-router-dom";
 import { Page } from "@/components/layouts/Page";
 import { Bell, Heart, Search } from "lucide-react";
 import { BRAND_SHORT_NAME } from "@/config/brand";
-import { companyLine } from "@/config/company";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { useCollectorSession } from "@/hooks/useCollectorSession";
 import { useNotices } from "@/hooks/useNotices";
@@ -21,8 +20,6 @@ const NAV = [
 ];
 
 /** Topo, rodapé e cor de rank comuns a todas as páginas da nova identidade. */
-const company = companyLine();
-
 export function RankChrome({
   rank,
   title,
@@ -206,7 +203,6 @@ export function RankChrome({
               <Link to={PUBLIC_ROUTES.homeRankTerms}>Termos</Link>
               <Link to={PUBLIC_ROUTES.homeRankPrivacy}>Privacidade</Link>
             </nav>
-            {company && <p className="hr-company">{company}</p>}
           </div>
         </footer>
       </div>

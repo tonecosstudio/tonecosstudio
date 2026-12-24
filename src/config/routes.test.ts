@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  adminPaymentDetailsPath,
   catalogModelDetailsPath,
-  isHomeRankRoute,
   isSafeInAppPath,
   resolveTonecosCustomerReturnPath,
   tonecosLoginReturnPath,
@@ -13,7 +11,6 @@ const ID = "22222222-2222-4222-8222-222222222222";
 
 describe("rotas", () => {
   it("codifica o que entra no endereço", () => {
-    expect(adminPaymentDetailsPath("pay/1")).toBe("/admin/pagamentos/pay%2F1");
     expect(catalogModelDetailsPath("model/1")).toBe("/modelos/model%2F1");
     expect(
       catalogModelDetailsPath(
@@ -57,16 +54,6 @@ describe("rotas", () => {
   ])("um link de e-mail não leva a %s", (path) =>
     expect(resolveTonecosCustomerReturnPath(path)).toBe("/minha-conta"),
   );
-
-  it("só as ferramentas em /admin usam a moldura anterior", () => {
-    expect(
-      ["/", "/painel/pedidos", "/nao-existe", "/admin/colecionadores"].every(
-        isHomeRankRoute,
-      ),
-    ).toBe(true);
-    expect(["/admin", "/admin/orcamentos"].some(isHomeRankRoute)).toBe(false);
-    expect(isHomeRankRoute("/administrar")).toBe(true);
-  });
 
   it("aceita só caminho interno e curto", () => {
     expect(isSafeInAppPath("/minha-conta/avisos?x=1")).toBe(true);

@@ -311,7 +311,6 @@ li:nth-child(2) > .hr-hand-card { transition-delay: 0.22s; } li:nth-child(3) > .
 .hr-footer nav a { padding-block: 0.375rem; color: #dfe2f5; }
 .hr-footer a:hover { color: #fff; text-decoration: underline; text-underline-offset: 5px; }
 .hr-footer a:focus-visible { outline-color: #ffc81a; }
-.hr-footer .hr-company { grid-column: 1 / -1; max-width: none; margin: 0; padding-top: 1.5rem; border-top: 2px solid #2f3563; font-size: 0.9375rem; }
 
 /* Busca rápida e card para compartilhar */
 .hr-quick, .hr-share { padding: 0; overflow: auto; background: #fff; color: var(--ink); }

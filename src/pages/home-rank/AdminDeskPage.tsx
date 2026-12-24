@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { Boxes, Calculator, ClipboardCheck, Coins, Gauge, Layers, Package, SlidersHorizontal, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import { Boxes, Calculator, ClipboardCheck, Coins, Gauge, Layers, Package, SlidersHorizontal, UserRound, UsersRound, Wrench, type LucideIcon } from "lucide-react";
 import { CalculatorDesk } from "@/components/home-rank/admin/CalculatorDesk";
 import { CatalogDesk } from "@/components/home-rank/admin/CatalogDesk";
 import { CoinsDesk } from "@/components/home-rank/admin/CoinsDesk";
@@ -12,6 +12,7 @@ import { OrdersBoard } from "@/components/home-rank/admin/OrdersBoard";
 import { RecordsDesk } from "@/components/home-rank/admin/RecordsDesk";
 import { RulesDesk } from "@/components/home-rank/admin/RulesDesk";
 import { adminPath, type AdminSection } from "@/components/home-rank/admin/sections";
+import { DeskTool, ToolsDesk } from "@/components/home-rank/admin/ToolsDesk";
 import { TodayPanel } from "@/components/home-rank/admin/TodayPanel";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { PUBLIC_ROUTES } from "@/config/routes";
@@ -29,21 +30,22 @@ const SECTIONS: Record<AdminSection, { label: string; intro: string; icon: Lucid
   coins: { label: "Coins", intro: "Tudo que entrou e saiu, e créditos manuais.", icon: Coins, view: (desk) => <CoinsDesk desk={desk} /> },
   registros: { label: "Registros", intro: "Peças de clientes antigos e pedidos de coleção.", icon: ClipboardCheck, view: (desk) => <RecordsDesk desk={desk} /> },
   calculadora: { label: "Calculadora", intro: "Do preço no Pix para o cartão, parcela por parcela.", icon: Calculator, view: () => <CalculatorDesk /> },
+  ferramentas: { label: "Ferramentas", intro: "Trabalhos de catálogo e de campanha que não são do dia a dia.", icon: Wrench, view: () => <ToolsDesk /> },
   regras: { label: "Regras", intro: "Entrada, Coins, ranks e coleções. Vale para o site inteiro.", icon: SlidersHorizontal, view: () => <RulesDesk /> },
 };
 const ORDER = Object.keys(SECTIONS) as AdminSection[];
 
 /** Painel do admin. A rota já passa pelo portão; o banco confere de novo em cada ação. */
 export default function AdminDeskPage() {
-  const { secao, pedido, colecao } = useParams<{ secao?: string; pedido?: string; colecao?: string }>();
-  const section = (pedido ? "pedidos" : colecao ? "colecoes" : (secao ?? "hoje")) as AdminSection;
+  const { secao, pedido, colecao, ferramenta } = useParams<{ secao?: string; pedido?: string; colecao?: string; ferramenta?: string }>();
+  const section = (pedido ? "pedidos" : colecao ? "colecoes" : ferramenta ? "ferramentas" : (secao ?? "hoje")) as AdminSection;
   const desk = useDesk();
   const menu = useRef<HTMLElement>(null);
   useEffect(() => {
     const current = menu.current?.querySelector<HTMLElement>("[aria-current]");
     if (current) menu.current!.scrollLeft = current.offsetLeft - 20;
     window.scrollTo(0, 0);
-  }, [section, pedido, colecao]);
+  }, [section, pedido, colecao, ferramenta]);
   if (!ORDER.includes(section) || secao === "hoje") return <Navigate to={PUBLIC_ROUTES.homeRankAdmin} replace />;
 
   const { label, intro, view } = SECTIONS[section];
@@ -81,13 +83,13 @@ export default function AdminDeskPage() {
           {desk.example && <p className="ac-demo">Dados de exemplo</p>}
         </aside>
         <div className="ac-main">
-          {section !== "hoje" && !pedido && !colecao && (
+          {section !== "hoje" && !pedido && !colecao && !ferramenta && (
             <header className="ac-title">
               <h1>{label}</h1>
               <p>{intro}</p>
             </header>
           )}
-          {pedido ? <OrderDesk key={pedido} id={pedido} desk={desk} /> : colecao ? <CollectionEditor key={colecao} id={colecao} /> : view(desk)}
+          {pedido ? <OrderDesk key={pedido} id={pedido} desk={desk} /> : colecao ? <CollectionEditor key={colecao} id={colecao} /> : ferramenta ? <DeskTool id={ferramenta} /> : view(desk)}
         </div>
       </div>
     </RankChrome>

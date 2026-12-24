@@ -35,6 +35,11 @@ export const homeRankAdminOrderPath = (id: string) =>
   PUBLIC_ROUTES.homeRankAdminOrder.replace(":pedido", encodeURIComponent(id));
 export const homeRankCollectionPath = (slug: string) =>
   PUBLIC_ROUTES.homeRankCollection.replace(":slug", encodeURIComponent(slug));
+export const homeRankAdminToolPath = (id: string) =>
+  PUBLIC_ROUTES.homeRankAdminTool.replace(
+    ":ferramenta",
+    encodeURIComponent(id),
+  );
 export const homeRankAdminCollectionPath = (id: string) =>
   PUBLIC_ROUTES.homeRankAdminCollection.replace(
     ":colecao",
@@ -53,28 +58,9 @@ export const homeRankSubscribePath = (
 export const homeRankCharacterPath = (slug: string) =>
   PUBLIC_ROUTES.homeRankCharacter.replace(":slug", encodeURIComponent(slug));
 
-/** Páginas da loja, com topo e rodapé próprios: todas, menos as ferramentas em `/admin`. */
-export function isHomeRankRoute(pathname: string): boolean {
-  return (
-    pathname === TONECOS_COMMERCIAL_ROUTES.adminCollectors ||
-    !/^\/admin(?:\/|$)/.test(pathname)
-  );
-}
-
 export const PUBLIC_CATALOG_LABELS = {
   historical: "Catálogo",
   review: "Catálogo em organização",
-} as const;
-
-/** Ferramentas em `/admin` que ainda não passaram para o painel novo. */
-export const TONECOS_COMMERCIAL_ROUTES = {
-  adminHome: "/admin",
-  adminQuotes: "/admin/orcamentos",
-  adminCoins: "/admin/moedas",
-  adminCollectors: "/admin/colecionadores",
-  adminSubscriptions: "/admin/assinaturas",
-  adminCommercialOffers: "/admin/ofertas",
-  adminBlackFriday: "/admin/blackfriday",
 } as const;
 
 /**
@@ -109,62 +95,6 @@ export function tonecosRecoveryPath(
   if (next !== PUBLIC_ROUTES.homeRankAccount) params.set("next", next);
   const query = params.toString();
   return PUBLIC_ROUTES.homeRankRecovery + (query ? "?" + query : "");
-}
-
-/** Assinaturas nas ferramentas em `/admin`; na loja, quem decide é o banco. */
-export const PUBLIC_SUBSCRIPTIONS_ENABLED =
-  import.meta.env.VITE_TONECOS_SUBSCRIPTIONS_ENABLED === "true";
-
-export const ADMIN_ROUTES = {
-  home: "/admin",
-  users: "/admin/users",
-  userDetails: "/admin/users/:userId",
-  userDetailsSection: "/admin/users/:userId/:section",
-  catalog: "/admin/catalogo",
-  telegramCollector: "/admin/telegram-collector",
-  catalogCollections: "/admin/catalogo/colecoes",
-  catalogCreditCharacters: "/admin/catalogo/personagens-coins",
-  financialHub: "/admin/financeiro",
-  financialCollections: "/admin/financeiro/colecoes",
-  orders: "/admin/pedidos",
-  production: "/admin/producao",
-  productionKanban: "/admin/producao/kanban",
-  productionList: "/admin/producao/lista",
-  productionCalendar: "/admin/producao/calendario",
-  productionAnalytics: "/admin/producao/analises",
-  productionChoices: "/admin/producao/escolhas",
-  credits: "/admin/creditos",
-  creditsCoins: "/admin/creditos/moedas",
-  creditsCycles: "/admin/creditos/ciclos",
-  creditsPlans: "/admin/creditos/planos",
-  creditsAnalytics: "/admin/creditos/analises",
-  audit: "/admin/auditoria",
-  packaging: "/admin/embalagem",
-  analytics: "/admin/analytics",
-  settings: "/admin/configuracoes",
-  settingsOperational: "/admin/configuracoes/operacional",
-  settingsHolidays: "/admin/configuracoes/feriados",
-  settingsLegal: "/admin/configuracoes/legal",
-  payments: "/admin/pagamentos",
-  paymentMethods: "/admin/pagamentos/metodos",
-  paymentKeys: "/admin/pagamentos/chaves",
-  paymentCalculator: "/admin/pagamentos/calculadora",
-  preorders: "/admin/pagamentos/pre-vendas",
-  paymentDetails: "/admin/pagamentos/:paymentId",
-  communication: "/admin/comunicacao",
-  communicationGroups: "/admin/comunicacao/grupos",
-  communicationQuickReplies: "/admin/comunicacao/respostas-rapidas",
-  communicationTemplates: "/admin/comunicacao/modelos-de-mensagem",
-  communicationNotifications: "/admin/comunicacao/notificacoes",
-  communicationHistory: "/admin/comunicacao/historico",
-  groupDetails: "/admin/grupos/:groupId",
-} as const;
-
-export function adminPaymentDetailsPath(paymentId: string) {
-  return ADMIN_ROUTES.paymentDetails.replace(
-    ":paymentId",
-    encodeURIComponent(paymentId),
-  );
 }
 
 function isUuid(value: string) {

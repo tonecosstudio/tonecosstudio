@@ -36,9 +36,6 @@ vi.mock("@/services/catalog/prefetch-landing-recent", () => ({
 vi.mock("@/services/catalog/prefetch-catalog-models", () => ({
   startCatalogModelsPrefetch: () => undefined,
 }));
-vi.mock("@/pages/commercial/TonecosCommercialNav", () => ({
-  default: () => null,
-}));
 vi.mock("@/pages/HomeRank", () => page("home"));
 vi.mock("@/pages/home-rank/RankCatalogPage", () => page("catálogo"));
 vi.mock("@/pages/home-rank/RankModelPage", () => page("peça"));
@@ -50,7 +47,6 @@ vi.mock("@/pages/home-rank/RankSubscribePage", () => page("assinar"));
 vi.mock("@/pages/home-rank/RankNotFoundPage", () => page("não existe"));
 vi.mock("@/pages/home-rank/RankAdminGate", () => page("conferindo"));
 vi.mock("@/pages/home-rank/AdminDeskPage", () => page("painel"));
-vi.mock("@/pages/commercial/TonecosAdminHomePage", () => page("ferramentas"));
 
 async function open(address: string, accounts = "true") {
   vi.resetModules();
@@ -92,7 +88,8 @@ describe("endereços da loja", () => {
     ["/perfil/pedidos", "conta", "/minha-conta/pedidos"],
     [`/home-rank/conta/pedidos/${ID}`, "conta", `/minha-conta/pedidos/${ID}`],
     ["/painel/pedidos", "painel", "/painel/pedidos"],
-    ["/admin", "ferramentas", "/admin"],
+    ["/painel/ferramentas/ofertas", "painel", "/painel/ferramentas/ofertas"],
+    ["/admin", "painel", "/painel"],
     ["/nao-existe", "não existe", "/nao-existe"],
   ])("%s abre %s", async (address, title, where) => {
     await open(address);

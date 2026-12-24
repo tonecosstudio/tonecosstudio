@@ -52,7 +52,7 @@ async function loadPlan() {
   Object.defineProperty(file, "text", {
     value: vi.fn().mockResolvedValue("{}"),
   });
-  fireEvent.change(screen.getByLabelText(/Plano privado da Curadoria/), {
+  fireEvent.change(screen.getByLabelText(/Arquivo da Curadoria/), {
     target: { files: [file] },
   });
   await waitFor(() => expect(mocks.parse).toHaveBeenCalledWith("{}"));
@@ -108,7 +108,7 @@ describe("TONART existing admin Worker private import workbench", () => {
       screen.getByRole("button", { name: "Iniciar importação privada" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      /Resposta inesperada do Worker/,
+      /Resposta inesperada do servidor/,
     );
     expect(screen.getByText(/0 de 1 verificadas/)).toBeInTheDocument();
     expect(mocks.importDraft).toHaveBeenCalledTimes(1);
@@ -121,7 +121,7 @@ describe("TONART existing admin Worker private import workbench", () => {
     render(<TelegramPrivateDraftBatchImport />);
     const file = new File(["bad"], "bad.jsonl");
     Object.defineProperty(file, "text", { value: async () => "bad" });
-    fireEvent.change(screen.getByLabelText(/Plano privado da Curadoria/), {
+    fireEvent.change(screen.getByLabelText(/Arquivo da Curadoria/), {
       target: { files: [file] },
     });
     expect(await screen.findByRole("alert")).toHaveTextContent(

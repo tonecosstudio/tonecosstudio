@@ -5,9 +5,9 @@ import {
 } from "@/services/catalog/telegram-private-import-plan";
 import { importPrivateTelegramDraft } from "@/services/catalog/tonart-telegram-drafts";
 
-const panel = "rounded-lg border border-[#56412e] bg-[#17130f] p-4";
+const panel = "rounded-lg border border-white/20 bg-white/5 p-4";
 const button =
-  "min-h-10 rounded border border-[#997348] px-4 py-2 text-sm text-[#ecd3ad] disabled:cursor-not-allowed disabled:opacity-50";
+  "min-h-10 rounded border border-white/20 px-4 py-2 text-sm text-white/75 disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function TelegramPrivateDraftBatchImport() {
   const [plan, setPlan] = useState<PrivateTelegramPlan | null>(null);
@@ -93,7 +93,7 @@ export default function TelegramPrivateDraftBatchImport() {
               (result.appended as number) < 0 ||
               (result.appended as number) > item.manifest.images.length))
         ) {
-          throw new Error("Resposta inesperada do Worker para " + item.id);
+          throw new Error("Resposta inesperada do servidor para " + item.id);
         }
         if (result.created) nCreated++;
         if (result.reused) nReused++;
@@ -124,27 +124,23 @@ export default function TelegramPrivateDraftBatchImport() {
 
   return (
     <section className={panel} aria-label="Importação privada da Curadoria">
-      <h4 className="font-serif text-lg text-[#ecd3ad]">
-        Importação privada por lote
-      </h4>
-      <p className="mt-2 text-xs leading-relaxed text-[#c7b49b]">
-        Usa exclusivamente o importador autenticado do Worker canônico. Aceita o
-        JSONL gerado pela Curadoria, verifica IDs, origens e hashes antes do
-        envio e interrompe em qualquer conflito. Não publica modelos, não altera
-        direitos e não transfere imagens para o Drive.
+      <h4 className="text-lg text-white/75">Importar vários rascunhos</h4>
+      <p className="mt-2 text-xs leading-relaxed text-white/75">
+        Envie o arquivo gerado pela Curadoria. Ele é conferido antes de entrar e
+        para se houver qualquer conflito. Tudo entra como rascunho.
       </p>
       <label
         htmlFor="tonart-private-draft-plan"
-        className="mt-4 block text-sm text-[#e2caa9]"
+        className="mt-4 block text-sm text-[#ffc81a]"
       >
-        Plano privado da Curadoria (.jsonl)
+        Arquivo da Curadoria (.jsonl)
       </label>
       <input
         id="tonart-private-draft-plan"
         type="file"
         accept=".jsonl,.ndjson,text/plain"
         disabled={running || loading}
-        className="mt-2 block w-full text-xs text-[#c5b39b]"
+        className="mt-2 block w-full text-xs text-white/75"
         onChange={(event) => {
           void selectFile(event.target.files?.[0]);
         }}
@@ -156,18 +152,16 @@ export default function TelegramPrivateDraftBatchImport() {
       )}
       {plan && (
         <>
-          <div className="mt-4 space-y-1 text-xs text-[#d6c2aa]">
+          <div className="mt-4 space-y-1 text-xs text-white/75">
             <p>Arquivo: {filename}</p>
+
             <p>
-              SHA-256: <code className="break-all">{plan.sha256}</code>
-            </p>
-            <p>
-              {plan.drafts.length} fichas · {plan.photoCount} imagens ·{" "}
+              {plan.drafts.length} fichas, {plan.photoCount} imagens,{" "}
               {plan.studioCount} estúdios
             </p>
             <p role="status">
-              {progress} de {plan.drafts.length} verificadas · {created} criadas
-              · {reused} reutilizadas · {appended} imagens anexadas
+              {progress} de {plan.drafts.length} verificadas, {created} criadas,{" "}
+              {reused} reutilizadas, {appended} imagens anexadas
             </p>
           </div>
           <progress
@@ -176,7 +170,7 @@ export default function TelegramPrivateDraftBatchImport() {
             className="mt-3 w-full"
             aria-label="Progresso da importação privada"
           />
-          <label className="mt-4 flex items-start gap-3 text-xs text-[#d8c4ab]">
+          <label className="mt-4 flex items-start gap-3 text-xs text-white/75">
             <input
               type="checkbox"
               checked={confirmed}
@@ -214,19 +208,19 @@ export default function TelegramPrivateDraftBatchImport() {
               </button>
             )}
           </div>
-          <p className="mt-2 text-[11px] text-[#a99b89]">
-            Uma requisição por vez; mantenha esta aba aberta. Se houver falha, o
-            mesmo arquivo pode ser retomado sem duplicar as fichas confirmadas.
+          <p className="mt-2 text-xs text-white/75">
+            Mantenha esta aba aberta. Se falhar, envie o mesmo arquivo de novo:
+            nada fica duplicado.
           </p>
         </>
       )}
       {notice && (
-        <p role="status" className="mt-3 text-xs text-[#cfdeb9]">
+        <p role="status" className="mt-3 text-xs text-[#a9ecc9]">
           {notice}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-xs text-[#ffc1b0]">
+        <p role="alert" className="mt-3 text-xs text-[#ffc4c4]">
           {error}
         </p>
       )}

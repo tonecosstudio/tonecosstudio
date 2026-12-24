@@ -33,7 +33,6 @@ describe("TonecosCommercialApp local preview boot", () => {
     expect(shellProps).toHaveBeenCalledWith(
       expect.objectContaining({
         extraRoutes: expect.anything(),
-        navigation: expect.anything(),
       }),
     );
   });

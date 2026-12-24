@@ -12,7 +12,6 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 | Escalas e pedido por altura     | `src/components/home-rank/piece-size.ts`             |
 | Universos do catálogo           | `src/hooks/useCatalogUniverses.ts`                   |
 | Coleções e calendário           | `src/services/collections/`                          |
-| Dados da empresa no rodapé      | `src/config/company.ts`                              |
 | Termos e privacidade            | `src/config/legal-content.ts`                        |
 | O que está aberto ao público    | `src/config/tonart-launch-visibility.ts`             |
 
@@ -29,11 +28,14 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 5. `VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE=true` em produção, só com
    aprovação do dono. Na prévia da Vercel as contas já abrem sozinhas
    (`vite.config.ts`).
-6. Ferramentas que ainda vivem em `/admin` e devem ir para `/painel`: revisão
-   de imagens, rascunhos do Telegram, ofertas e central de pagamentos.
+6. Ferramentas do painel (`/painel/ferramentas`): conferir com conta de
+   administrador. Escolher fotos para a Black Friday ficou sem botão no
+   catálogo novo; o serviço pronto é `addPromotionImage`.
 
 ## Cuidados
 
+- O painel antigo saiu. Todo endereço `/admin/...` leva à página equivalente
+  em `/painel` (`src/config/rank-routes.ts`).
 - O banco aceita só as escalas conhecidas. Pedido por altura vai como `outro`,
   com a altura na primeira linha das observações. Use `quoteSize` e `sizeText`;
   não monte nem leia esse texto em outro lugar.

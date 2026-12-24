@@ -217,22 +217,6 @@ export default defineConfig(async ({ mode, command }) => {
             // React core
             "vendor-react": ["react", "react-dom", "react-router-dom"],
 
-            // UI libraries
-            "vendor-ui": [
-              "@radix-ui/react-dialog",
-              "@radix-ui/react-dropdown-menu",
-              "@radix-ui/react-select",
-              "@radix-ui/react-tabs",
-              "@radix-ui/react-toast",
-              "@radix-ui/react-tooltip",
-            ],
-
-            // Charts (heavy)
-            "vendor-charts": ["recharts"],
-
-            // Utilities
-            "vendor-utils": ["date-fns", "zod", "clsx"],
-
             // Query
             "vendor-query": ["@tanstack/react-query"],
 

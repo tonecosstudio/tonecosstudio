@@ -9,7 +9,6 @@ import {
   useNavigationType,
 } from "react-router-dom";
 import { RankRedirect } from "@/components/home-rank/RankRedirect";
-import { ArcadeFrame } from "@/components/layouts/ArcadeFrame";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -88,14 +87,7 @@ const previousAddresses: ReactNode = [
   ...LEGACY_REDIRECTS.map(([pattern]) => pattern),
 ].map((path) => <Route key={path} path={path} element={<RankRedirect />} />);
 
-export function CatalogMvpShell({
-  navigation,
-  extraRoutes,
-}: {
-  /** Topo das ferramentas em `/admin`; as páginas da loja têm o próprio. */
-  navigation?: ReactNode;
-  extraRoutes?: ReactNode;
-}) {
+export function CatalogMvpShell({ extraRoutes }: { extraRoutes?: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider defaultTheme="dark" storageKey="tonecos-catalog-theme">
@@ -104,7 +96,7 @@ export function CatalogMvpShell({
           <Sonner />
           <PublicRouteScrollReset />
           <CatalogBrowsingProvider>
-            <ArcadeFrame nav={navigation}>
+            <main id="conteudo-principal">
               {/* Mostra a abertura com a marca, definida em `index.html`. */}
               <Suspense fallback={<div data-loading />}>
                 <Routes>
@@ -114,7 +106,7 @@ export function CatalogMvpShell({
                   <Route path="*" element={<RankNotFound />} />
                 </Routes>
               </Suspense>
-            </ArcadeFrame>
+            </main>
           </CatalogBrowsingProvider>
         </BrowserRouter>
       </ThemeProvider>
