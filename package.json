@@ -28,7 +28,6 @@
     "test:watch": "vitest",
     "test:coverage": "cross-env NODE_OPTIONS='--max-old-space-size=4096' vitest run --coverage",
     "test:coverage:ui": "cross-env NODE_OPTIONS='--max-old-space-size=4096' vitest --ui --coverage",
-    "test:performance": "cross-env VITEST_PERFORMANCE=true vitest run",
     "test:e2e": "cross-env VITEST_INTEGRATION=true vitest run src/test/e2e-integration.test.ts",
     "catalog:import-drive": "node scripts/catalog/import-drive-manifest.mjs",
     "catalog:telegram-import:apply": "node --experimental-strip-types scripts/catalog/import-private-telegram-batch.mjs",
