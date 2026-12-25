@@ -1,7 +1,8 @@
 /**
- * Vercel production release-gated robots/sitemap for the existing TONART SPA.
+ * Release-gated robots/sitemap for the existing TONART SPA: production of
+ * `main`, on Vercel or on Cloudflare Pages.
  *
- * The static leg (robots + the 8 static routes) never queries the catalog,
+ * The static leg (robots + the static routes) never queries the catalog,
  * D1, R2 or any remote network. Only in release mode does this script also
  * run the catalog leg (generate-catalog-sitemap.mjs), which reads the
  * public catalog over Supabase PostgREST with the publishable key and
@@ -15,10 +16,9 @@ import { generateCatalogSitemap } from "./generate-catalog-sitemap.mjs";
 
 export const PUBLIC_STATIC_PATHS = Object.freeze([
   "/",
-  "/universo",
   "/modelos",
   "/colecoes",
-  "/sobre",
+  "/como-funciona",
   "/contato",
   "/termos",
   "/privacidade",
@@ -43,16 +43,20 @@ export function resolveIndexingRelease(env = process.env) {
   const gitSha = (env.VERCEL_GIT_COMMIT_SHA || "").trim();
   const gitMetadataBlocksRelease =
     gitRef !== "" ? gitRef !== "main" : gitSha !== "";
+  const vercelMain =
+    env.VERCEL === "1" &&
+    env.VERCEL_ENV === "production" &&
+    !gitMetadataBlocksRelease;
+  // A Cloudflare Pages sempre informa a branch que está montando.
+  const pagesMain = env.CF_PAGES === "1" && env.CF_PAGES_BRANCH === "main";
   if (
-    env.VERCEL !== "1" ||
-    env.VERCEL_ENV !== "production" ||
-    gitMetadataBlocksRelease ||
+    !(vercelMain || pagesMain) ||
     env.VITE_TONECOS_COMMERCIAL_MVP !== "true" ||
     env.VITE_PUBLIC_CATALOG_MVP === "true" ||
     env.VITE_PREVIEW_READ_ONLY === "true"
   ) {
     throw new Error(
-      "Indexing may only be released by approved Vercel production main",
+      "Indexing may only be released by an approved production build of main",
     );
   }
   const raw = (env.TONECOS_PUBLIC_ORIGIN || "").trim();
@@ -80,11 +84,11 @@ export function resolveIndexingRelease(env = process.env) {
   return { enabled: true, origin: url.origin };
 }
 
-export function renderSitemap(origin) {
+export function renderSitemap(origin, paths = PUBLIC_STATIC_PATHS) {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...PUBLIC_STATIC_PATHS.map(
+    ...paths.map(
       (path) => "  <url><loc>" + origin + path + "</loc></url>",
     ),
     "</urlset>",
@@ -118,6 +122,9 @@ export function renderRobots(release) {
     "Disallow: /migrar-pedido",
     "Disallow: /gestao",
     "Disallow: /admin/",
+    "Disallow: /painel",
+    "Disallow: /minhas-pecas",
+    "Disallow: /assinar",
     "Disallow: /planos",
     "Disallow: /catalogo/em-revisao",
     "Disallow: /catalogo/a-identificar",

@@ -1,24 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" role="img" aria-labelledby="title description">
   <title id="title">Imagem indisponível</title>
-  <desc id="description">Fallback visual da TONART Studio para modelos sem imagem publicada.</desc>
+  <desc id="description">Marca da TONART no lugar de um modelo sem foto.</desc>
   <defs>
-    <radialGradient id="glow" cx="50%" cy="42%" r="70%">
-      <stop offset="0" stop-color="#eeeeee" stop-opacity=".16"/>
-      <stop offset="1" stop-color="#050505" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
-      <path d="M80 0H0V80" fill="none" stroke="#eeeeee" stroke-opacity=".06"/>
+    <pattern id="dots" width="40" height="40" patternUnits="userSpaceOnUse">
+      <circle cx="20" cy="20" r="6" fill="#ffffff" fill-opacity=".07"/>
     </pattern>
   </defs>
-  <rect width="1200" height="1200" fill="#050505"/>
-  <rect width="1200" height="1200" fill="url(#grid)"/>
-  <rect width="1200" height="1200" fill="url(#glow)"/>
-  <rect x="150" y="150" width="900" height="900" rx="24" fill="none" stroke="#eeeeee" stroke-opacity=".35" stroke-width="4"/>
-  <g transform="translate(600 520)" fill="none" stroke="#eeeeee" stroke-width="10">
-    <rect x="-180" y="-140" width="360" height="280" rx="20"/>
-    <circle cx="-70" cy="-45" r="32"/>
-    <path d="M-145 105l105-100 72 68 55-50 92 82"/>
-  </g>
-  <text x="600" y="790" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="68" font-weight="700" letter-spacing="14">TONART</text>
-  <text x="600" y="860" text-anchor="middle" fill="#777" font-family="Arial, sans-serif" font-size="28" letter-spacing="5">IMAGEM INDISPONÍVEL</text>
+  <rect width="1200" height="1200" fill="#14163b"/>
+  <rect width="1200" height="1200" fill="url(#dots)"/>
+  <svg x="300" y="495" width="600" height="84" viewBox="40 -747 5414 757"><path fill="#ffc81a" d="M899 -516Q742 -521 594 -522V0H344V-522Q195 -521 40 -516V-726H899ZM959 -369Q959 -547 1066 -647Q1174 -747 1404 -747Q1635 -747 1742 -647Q1850 -547 1850 -369Q1850 -188 1743 -89Q1636 10 1404 10Q1175 10 1067 -90Q959 -189 959 -369ZM1613 -369Q1613 -457 1564 -500Q1515 -543 1404 -543Q1294 -543 1245 -500Q1196 -457 1196 -369Q1196 -280 1245 -237Q1294 -194 1404 -194Q1515 -194 1564 -236Q1613 -279 1613 -369ZM2749 -725Q2742 -556 2742 -363Q2742 -169 2749 0H2391L2149 -546L2167 0H1910Q1918 -194 1918 -363Q1918 -531 1910 -725H2278L2521 -164L2504 -725ZM3440 0Q3421 -57 3389 -143H3070L3020 0H2769L3049 -726H3417L3699 0ZM3332 -299Q3294 -404 3254 -509L3230 -574Q3195 -483 3127 -299ZM4347 -250Q4359 -234 4364 -225L4526 0H4254Q4210 -82 4115 -232H3968V0H3732Q3740 -194 3740 -363Q3740 -532 3732 -726H3968V-725H4173Q4375 -725 4455 -660Q4535 -595 4535 -484Q4535 -397 4492 -337Q4450 -277 4347 -250ZM3968 -533V-419H4103Q4188 -419 4232 -424Q4275 -430 4292 -442Q4309 -454 4309 -477Q4309 -499 4293 -511Q4277 -523 4233 -528Q4189 -533 4103 -533ZM5454 -516Q5297 -521 5149 -522V0H4899V-522Q4750 -521 4595 -516V-726H5454Z"/></svg>
+  <text x="600" y="680" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="44">Sem foto por enquanto</text>
 </svg>

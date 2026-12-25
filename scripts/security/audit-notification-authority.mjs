@@ -98,12 +98,13 @@ const PAYMENT_PROOF_EDGE_PATH = path.join(
   "upload-payment-proof",
   "index.ts",
 );
+// Conciliado em 25/12/2026: o envio do comprovante no navegador agora é este.
 const PAYMENT_FILE_CLIENT_PATH = path.join(
   ROOT,
   "src",
   "services",
   "payments",
-  "payment-file-upload-service.ts",
+  "payment-voucher-storage-service.ts",
 );
 const paymentProofEdgeSource = readFileSync(PAYMENT_PROOF_EDGE_PATH, "utf8");
 const paymentFileClientSource = readFileSync(PAYMENT_FILE_CLIENT_PATH, "utf8");
@@ -380,7 +381,7 @@ if (
   )
 ) {
   failures.push(
-    "payment-file-upload-service: browser still contains admin-notification authority after proof upload",
+    "payment-voucher-storage-service: browser still contains admin-notification authority after proof upload",
   );
 }
 

@@ -1,0 +1,139 @@
+# Site novo: o que falta ligar
+
+Guia para quem cuida da integração. A estrutura e o visual estão prontos; a
+branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
+
+## Onde fica cada coisa
+
+| Assunto                         | Lugar único                                          |
+| ------------------------------- | ---------------------------------------------------- |
+| Endereços                       | `src/config/routes.ts` e `src/config/rank-routes.ts` |
+| Visual (cores, letras, espaços) | `src/components/home-rank/*.css`, escopo `.hr`       |
+| Escalas e pedido por altura     | `src/components/home-rank/piece-size.ts`             |
+| Universos do catálogo           | `src/hooks/useCatalogUniverses.ts`                   |
+| Coleções e calendário           | `src/services/collections/`                          |
+| Termos e privacidade            | `src/config/legal-content.ts`                        |
+| O que está aberto ao público    | `src/config/tonart-launch-visibility.ts`             |
+
+## Falta ligar ou conferir
+
+1. Cadastro, confirmação por e-mail, login e recuperação de senha com conta
+   real. O endereço do site e o da prévia precisam estar liberados nos
+   redirecionamentos do Supabase Auth.
+2. Pedido completo: orçamento, valor, entrada no Pix, comprovante, etapas,
+   restante e entrega, vistos pelo cliente e pelo painel.
+3. Avisos por e-mail ao cliente e à equipe.
+4. Migrations: `20261223120000` (taxas do cartão) e `20261225090000`
+   (clientes do painel) estão aplicadas, conferido em 24/12/2026.
+   `20261220090000` (mácrons na busca) e `20261221210000` (catálogo por
+   personagem) não constam no histórico do banco: conferir se foram aplicadas
+   por outro caminho antes de rodar.
+5. `VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE=true` em produção, só com
+   aprovação do dono. Na prévia da Vercel as contas já abrem sozinhas
+   (`vite.config.ts`).
+6. Ferramentas do painel (`/painel/ferramentas`): conferir com conta de
+   administrador. Escolher fotos para a Black Friday ficou sem botão no
+   catálogo novo; o serviço pronto é `addPromotionImage`.
+
+### Achados do teste real de 24/12/2026 (prévia, contas reais)
+
+- Funcionou: cadastro, login, pedido por altura, conta do cliente, resposta com
+  valor no painel e todas as telas do painel.
+- O endereço estável da prévia foi liberado em `ALLOWED_ORIGINS` e nos
+  redirecionamentos do Auth. Testado na prévia com contas reais, em 24 e
+  25/12/2026: pedido integral e pedido com entrada, do orçamento à entrega
+  (comprovante enviado, recusado, reenviado e aprovado, restante, rastreio,
+  estante e crédito de Coins). Os dois pedidos TESTE e
+  tudo que veio deles foram apagados em 25/12/2026, com ok do dono. A Akatsuki tem
+  11 modelos da Samiho Studios (espaço 12 vazio, um por
+  mês de abril/2027 a março/2028) e está em "Em
+  breve": com personagens, "Aberta" passa a aceitar pedidos. Antes de abrir:
+  licença de venda do estúdio, 12º personagem ou 11 peças (nesse caso
+  definir o preço da coleção completa) e fotos próprias. A assinatura foi
+  testada do pedido à entrega em 25/12/2026 (mensal e pagamento único) e os
+  dados de teste foram apagados. A migration
+  `20261225200000_tonart_collection_alerts.sql` já está aplicada: e-mail de
+  assinatura nova para a equipe e de abertura para quem pediu aviso. As peças assinadas aparecem só
+  em Coleções; `subscriber-dashboard-service` (e o teste) saiu do repositório.
+  Ao lançar, tirar a prévia das duas listas.
+- `tonartstudio.com.br` usa o DNS do Registro.br. Os registros de envio do
+  Resend estão em `send` e `resend._domainkey`. O domínio principal não tem MX:
+  `contato@tonartstudio.com.br` envia, mas ainda não recebe.
+- Worker do catálogo na Cloudflare: `/api/admin/telegram-drafts/*` responde
+  `admin_required` a um administrador válido (conferir `ADMIN_SUPABASE_URL` e
+  `ADMIN_SUPABASE_ANON_KEY`, que devem ser do projeto em uso), e
+  `/api/admin/promotions/blackfriday` responde 404 (publicar a versão atual e a
+  migration `0054`).
+- E-mails da conta (25/12/2026): SMTP do Resend ligado no Supabase Auth, na
+  conta tonecosstudio do Resend, com remetente `Tonart` e
+  `contato@tonartstudio.com.br`. Modelos de confirmação e de nova senha
+  aplicados a partir de `supabase/templates/`; mudou o arquivo, reaplicar no
+  painel. Nova senha testada: entregue. Limite inicial de 30 e-mails por hora.
+  Os outros avisos do Auth continuam no modelo padrão.
+- Comprovante de pedido (25/12/2026): o envio era recusado pelo cofre
+  `payment-vouchers`, porque `20261114155000` recriou as regras só com
+  assinaturas. Corrigido em `20261225160000_tonart_order_voucher_storage.sql`,
+  aplicada. Testado: cliente envia, equipe abre, recusa e o cliente é avisado.
+- Avisos de pedido por e-mail (25/12/2026): `20261225120000_tonart_order_emails.sql`
+  aplicada, função `tonart-order-emails` publicada e segredos `EMAIL_API_KEY`,
+  `EMAIL_FROM` e `EMAIL_FROM_NAME` gravados. "Verify JWT" desligado só nessa
+  função, com o ok do dono, como diz o `supabase/config.toml`. Testado pelo
+  painel: "a caminho" e "entregue" chegaram sozinhos. Todos os avisos
+  de pedido avulso foram vistos na prática; os de coleção, ainda não.
+  Os textos nascem na migration, junto com o aviso do
+  sininho; o desenho fica em `supabase/functions/_shared/order-email-template.ts`.
+  Os botões usam `SITE_URL`: antes do lançamento, abrem o site antigo.
+- O projeto está no plano gratuito, com o período de tolerância encerrado: se
+  passar da cota, o banco para de responder (402). Em 24/12/2026 o maior uso
+  era o tamanho do banco, 247 MB de 500 MB.
+- Reserva com entrada: em produção só aparece no pedido com
+  `VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE=true`. Sem ela, a loja explica a
+  entrada, mas todo pedido nasce com pagamento integral.
+
+## Cuidados
+
+- O painel antigo saiu. Todo endereço `/admin/...` leva à página equivalente
+  em `/painel` (`src/config/rank-routes.ts`).
+- O banco aceita só as escalas conhecidas. Pedido por altura vai como `outro`,
+  com a altura na primeira linha das observações. Use `quoteSize` e `sizeText`;
+  não monte nem leia esse texto em outro lugar.
+- A prévia da Vercel grava no banco real da loja. Use "TESTE" no nome.
+- Sem conta conectada, `npm run dev` mostra dados de exemplo em conta e painel.
+- A peça é "impressa", nunca "modelada", e o site não fala em "3D".
+- Mudou o texto dos termos? Primeiro uma migration que aceite a versão nova
+  (modelo: `20261225220000_tonart_terms_version_2026_12_25.sql`, já aplicada),
+  depois a data em `legal-document-versions.ts`. Na ordem inversa o banco
+  recusa todo cadastro. A versão `2026-11-29` segue aceita por causa do site
+  antigo; tirar depois do lançamento.
+- Antes de lançar, apagar as contas de teste: "teste" e a criada em 25/12/2026.
+- Tudo roda em plano grátis, por decisão do dono. Em 25/12/2026: banco com 248
+  de 500 MB e tráfego com 0,32 de 5 GB no mês. Não abra leitura repetida que
+  traga listas inteiras, nem guarde imagem no Supabase. O e-mail de aviso a partir de
+  400 MB já está ligado (`20261225234000_tonart_database_guard.sql`). O plano grátis não faz cópia de segurança. A Vercel não permite uso
+  comercial no plano Hobby: por isso a
+  loja vai para a Cloudflare (plano grátis aceita loja; só proíbe digitar
+  cartão no site).
+- Cloudflare: usa o projeto Pages `tonecosstudio`, que já existe, já está
+  ligado ao GitHub e já tem o acesso ao catálogo (`CATALOG_WORKER`).
+  `cloudflare/site-worker.mjs` junta as mesmas peças da Vercel, com as opções
+  públicas em `cloudflare/store-env.mjs`. Lá o comando é `npm run build:pages`,
+  e só `lancamento/site-novo` gera versão de teste. Falta, com ok do dono:
+  apontar o domínio, levando junto os registros de e-mail do Resend. Depois da troca, sai o que é só da Vercel.
+- Endereço de teste na Cloudflare (25/12/2026):
+  `https://lancamento-site-novo.tonecosstudio.pages.dev`, montado a cada envio
+  para `lancamento/site-novo` e protegido pelo Cloudflare Access (código por
+  e-mail). Está liberado nos redirecionamentos do Auth e em `ALLOWED_ORIGINS`,
+  junto com o domínio da loja e a prévia da Vercel. Ao lançar, tirar os dois
+  endereços de teste das duas listas.
+- Testado nesse endereço em 25/12/2026: páginas públicas, fotos, conta do
+  cliente, as 10 telas do painel e um pedido TESTE do orçamento à entrega
+  (entrada, comprovante, restante, rastreio e estante). Tudo apagado depois.
+- `20261225235500_tonart_catalog_recent_fast.sql` aplicada em 25/12/2026, com ok
+  do dono: "Chegaram ao catálogo" devolve a mesma lista sem ler a tabela inteira.
+- Versão oficial na Cloudflare: sai de `main`, com `STORE_RELEASE`
+  (`cloudflare/store-env.mjs`) liberando Google e mapa do site. `www` leva ao
+  endereço principal e a cópia em `pages.dev` fica fora do Google. A Vercel
+  segue montando a mesma loja, como reserva.
+- Troca do DNS: o domínio usa DNSSEC no Registro.br. Tirar o registro DS e
+  esperar mais de uma hora antes de trocar os servidores, senão o site cai.
+  Registros a levar: `send` (MX e SPF), `resend._domainkey` e `catalogo` (Vercel).

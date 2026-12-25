@@ -1,6 +1,6 @@
 /**
  * Page - Wrapper simples para páginas com SEO
- * 
+ *
  * Usado para adicionar metadados SEO às páginas.
  * O layout (header/footer) é gerenciado pelo MainLayout.
  */
@@ -15,6 +15,7 @@ interface PageProps extends PropsWithChildren {
   image?: string;
   url?: string;
   type?: "website" | "article" | "product";
+  noindex?: boolean;
 }
 
 export function Page({
@@ -24,6 +25,7 @@ export function Page({
   image,
   url,
   type,
+  noindex,
   children,
 }: PageProps) {
   return (
@@ -35,6 +37,7 @@ export function Page({
         image={image}
         url={url}
         type={type}
+        noindex={noindex}
       />
       {children}
     </>

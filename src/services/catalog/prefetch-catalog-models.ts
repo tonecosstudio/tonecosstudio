@@ -1,11 +1,8 @@
 import { isCatalogMediaUnderReview } from "@/config/catalog-public-mvp";
 import { createCanonicalPublicCatalogGateway } from "./catalog-gateway-provider";
+import { cardCoverUrl } from "./catalog-card-cover";
 import { preloadCatalogImage } from "./preload-catalog-image";
-import {
-  thumbCoverKey,
-  type PublicCatalogCharacterGroup,
-  type PublicCatalogGroupedPage,
-} from "./public-catalog-gateway";
+import { type PublicCatalogGroupedPage } from "./public-catalog-gateway";
 
 /**
  * Early start for the /modelos first page.
@@ -47,28 +44,16 @@ let slot: {
 } | null = null;
 
 /**
- * The exact cover URL the grid card renders for a group — the same
- * resolution CharacterCover performs in CatalogModelsArcade, so the
- * preload warms the file the card will actually request.
- */
-function characterCoverUrl(
-  group: PublicCatalogCharacterGroup,
-  mediaUrl: (key: string | null) => string | null,
-): string | null {
-  const representative = group.representative;
-  return representative.telegramPreview
-    ? representative.telegramPreview.cover
-      ? "/catalogo-api" + representative.telegramPreview.cover
-      : null
-    : mediaUrl(thumbCoverKey(representative.coverStorageKey));
-}
-
-/**
  * Starts the first-page grouped read once, as early as the caller
  * can. Never throws: an unconfigured gateway or a media hold simply
  * leaves the slot empty and the page keeps its previous behaviour.
  */
-export function startCatalogModelsPrefetch(): void {
+export function startCatalogModelsPrefetch({
+  header = true,
+}: {
+  /** The current header paints the first group's full cover; the new identity's does not. */
+  header?: boolean;
+} = {}): void {
   if (slot) return;
   if (typeof window === "undefined") return;
   try {
@@ -92,7 +77,7 @@ export function startCatalogModelsPrefetch(): void {
     void promise
       .then((page) => {
         const first = page.items[0];
-        if (first) {
+        if (header && first) {
           preloadCatalogImage(
             gateway.mediaUrl(first.representative.coverStorageKey),
           );
@@ -101,7 +86,9 @@ export function startCatalogModelsPrefetch(): void {
           0,
           CATALOG_MODELS_PRELOAD_COVER_COUNT,
         )) {
-          preloadCatalogImage(characterCoverUrl(group, gateway.mediaUrl));
+          preloadCatalogImage(
+            cardCoverUrl(group.representative, gateway.mediaUrl),
+          );
         }
       })
       .catch(() => undefined);

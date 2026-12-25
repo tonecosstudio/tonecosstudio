@@ -1,6 +1,7 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import { STORE_MODE, STORE_OPEN, STORE_SUPABASE } from "./cloudflare/store-env.mjs";
 import { catalogReadOnlyViteProxy } from "./scripts/dev/catalog-readonly-vite-proxy.mjs";
 
 /**
@@ -18,7 +19,7 @@ const catalogWebpOutput = process.env.CATALOG_WEBP_OUTPUT
  * The measured production waterfall (2026-12-21, Slow 4G) serialized the
  * home showcase behind two lazy hops: the entry only started downloading
  * the commercial shell chunk after the vendor graph executed, the shell
- * only started the LandingPage chunk after it rendered, and the catalog
+ * only started the home chunk after it rendered, and the catalog
  * RPC only fired after that — the first cover (the home LCP) began
  * downloading past 10s. This plugin teaches the served index.html to fetch
  * the shell, the home page and the catalog page chunks (plus their static
@@ -30,8 +31,8 @@ const catalogWebpOutput = process.env.CATALOG_WEBP_OUTPUT
  */
 const COMMERCIAL_CRITICAL_SOURCES = [
   "src/TonecosCommercialApp.tsx",
-  "src/pages/LandingPage.tsx",
-  "src/pages/CatalogModelsArcade.tsx",
+  "src/pages/HomeRank.tsx",
+  "src/pages/home-rank/RankCatalogPage.tsx",
 ];
 
 type BundleChunkLike = {
@@ -82,7 +83,8 @@ function tonartCommercialCriticalPreload(): Plugin {
       }
       const htmlItem = items.find(
         (item): item is BundleAssetLike =>
-          item.type === "asset" && item.fileName === "index.html",
+          item.type === "asset" &&
+          (item as BundleAssetLike).fileName === "index.html",
       );
       if (!htmlItem || typeof htmlItem.source !== "string") return;
       const currentHtml = htmlItem.source;
@@ -118,8 +120,43 @@ function tonartCommercialCriticalPreload(): Plugin {
   };
 }
 
+/** Um Supabase rodando na própria máquina, ou o da loja; outro projeto, não. */
+function isUsableSupabase(url = ""): boolean {
+  return (
+    url.startsWith(STORE_SUPABASE.VITE_SUPABASE_URL) ||
+    /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/.test(url)
+  );
+}
+
 // https://vitejs.dev/config/
-export default defineConfig(async ({ mode }) => {
+export default defineConfig(async ({ mode, command }) => {
+  // A Cloudflare Pages se identifica no build; `src/main.tsx` usa para saber
+  // que as medições da Vercel não existem lá.
+  if (process.env.CF_PAGES) process.env.VITE_CLOUDFLARE_PAGES = "1";
+  if (command === "serve" && mode === "development") {
+    // `npm run dev` abre a loja sem precisar configurar nada, e o que estiver no
+    // `.env.local` continua valendo. No ambiente local só o catálogo público lê
+    // o banco: conta, pedidos e painel seguem isolados em
+    // `src/config/supabase-environment.ts`. O build não usa estes padrões.
+    const configured = loadEnv(mode, __dirname, "VITE_");
+    for (const [name, value] of Object.entries(STORE_MODE)) {
+      if (!configured[name]) process.env[name] = value;
+    }
+    if (
+      !isUsableSupabase(configured.VITE_SUPABASE_URL) ||
+      !configured.VITE_SUPABASE_PUBLISHABLE_KEY
+    ) {
+      if (configured.VITE_SUPABASE_URL)
+        console.warn(
+          "VITE_SUPABASE_URL do .env.local não é o projeto da loja; o catálogo local usa o da loja.",
+        );
+      Object.assign(process.env, STORE_SUPABASE);
+    }
+  }
+  // Contas e reserva com entrada, abertas também na Vercel, que fica de reserva.
+  if (command === "build" && process.env.VERCEL) {
+    for (const [name, value] of Object.entries(STORE_OPEN)) process.env[name] ??= value;
+  }
   const plugins: Plugin[] = [react()].flat();
   if (process.env.VITE_TONECOS_COMMERCIAL_MVP === "true") {
     plugins.push(tonartCommercialCriticalPreload());
@@ -163,22 +200,6 @@ export default defineConfig(async ({ mode }) => {
           manualChunks: {
             // React core
             "vendor-react": ["react", "react-dom", "react-router-dom"],
-
-            // UI libraries
-            "vendor-ui": [
-              "@radix-ui/react-dialog",
-              "@radix-ui/react-dropdown-menu",
-              "@radix-ui/react-select",
-              "@radix-ui/react-tabs",
-              "@radix-ui/react-toast",
-              "@radix-ui/react-tooltip",
-            ],
-
-            // Charts (heavy)
-            "vendor-charts": ["recharts"],
-
-            // Utilities
-            "vendor-utils": ["date-fns", "zod", "clsx"],
 
             // Query
             "vendor-query": ["@tanstack/react-query"],

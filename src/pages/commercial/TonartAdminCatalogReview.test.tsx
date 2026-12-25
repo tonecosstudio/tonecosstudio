@@ -132,9 +132,7 @@ describe("TONART canonical admin catalog review", () => {
     );
     expect(screen.queryByText("Modelo de teste")).not.toBeInTheDocument();
     expect(screen.getByText("Modelo sem capa")).toBeInTheDocument();
-    expect(
-      screen.getByText(/1 sem chave de capa nesta página/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/1 sem capa nesta página/)).toBeInTheDocument();
     expect(mocks.listPage).toHaveBeenCalledTimes(originalCalls);
     expect(screen.getByRole("link", { name: "Abrir ficha" })).toHaveAttribute(
       "href",
@@ -196,7 +194,7 @@ describe("TONART canonical admin catalog review", () => {
       limit: 4,
     });
     expect(
-      screen.getByText(/não comprova a integridade das demais versões/),
+      screen.getByText(/não garante que a foto grande esteja boa/),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("img", { name: "Capa do modelo Modelo de teste" }),
@@ -233,7 +231,7 @@ describe("TONART canonical admin catalog review", () => {
       await screen.findByRole("heading", { name: "Galeria: Modelo sem capa" }),
     ).toBeInTheDocument();
     expect(mocks.listGallery).not.toHaveBeenCalled();
-    expect(screen.getAllByText(/sem chave de capa/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/sem capa/i).length).toBeGreaterThan(0);
   });
 
   it("fetches at most six gallery records and reuses approved low-resolution URLs", async () => {

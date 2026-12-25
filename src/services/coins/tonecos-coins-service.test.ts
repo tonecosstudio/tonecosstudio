@@ -412,11 +412,46 @@ describe("Tonecos Coins ledger authority", () => {
     ).rejects.toThrow("tonecos_coin_credit_result_invalid");
   });
 
-  it("keeps quote redemption closed because quotes are not eligible offers", async () => {
+  it("spends Coins on a quote only through the database function", async () => {
+    mocks.rpc.mockResolvedValueOnce({
+      data: {
+        quote_id: QUOTE,
+        spent: 23,
+        balance: "7.00",
+        remaining_amount: 127,
+        idempotent: false,
+      },
+      error: null,
+    });
     await expect(
       applyTonecosCoinsToQuote({ quoteId: QUOTE, amount: 23 }),
-    ).rejects.toThrow("tonecos_coins_not_eligible_for_quotes");
-    expect(mocks.rpc).not.toHaveBeenCalled();
+    ).resolves.toEqual({
+      quoteId: QUOTE,
+      spent: 23,
+      balance: 7,
+      remainingAmount: 127,
+      idempotent: false,
+    });
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith(
+      "apply_tonecos_coins_to_quote",
+      { p_quote_id: QUOTE, p_amount: 23 },
+    );
+  });
+
+  it("refuses a quote payment the database did not confirm", async () => {
+    mocks.rpc.mockResolvedValueOnce({
+      data: {
+        quote_id: QUOTE,
+        spent: 20,
+        balance: 7,
+        remaining_amount: 127,
+        idempotent: false,
+      },
+      error: null,
+    });
+    await expect(
+      applyTonecosCoinsToQuote({ quoteId: QUOTE, amount: 23 }),
+    ).rejects.toThrow("tonecos_coin_quote_payment_result_invalid");
   });
 
   it("rejects invalid coin amounts before contacting the database", async () => {
@@ -431,18 +466,23 @@ describe("Tonecos Coins ledger authority", () => {
       data: { transaction_id: TX, balance: "24.50", idempotent: true },
       error: null,
     });
-    await expect(reverseTonecosCoinEntry({ entryId: REF, reason: "Correção solicitada" })).resolves.toEqual({
+    await expect(
+      reverseTonecosCoinEntry({ entryId: REF, reason: "Correção solicitada" }),
+    ).resolves.toEqual({
       transactionId: TX,
       balance: 24.5,
       idempotent: true,
     });
-    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("admin_reverse_tonecos_coin_entry", {
-      p_entry_id: REF,
-      p_reason: "Correção solicitada",
-    });
-
-    await expect(reverseTonecosCoinEntry({ entryId: REF, reason: "x" })).rejects.toThrow(
-      "tonecos_coin_reversal_input_invalid",
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith(
+      "admin_reverse_tonecos_coin_entry",
+      {
+        p_entry_id: REF,
+        p_reason: "Correção solicitada",
+      },
     );
+
+    await expect(
+      reverseTonecosCoinEntry({ entryId: REF, reason: "x" }),
+    ).rejects.toThrow("tonecos_coin_reversal_input_invalid");
   });
 });

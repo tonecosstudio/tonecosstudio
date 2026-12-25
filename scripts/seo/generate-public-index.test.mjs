@@ -179,6 +179,8 @@ test("sitemap covers only static catalog and informational routes without queryi
     sitemap.includes("<loc>" + mode.origin + "/colecoes</loc>"),
     "static sitemap must list the /colecoes storefront index",
   );
+  // Endereços que hoje só desviam não entram no mapa.
+  assert.doesNotMatch(sitemap, /\/sobre|\/universo</);
   assert.match(sitemap, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
 });
 
@@ -205,4 +207,23 @@ test("index release removes only the hold meta and is idempotent", () => {
       ),
     /Unexpected/,
   );
+});
+
+test("Cloudflare Pages releases indexing only for main", () => {
+  const pages = {
+    CF_PAGES: "1",
+    CF_PAGES_BRANCH: "main",
+    VITE_TONECOS_COMMERCIAL_MVP: "true",
+    TONECOS_PUBLIC_INDEXING_RELEASE: "true",
+    TONECOS_PUBLIC_ORIGIN: "https://tonartstudio.com.br",
+  };
+  assert.equal(resolveIndexingRelease(pages).enabled, true);
+  for (const changed of [
+    { CF_PAGES_BRANCH: "lancamento/site-novo" },
+    { CF_PAGES_BRANCH: undefined },
+    { VITE_PREVIEW_READ_ONLY: "true" },
+    { TONECOS_PUBLIC_ORIGIN: "https://tonecosstudio.pages.dev" },
+  ]) {
+    assert.throws(() => resolveIndexingRelease({ ...pages, ...changed }), JSON.stringify(changed));
+  }
 });

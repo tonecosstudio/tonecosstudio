@@ -6,6 +6,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { Search } from "lucide-react";
 import {
   editTelegramDraft,
   getTelegramDraft,
@@ -21,21 +22,21 @@ import {
   canNavigateTelegramIndex,
   resolveTelegramIndexNeighbor,
 } from "@/services/catalog/tonart-telegram-navigation";
-import { actionClass } from "./CommercialPage";
+import { actionClass } from "./tool-classes";
 import TelegramPrivateDraftBatchImport from "./TelegramPrivateDraftBatchImport";
 
 const inputClass =
-  "min-h-11 w-full rounded-md border border-[#594737] bg-[#171411] px-3 py-2.5 text-sm text-[#f2e7d7] outline-none transition placeholder:text-[#80776b] focus:border-[#d4a66e] focus:ring-1 focus:ring-[#d4a66e]/30";
+  "min-h-11 w-full rounded-md border border-white/20 bg-white/5 px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-white/75 focus:border-[#ffc81a] focus:ring-1 focus:ring-white/20";
 const outlineButton =
-  "inline-flex min-h-10 items-center justify-center rounded-md border border-[#62503c] bg-[#211c17] px-3 text-sm text-[#e8d2b5] transition hover:border-[#d4a66e] hover:bg-[#342719] disabled:cursor-not-allowed disabled:opacity-30";
+  "inline-flex min-h-10 items-center justify-center rounded-md border border-white/20 bg-white/5 px-3 text-sm text-white/75 transition hover:border-[#ffc81a] hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-30";
 const statusOptions: Array<{
   value: TelegramDraft["reviewStatus"];
   label: string;
 }> = [
   { value: "pending", label: "Pendente" },
   { value: "reviewing", label: "Em revisão" },
-  { value: "confirmed", label: "Identidade confirmada" },
-  { value: "rejected", label: "Identidade rejeitada" },
+  { value: "confirmed", label: "Nome confirmado" },
+  { value: "rejected", label: "Recusada" },
 ];
 const integer = new Intl.NumberFormat("pt-BR");
 
@@ -100,6 +101,9 @@ export default function TonartTelegramDrafts() {
   const hasPrevious = canNavigateTelegramIndex(page, selectedId, -1);
   const hasNext = canNavigateTelegramIndex(page, selectedId, 1);
 
+  // Sem a lista de estúdios, a parte protegida não vai abrir nem salvar fichas.
+  const [denied, setDenied] = useState(false);
+
   useEffect(() => {
     let live = true;
     listTelegramDraftStudios()
@@ -107,7 +111,9 @@ export default function TonartTelegramDrafts() {
         if (live) setStudios(result);
       })
       .catch(() => {
-        if (live) setStudios([]);
+        if (!live) return;
+        setStudios([]);
+        setDenied(true);
       });
     return () => {
       live = false;
@@ -608,48 +614,43 @@ export default function TonartTelegramDrafts() {
 
   return (
     <section
-      className="space-y-5 text-[#efe6d8]"
+      className="space-y-5 text-white"
       aria-label="Mesa visual de curadoria dos estúdios Telegram"
     >
-      <div className="overflow-hidden rounded-xl border border-[#53402f] bg-[#14110f]">
-        <div className="relative overflow-hidden border-b border-[#443629] bg-[#211911] px-5 py-7 sm:px-8">
-          <div
-            className="absolute -right-16 -top-24 h-60 w-60 rounded-full border border-[#b8925c]/15"
-            aria-hidden="true"
-          />
-          <div
-            className="absolute -right-2 -top-11 h-44 w-44 rounded-full border border-[#b8925c]/15"
-            aria-hidden="true"
-          />
+      <div className="overflow-hidden rounded-xl border border-white/20 bg-white/5">
+        <div className="relative overflow-hidden border-b border-white/20 bg-white/5 px-5 py-7 sm:px-8">
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.23em] text-[#d8b47c]">
-                TONART / Estúdios Telegram
-              </p>
-              <h3 className="mt-3 font-serif text-3xl font-medium tracking-tight text-[#f3e6d4] sm:text-4xl">
+              <h3 className="text-3xl text-white sm:text-4xl">
                 Mesa de curadoria
               </h3>
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#c3b3a2]">
-                Explore as esculturas visualmente, compare fotografias e refine
-                cada ficha. Os registros continuam privados para edição; salvar
-                não publica nem coloca à venda.
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75">
+                Compare as fotos e corrija a ficha de cada estátua. Salvar
+                guarda só o rascunho: nada vai para a loja.
               </p>
             </div>
-            <div className="rounded-lg border border-[#967348]/40 bg-[#120f0c]/65 px-5 py-4 text-right">
-              <p className="text-[10px] uppercase tracking-[0.18em] text-[#b89d7b]">
-                Modelos no acervo
-              </p>
-              <p className="mt-1 text-3xl font-semibold tabular-nums text-[#ecd0a6]">
+            <div className="rounded-lg border border-white/20 bg-white/5 px-5 py-4 text-right">
+              <p className="text-xs text-white/75">Modelos no acervo</p>
+              <p className="mt-1 text-3xl font-semibold tabular-nums text-white/75">
                 {page ? integer.format(page.total) : "—"}
               </p>
-              <p className="mt-1 text-xs text-[#b9ad9c]">
-                {studio || query ? "Nesta seleção" : "Acervo completo"} · D1
+              <p className="mt-1 text-xs text-white/75">
+                {studio || query ? "Nesta seleção" : "Acervo completo"}
               </p>
             </div>
           </div>
         </div>
 
         <div className="space-y-4 px-4 py-5 sm:px-6">
+          {denied && (
+            <p
+              role="alert"
+              className="rounded-lg border border-[#ffc81a] p-3 text-sm text-white"
+            >
+              Dá para ver a lista, mas não abrir nem salvar fichas: o servidor
+              do catálogo não reconheceu esta conta de administrador.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2" aria-label="Estúdios">
             <button
               type="button"
@@ -661,8 +662,8 @@ export default function TonartTelegramDrafts() {
               className={
                 "rounded-full border px-4 py-2 text-xs transition " +
                 (!studio
-                  ? "border-[#d8b47c] bg-[#d8b47c] text-[#19130d]"
-                  : "border-[#594a39] text-[#cbb8a0] hover:border-[#d8b47c]")
+                  ? "border-[#ffc81a] bg-[#ffc81a] text-[#14163b]"
+                  : "border-white/20 text-white/75 hover:border-[#ffc81a]")
               }
             >
               Todos os estúdios
@@ -679,8 +680,8 @@ export default function TonartTelegramDrafts() {
                 className={
                   "rounded-full border px-4 py-2 text-xs transition " +
                   (studio === item.studio
-                    ? "border-[#d8b47c] bg-[#d8b47c] text-[#19130d]"
-                    : "border-[#594a39] text-[#cbb8a0] hover:border-[#d8b47c]")
+                    ? "border-[#ffc81a] bg-[#ffc81a] text-[#14163b]"
+                    : "border-white/20 text-white/75 hover:border-[#ffc81a]")
                 }
               >
                 {item.studio}{" "}
@@ -696,15 +697,15 @@ export default function TonartTelegramDrafts() {
               className={
                 "inline-flex min-h-10 items-center gap-2 rounded-md border px-4 text-xs font-semibold transition " +
                 (onlyProvisional
-                  ? "border-[#d8b47c] bg-[#3e2e1e] text-[#f3d5aa]"
-                  : "border-[#594737] bg-[#1d1712] text-[#d1bca5] hover:border-[#d8b47c]")
+                  ? "border-[#ffc81a] bg-white/15 text-white/75"
+                  : "border-white/20 bg-white/5 text-white/75 hover:border-[#ffc81a]")
               }
             >
               <span aria-hidden="true">{onlyProvisional ? "✓" : "○"}</span>
-              Somente identidades provisórias
+              Só nomes provisórios
             </button>
-            <p className="text-xs text-[#ac9b87]">
-              Ao confirmar uma identidade, ela sai desta fila.
+            <p className="text-xs text-white/75">
+              Ao confirmar o nome, a estátua sai desta fila.
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
@@ -720,12 +721,11 @@ export default function TonartTelegramDrafts() {
                 Buscar em todos os modelos
               </label>
               <div className="relative min-w-0 flex-1">
-                <span
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#aa967f]"
+                <Search
                   aria-hidden="true"
-                >
-                  ⌕
-                </span>
+                  size={18}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#5a5f80]"
+                />
                 <input
                   ref={searchRef}
                   id="tonart-studio-search"
@@ -741,7 +741,7 @@ export default function TonartTelegramDrafts() {
                     type="button"
                     onClick={() => setSearchText("")}
                     aria-label="Limpar pesquisa"
-                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-[#e3c6a3] hover:text-white"
+                    className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-[#14163b]"
                   >
                     ×
                   </button>
@@ -752,7 +752,7 @@ export default function TonartTelegramDrafts() {
               </button>
             </form>
             <div
-              className="inline-flex items-center self-start rounded-md border border-[#594737] bg-[#171411] p-1"
+              className="inline-flex items-center self-start rounded-md border border-white/20 bg-white/5 p-1"
               aria-label="Modo de visualização"
             >
               <button
@@ -762,8 +762,8 @@ export default function TonartTelegramDrafts() {
                 className={
                   "min-h-9 rounded px-4 text-xs " +
                   (layout === "grid"
-                    ? "bg-[#d2a66d] font-semibold text-[#1a140e]"
-                    : "text-[#b8a590]")
+                    ? "bg-[#ffc81a] font-semibold text-[#14163b]"
+                    : "text-white/75")
                 }
               >
                 Grade
@@ -775,27 +775,25 @@ export default function TonartTelegramDrafts() {
                 className={
                   "min-h-9 rounded px-4 text-xs " +
                   (layout === "list"
-                    ? "bg-[#d2a66d] font-semibold text-[#1a140e]"
-                    : "text-[#b8a590]")
+                    ? "bg-[#ffc81a] font-semibold text-[#14163b]"
+                    : "text-white/75")
                 }
               >
                 Lista
               </button>
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#b9a995]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-white/75">
             <p role="status">
               {loading
                 ? "Consultando o acervo..."
                 : page
-                  ? integer.format(page.total) + " esculturas encontradas"
-                  : "Índice indisponível"}
+                  ? integer.format(page.total) + " estátuas encontradas"
+                  : "Lista indisponível"}
               {query ? " para “" + query + "”" : ""}
-              {onlyProvisional ? " · aguardando confirmação editorial" : ""}
+              {onlyProvisional ? ", aguardando confirmação do nome" : ""}
             </p>
-            <span>
-              Uma ficha por modelo · J/K navegam entre fichas · / busca
-            </span>
+            <span>No teclado: J e K trocam de ficha, / abre a busca</span>
           </div>
         </div>
       </div>
@@ -803,7 +801,7 @@ export default function TonartTelegramDrafts() {
       {notice && (
         <p
           role="status"
-          className="rounded-lg border border-[#68805d] bg-[#1d281a] px-4 py-3 text-sm text-[#d4edc9]"
+          className="rounded-lg border border-[#4fbf95] bg-[#08795a]/40 px-4 py-3 text-sm text-[#a9ecc9]"
         >
           {notice}
         </p>
@@ -811,7 +809,7 @@ export default function TonartTelegramDrafts() {
       {error && (
         <p
           role="alert"
-          className="rounded-lg border border-[#9c5f53] bg-[#321d1b] p-4 text-sm text-[#ffd1c8]"
+          className="rounded-lg border border-[#ff8a9d] bg-white/5 p-4 text-sm text-[#ffc4c4]"
         >
           {error}
         </p>
@@ -835,22 +833,22 @@ export default function TonartTelegramDrafts() {
               {Array.from({ length: 12 }, (_, i) => (
                 <div
                   key={i}
-                  className="animate-pulse overflow-hidden rounded-lg border border-[#42352a] bg-[#211b16]"
+                  className="animate-pulse overflow-hidden rounded-lg border border-white/20 bg-white/5"
                 >
-                  <div className="aspect-[4/5] bg-[#2d251e]" />
+                  <div className="aspect-[4/5] bg-white/5" />
                   <div className="space-y-2 p-3">
-                    <div className="h-3 w-2/3 rounded bg-[#534231]" />
-                    <div className="h-4 rounded bg-[#534231]" />
+                    <div className="h-3 w-2/3 rounded bg-white/15" />
+                    <div className="h-4 rounded bg-white/15" />
                   </div>
                 </div>
               ))}
             </div>
           ) : page && page.items.length === 0 ? (
-            <div className="rounded-xl border border-[#49392b] bg-[#1d1814] px-6 py-20 text-center">
-              <p className="font-serif text-2xl text-[#f1e0c9]">
+            <div className="rounded-xl border border-white/20 bg-white/5 px-6 py-20 text-center">
+              <p className="text-2xl text-white">
                 Nenhuma escultura encontrada
               </p>
-              <p className="mt-2 text-sm text-[#baa794]">
+              <p className="mt-2 text-sm text-white/75">
                 Experimente outro termo ou selecione todos os estúdios.
               </p>
               <button
@@ -882,16 +880,18 @@ export default function TonartTelegramDrafts() {
                     aria-pressed={active}
                     onClick={() => choose(item.id)}
                     className={
-                      "group min-w-0 overflow-hidden rounded-lg border text-left transition duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d2a66d] " +
+                      "group flex min-w-0 overflow-hidden rounded-lg border text-left transition duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ffc81a] " +
                       (active
-                        ? "border-[#e5b979] bg-[#302419] shadow-[0_0_0_1px_#ad8350]"
-                        : "border-[#46382c] bg-[#211b17] hover:-translate-y-0.5 hover:border-[#aa8557] hover:bg-[#2c221a]") +
-                      (layout === "list" ? " flex items-center gap-4 p-2" : "")
+                        ? "border-[#ffc81a] bg-white/5 shadow-[0_0_0_1px_#ffc81a]"
+                        : "border-white/20 bg-white/5 hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/5") +
+                      (layout === "list"
+                        ? " items-center gap-4 p-2"
+                        : " flex-col justify-start")
                     }
                   >
                     <div
                       className={
-                        "relative flex shrink-0 items-center justify-center overflow-hidden bg-[#312922] " +
+                        "relative flex shrink-0 items-center justify-center overflow-hidden bg-white/5 " +
                         (layout === "grid"
                           ? "aspect-[4/5] w-full"
                           : "h-24 w-24 rounded-md sm:h-28 sm:w-28")
@@ -905,12 +905,12 @@ export default function TonartTelegramDrafts() {
                           className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.035]"
                         />
                       ) : (
-                        <span className="px-3 text-center text-xs text-[#ab9c89]">
+                        <span className="px-3 text-center text-xs text-white/75">
                           Fotografia em preparação
                         </span>
                       )}
                       {layout === "grid" && (
-                        <span className="absolute bottom-2 left-2 rounded bg-black/75 px-2 py-1 text-[10px] text-[#eee0cc]">
+                        <span className="absolute bottom-2 left-2 rounded bg-black/75 px-2 py-1 text-xs text-white">
                           {item.imageCount}{" "}
                           {item.imageCount === 1 ? "foto" : "fotos"}
                         </span>
@@ -923,12 +923,12 @@ export default function TonartTelegramDrafts() {
                           : "min-w-0 flex-1 py-2 pr-2"
                       }
                     >
-                      <p className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-[#d7ad79]">
+                      <p className="truncate text-xs font-semibold text-[#ffc81a]">
                         {item.studio}
                       </p>
                       <h4
                         className={
-                          "mt-1 font-semibold leading-snug text-[#f2e8d8] " +
+                          "mt-1 font-semibold leading-snug text-white " +
                           (layout === "grid"
                             ? "line-clamp-2 min-h-10 text-sm"
                             : "truncate text-base")
@@ -936,17 +936,17 @@ export default function TonartTelegramDrafts() {
                       >
                         {item.name}
                       </h4>
-                      <p className="mt-1 truncate text-xs text-[#b6a796]">
+                      <p className="mt-1 truncate text-xs text-white/75">
                         {item.variant || item.character || "Modelo do estúdio"}
                       </p>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         {item.provisional && (
-                          <span className="rounded border border-[#8b673e] px-1.5 py-0.5 text-[10px] text-[#d9b681]">
+                          <span className="rounded border border-white/20 px-1.5 py-0.5 text-xs text-[#ffc81a]">
                             Nome provisório
                           </span>
                         )}
                         {layout === "list" && (
-                          <span className="text-xs text-[#a99b8a]">
+                          <span className="text-xs text-white/75">
                             {item.imageCount} fotos
                           </span>
                         )}
@@ -960,9 +960,9 @@ export default function TonartTelegramDrafts() {
           {page && page.total > 0 && (
             <nav
               aria-label="Paginação dos modelos"
-              className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#48382a] bg-[#1a1511] px-4 py-3"
+              className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/20 bg-white/5 px-4 py-3"
             >
-              <span className="text-xs text-[#c7b29c]">
+              <span className="text-xs text-white/75">
                 Página {integer.format(currentPage)} de{" "}
                 {integer.format(totalPages)}
               </span>
@@ -973,7 +973,7 @@ export default function TonartTelegramDrafts() {
                   disabled={loading || offset === 0}
                   onClick={() => setOffset(Math.max(0, offset - page.limit))}
                 >
-                  ← Anterior
+                  Anterior
                 </button>
                 <button
                   type="button"
@@ -981,7 +981,7 @@ export default function TonartTelegramDrafts() {
                   disabled={loading || offset + page.limit >= page.total}
                   onClick={() => setOffset(offset + page.limit)}
                 >
-                  Próxima →
+                  Próxima
                 </button>
               </div>
             </nav>
@@ -994,14 +994,14 @@ export default function TonartTelegramDrafts() {
             tabIndex={-1}
             role="dialog"
             aria-label="Editor de estatueta Telegram"
-            className="fixed inset-0 z-50 overflow-y-auto border-l border-[#71563a] bg-[#17120f] shadow-2xl xl:sticky xl:top-4 xl:z-auto xl:max-h-[calc(100vh-2rem)] xl:rounded-xl xl:border xl:border-[#6b5138]"
+            className="fixed inset-0 z-50 overflow-y-auto border-l border-white/20 bg-[#1f2250] shadow-2xl xl:sticky xl:top-4 xl:z-auto xl:max-h-[calc(100vh-2rem)] xl:rounded-xl xl:border xl:border-white/20"
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[#584431] bg-[#231b15] px-4 py-3">
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-white/20 bg-[#1f2250] px-4 py-3">
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d5a96b]">
-                  Ficha editorial
+                <p className="text-xs font-semibold text-[#ffc81a]">
+                  Ficha da estátua
                 </p>
-                <p className="mt-1 truncate text-xs text-[#c6af95]">
+                <p className="mt-1 truncate text-xs text-white/75">
                   {selected?.studio || "Carregando dados..."}
                 </p>
               </div>
@@ -1018,21 +1018,21 @@ export default function TonartTelegramDrafts() {
 
             {inspecting ? (
               <div className="space-y-4 p-5" role="status">
-                <div className="aspect-square animate-pulse rounded-lg bg-[#33271d]" />
-                <p className="text-sm text-[#d4bea6]">
+                <div className="aspect-square animate-pulse rounded-lg bg-white/5" />
+                <p className="text-sm text-white/75">
                   Abrindo a ficha autorizada...
                 </p>
               </div>
             ) : !selected || !form ? (
               <div className="p-5">
-                <p role="alert" className="text-sm text-[#f1b4a6]">
+                <p role="alert" className="text-sm text-[#ffc4c4]">
                   {editorError || "Ficha indisponível."}
                 </p>
               </div>
             ) : (
               <>
                 <div className="space-y-5 p-4 sm:p-5">
-                  <div className="flex items-center justify-between gap-2 rounded-md border border-[#55412f] bg-[#211a14] p-2">
+                  <div className="flex items-center justify-between gap-2 rounded-md border border-white/20 bg-white/5 p-2">
                     <button
                       type="button"
                       className={outlineButton}
@@ -1040,10 +1040,10 @@ export default function TonartTelegramDrafts() {
                       onClick={() => void navigate(-1)}
                       aria-label="Abrir ficha anterior"
                     >
-                      ← Anterior
+                      Anterior
                     </button>
                     <span
-                      className="text-center text-[11px] text-[#c8b199]"
+                      className="text-center text-xs text-white/75"
                       role="status"
                     >
                       {navigating
@@ -1063,33 +1063,33 @@ export default function TonartTelegramDrafts() {
                       onClick={() => void navigate(1)}
                       aria-label="Abrir próxima ficha"
                     >
-                      Próxima →
+                      Próxima
                     </button>
                   </div>
                   <div>
-                    <h4 className="font-serif text-2xl leading-tight text-[#f3e2c9]">
+                    <h4 className="text-2xl leading-tight text-white">
                       {selected.name}
                     </h4>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <span className="rounded-full border border-[#6c5237] px-2.5 py-1 text-[11px] text-[#deb980]">
+                      <span className="rounded-full border border-white/20 px-2.5 py-1 text-xs text-[#ffc81a]">
                         {statusOptions.find(
                           (x) => x.value === selected.reviewStatus,
                         )?.label || selected.reviewStatus}
                       </span>
                       {selected.provisionalName && (
-                        <span className="rounded-full border border-[#654f3c] px-2.5 py-1 text-[11px] text-[#c9b6a2]">
-                          Identidade provisória
+                        <span className="rounded-full border border-white/20 px-2.5 py-1 text-xs text-white/75">
+                          Nome provisório
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="overflow-hidden rounded-lg border border-[#574534] bg-[#292119]">
+                  <div className="overflow-hidden rounded-lg border border-white/20 bg-white/5">
                     <button
                       type="button"
                       onClick={() => setLightbox(true)}
                       disabled={!activePreview}
-                      className="flex aspect-[5/4] w-full items-center justify-center overflow-hidden bg-[#241e18] disabled:cursor-default"
+                      className="flex aspect-[5/4] w-full items-center justify-center overflow-hidden bg-white/5 disabled:cursor-default"
                       aria-label="Ampliar fotografia selecionada"
                     >
                       {activePreview ? (
@@ -1104,14 +1104,14 @@ export default function TonartTelegramDrafts() {
                           className="h-full w-full object-contain"
                         />
                       ) : (
-                        <span className="text-xs text-[#b7a18b]">
-                          Carregando fotografia privada...
+                        <span className="text-xs text-white/75">
+                          Carregando foto…
                         </span>
                       )}
                     </button>
-                    <div className="flex items-center justify-between gap-2 border-t border-[#574534] px-3 py-2 text-xs text-[#d2b89a]">
+                    <div className="flex items-center justify-between gap-2 border-t border-white/20 px-3 py-2 text-xs text-white/75">
                       <span>
-                        Foto {activePhoto + 1} de {form.imageOrder.length} ·
+                        Foto {activePhoto + 1} de {form.imageOrder.length},
                         toque para ampliar
                       </span>
                       <div className="flex gap-2">
@@ -1148,10 +1148,10 @@ export default function TonartTelegramDrafts() {
 
                   <div>
                     <div className="mb-2 flex items-center justify-between gap-3">
-                      <h5 className="text-sm font-semibold text-[#eed8b9]">
+                      <h5 className="text-sm font-semibold text-white">
                         Organizar galeria
                       </h5>
-                      <span className="text-[11px] text-[#b6a28b]">
+                      <span className="text-xs text-white/75">
                         A primeira imagem será a capa
                       </span>
                     </div>
@@ -1163,7 +1163,7 @@ export default function TonartTelegramDrafts() {
                         return (
                           <div
                             key={messageId}
-                            className="overflow-hidden rounded-md border border-[#574534] bg-[#292119]"
+                            className="overflow-hidden rounded-md border border-white/20 bg-white/5"
                           >
                             <button
                               type="button"
@@ -1172,7 +1172,7 @@ export default function TonartTelegramDrafts() {
                               className={
                                 "relative flex aspect-square w-full items-center justify-center border-2 " +
                                 (activePhoto === index
-                                  ? "border-[#e1b77d]"
+                                  ? "border-[#ffc81a]"
                                   : "border-transparent")
                               }
                             >
@@ -1183,20 +1183,20 @@ export default function TonartTelegramDrafts() {
                                   className="h-full w-full object-contain"
                                 />
                               ) : (
-                                <span className="text-xs text-[#9e8a76]">
+                                <span className="text-xs text-white/75">
                                   ...
                                 </span>
                               )}
                               {index === 0 && (
-                                <span className="absolute left-1 top-1 rounded bg-[#d2aa73] px-1.5 py-0.5 text-[9px] font-bold text-[#1c130d]">
+                                <span className="absolute left-1 top-1 rounded bg-[#ffc81a] px-1.5 py-0.5 text-[9px] font-bold text-[#14163b]">
                                   CAPA
                                 </span>
                               )}
                             </button>
-                            <div className="flex items-center justify-center gap-1 border-t border-[#574534] p-1">
+                            <div className="flex items-center justify-center gap-1 border-t border-white/20 p-1">
                               <button
                                 type="button"
-                                className="min-h-8 min-w-8 rounded border border-[#6e563c] text-sm disabled:opacity-20"
+                                className="min-h-8 min-w-8 rounded border border-white/20 text-sm disabled:opacity-20"
                                 disabled={saving || index === 0}
                                 onClick={() => movePhoto(index, -1)}
                                 aria-label={
@@ -1209,7 +1209,7 @@ export default function TonartTelegramDrafts() {
                               </button>
                               <button
                                 type="button"
-                                className="min-h-8 min-w-8 rounded border border-[#6e563c] text-sm disabled:opacity-20"
+                                className="min-h-8 min-w-8 rounded border border-white/20 text-sm disabled:opacity-20"
                                 disabled={
                                   saving || index === form.imageOrder.length - 1
                                 }
@@ -1242,10 +1242,10 @@ export default function TonartTelegramDrafts() {
                         event.currentTarget.requestSubmit();
                       }
                     }}
-                    className="space-y-4 border-t border-[#594737] pt-5"
+                    className="space-y-4 border-t border-white/20 pt-5"
                   >
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-                      <label className="block space-y-1.5 text-xs text-[#d7c1aa]">
+                      <label className="block space-y-1.5 text-xs text-white/75">
                         Nome da escultura
                         <input
                           disabled={saving}
@@ -1259,7 +1259,7 @@ export default function TonartTelegramDrafts() {
                           }}
                         />
                       </label>
-                      <label className="block space-y-1.5 text-xs text-[#d7c1aa]">
+                      <label className="block space-y-1.5 text-xs text-white/75">
                         Estúdio
                         <input
                           disabled={saving}
@@ -1273,7 +1273,7 @@ export default function TonartTelegramDrafts() {
                           }}
                         />
                       </label>
-                      <label className="block space-y-1.5 text-xs text-[#d7c1aa]">
+                      <label className="block space-y-1.5 text-xs text-white/75">
                         Personagem
                         <input
                           disabled={saving}
@@ -1286,7 +1286,7 @@ export default function TonartTelegramDrafts() {
                           }}
                         />
                       </label>
-                      <label className="block space-y-1.5 text-xs text-[#d7c1aa]">
+                      <label className="block space-y-1.5 text-xs text-white/75">
                         Variante
                         <input
                           disabled={saving}
@@ -1300,7 +1300,7 @@ export default function TonartTelegramDrafts() {
                         />
                       </label>
                     </div>
-                    <label className="block space-y-1.5 text-xs text-[#d7c1aa]">
+                    <label className="block space-y-1.5 text-xs text-white/75">
                       Estado da revisão
                       <select
                         disabled={saving}
@@ -1322,16 +1322,15 @@ export default function TonartTelegramDrafts() {
                         ))}
                       </select>
                     </label>
-                    <div className="flex items-center justify-between gap-3 rounded-md bg-[#2b241c] p-3 text-xs text-[#c4af97]">
+                    <div className="flex items-center justify-between gap-3 rounded-md bg-white/5 p-3 text-xs text-white/75">
                       <span>
-                        Revisão {selected.revision} · {selected.imageCount}{" "}
-                        fotos
+                        Revisão {selected.revision}, {selected.imageCount} fotos
                       </span>
                       <span
                         className={
                           dirty
-                            ? "font-semibold text-[#e6bd83]"
-                            : "text-[#ad9e8d]"
+                            ? "font-semibold text-[#ffc81a]"
+                            : "text-white/75"
                         }
                       >
                         {dirty ? "Alterações não salvas" : "Sem alterações"}
@@ -1340,7 +1339,7 @@ export default function TonartTelegramDrafts() {
                     {editorError && (
                       <p
                         role="alert"
-                        className="rounded border border-[#925446] p-3 text-sm text-[#ffd0c5]"
+                        className="rounded border border-[#ff8a9d] p-3 text-sm text-[#ffc4c4]"
                       >
                         {editorError}
                       </p>
@@ -1348,9 +1347,9 @@ export default function TonartTelegramDrafts() {
                     {saved && (
                       <p
                         role="status"
-                        className="rounded border border-[#68805d] p-3 text-sm text-[#cce3c3]"
+                        className="rounded border border-[#4fbf95] p-3 text-sm text-[#a9ecc9]"
                       >
-                        Ficha salva e reconfirmada na autoridade do catálogo.
+                        Ficha salva.
                       </p>
                     )}
                     <button
@@ -1378,14 +1377,13 @@ export default function TonartTelegramDrafts() {
                         saving || navigating || loading || !dirty || !hasNext
                       }
                     >
-                      Salvar e abrir próxima ficha →
+                      Salvar e abrir a próxima
                     </button>
-                    <p className="text-center text-[11px] text-[#978775]">
-                      Ctrl + Enter salva · J/K navegam · nenhuma edição publica
-                      automaticamente
+                    <p className="text-center text-xs text-white/75">
+                      Ctrl + Enter salva. Nada é publicado sozinho.
                     </p>
                   </form>
-                  <div className="border-t border-[#51402f] pt-3 text-[11px] leading-relaxed text-[#9e8d79]">
+                  <div className="border-t border-white/20 pt-3 text-xs leading-relaxed text-white/75">
                     <p>ID estável: {selected.id}</p>
                     <p>Origem Telegram: {selected.groupKey}</p>
                     <p>Direitos comerciais: {selected.rightsStatus}</p>
@@ -1402,15 +1400,14 @@ export default function TonartTelegramDrafts() {
           role="dialog"
           aria-modal="true"
           aria-label="Fotografia ampliada"
-          className="fixed inset-0 z-[80] flex flex-col bg-[#0b0908]/95 p-3 sm:p-7"
+          className="fixed inset-0 z-[80] flex flex-col bg-[#14163b] p-3 sm:p-7"
         >
           <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-widest text-[#d1a876]">
-                {selected.studio}
-              </p>
-              <p className="mt-1 text-sm text-[#eee0cf]">
-                {selected.name} · {activePhoto + 1}/{form.imageOrder.length}
+              <p className="text-xs text-[#ffc81a]">{selected.studio}</p>
+              <p className="mt-1 text-sm text-white">
+                {selected.name}, foto {activePhoto + 1} de{" "}
+                {form.imageOrder.length}
               </p>
             </div>
             <button
@@ -1429,7 +1426,7 @@ export default function TonartTelegramDrafts() {
                 className="max-h-full max-w-full object-contain"
               />
             ) : (
-              <p className="text-sm text-[#c2aa8e]">Carregando imagem...</p>
+              <p className="text-sm text-white/75">Carregando imagem...</p>
             )}
           </div>
           <div className="mx-auto mt-4 flex w-full max-w-6xl items-center justify-between">
@@ -1439,9 +1436,9 @@ export default function TonartTelegramDrafts() {
               disabled={activePhoto === 0}
               onClick={() => setActivePhoto(Math.max(0, activePhoto - 1))}
             >
-              ← Anterior
+              Anterior
             </button>
-            <span className="text-xs text-[#a99b8a]">
+            <span className="text-xs text-white/75">
               Use as setas do teclado para navegar
             </span>
             <button
@@ -1454,7 +1451,7 @@ export default function TonartTelegramDrafts() {
                 )
               }
             >
-              Próxima →
+              Próxima
             </button>
           </div>
         </div>

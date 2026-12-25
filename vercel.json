@@ -6,6 +6,12 @@
   "installCommand": "npm ci --onnxruntime-node-install-cuda=skip",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "build": {
+    "env": {
+      "VITE_TONECOS_COMMERCIAL_MVP": "true",
+      "VITE_CATALOG_SOURCE": "supabase"
+    }
+  },
   "functions": {
     "api/modelo-shell.js": {
       "includeFiles": "dist/index.html"
@@ -148,15 +154,6 @@
     },
     {
       "source": "/minha-conta",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow, noarchive"
-        }
-      ]
-    },
-    {
-      "source": "/nova-home/minha-conta",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -354,7 +351,7 @@
       ]
     },
     {
-      "source": "/arcade-lab",
+      "source": "/minha-conta/:path*",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -363,7 +360,61 @@
       ]
     },
     {
-      "source": "/pre-lancamento",
+      "source": "/painel",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/painel/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/minhas-pecas",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/assinar",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/desejos",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/home-rank",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    },
+    {
+      "source": "/home-rank/:path*",
       "headers": [
         {
           "key": "X-Robots-Tag",

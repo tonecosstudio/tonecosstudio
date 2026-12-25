@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
 }));
 // Keep this unit suite focused on the editor; CommercialPage imports the
 // complete backoffice and is not needed to exercise its form or navigation.
-vi.mock("./CommercialPage", () => ({
+vi.mock("./tool-classes", () => ({
   actionClass: "btn-primary",
   secondaryClass: "btn-secondary",
 }));
@@ -152,7 +152,9 @@ describe("TONART: curadoria contínua em lotes de 24", () => {
     ).toBeInTheDocument();
     // A mount-time search debounce must not reset the index back to page one.
     await new Promise<void>((resolve) => window.setTimeout(resolve, 350));
-    expect(editor().getByText("Ficha 25 de 25 nesta seleção")).toBeInTheDocument();
+    expect(
+      editor().getByText("Ficha 25 de 25 nesta seleção"),
+    ).toBeInTheDocument();
     expect(mocks.searchIndex).toHaveBeenCalledWith("", "", 24, false);
     expect(
       editor().getByRole("button", { name: "Abrir próxima ficha" }),
@@ -173,7 +175,7 @@ describe("TONART: curadoria contínua em lotes de 24", () => {
       target: { value: "Modelo 24 revisado" },
     });
     fireEvent.click(
-      editor().getByRole("button", { name: "Salvar e abrir próxima ficha →" }),
+      editor().getByRole("button", { name: "Salvar e abrir a próxima" }),
     );
     expect(
       await editor().findByRole("heading", { name: "Modelo 25" }),
@@ -198,7 +200,7 @@ describe("TONART: curadoria contínua em lotes de 24", () => {
       target: { value: "Identificação não persistida" },
     });
     fireEvent.click(
-      editor().getByRole("button", { name: "Salvar e abrir próxima ficha →" }),
+      editor().getByRole("button", { name: "Salvar e abrir a próxima" }),
     );
     await waitFor(() =>
       expect(editor().getByRole("alert")).toHaveTextContent(
@@ -214,7 +216,7 @@ describe("TONART: curadoria contínua em lotes de 24", () => {
   it("filters provisional identities and advances correctly when confirmation removes model 24", async () => {
     render(<TonartTelegramDrafts />);
     fireEvent.click(
-      screen.getByRole("button", { name: /Somente identidades provisórias/ }),
+      screen.getByRole("button", { name: /Só nomes provisórios/ }),
     );
     await waitFor(() =>
       expect(mocks.searchIndex).toHaveBeenCalledWith("", "", 0, true),
@@ -227,7 +229,7 @@ describe("TONART: curadoria contínua em lotes de 24", () => {
       target: { value: "confirmed" },
     });
     fireEvent.click(
-      editor().getByRole("button", { name: "Salvar e abrir próxima ficha →" }),
+      editor().getByRole("button", { name: "Salvar e abrir a próxima" }),
     );
     expect(
       await editor().findByRole("heading", { name: "Modelo 25" }),
@@ -252,7 +254,7 @@ describe("TONART: curadoria contínua em lotes de 24", () => {
       target: { value: "Modelo 24 revisado" },
     });
     fireEvent.click(
-      editor().getByRole("button", { name: "Salvar e abrir próxima ficha →" }),
+      editor().getByRole("button", { name: "Salvar e abrir a próxima" }),
     );
     await waitFor(() =>
       expect(editor().getByRole("alert")).toHaveTextContent(

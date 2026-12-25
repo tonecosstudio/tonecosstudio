@@ -1,0 +1,301 @@
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
+import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
+import { ChooseButton, ModelCard } from "@/components/home-rank/ModelCard";
+import { RankChrome } from "@/components/home-rank/RankChrome";
+import { ModelCollections } from "@/components/home-rank/ModelCollections";
+import { SizeTool } from "@/components/home-rank/SizeTool";
+import { WishButton } from "@/components/home-rank/WishButton";
+import { SelectionBar } from "@/components/home-rank/SelectionBar";
+import {
+  homeRankCharacterPath,
+  homeRankCatalogPath,
+  homeRankModelPath,
+  PUBLIC_ROUTES,
+} from "@/config/routes";
+import { BRAND_NAME } from "@/config/brand";
+import { useCatalogGateway } from "@/hooks/useCatalogGateway";
+import type { PublicCatalogDetail } from "@/services/catalog/public-catalog-gateway";
+
+const GALLERY_LIMIT = 24;
+
+function Gallery({ model }: { model: PublicCatalogDetail }) {
+  const gateway = useCatalogGateway()!;
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const gallery = useQuery({
+    queryKey: ["home-rank-gallery", model.slug, model.galleryVersion],
+    queryFn: ({ signal }) =>
+      gateway.listGallery(
+        model.slug,
+        {
+          version: model.galleryVersion,
+          limit: GALLERY_LIMIT,
+          expectedTotal: model.imageCount,
+          expectedCoverStorageKey: model.coverStorageKey,
+        },
+        signal,
+      ),
+    enabled: model.galleryVersion > 0,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  // Sem galeria (ou se ela falhar), a capa publicada continua valendo.
+  const images = gallery.data?.items ?? [];
+  const active = images.find((image) => image.id === activeId) ?? images[0];
+  const keys = active
+    ? [
+        active.variantKeys.detail,
+        active.variantKeys.card,
+        active.variantKeys.thumb,
+      ].filter((key): key is string => key !== null)
+    : [];
+  const name = catalogModelDisplayName(model);
+  // A miniatura já está na página: segura o lugar enquanto a foto grande chega.
+  const preview = gateway.mediaUrl(active?.variantKeys.thumb ?? null);
+
+  return (
+    <div className="hr-gallery">
+      <div
+        className="hr-gallery-main"
+        style={preview ? { backgroundImage: `url("${preview}")` } : undefined}
+        onPointerMove={(event) => {
+          if (event.pointerType === "touch") return;
+          const box = event.currentTarget.getBoundingClientRect();
+          event.currentTarget.style.setProperty(
+            "--zx",
+            `${((event.clientX - box.left) / box.width) * 100}%`,
+          );
+          event.currentTarget.style.setProperty(
+            "--zy",
+            `${((event.clientY - box.top) / box.height) * 100}%`,
+          );
+        }}
+      >
+        <CanonicalCatalogImage
+          src={gateway.mediaUrl(keys[0] ?? model.coverStorageKey)}
+          fallbackSrc={gateway.mediaUrl(keys[1] ?? null)}
+          alt={`Referência visual de ${name}`}
+          loading="eager"
+          fetchPriority="high"
+          imageClassName="h-full w-full object-contain"
+        />
+      </div>
+      {images.length > 1 && (
+        <div className="hr-thumbs" role="group" aria-label="Fotos da peça">
+          {images.map((image, index) => (
+            <button
+              key={image.id}
+              type="button"
+              aria-label={`Foto ${index + 1} de ${images.length}`}
+              aria-pressed={image.id === active?.id}
+              onClick={() => setActiveId(image.id)}
+            >
+              <CanonicalCatalogImage
+                src={gateway.mediaUrl(
+                  image.variantKeys.thumb ?? image.variantKeys.card,
+                )}
+                alt=""
+                imageClassName="h-full w-full object-cover"
+                fallbackLabel=""
+              />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function RankModelPage() {
+  const { slug = "" } = useParams<{ slug: string }>();
+  const gateway = useCatalogGateway();
+  const query = useQuery({
+    queryKey: ["home-rank-model", slug],
+    queryFn: ({ signal }) => gateway!.getModel(slug, signal),
+    enabled: gateway !== null,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  const model = query.data;
+  const versions = useQuery({
+    queryKey: ["home-rank-other-versions", model?.name, model?.franchiseSlug],
+    queryFn: ({ signal }) =>
+      gateway!.listCharacterModels(
+        { name: model!.name, franchiseSlug: model!.franchiseSlug, limit: 5 },
+        signal,
+      ),
+    enabled: model !== undefined,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const others = (versions.data?.items ?? [])
+    .filter((item) => item.id !== model?.id)
+    .slice(0, 4);
+  const siblings = useQuery({
+    queryKey: ["home-rank-same-franchise", model?.franchiseSlug],
+    queryFn: ({ signal }) =>
+      gateway!.listPage({ franchise: model!.franchiseSlug, limit: 12 }, signal),
+    enabled: model !== undefined && versions.isSuccess && others.length === 0,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const related = (siblings.data?.items ?? [])
+    .filter((item) => item.id !== model?.id)
+    .slice(0, 4);
+  const restricted =
+    query.error instanceof Error &&
+    query.error.message === "catalog_model_media_restricted";
+  const name = model ? catalogModelDisplayName(model) : "Peça do catálogo";
+
+  return (
+    <RankChrome
+      rank="S"
+      title={model ? `${name} — ${BRAND_NAME}` : name}
+      // Mesmos dados que `api/modelo-shell.js` serve ao Google.
+      description={
+        model?.description?.trim()
+          ? model.description
+          : "Ficha do modelo publicado no catálogo TONART Studio."
+      }
+      image={(model && gateway?.mediaUrl(model.coverStorageKey)) ?? undefined}
+      url={model ? homeRankModelPath(model.slug) : undefined}
+      type={model ? "product" : undefined}
+      noindex={query.isError}
+    >
+      <section className="hr-section hr-detail">
+        <div className="hr-wrap">
+          <Link className="hr-link hr-back" to={PUBLIC_ROUTES.homeRankCatalog}>
+            Voltar ao catálogo
+          </Link>
+          {model ? (
+            <div className="hr-detail-grid">
+              <Gallery key={model.id} model={model} />
+              <div className="hr-detail-info">
+                <h1>{name}</h1>
+                <p className="hr-lead">
+                  <Link
+                    className="hr-link"
+                    to={homeRankCatalogPath({
+                      category: model.categorySlug,
+                      franchise: model.franchiseSlug,
+                    })}
+                  >
+                    {model.franchise}
+                  </Link>
+                </p>
+                {model.description && <p>{model.description}</p>}
+                <dl className="hr-summary">
+                  <div>
+                    <dt>Tamanho</dt>
+                    <dd>Por escala ou por altura, você escolhe</dd>
+                  </div>
+                  <div>
+                    <dt>Acabamento</dt>
+                    <dd>Pintura à mão ou sem pintura</dd>
+                  </div>
+                  {model.heightCm ? (
+                    <div>
+                      <dt>Altura da estatueta</dt>
+                      <dd>{model.heightCm.toLocaleString("pt-BR")} cm</dd>
+                    </div>
+                  ) : null}
+                  <div>
+                    <dt>Preço</dt>
+                    <dd>Sob orçamento</dd>
+                  </div>
+                  <div>
+                    <dt>Código</dt>
+                    <dd>{model.code}</dd>
+                  </div>
+                </dl>
+                <ChooseButton
+                  model={model}
+                  className="hr-button hr-choose-big"
+                />
+                <WishButton model={model} label />
+                <ModelCollections model={model} />
+                <p className="hr-note">
+                  A imagem é uma referência. A peça final pode variar conforme
+                  escala e acabamento.
+                </p>
+              </div>
+            </div>
+          ) : query.isError || gateway === null ? (
+            <div className="hr-empty" role="alert">
+              <p>
+                {restricted
+                  ? "Esta peça está em revisão e não pode ser mostrada agora."
+                  : "Não conseguimos abrir esta peça. Ela pode ter saído do catálogo."}
+              </p>
+              {!restricted && gateway && (
+                <button
+                  type="button"
+                  className="hr-button"
+                  onClick={() => void query.refetch()}
+                >
+                  Tentar de novo
+                </button>
+              )}
+            </div>
+          ) : (
+            <p role="status">Abrindo a peça…</p>
+          )}
+        </div>
+      </section>
+      {model && <SizeTool key={model.slug} pieceCm={model.heightCm} />}
+      {model && gateway && others.length > 0 && (
+        <section className="hr-section" aria-labelledby="hr-others">
+          <div className="hr-wrap">
+            <div className="hr-head">
+              <h2 id="hr-others">Outras versões</h2>
+              <Link className="hr-link" to={homeRankCharacterPath(model.slug)}>
+                Ver todas
+              </Link>
+            </div>
+            <ul className="hr-models">
+              {others.map((item) => (
+                <ModelCard
+                  key={item.id}
+                  model={item}
+                  to={homeRankModelPath(item.slug)}
+                  mediaUrl={gateway.mediaUrl}
+                />
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+      {model && gateway && others.length === 0 && related.length > 0 && (
+        <section className="hr-section" aria-labelledby="hr-related">
+          <div className="hr-wrap">
+            <div className="hr-head">
+              <h2 id="hr-related">Mais de {model.franchise}</h2>
+              <Link
+                className="hr-link"
+                to={homeRankCatalogPath({
+                  category: model.categorySlug,
+                  franchise: model.franchiseSlug,
+                })}
+              >
+                Ver todas
+              </Link>
+            </div>
+            <ul className="hr-models">
+              {related.map((item) => (
+                <ModelCard
+                  key={item.id}
+                  model={item}
+                  to={homeRankModelPath(item.slug)}
+                  mediaUrl={gateway.mediaUrl}
+                />
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+      <SelectionBar />
+    </RankChrome>
+  );
+}

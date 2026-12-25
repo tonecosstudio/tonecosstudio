@@ -1,4 +1,3 @@
-import { APP_ROUTES } from "./routes";
 import { BRAND_NAME } from "./brand";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabase-environment";
 
@@ -50,9 +49,6 @@ export const BATCH = {
   DELIVERY_INTERVAL_DAYS:
     Number(import.meta.env.VITE_DELIVERY_INTERVAL_DAYS) || 90,
   BALANCE_PAYMENT_DAYS: Number(import.meta.env.VITE_BALANCE_PAYMENT_DAYS) || 5,
-  MONTHLY_PRODUCTION_LIMIT:
-    Number(import.meta.env.VITE_MONTHLY_PRODUCTION_LIMIT) || 20,
-  SALES_OPEN_DAY: Number(import.meta.env.VITE_SALES_OPEN_DAY) || 15,
 } as const;
 
 export const ASSETS = {
@@ -121,8 +117,6 @@ export const LOCALE = {
   TIMEZONE: import.meta.env.VITE_TIMEZONE || "America/Sao_Paulo",
 } as const;
 
-const ROUTES = APP_ROUTES;
-
 const THEME = {
   STATUS_COLORS: {
     pending: "yellow",
@@ -166,7 +160,6 @@ export default {
   SECURITY,
   ANALYTICS,
   LOCALE,
-  ROUTES,
   THEME,
   VALIDATION,
 } as const;

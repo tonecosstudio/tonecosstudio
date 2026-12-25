@@ -24,8 +24,8 @@ test("blocks Supabase reachable via a transitive chunk", () => {
 });
 test("blocks the commercial application reachable via dynamic import", () => {
   const m = base();
-  m["index.html"].dynamicImports.push("src/App.tsx");
-  m["src/App.tsx"] = { file: "assets/App-1.js" };
+  m["index.html"].dynamicImports.push("src/TonecosCommercialApp.tsx");
+  m["src/TonecosCommercialApp.tsx"] = { file: "assets/TonecosCommercialApp-1.js" };
   assert.throws(() => assertPublicMvpManifest(m), /commercial chunks/);
 });
 test("inspects compiled public chunks, not only Vite manifest filenames", () => {

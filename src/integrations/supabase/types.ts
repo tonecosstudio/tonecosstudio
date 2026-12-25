@@ -2860,6 +2860,10 @@ export type Database = {
         Args: { p_amount: number; p_quote_id: string };
         Returns: Json;
       };
+      remove_tonecos_coins_from_quote: {
+        Args: { p_quote_id: string };
+        Returns: number;
+      };
       cancel_tonart_extra_order_for_current_user: {
         Args: { p_quote_id: string };
         Returns: Json;

@@ -19,7 +19,7 @@ import {
   searchSubscriptionCatalogModels,
   type SubscriptionCatalogModel,
 } from "@/services/subscriptions/subscription-catalog-service";
-import { actionClass, panelClass } from "./CommercialPage";
+import { actionClass, panelClass } from "./tool-classes";
 
 const OFFERS_QUERY_KEY = ["admin-tonart-commercial-offers"] as const;
 const brl = new Intl.NumberFormat("pt-BR", {
@@ -97,9 +97,7 @@ function offerToForm(offer: TonartCommercialOffer): OfferForm {
 function modelName(
   model: Pick<SubscriptionCatalogModel, "name" | "variantName">,
 ) {
-  return model.variantName
-    ? `${model.name} · ${model.variantName}`
-    : model.name;
+  return model.variantName ? `${model.name}, ${model.variantName}` : model.name;
 }
 
 export default function TonartCommercialOffersAdmin() {
@@ -188,7 +186,7 @@ export default function TonartCommercialOffersAdmin() {
       {directory && !directory.commerceEnabled && (
         <div
           role="status"
-          className="rounded-sm border border-[hsl(var(--gold-accent)/0.4)] bg-[hsl(var(--gold-accent)/0.06)] p-4 text-sm text-white/80"
+          className="rounded-lg border border-[hsl(var(--gold-accent)/0.4)] bg-[hsl(var(--gold-accent)/0.06)] p-4 text-sm text-white/80"
         >
           <p className="font-semibold text-[hsl(var(--gold-accent))]">
             Checkout de produtos extras bloqueado
@@ -205,17 +203,13 @@ export default function TonartCommercialOffersAdmin() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 id="offer-editor-title" className="text-lg font-semibold">
-              {form.id
-                ? "Editar oferta comercial"
-                : "Configurar oferta comercial"}
+              {form.id ? "Editar oferta" : "Nova oferta"}
             </h3>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-white/60">
-              Cada oferta aponta para uma identidade publicada no catálogo D1.
-              Escala, acabamento, conteúdo, preço e prazo pertencem à oferta;
-              nenhum modelo ou imagem é copiado para o Supabase.
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-white/75">
+              Escolha um modelo da loja e defina escala, acabamento, preço e
+              prazo.
             </p>
           </div>
-          <Badge variant="outline">D1 + termos TONART</Badge>
         </div>
 
         {formError && (
@@ -232,8 +226,8 @@ export default function TonartCommercialOffersAdmin() {
             role="alert"
             className="mt-5 border border-red-500/40 p-4 text-sm text-red-100"
           >
-            Não foi possível consultar as ofertas no backend. Não trate uma
-            falha de conexão como catálogo vazio.
+            Não foi possível carregar as ofertas agora. As que já existem
+            continuam valendo.
             <Button
               className="ml-3"
               variant="outline"
@@ -266,12 +260,12 @@ export default function TonartCommercialOffersAdmin() {
                 placeholder="Buscar por nome, variante ou franquia"
               />
               {search.trim().length < 3 && !form.catalogModelSlug && (
-                <p className="text-xs text-white/45">
-                  Digite ao menos 3 caracteres para buscar no catálogo oficial.
+                <p className="text-xs text-white/75">
+                  Digite ao menos 3 letras.
                 </p>
               )}
               {searchQuery.isLoading && (
-                <p role="status" className="text-xs text-white/55">
+                <p role="status" className="text-xs text-white/75">
                   Buscando no catálogo...
                 </p>
               )}
@@ -282,7 +276,7 @@ export default function TonartCommercialOffersAdmin() {
               )}
               {searchResults.length > 0 && (
                 <ul
-                  className="max-h-64 space-y-2 overflow-auto rounded-sm border border-white/15 p-2"
+                  className="max-h-64 space-y-2 overflow-auto rounded-lg border border-white/15 p-2"
                   aria-label="Modelos publicados"
                 >
                   {searchResults.map((model) => (
@@ -290,22 +284,22 @@ export default function TonartCommercialOffersAdmin() {
                       <button
                         type="button"
                         onClick={() => chooseModel(model)}
-                        className="flex min-h-14 w-full items-center gap-3 rounded-sm px-2 py-2 text-left hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--gold-accent))]"
+                        className="flex min-h-14 w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--gold-accent))]"
                       >
                         {model.imageUrl && (
                           <img
                             src={model.imageUrl}
                             alt=""
                             loading="lazy"
-                            className="h-12 w-12 rounded-sm object-cover"
+                            className="h-12 w-12 rounded-lg object-cover"
                           />
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium">
                             {modelName(model)}
                           </span>
-                          <span className="mt-1 block truncate text-xs text-white/50">
-                            {model.franchise} · {model.slug}
+                          <span className="mt-1 block truncate text-xs text-white/75">
+                            {model.franchise}
                           </span>
                         </span>
                         <span className="text-xs text-[hsl(var(--gold-accent))]">
@@ -322,7 +316,7 @@ export default function TonartCommercialOffersAdmin() {
                     <img
                       src={editingModel.imageUrl}
                       alt=""
-                      className="h-14 w-14 rounded-sm object-cover"
+                      className="h-14 w-14 rounded-lg object-cover"
                     />
                   )}
                   <div className="min-w-0 flex-1">
@@ -331,13 +325,13 @@ export default function TonartCommercialOffersAdmin() {
                         ? modelName(editingModel)
                         : form.catalogModelSlug}
                     </p>
-                    <p className="mt-1 break-all text-xs text-white/50">
-                      Slug canônico: {form.catalogModelSlug}
+                    <p className="mt-1 break-all text-xs text-white/75">
+                      Código: {form.catalogModelSlug}
                     </p>
                   </div>
                   <button
                     type="button"
-                    className="text-sm text-white/65 underline underline-offset-4"
+                    className="text-sm text-white/75 underline underline-offset-4"
                     onClick={() =>
                       setForm((current) => ({
                         ...current,
@@ -364,7 +358,7 @@ export default function TonartCommercialOffersAdmin() {
                       scale: event.target.value as OfferForm["scale"],
                     }))
                   }
-                  className="min-h-11 w-full rounded-sm border border-white/20 bg-black px-3 py-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--gold-accent))]"
+                  className="min-h-11 w-full rounded-lg border border-white/20 bg-black/25 px-3 py-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--gold-accent))]"
                 >
                   <option value="">Selecione a escala</option>
                   <option value="1/10">1/10</option>
@@ -383,7 +377,7 @@ export default function TonartCommercialOffersAdmin() {
                       finishing: event.target.value as OfferForm["finishing"],
                     }))
                   }
-                  className="min-h-11 w-full rounded-sm border border-white/20 bg-black px-3 py-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--gold-accent))]"
+                  className="min-h-11 w-full rounded-lg border border-white/20 bg-black/25 px-3 py-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--gold-accent))]"
                 >
                   <option value="">Selecione o acabamento</option>
                   <option value="painted">Pintado</option>
@@ -407,8 +401,8 @@ export default function TonartCommercialOffersAdmin() {
                     contentsDescription: event.target.value,
                   }))
                 }
-                placeholder="Descreva somente os itens realmente incluídos."
-                className="min-h-28 w-full rounded-sm border border-white/20 bg-black/20 px-3 py-2 text-sm text-white outline-none placeholder:text-white/30 focus:border-[hsl(var(--gold-accent))]"
+                placeholder="Ex.: estatueta pintada e base."
+                className="min-h-28 w-full rounded-lg border border-white/20 bg-black/25 px-3 py-2 text-sm text-white outline-none placeholder:text-white/75 focus:border-[hsl(var(--gold-accent))]"
               />
             </div>
             <div className="space-y-2">
@@ -426,8 +420,8 @@ export default function TonartCommercialOffersAdmin() {
                     deliveryTerms: event.target.value,
                   }))
                 }
-                placeholder="Informe o prazo real de produção/postagem validado pela operação."
-                className="min-h-28 w-full rounded-sm border border-white/20 bg-black/20 px-3 py-2 text-sm text-white outline-none placeholder:text-white/30 focus:border-[hsl(var(--gold-accent))]"
+                placeholder="Ex.: 60 dias para produzir e postar."
+                className="min-h-28 w-full rounded-lg border border-white/20 bg-black/25 px-3 py-2 text-sm text-white outline-none placeholder:text-white/75 focus:border-[hsl(var(--gold-accent))]"
               />
             </div>
           </div>
@@ -445,7 +439,7 @@ export default function TonartCommercialOffersAdmin() {
                     itemPriceBrl: event.target.value,
                   }))
                 }
-                placeholder="Preço validado"
+                placeholder="Ex.: 300,00"
               />
             </label>
             <label className="space-y-2 text-sm">
@@ -459,7 +453,7 @@ export default function TonartCommercialOffersAdmin() {
                     shippingAmountBrl: "",
                   }))
                 }
-                className="min-h-11 w-full rounded-sm border border-white/20 bg-black px-3 py-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--gold-accent))]"
+                className="min-h-11 w-full rounded-lg border border-white/20 bg-black/25 px-3 py-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[hsl(var(--gold-accent))]"
               >
                 <option value="quote_required">
                   Calcular e informar antes do pagamento
@@ -486,9 +480,9 @@ export default function TonartCommercialOffersAdmin() {
             )}
           </div>
 
-          <fieldset className="grid gap-3 rounded-sm border border-white/15 p-4 sm:grid-cols-2">
-            <legend className="px-2 text-xs font-medium text-white/65">
-              Benefícios configurados por oferta
+          <fieldset className="grid gap-3 rounded-lg border border-white/15 p-4 sm:grid-cols-2">
+            <legend className="px-2 text-xs font-medium text-white/75">
+              Benefícios
             </legend>
             <label className="flex min-h-11 items-start gap-3 text-sm">
               <input
@@ -504,9 +498,8 @@ export default function TonartCommercialOffersAdmin() {
               />
               <span>
                 <span className="block font-medium">Aceita Coins na peça</span>
-                <span className="mt-1 block text-xs leading-5 text-white/50">
-                  Frete nunca é pago com Coins. O checkout ainda precisa ser
-                  conectado ao ledger.
+                <span className="mt-1 block text-xs leading-5 text-white/75">
+                  O frete não entra.
                 </span>
               </span>
             </label>
@@ -524,11 +517,10 @@ export default function TonartCommercialOffersAdmin() {
               />
               <span>
                 <span className="block font-medium">
-                  Elegível ao desconto de assinante
+                  Desconto para assinante
                 </span>
-                <span className="mt-1 block text-xs leading-5 text-white/50">
-                  O desconto proposto só se aplica a contrato elegível; não
-                  acumula com outra promoção.
+                <span className="mt-1 block text-xs leading-5 text-white/75">
+                  Não soma com outra promoção.
                 </span>
               </span>
             </label>
@@ -548,7 +540,7 @@ export default function TonartCommercialOffersAdmin() {
                   }
                   placeholder="5"
                 />
-                <span className="block text-xs leading-5 text-white/50">
+                <span className="block text-xs leading-5 text-white/75">
                   5% é a proposta documentada e inicial. O percentual permanece
                   configurável; esta edição não libera vendas.
                 </span>
@@ -612,9 +604,8 @@ export default function TonartCommercialOffersAdmin() {
             <h3 id="offer-directory-title" className="text-lg font-semibold">
               Ofertas cadastradas
             </h3>
-            <p className="mt-2 text-sm text-white/55">
-              Termos comerciais são snapshots independentes da identidade
-              publicada no catálogo.
+            <p className="mt-2 text-sm text-white/75">
+              O que já está pronto para a loja.
             </p>
           </div>
           <Button
@@ -626,11 +617,11 @@ export default function TonartCommercialOffersAdmin() {
           </Button>
         </div>
         {offersQuery.isLoading ? (
-          <p role="status" className="mt-5 text-sm text-white/60">
+          <p role="status" className="mt-5 text-sm text-white/75">
             Carregando ofertas...
           </p>
         ) : (directory?.rows.length ?? 0) === 0 ? (
-          <p className="mt-5 rounded-sm border border-dashed border-white/20 p-5 text-sm leading-6 text-white/60">
+          <p className="mt-5 rounded-lg border border-dashed border-white/20 p-5 text-sm leading-6 text-white/75">
             Nenhuma oferta foi cadastrada. Os valores não são importados do
             catálogo e não há preços ou prazos de demonstração.
           </p>
@@ -662,15 +653,15 @@ export default function TonartCommercialOffersAdmin() {
                       </Badge>
                     )}
                   </div>
-                  <p className="mt-2 text-sm text-white/60">
-                    {offer.scale} ·{" "}
-                    {offer.finishing === "painted" ? "Pintado" : "Sem pintura"}{" "}
-                    · {brl.format(offer.itemPriceBrl)} pela peça ·{" "}
+                  <p className="mt-2 text-sm text-white/75">
+                    {offer.scale},{" "}
+                    {offer.finishing === "painted" ? "pintado" : "sem pintura"},{" "}
+                    {brl.format(offer.itemPriceBrl)} pela peça,{" "}
                     {offer.shippingMode === "fixed"
                       ? `frete ${brl.format(offer.shippingAmountBrl ?? 0)}`
                       : "frete informado antes do pagamento"}
                   </p>
-                  <p className="mt-1 text-xs text-white/45">
+                  <p className="mt-1 text-xs text-white/75">
                     Atualizada em {dates.format(new Date(offer.updatedAt))}
                   </p>
                 </div>

@@ -54,7 +54,12 @@ let slot: {
  * throws: an unconfigured gateway or a media hold simply leaves the slot
  * empty and the page keeps its previous behaviour.
  */
-export function startLandingRecentPrefetch(): void {
+export function startLandingRecentPrefetch({
+  covers = LANDING_PRELOAD_COVER_COUNT,
+}: {
+  /** Covers above the fold. The new home opens with its own art, so it warms none. */
+  covers?: number;
+} = {}): void {
   if (slot) return;
   if (typeof window === "undefined") return;
   try {
@@ -78,7 +83,7 @@ export function startLandingRecentPrefetch(): void {
       .then((models) => {
         const firstCovers = models
           .filter((model) => !HOME_EXCLUDED_MODEL_IDS.has(model.id))
-          .slice(0, LANDING_PRELOAD_COVER_COUNT);
+          .slice(0, covers);
         for (const model of firstCovers) {
           preloadCatalogImage(gateway.mediaUrl(model.coverStorageKey));
         }
