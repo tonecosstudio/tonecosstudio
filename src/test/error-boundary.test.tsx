@@ -40,8 +40,8 @@ describe("ErrorBoundary", () => {
       </ErrorBoundary>,
     );
 
-    expect(screen.getByText("Algo deu errado")).toBeInTheDocument();
-    expect(screen.getByText(/Ocorreu um erro inesperado/)).toBeInTheDocument();
+    expect(screen.getByText("Essa tela não abriu")).toBeInTheDocument();
+    expect(screen.getByText(/continuam salvos/)).toBeInTheDocument();
   });
 
   it("should show action buttons in fallback UI", () => {
@@ -51,9 +51,8 @@ describe("ErrorBoundary", () => {
       </ErrorBoundary>,
     );
 
-    expect(screen.getByText("Tentar Novamente")).toBeInTheDocument();
-    expect(screen.getByText("Recarregar Página")).toBeInTheDocument();
-    expect(screen.getByText("Página Inicial")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Recarregar a página" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ir para o início" })).toHaveAttribute("href", "/");
   });
 
   it("should call onError callback when error occurs", () => {
@@ -82,7 +81,7 @@ describe("ErrorBoundary", () => {
     );
 
     expect(screen.getByText("Custom Fallback UI")).toBeInTheDocument();
-    expect(screen.queryByText("Algo deu errado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Essa tela não abriu")).not.toBeInTheDocument();
   });
 
   it("should show error details in development mode", () => {
@@ -134,7 +133,7 @@ describe("Error Boundary Integration", () => {
       </ErrorBoundary>,
     );
 
-    expect(screen.getByText("Algo deu errado")).toBeInTheDocument();
+    expect(screen.getByText("Essa tela não abriu")).toBeInTheDocument();
   });
 
   it("should not catch errors from sibling components", () => {
@@ -154,7 +153,7 @@ describe("Error Boundary Integration", () => {
     render(<SiblingComponents />);
 
     // Primeiro boundary mostra erro
-    expect(screen.getByText("Algo deu errado")).toBeInTheDocument();
+    expect(screen.getByText("Essa tela não abriu")).toBeInTheDocument();
 
     // Segundo boundary funciona normalmente
     expect(screen.getByText("Working Component")).toBeInTheDocument();
@@ -197,14 +196,14 @@ describe("Error Boundary Edge Cases", () => {
     render(<ErrorBoundary>{null}</ErrorBoundary>);
 
     // Não deve lançar erro
-    expect(screen.queryByText("Algo deu errado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Essa tela não abriu")).not.toBeInTheDocument();
   });
 
   it("should handle undefined children", () => {
     render(<ErrorBoundary>{undefined}</ErrorBoundary>);
 
     // Não deve lançar erro
-    expect(screen.queryByText("Algo deu errado")).not.toBeInTheDocument();
+    expect(screen.queryByText("Essa tela não abriu")).not.toBeInTheDocument();
   });
 
   it("should handle multiple children", () => {
@@ -231,7 +230,7 @@ describe("Error Boundary Edge Cases", () => {
     );
 
     // Error boundary captura o erro
-    expect(screen.getByText("Algo deu errado")).toBeInTheDocument();
+    expect(screen.getByText("Essa tela não abriu")).toBeInTheDocument();
 
     // Outros children não são renderizados
     expect(screen.queryByText("Child 1")).not.toBeInTheDocument();
