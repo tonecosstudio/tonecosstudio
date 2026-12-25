@@ -108,6 +108,25 @@ const CHUNK_SIZE = 20000;
 // at the clamp.
 const GROUPED_PAGE_SIZE = 60;
 
+// O banco grátis às vezes corta uma leitura pesada por tempo. Só esse tipo de
+// falha passageira é repetido; resposta errada continua derrubando o build.
+const RETRY_WAITS_MS = [2000, 5000, 10000, 20000, 30000];
+const isTransient = (status) => status === 429 || status >= 500;
+
+export async function fetchWithRetry(fetcher, url, init, waits = RETRY_WAITS_MS) {
+  for (let attempt = 0; ; attempt += 1) {
+    const last = attempt >= waits.length;
+    try {
+      const response = await fetcher(url, init);
+      if (last || !isTransient(response.status)) return response;
+    } catch (error) {
+      if (last) throw error;
+    }
+    console.warn(`Catalog sitemap: leitura demorou, tentando de novo (${attempt + 1} de ${waits.length})`);
+    await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
+  }
+}
+
 export function escapeXml(value) {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -169,7 +188,7 @@ function resolvePublicCatalogRead(env) {
 }
 
 async function readPublicPage(read, fetcher, resource, params) {
-  const response = await fetcher(read.base + "/rest/v1/" + resource + "?" + params, {
+  const response = await fetchWithRetry(fetcher, read.base + "/rest/v1/" + resource + "?" + params, {
     method: "GET",
     headers: {
       Accept: "application/json",
@@ -256,7 +275,7 @@ async function readAllValues(read, fetcher, resource, extraParams, order) {
 async function readGroupedPage(read, fetcher, cursor) {
   const body = { p_limit: GROUPED_PAGE_SIZE };
   if (cursor !== null) body.p_cursor = cursor;
-  const response = await fetcher(read.base + "/rest/v1/rpc/public_catalog_grouped_page", {
+  const response = await fetchWithRetry(fetcher, read.base + "/rest/v1/rpc/public_catalog_grouped_page", {
     method: "POST",
     headers: {
       Accept: "application/json",

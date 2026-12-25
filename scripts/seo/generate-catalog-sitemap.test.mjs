@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
-import { generateCatalogSitemap } from "./generate-catalog-sitemap.mjs";
+import { fetchWithRetry, generateCatalogSitemap } from "./generate-catalog-sitemap.mjs";
 
 const env = {
   VITE_SUPABASE_URL: "https://example.supabase.co",
@@ -380,4 +380,19 @@ test("a short read against the reported count fails closed", async () => {
       /stopped at 1 of 2 rows/,
     );
   });
+});
+
+test("leitura que passa do tempo é repetida; recusa de verdade, não", async () => {
+  let calls = 0;
+  const slow = async () => new Response("", { status: (calls += 1) < 3 ? 500 : 200 });
+  assert.equal((await fetchWithRetry(slow, "x", {}, [0, 0, 0])).status, 200);
+  assert.equal(calls, 3);
+  calls = 0;
+  const denied = async () => new Response("", { status: ((calls += 1), 403) });
+  assert.equal((await fetchWithRetry(denied, "x", {}, [0, 0])).status, 403);
+  assert.equal(calls, 1);
+  calls = 0;
+  const down = async () => new Response("", { status: ((calls += 1), 503) });
+  assert.equal((await fetchWithRetry(down, "x", {}, [0, 0])).status, 503);
+  assert.equal(calls, 3);
 });
