@@ -45,3 +45,6 @@ coverage
 *.sln
 *.sw?
 .env*.local
+
+# Estado local da Cloudflare
+.wrangler/
