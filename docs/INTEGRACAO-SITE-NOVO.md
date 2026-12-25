@@ -58,12 +58,13 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   aplicados a partir de `supabase/templates/`; mudou o arquivo, reaplicar no
   painel. Nova senha testada: entregue. Limite inicial de 30 e-mails por hora.
   Os outros avisos do Auth continuam no modelo padrão.
-- Avisos de pedido por e-mail: prontos no repositório, ainda **não ligados**.
-  Ordem: (1) aplicar `20261225120000_tonart_order_emails.sql` depois de publicar
-  a função `tonart-order-emails` (sem JWT, não recebe conteúdo); (2) gravar nos
-  segredos das Edge Functions `EMAIL_API_KEY` (Resend, só envio, só
-  `tonartstudio.com.br`), `EMAIL_FROM=contato@tonartstudio.com.br` e
-  `EMAIL_FROM_NAME=Tonart`. Os textos nascem na migration, junto com o aviso do
+- Avisos de pedido por e-mail (25/12/2026): `20261225120000_tonart_order_emails.sql`
+  aplicada, função `tonart-order-emails` publicada e segredos `EMAIL_API_KEY`,
+  `EMAIL_FROM` e `EMAIL_FROM_NAME` gravados. Envio testado pelo painel do
+  Supabase: funciona. Falta desligar "Verify JWT" nessa função (o
+  `supabase/config.toml` já diz `verify_jwt = false`), com o ok do dono: até lá o
+  banco não consegue chamá-la e os avisos ficam na fila.
+  Os textos nascem na migration, junto com o aviso do
   sininho; o desenho fica em `supabase/functions/_shared/order-email-template.ts`.
   Os botões usam `SITE_URL`: antes do lançamento, abrem o site antigo.
 - O projeto está no plano gratuito, com o período de tolerância encerrado: se
