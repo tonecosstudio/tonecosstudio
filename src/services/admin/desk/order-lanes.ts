@@ -11,7 +11,7 @@ export type DeskOrder = {
   createdAt: string;
   status: string;
   title: string;
-  items: Array<{ slug: string; quantity: number }>;
+  items: Array<{ slug: string; name: string; quantity: number }>;
   notes: string | null;
   scale: string;
   finishing: string;

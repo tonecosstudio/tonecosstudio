@@ -359,7 +359,7 @@ export default function TonartAdminCatalogReview() {
     <section aria-label="Revisão do catálogo">
       <h3 className="text-lg font-semibold">Catálogo de modelos</h3>
       <p className="mt-3 max-w-3xl text-sm leading-6 text-white/75">
-        Os mesmos modelos que o cliente vê na loja, 12 por página.
+        Os mesmos modelos que o cliente vê na loja.
       </p>
       <form
         onSubmit={submit}
@@ -432,7 +432,7 @@ export default function TonartAdminCatalogReview() {
           {visible.length === 0 ? (
             <p className="mt-5 border border-white/15 p-5 text-sm text-white/75">
               {onlyWithoutCover
-                ? "Nenhum modelo sem chave de capa nesta página."
+                ? "Nenhum modelo sem capa nesta página."
                 : "Nenhum modelo publicável nesta página. Confira os filtros ou avance se houver outra página."}
             </p>
           ) : (
@@ -470,8 +470,8 @@ export default function TonartAdminCatalogReview() {
                       </td>
                       <td className="py-4 pr-3 text-xs">
                         {model.coverStorageKey
-                          ? "Chave cadastrada"
-                          : "Sem chave de capa"}
+                          ? "Com capa"
+                          : "Sem capa"}
                       </td>
                       <td className="py-4 text-right">
                         <button
@@ -674,8 +674,8 @@ export default function TonartAdminCatalogReview() {
               <p className="mt-2 text-sm text-white/75">
                 Capa no índice:{" "}
                 {review.model.coverStorageKey
-                  ? "chave cadastrada"
-                  : "sem chave de capa"}
+                  ? "com capa"
+                  : "sem capa"}
                 . Versão da galeria: {review.model.galleryVersion}.
               </p>
               {review.gallery && review.gallery.items.length > 0 && (

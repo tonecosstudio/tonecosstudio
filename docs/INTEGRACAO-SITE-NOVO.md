@@ -32,6 +32,24 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
    administrador. Escolher fotos para a Black Friday ficou sem botão no
    catálogo novo; o serviço pronto é `addPromotionImage`.
 
+### Achados do teste real de 24/12/2026 (prévia, contas reais)
+
+- Funcionou: cadastro, login, pedido por altura, conta do cliente, resposta com
+  valor no painel e todas as telas do painel.
+- `admin-rpc` recusa a origem da prévia. Por isso cobrar, confirmar pagamento e
+  ofertas não rodam nela. Liberar o endereço da prévia em `ALLOWED_ORIGINS`
+  (segredo das Edge Functions) ou testar no domínio oficial.
+- Worker do catálogo na Cloudflare: `/api/admin/telegram-drafts/*` responde
+  `admin_required` a um administrador válido (conferir `ADMIN_SUPABASE_URL` e
+  `ADMIN_SUPABASE_ANON_KEY`, que devem ser do projeto em uso), e
+  `/api/admin/promotions/blackfriday` responde 404 (publicar a versão atual e a
+  migration `0054`).
+- E-mails de cadastro saem no modelo padrão do Supabase. Aplicar
+  `supabase/templates/*.html` no painel e ligar SMTP com o domínio da loja.
+- Reserva com entrada: em produção só aparece no pedido com
+  `VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE=true`. Sem ela, a loja explica a
+  entrada, mas todo pedido nasce com pagamento integral.
+
 ## Cuidados
 
 - O painel antigo saiu. Todo endereço `/admin/...` leva à página equivalente

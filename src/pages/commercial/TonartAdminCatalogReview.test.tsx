@@ -231,7 +231,7 @@ describe("TONART canonical admin catalog review", () => {
       await screen.findByRole("heading", { name: "Galeria: Modelo sem capa" }),
     ).toBeInTheDocument();
     expect(mocks.listGallery).not.toHaveBeenCalled();
-    expect(screen.getAllByText(/sem chave de capa/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/sem capa/i).length).toBeGreaterThan(0);
   });
 
   it("fetches at most six gallery records and reuses approved low-resolution URLs", async () => {

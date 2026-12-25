@@ -21,6 +21,7 @@ import { getTonartAdminOverview, type TonartAdminCoinEntry } from "@/services/ad
 import { creditTonecosCoins, reverseTonecosCoinEntry } from "@/services/coins/tonecos-coins-service";
 import { addExampleCoins, exampleCoinsUsed, patchExampleOrder, setExampleCoinsUsed } from "@/services/collector/account-example";
 import { addExamplePiece, getMyCollectorCard, type CollectorPiece, type OrderProgress } from "@/services/collector/collector-service";
+import { loadPieceNames, nameFromSlug } from "@/services/quotes/order-pieces";
 import { depositForPrice, fetchDepositTiers, standardDepositTiers } from "@/services/pricing/deposit-tiers";
 import type { ProductionStage } from "@/types/production";
 import { deskExample } from "./desk-example";
@@ -96,9 +97,6 @@ async function loadCoinsUsed(ids: string[]): Promise<Map<string, number>> {
   return used;
 }
 
-const titleOf = (items: DeskOrder["items"]) =>
-  items.map((item) => item.slug.replace(/-/g, " ").replace(/^./, (letter) => letter.toUpperCase())).join(", ");
-
 export async function loadDesk(): Promise<DeskOrder[]> {
   if (isDeskExample()) {
     return structuredClone(deskExample().orders).map((order) => {
@@ -122,7 +120,12 @@ export async function loadDesk(): Promise<DeskOrder[]> {
   const progress = await deskRpc<OrderProgress[]>("admin_order_progress").catch(() => [] as OrderProgress[]);
   const paymentOf = new Map(payments.map((item) => [item.id, item]));
   const progressOf = new Map(progress.map((item) => [item.quoteId, item]));
+  // Pedidos encerrados não gastam consulta: ficam com o nome tirado do endereço.
+  const names = await loadPieceNames(
+    quotes.filter((quote) => quote.status !== "archived").flatMap((quote) => quote.items.map((item) => item.slug)),
+  );
   return quotes.map((quote) => {
+    const items = quote.items.map((item) => ({ ...item, name: names.get(item.slug) ?? nameFromSlug(item.slug) }));
     const payment = paymentOf.get(quote.id);
     const own = progressOf.get(quote.id);
     return {
@@ -134,8 +137,8 @@ export async function loadDesk(): Promise<DeskOrder[]> {
       postalCode: quote.postalCode,
       createdAt: quote.createdAt,
       status: quote.status,
-      title: titleOf(quote.items),
-      items: quote.items,
+      title: items.map((item) => item.name).join(", "),
+      items,
       notes: quote.notes,
       scale: quote.scale,
       finishing: quote.finishing,

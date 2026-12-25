@@ -22,6 +22,7 @@ import {
   validatePaymentVoucher,
 } from "@/services/payments/payment-voucher-storage-service";
 import { loadCatalogQuoteHistory } from "@/services/quotes/catalog-quote-history-service";
+import { finishText } from "@/services/quotes/order-pieces";
 import { CardPrice } from "../CardPrice";
 import { formatMoney } from "../ranks";
 import { orderView, type OrderView } from "./order-status";
@@ -30,7 +31,6 @@ import { paymentStep } from "./payment-step";
 import { accountPath } from "./sections";
 import { UseCoins } from "./UseCoins";
 
-const FINISH: Record<string, string> = { pintado: "Pintada à mão", painted: "Pintada à mão", "sem pintura": "Sem pintura", unpainted: "Sem pintura" };
 const PAY_TITLE = { deposit: "Pague a entrada para reservar", final: "Pague o restante", full: "Pague seu pedido" } as const;
 
 function CopyKey({ value }: { value: string }) {
@@ -364,7 +364,7 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
               </div>
               <div>
                 <dt>Acabamento</dt>
-                <dd>{FINISH[finish] ?? "A combinar"}</dd>
+                <dd>{finishText(finish)}</dd>
               </div>
               <div>
                 <dt>Número</dt>

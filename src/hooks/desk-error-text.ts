@@ -3,6 +3,7 @@ import { tonecosCoinsErrorText } from "@/services/coins/tonecos-coins-error-text
 
 const MESSAGES: Record<string, string> = {
   DESK_MIGRATION_MISSING: "Esta função depende da atualização do banco, que está pronta mas ainda não foi aplicada.",
+  "Failed to send a request to the Edge Function": "O servidor não aceitou esta ação. Confira sua internet. Na versão de teste, ela só funciona com o endereço liberado no Supabase.",
   ORDER_NOT_PAID: "Este pedido ainda não tem pagamento confirmado.",
   ORDER_BALANCE_OPEN: "Falta receber o restante antes de enviar.",
   VOUCHER_NOT_FOUND: "O comprovante não abriu. Tente de novo ou peça outro ao cliente.",

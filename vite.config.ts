@@ -168,10 +168,11 @@ export default defineConfig(async ({ mode, command }) => {
       Object.assign(process.env, STORE_SUPABASE);
     }
   }
-  // A prévia da Vercel já abre as contas de clientes, para testar a compra
+  // A prévia da Vercel já abre as contas e a reserva com entrada, para testar a compra
   // inteira. Em produção elas dependem da liberação explícita na Vercel.
   if (command === "build" && process.env.VERCEL_ENV === "preview") {
     process.env.VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE ??= "true";
+    process.env.VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE ??= "true";
   }
   const plugins: Plugin[] = [react()].flat();
   if (process.env.VITE_TONECOS_COMMERCIAL_MVP === "true") {

@@ -31,6 +31,7 @@ import {
   whatsappLink,
   type DeskOrder,
 } from "@/services/admin/desk/order-lanes";
+import { finishText } from "@/services/quotes/order-pieces";
 import type { ProductionStage } from "@/types/production";
 import { useFixedTotal } from "../FixedPrice";
 import { formatMoney, pieceLabel } from "../ranks";
@@ -494,7 +495,7 @@ export function OrderDesk({ id, desk }: { id: string; desk: Desk }) {
               {order.items.map((item) => (
                 <li key={item.slug}>
                   <Link className="hr-link" to={homeRankModelPath(item.slug)}>
-                    {item.slug.replace(/-/g, " ")}
+                    {item.name}
                   </Link>
                   {item.quantity > 1 && <b>{item.quantity} unidades</b>}
                 </li>
@@ -504,6 +505,10 @@ export function OrderDesk({ id, desk }: { id: string; desk: Desk }) {
               <div>
                 <dt>Tamanho</dt>
                 <dd>{sizeText(order.scale, order.notes)}</dd>
+              </div>
+              <div>
+                <dt>Acabamento</dt>
+                <dd>{finishText(order.offer?.finishing ?? order.finishing)}</dd>
               </div>
               <div>
                 <dt>Forma de pagamento</dt>

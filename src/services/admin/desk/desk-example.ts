@@ -24,7 +24,7 @@ function order(id: string, person: number, title: string, days: number, data: Pa
     createdAt: ago(days),
     status: "answered",
     title,
-    items: [{ slug: title.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-"), quantity: 1 }],
+    items: [{ slug: title.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-"), name: title, quantity: 1 }],
     notes: null,
     scale: "1/6",
     finishing: "pintado",
@@ -66,7 +66,7 @@ function build() {
   };
   const orders = [
     order("p1", 1, "Roronoa Zoro 3 Diorama", 0.2, { status: "pending", paymentStatus: null, notes: "Dá para fazer com o efeito das espadas em verde transparente?" }),
-    order("p2", 2, "DigiDestined Diorama", 1.4, { status: "pending", paymentStatus: null, scale: "a definir", items: [{ slug: "digidestined-diorama", quantity: 2 }] }),
+    order("p2", 2, "DigiDestined Diorama", 1.4, { status: "pending", paymentStatus: null, scale: "a definir", items: [{ slug: "digidestined-diorama", name: "DigiDestined Diorama", quantity: 2 }] }),
     fromAccount("o2", 3),
     order("p3", 3, "Johnny Silverhand", 4, { total: 640, deposit: 100, remaining: 540, paymentStatus: "under_review", voucher: { type: "deposit", path: "exemplo" }, chargeSent: true }),
     fromAccount("o1", 41),

@@ -25,7 +25,7 @@ import {
   type TonartPlanDelivery,
   type TonartPlanHistoryEntry,
 } from "@/services/customer/subscriber-dashboard-service";
-import { createCanonicalPublicCatalogGateway } from "@/services/catalog/catalog-gateway-provider";
+import { loadPieceNames, nameFromSlug } from "@/services/quotes/order-pieces";
 import type { ProductionStage } from "@/types/production";
 
 export type RealTonecosAccountOrder = {
@@ -125,49 +125,6 @@ async function loadDeliveryCharacterNames(
   return names;
 }
 
-/**
- * Nomes de exibição dos modelos dos pedidos, resolvidos no catálogo
- * público pelos slugs distintos dos orçamentos. Best-effort como as
- * demais leituras opcionais da conta: gateway não configurado,
- * modelo fora do catálogo público ou em quarentena (o gateway
- * rejeita a mídia selada) caem no slug — nunca inventa um nome.
- */
-async function loadModelNames(
-  quotes: CustomerCatalogQuote[],
-): Promise<Map<string, string>> {
-  const names = new Map<string, string>();
-  const slugs = [
-    ...new Set(quotes.flatMap((quote) => quote.items.map((item) => item.slug))),
-  ];
-  if (slugs.length === 0) return names;
-
-  let gateway: ReturnType<typeof createCanonicalPublicCatalogGateway>;
-  try {
-    gateway = createCanonicalPublicCatalogGateway(fetch);
-  } catch {
-    return names;
-  }
-  if (!gateway) return names;
-
-  await Promise.all(
-    slugs.map(async (slug) => {
-      try {
-        const model = await gateway.getModel(slug);
-        if (model.name) names.set(slug, model.name);
-      } catch {
-        // Sem nome resolvido para este slug: o título mantém o slug.
-      }
-    }),
-  );
-  return names;
-}
-
-/** Sem nome no catálogo, o endereço da peça vira texto: "hulk-cinza", "Hulk cinza". */
-function nameFromSlug(slug: string): string {
-  const words = slug.replace(/-/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 export function toRealOrder(
   quote: CustomerCatalogQuote,
   modelNames: ReadonlyMap<string, string> = new Map(),
@@ -183,7 +140,9 @@ export function toRealOrder(
     status: quote.status,
     items,
     modelSummary: items
-      .map(({ name, quantity }) => (quantity > 1 ? `${name} ×${quantity}` : name))
+      .map(({ name, quantity }) =>
+        quantity > 1 ? `${name} ×${quantity}` : name,
+      )
       .join(", "),
     quotedAmount: quote.quotedAmount,
     depositAmount: quote.depositAmount,
@@ -241,14 +200,13 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
   if (!user) return { status: "logged-out" };
 
   try {
-    const [profile, balance, entries, quotes, planHistory] =
-      await Promise.all([
-        getMyTonecosProfile(),
-        getMyTonecosCoinBalance(),
-        listMyTonecosCoinEntries(COIN_ENTRIES_PAGE_SIZE),
-        loadMyCatalogQuotePage(user.id, { limit: QUOTE_PAGE_SIZE }),
-        loadPlanHistory(user.id),
-      ]);
+    const [profile, balance, entries, quotes, planHistory] = await Promise.all([
+      getMyTonecosProfile(),
+      getMyTonecosCoinBalance(),
+      listMyTonecosCoinEntries(COIN_ENTRIES_PAGE_SIZE),
+      loadMyCatalogQuotePage(user.id, { limit: QUOTE_PAGE_SIZE }),
+      loadPlanHistory(user.id),
+    ]);
     // Entregas ao fim do seu plano, ordenadas pelo número da entrega.
     const deliveryList = planHistory.flatMap((entry) =>
       [...entry.deliveries]
@@ -256,7 +214,9 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
         .map((delivery) => ({ entry, delivery })),
     );
     const [modelNames, deliveryNames] = await Promise.all([
-      loadModelNames(quotes.rows),
+      loadPieceNames(
+        quotes.rows.flatMap((quote) => quote.items.map((item) => item.slug)),
+      ),
       loadDeliveryCharacterNames(planHistory),
     ]);
     return {
@@ -275,7 +235,11 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
         orders: [
           ...quotes.rows.map((quote) => toRealOrder(quote, modelNames)),
           ...deliveryList.map(({ entry, delivery }) =>
-            toRealDeliveryOrder(entry, delivery, deliveryNames.get(delivery.id)),
+            toRealDeliveryOrder(
+              entry,
+              delivery,
+              deliveryNames.get(delivery.id),
+            ),
           ),
         ],
         coinEntriesHasMore: entries.length === COIN_ENTRIES_PAGE_SIZE,

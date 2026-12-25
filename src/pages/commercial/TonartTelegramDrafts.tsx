@@ -101,6 +101,9 @@ export default function TonartTelegramDrafts() {
   const hasPrevious = canNavigateTelegramIndex(page, selectedId, -1);
   const hasNext = canNavigateTelegramIndex(page, selectedId, 1);
 
+  // Sem a lista de estúdios, a parte protegida não vai abrir nem salvar fichas.
+  const [denied, setDenied] = useState(false);
+
   useEffect(() => {
     let live = true;
     listTelegramDraftStudios()
@@ -108,7 +111,9 @@ export default function TonartTelegramDrafts() {
         if (live) setStudios(result);
       })
       .catch(() => {
-        if (live) setStudios([]);
+        if (!live) return;
+        setStudios([]);
+        setDenied(true);
       });
     return () => {
       live = false;
@@ -637,6 +642,15 @@ export default function TonartTelegramDrafts() {
         </div>
 
         <div className="space-y-4 px-4 py-5 sm:px-6">
+          {denied && (
+            <p
+              role="alert"
+              className="rounded-lg border border-[#ffc81a] p-3 text-sm text-white"
+            >
+              Dá para ver a lista, mas não abrir nem salvar fichas: o servidor
+              do catálogo não reconheceu esta conta de administrador.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2" aria-label="Estúdios">
             <button
               type="button"
