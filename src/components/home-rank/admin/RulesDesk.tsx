@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCoinsRules } from "@/hooks/useCoinsRules";
 import { useCollectorSettings } from "@/hooks/useCollector";
-import { usePricingSettings } from "@/hooks/usePricingSettings";
+import { useDepositTiers } from "@/hooks/useDepositTiers";
 import { COINS_FIELDS, DEPOSIT_FIELDS, RANK_FIELDS, ruleProblem, type RuleField, type RuleGroup } from "@/services/admin/desk/site-rules";
 import { clearCoinsRulesCache } from "@/services/coins/coins-rules-service";
 import { COINS_ON_ORDERS_KEY, loadCoinsOnOrders } from "@/services/collector/coins-on-order";
@@ -10,7 +10,6 @@ import { isDeskExample } from "@/services/admin/desk/example-mode";
 import { getLocalFallbackSettings } from "@/services/commercial/tonart-commercial-fallback";
 import { collectorErrorText, saveSiteSettings } from "@/services/collector/collector-service";
 import { DEFAULT_COLLECTOR_SETTINGS, toSettingValues } from "@/services/collector/collector-settings-service";
-import { clearPricingCache } from "@/services/pricing/pricing-settings-service";
 import { Block } from "../account/parts";
 import { Fail } from "./parts";
 
@@ -38,8 +37,7 @@ function RuleForm({ group, fields, initial }: { group: RuleGroup; fields: RuleFi
     try {
       await saveSiteSettings(values);
       clearCoinsRulesCache();
-      clearPricingCache();
-      await Promise.all(["collector-settings", "coins-rules", "pricing-settings"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+      await Promise.all(["collector-settings", "coins-rules", "deposit-tiers"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
       setSaved(true);
     } catch (reason) {
       setError(collectorErrorText(reason));
@@ -121,33 +119,28 @@ function CoinsSwitch() {
 export function RulesDesk() {
   const collector = useCollectorSettings();
   const coins = useCoinsRules();
-  const pricing = usePricingSettings();
+  const tiers = useDepositTiers();
   // Leitura que falha não vira formulário vazio: parte dos valores padrão do projeto.
   const standard = getLocalFallbackSettings();
   const fallback = (fields: RuleField[]) => Object.fromEntries(fields.map(({ key }) => [key, String(standard.get(key) ?? "")]));
   const rules = coins.data?.rules;
-  const tiers = pricing.data?.depositTiers;
   const skeleton = <div className="ac-skeleton" role="status" aria-label="Carregando regras" />;
   return (
     <>
       <Block title="Entrada para reservar">
-        {pricing.isPending ? (
+        {!tiers ? (
           skeleton
         ) : (
           <RuleForm
             group="deposit"
             fields={DEPOSIT_FIELDS}
-            initial={
-              tiers
-                ? {
+            initial={{
                     deposit_tier_1_max_price: String(tiers.tier1MaxPrice),
                     deposit_tier_1_amount: String(tiers.tier1Amount),
                     deposit_tier_2_max_price: String(tiers.tier2MaxPrice),
                     deposit_tier_2_amount: String(tiers.tier2Amount),
                     deposit_tier_3_amount: String(tiers.tier3Amount),
-                  }
-                : fallback(DEPOSIT_FIELDS)
-            }
+                  }}
           />
         )}
       </Block>

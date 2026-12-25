@@ -21,8 +21,7 @@ import { getTonartAdminOverview, type TonartAdminCoinEntry } from "@/services/ad
 import { creditTonecosCoins, reverseTonecosCoinEntry } from "@/services/coins/tonecos-coins-service";
 import { addExampleCoins, exampleCoinsUsed, patchExampleOrder, setExampleCoinsUsed } from "@/services/collector/account-example";
 import { addExamplePiece, getMyCollectorCard, type CollectorPiece, type OrderProgress } from "@/services/collector/collector-service";
-import { fetchPricingSettings, calculateDepositForPrice } from "@/services/pricing/pricing-settings-service";
-import { getLocalFallbackSettings } from "@/services/commercial/tonart-commercial-fallback";
+import { depositForPrice, fetchDepositTiers, standardDepositTiers } from "@/services/pricing/deposit-tiers";
 import type { ProductionStage } from "@/types/production";
 import { deskExample } from "./desk-example";
 import { isDeskExample } from "./example-mode";
@@ -185,14 +184,7 @@ function patchExample(id: string, patch: Partial<DeskOrder>) {
 /** Entrada que o total gera pelas faixas em vigor; `null` se não der para ler. */
 export async function depositFor(total: number): Promise<number | null> {
   try {
-    if (isDeskExample()) {
-      const standard = getLocalFallbackSettings();
-      const of = (key: string) => Number(standard.get(key));
-      return total <= of("deposit_tier_1_max_price")
-        ? of("deposit_tier_1_amount")
-        : of(total <= of("deposit_tier_2_max_price") ? "deposit_tier_2_amount" : "deposit_tier_3_amount");
-    }
-    return calculateDepositForPrice(total, await fetchPricingSettings());
+    return depositForPrice(total, isDeskExample() ? standardDepositTiers() : await fetchDepositTiers());
   } catch {
     return null;
   }

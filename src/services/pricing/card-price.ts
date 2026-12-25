@@ -1,6 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
 import { log } from "@/lib/logger";
-import { TAX_RATES } from "./pricing-settings-service";
 
 /**
  * Cartão: quanto a operadora cobra em cada número de parcelas. Os preços da
@@ -20,7 +19,6 @@ export type CardRules = {
 };
 export const EMPTY_CARD_RULES: CardRules = { visible: false, fixed: 0, rates: {} };
 
-const percent = (value: number) => Math.round(value * 10_000) / 100;
 /** Pontos de partida, para o admin conferir na conta dele antes de usar. */
 export const CARD_PRESETS: ReadonlyArray<{ name: string; note: string; fixed: number; rates: Record<number, number> }> = [
   {
@@ -28,10 +26,10 @@ export const CARD_PRESETS: ReadonlyArray<{ name: string; note: string; fixed: nu
     note: "Parcela no Brasil. Taxas para receber na hora, com base na tabela do painel antigo e em taxas publicadas em dezembro de 2026.",
     fixed: 0,
     rates: {
-      1: percent(TAX_RATES.taxSaleInstallment),
+      1: 4.98,
       2: 7.51,
-      6: percent(TAX_RATES.taxSaleInstallment + TAX_RATES.taxInstallment6x),
-      10: percent(TAX_RATES.taxSaleInstallment + TAX_RATES.taxInstallment10xStore),
+      6: 14.94,
+      10: 19.91,
       12: 22.26,
     },
   },

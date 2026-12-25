@@ -14,9 +14,9 @@ import { openQuickSearch } from "@/components/home-rank/QuickSearch";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { formatMoney } from "@/components/home-rank/ranks";
 import { SizeTool } from "@/components/home-rank/SizeTool";
-import { resolveNovaHomePricing } from "@/components/nova-home/novaHomePricing";
 import { PUBLIC_ROUTES } from "@/config/routes";
-import { usePricingSettings } from "@/hooks/usePricingSettings";
+import { useDepositTiers } from "@/hooks/useDepositTiers";
+import { depositForPrice } from "@/services/pricing/deposit-tiers";
 
 /** As mesmas etapas que aparecem no pedido, dentro da conta. */
 const STAGES: ReadonlyArray<{ name: string; text: string; icon: LucideIcon }> =
@@ -56,14 +56,8 @@ const EXAMPLE = 420;
 
 /** Do pedido à estante: preço, pagamento, produção e tamanho. */
 export default function RankHowPage() {
-  const tiers = resolveNovaHomePricing(usePricingSettings())?.depositTiers;
-  const deposit = tiers
-    ? EXAMPLE <= tiers.tier1MaxPrice
-      ? tiers.tier1Amount
-      : EXAMPLE <= tiers.tier2MaxPrice
-        ? tiers.tier2Amount
-        : tiers.tier3Amount
-    : null;
+  const tiers = useDepositTiers();
+  const deposit = tiers ? depositForPrice(EXAMPLE, tiers) : null;
   return (
     <RankChrome
       rank="C"

@@ -1,5 +1,5 @@
 import { PaintPiece } from "./PaintPiece";
-import type { DepositTiers } from "@/services/pricing/pricing-settings-service";
+import type { DepositTiers } from "@/services/pricing/deposit-tiers";
 
 const money = new Intl.NumberFormat("pt-BR", {
   style: "currency",

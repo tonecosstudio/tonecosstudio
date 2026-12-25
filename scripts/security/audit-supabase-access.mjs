@@ -101,7 +101,7 @@ const LEGACY_ROOT_SERVICE_IMPORTS = [
   "pause-service",
   "pricing-history-service",
   "pricing-reports-service",
-  "pricing-settings-service",
+  "deposit-tiers",
   "pricing-tier-plan-service",
   "pricing-tier-read-service",
   "pricing-tiers-service",

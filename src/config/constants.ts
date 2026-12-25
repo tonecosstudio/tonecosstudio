@@ -49,9 +49,6 @@ export const BATCH = {
   DELIVERY_INTERVAL_DAYS:
     Number(import.meta.env.VITE_DELIVERY_INTERVAL_DAYS) || 90,
   BALANCE_PAYMENT_DAYS: Number(import.meta.env.VITE_BALANCE_PAYMENT_DAYS) || 5,
-  MONTHLY_PRODUCTION_LIMIT:
-    Number(import.meta.env.VITE_MONTHLY_PRODUCTION_LIMIT) || 20,
-  SALES_OPEN_DAY: Number(import.meta.env.VITE_SALES_OPEN_DAY) || 15,
 } as const;
 
 export const ASSETS = {

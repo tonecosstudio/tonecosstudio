@@ -12,11 +12,10 @@ import { RankSection } from "@/components/home-rank/RankSection";
 import { SummonSection } from "@/components/home-rank/SummonSection";
 import { VeteranSection } from "@/components/home-rank/VeteranSection";
 import { piecesForRank, rankInfo } from "@/components/home-rank/ranks";
-import { resolveNovaHomePricing } from "@/components/nova-home/novaHomePricing";
 import { BRAND_NAME } from "@/config/brand";
 import { useCoinsRules } from "@/hooks/useCoinsRules";
 import { useCollectorSettings } from "@/hooks/useCollector";
-import { usePricingSettings } from "@/hooks/usePricingSettings";
+import { useDepositTiers } from "@/hooks/useDepositTiers";
 import { DEFAULT_COLLECTOR_SETTINGS } from "@/services/collector/collector-settings-service";
 import {
   pointsForPiece,
@@ -34,7 +33,7 @@ const INSTAGRAM_URL = "https://www.instagram.com/tonecosstudios/";
 export default function HomeRank() {
   const [price, setPrice] = useState(300);
   const coinsRules = useCoinsRules().data?.rules;
-  const pricing = resolveNovaHomePricing(usePricingSettings());
+  const depositTiers = useDepositTiers();
   const pointsRules = (
     useCollectorSettings().data ?? DEFAULT_COLLECTOR_SETTINGS
   ).points;
@@ -68,7 +67,7 @@ export default function HomeRank() {
 
       <CatalogSection />
       <SummonSection />
-      <JourneySection depositTiers={pricing?.depositTiers} />
+      <JourneySection depositTiers={depositTiers} />
       <RankSection
         active={rank}
         onSelect={goToRank}
@@ -76,7 +75,7 @@ export default function HomeRank() {
         coinsRules={coinsRules}
       />
       <AlbumSection />
-      <CoinsSection rank={rank} rules={coinsRules} pricing={pricing} />
+      <CoinsSection rank={rank} rules={coinsRules} depositTiers={depositTiers} />
       <DeliveriesSection />
       <VeteranSection />
 

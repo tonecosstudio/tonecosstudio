@@ -2,9 +2,9 @@ import { useState } from "react";
 import type { CoinsRules } from "@/services/coins/coins-rules-service";
 import { cashbackForRank, type RankLetter } from "@/services/collector/rank-points";
 import {
-  calculateDepositForPrice,
+  depositForPrice,
   type DepositTiers,
-} from "@/services/pricing/pricing-settings-service";
+} from "@/services/pricing/deposit-tiers";
 import { isTonartCoinsPubliclyVisible } from "@/config/tonart-launch-visibility";
 import { formatMoney } from "./ranks";
 
@@ -15,11 +15,11 @@ const MAX = 20000;
 export function CoinsSection({
   rank,
   rules,
-  pricing,
+  depositTiers,
 }: {
   rank: RankLetter;
   rules?: CoinsRules;
-  pricing?: { defaultDepositAmount: number; depositTiers?: DepositTiers };
+  depositTiers?: DepositTiers;
 }) {
   const [amount, setAmount] = useState("500");
   const value = Number(amount);
@@ -29,7 +29,7 @@ export function CoinsSection({
       ? Math.round((value * cashbackForRank(rank, rules)) / 100)
       : null;
   const deposit =
-    valid && pricing ? calculateDepositForPrice(value, pricing) : null;
+    valid && depositTiers ? depositForPrice(value, depositTiers) : null;
 
   return (
     <section id="coins" className="hr-section hr-white" aria-labelledby="hr-coins">
