@@ -128,6 +128,9 @@ export function commercialQuoteErrorText(
   if (message && exact[message]) return exact[message];
 
   const normalized = message.toLocaleLowerCase();
+  if (normalized.startsWith("falha no upload")) {
+    return "Não conseguimos guardar o comprovante. Atualize a página e envie de novo. Se continuar, fale com a equipe.";
+  }
   if (
     normalized.includes("network") ||
     normalized.includes("failed to fetch") ||
