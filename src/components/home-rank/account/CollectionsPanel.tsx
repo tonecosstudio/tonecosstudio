@@ -8,8 +8,7 @@ import { monthName, monthShort } from "@/services/collections/collection-calenda
 import type { MyCollection } from "@/services/collections/collections-service";
 import { stateText } from "../CollectionJoin";
 import { formatMoney, pieceLabel } from "../ranks";
-import { orderView } from "./order-status";
-import { Block, formatDate, LoadError, OrderCard, Picture } from "./parts";
+import { Block, formatDate, LoadError, Picture } from "./parts";
 
 const STATUS: Record<string, string> = {
   scheduled: "Agendada",
@@ -74,24 +73,6 @@ function Mine({ subscription }: { subscription: MyCollection }) {
   );
 }
 
-/** Progresso antigo da Akatsuki, para quando o banco ainda não tem o calendário. */
-function Legacy({ data }: { data: AccountData }) {
-  const { account } = data;
-  const owned = account.data?.akatsukiOwned ?? null;
-  const total = account.data?.akatsukiTotal ?? 12;
-  const coming = (account.data?.orders ?? []).filter((order) => order.kind === "collection_delivery" && !orderView(order).done);
-  if (!owned && coming.length === 0) return null;
-  return (
-    <Block title={owned ? `Akatsuki, ${owned} de ${total}` : "Próximas entregas"}>
-      <div className="ac-orders">
-        {coming.map((order) => (
-          <OrderCard key={order.id} order={order} data={data} />
-        ))}
-      </div>
-    </Block>
-  );
-}
-
 export function CollectionsPanel({ data }: { data: AccountData }) {
   const mine = useMyCollections();
   const collections = useCollections();
@@ -108,7 +89,6 @@ export function CollectionsPanel({ data }: { data: AccountData }) {
       {subscriptions.map((subscription) => (
         <Mine key={subscription.id} subscription={subscription} />
       ))}
-      {mine.data === null && <Legacy data={data} />}
       {waiting.length > 0 && (
         <Block title="Assinaturas pedidas">
           <ul className="hr-list">

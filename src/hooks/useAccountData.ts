@@ -9,7 +9,6 @@ import {
 import { EXAMPLE_COVERS, exampleAccount } from "@/services/collector/account-example";
 import { getMyOrderProgress, type CollectorPiece } from "@/services/collector/collector-service";
 import { pointsForPiece } from "@/services/collector/rank-points";
-import { loadMyCatalogQuotePage } from "@/services/customer/catalog-quote-service";
 import {
   getMyTonecosProfile,
   isTonecosLocalPreviewEnabled,
@@ -50,22 +49,11 @@ export function useAccountData(session: CollectorSession) {
     queryFn: getMyTonecosProfile,
     retry: false,
   });
-  // O resumo da conta traz só o nome do modelo; a capa sai do slug do pedido.
-  const orderSlugs = useQuery({
-    queryKey: ["rank-order-slugs", session.id],
-    queryFn: async () => {
-      const page = await loadMyCatalogQuotePage(session.id, { limit: 10 });
-      return new Map(page.rows.map((row) => [row.id, row.items[0]?.slug]));
-    },
-    enabled: !example,
-    retry: false,
-    staleTime: 60_000,
-  });
 
   const pieces = collector.card.data?.pieces ?? [];
   const slugs = [
     ...new Set(
-      [...pieces.map((piece) => piece.modelSlug), ...(orderSlugs.data?.values() ?? [])].filter(
+      [...pieces.map((piece) => piece.modelSlug), ...(account.data?.orders ?? []).map((order) => order.items[0]?.slug)].filter(
         (slug): slug is string => Boolean(slug),
       ),
     ),
@@ -96,7 +84,9 @@ export function useAccountData(session: CollectorSession) {
     profile,
     shelf,
     orderCover: (id: string) =>
-      example ? (EXAMPLE_COVERS[id] ?? null) : coverOf(orderSlugs.data?.get(id)),
+      example
+        ? (EXAMPLE_COVERS[id] ?? null)
+        : coverOf(account.data?.orders.find((order) => order.id === id)?.items[0]?.slug),
     memberSince: pieces
       .flatMap((piece) => piece.receivedOn?.slice(0, 4) ?? [])
       .sort()[0],

@@ -62,10 +62,7 @@ export function Overview({ data }: { data: AccountData }) {
   const next = progress.next ? rankInfo(progress.next) : null;
   const firstName = data.session.name.split(/\s+/)[0];
   const orders = account.data?.orders ?? [];
-  const active = orders.filter((order) => {
-    const view = orderView(order);
-    return !view.done && view.step !== null;
-  });
+  const active = orders.filter((order) => !orderView(order).done);
   const tasks = tasksFor(data);
   const latest = [...shelf]
     .sort((a, b) => (b.receivedOn ?? "").localeCompare(a.receivedOn ?? ""))
@@ -90,7 +87,9 @@ export function Overview({ data }: { data: AccountData }) {
           <h1>{firstName ? `Oi, ${firstName}` : "Sua conta"}</h1>
           <p>
             {shelf.length === 0
-              ? "Seu card já existe. A primeira peça começa a sua história."
+              ? active.length > 0
+                ? "Seu card já existe. Quando a primeira peça chegar, ela soma pontos aqui."
+                : "Seu card já existe. A primeira peça começa a sua história."
               : `${pieceLabel(shelf.length)} na estante e ${formatPoints(points)}${data.memberSince ? `. Cliente desde ${data.memberSince}.` : "."}`}
           </p>
           <div className="hr-actions">
@@ -154,7 +153,7 @@ export function Overview({ data }: { data: AccountData }) {
       )}
 
       <Block
-        title="Em produção"
+        title="Pedidos em andamento"
         action={
           <Link className="hr-link" to={accountPath("pedidos")}>
             Todos os pedidos
@@ -170,7 +169,7 @@ export function Overview({ data }: { data: AccountData }) {
             aria-label="Carregando pedidos"
           />
         ) : active.length === 0 ? (
-          <p className="hr-note">Nenhuma peça em produção agora.</p>
+          <p className="hr-note">Nenhum pedido em andamento.</p>
         ) : (
           <div className="ac-orders">
             {active.slice(0, 2).map((order) => (

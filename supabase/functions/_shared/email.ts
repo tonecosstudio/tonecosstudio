@@ -69,7 +69,7 @@ export function getEmailConfig(overrides?: EmailConfigOverrides): EmailServiceCo
     provider,
     apiKey,
     fromEmail,
-    fromName: overrides?.fromName || Deno.env.get("EMAIL_FROM_NAME") || "Ordax",
+    fromName: overrides?.fromName || Deno.env.get("EMAIL_FROM_NAME") || "TONART",
     baseUrl: overrides?.baseUrl || getPublicBaseUrl(overrides?.baseUrlEnvNames),
   };
 }

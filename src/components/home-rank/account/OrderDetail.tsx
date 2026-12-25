@@ -7,7 +7,7 @@ import { homeRankModelPath } from "@/config/routes";
 import type { AccountData } from "@/hooks/useAccountData";
 import { commercialQuoteErrorText } from "@/pages/commercial/commercial-quote-error-text";
 import { customerQuoteEventLabel } from "@/pages/commercial/customer-quote-event-label";
-import type { RealTonecosAccountOrder } from "@/services/account/tonart-real-account";
+import { toRealOrder, type RealTonecosAccountOrder } from "@/services/account/tonart-real-account";
 import { exampleAccount } from "@/services/collector/account-example";
 import { exampleOrderDetail } from "@/services/collector/order-example";
 import { cancelTonartExtraOrder } from "@/services/commercial/tonart-extra-order-service";
@@ -311,21 +311,7 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
   }
   const { quote, events } = detail.data;
   // Pedidos antigos podem não estar na página carregada da conta.
-  const order: RealTonecosAccountOrder = known ?? {
-    id: quote.id,
-    kind: "quote",
-    createdAt: quote.createdAt,
-    status: quote.status as RealTonecosAccountOrder["status"],
-    modelSummary: quote.items.map((item) => item.slug.replace(/-/g, " ")).join(", ") || "Pedido",
-    itemsCount: quote.items.length,
-    quotedAmount: quote.quotedAmount,
-    depositAmount: quote.depositAmount,
-    remainingAmount: quote.remainingAmount,
-    paymentStatus: quote.paymentStatus as RealTonecosAccountOrder["paymentStatus"],
-    currentStage: null,
-    trackingCode: null,
-    trackingCarrier: null,
-  };
+  const order: RealTonecosAccountOrder = known ?? toRealOrder(quote);
   const view = orderView(order);
   const offer = quote.commercialOfferSnapshot;
   const scale = offer?.scale ?? quote.scale;
@@ -359,12 +345,12 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
           )}
           <section>
             <h2>Seu pedido</h2>
-            {quote.items.length > 0 && (
+            {order.items.length > 0 && (
               <ul className="ac-items">
-                {quote.items.map((item) => (
+                {order.items.map((item) => (
                   <li key={item.slug}>
                     <Link className="hr-link" to={homeRankModelPath(item.slug)}>
-                      {item.slug.replace(/-/g, " ")}
+                      {item.name}
                     </Link>
                     {item.quantity > 1 && <b>{item.quantity} unidades</b>}
                   </li>

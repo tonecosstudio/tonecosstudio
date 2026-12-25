@@ -1,20 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  loadMoreRealAccountCoinEntries,
-  loadMoreRealAccountOrders,
-  loadRealTonecosAccount,
-} from "./tonart-real-account";
+import { loadRealTonecosAccount } from "./tonart-real-account";
 
 const getTonecosCurrentUser = vi.fn();
 const getMyTonecosProfile = vi.fn();
 const getMyTonecosCoinBalance = vi.fn();
 const listMyTonecosCoinEntries = vi.fn();
 const loadMyCatalogQuotePage = vi.fn();
-const getCustomerDashboardStats = vi.fn();
 const listMyTonartPlanHistory = vi.fn();
 const listSubscriberDeliveries = vi.fn();
-const fetchCustomerOrderProgress = vi.fn();
-const listMyCollectionProgress = vi.fn();
 const createCanonicalPublicCatalogGateway = vi.fn();
 
 vi.mock("@/services/customer/tonecos-account-service", () => ({
@@ -34,11 +27,6 @@ vi.mock("@/services/customer/catalog-quote-service", () => ({
     loadMyCatalogQuotePage(...args),
 }));
 
-vi.mock("@/services/customer/customer-dashboard-service", () => ({
-  getCustomerDashboardStats: (...args: unknown[]) =>
-    getCustomerDashboardStats(...args),
-}));
-
 vi.mock("@/services/customer/subscriber-dashboard-service", () => ({
   listMyTonartPlanHistory: (...args: unknown[]) =>
     listMyTonartPlanHistory(...args),
@@ -46,20 +34,9 @@ vi.mock("@/services/customer/subscriber-dashboard-service", () => ({
     listSubscriberDeliveries(...args),
 }));
 
-vi.mock("@/services/customer/order-progress-service", () => ({
-  fetchCustomerOrderProgress: (...args: unknown[]) =>
-    fetchCustomerOrderProgress(...args),
-}));
-
 vi.mock("@/services/catalog/catalog-gateway-provider", () => ({
   createCanonicalPublicCatalogGateway: (...args: unknown[]) =>
     createCanonicalPublicCatalogGateway(...args),
-}));
-
-vi.mock("@/services/collections/collection-progress-service", () => ({
-  AKATSUKI_COLLECTION_SLUG: "akatsuki",
-  listMyCollectionProgress: (...args: unknown[]) =>
-    listMyCollectionProgress(...args),
 }));
 
 const USER = {
@@ -108,23 +85,9 @@ function mockLoggedIn() {
       },
     ],
   });
-  getCustomerDashboardStats.mockResolvedValue({
-    collector: { pieces_owned: 4 },
-  });
   listMyTonartPlanHistory.mockResolvedValue([]);
   listSubscriberDeliveries.mockResolvedValue([]);
-  fetchCustomerOrderProgress.mockResolvedValue({
-    currentStage: "painting",
-  });
   createCanonicalPublicCatalogGateway.mockReturnValue(null);
-  listMyCollectionProgress.mockResolvedValue({
-    collectionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-    collectionSlug: "akatsuki",
-    collectionName: "Akatsuki",
-    total: 12,
-    owned: 5,
-    ownedCharacterIds: [],
-  });
 }
 
 beforeEach(() => {
@@ -152,7 +115,7 @@ describe("loadRealTonecosAccount", () => {
     const result = await loadRealTonecosAccount();
     expect(result.status).toBe("real");
     if (result.status !== "real") return;
-    expect(result.account.orders[0].modelSummary).toBe("naruto");
+    expect(result.account.orders[0].modelSummary).toBe("Naruto");
   });
 
   it("resolves each distinct slug only once across orders (L2)", async () => {
@@ -202,20 +165,6 @@ describe("loadRealTonecosAccount", () => {
     expect(getMyTonecosProfile).not.toHaveBeenCalled();
   });
 
-  it("carries the shipment tracking from the production queue", async () => {
-    mockLoggedIn();
-    fetchCustomerOrderProgress.mockResolvedValue({
-      currentStage: "shipped",
-      trackingCode: "AA123456789BR",
-      trackingCarrier: "Correios",
-    });
-    const result = await loadRealTonecosAccount();
-    expect(result.status).toBe("real");
-    if (result.status !== "real") return;
-    expect(result.account.orders[0].currentStage).toBe("shipped");
-    expect(result.account.orders[0].trackingCode).toBe("AA123456789BR");
-    expect(result.account.orders[0].trackingCarrier).toBe("Correios");
-  });
 
   it("carries the bonus validity from the coin balance", async () => {
     mockLoggedIn();
@@ -246,38 +195,20 @@ describe("loadRealTonecosAccount", () => {
     expect(result.account.email).toBe("cliente@exemplo.br");
     expect(result.account.coinsBalance).toBe(150);
     expect(result.account.coinsTotalEarned).toBe(200);
-    expect(result.account.piecesOwned).toBe(4);
-    expect(result.account.akatsukiOwned).toBe(5);
-    expect(result.account.akatsukiTotal).toBe(12);
     expect(result.account.orders).toHaveLength(1);
     expect(result.account.orders[0]).toMatchObject({
       status: "pending",
-      modelSummary: "naruto",
+      modelSummary: "Naruto",
       quotedAmount: 300,
       depositAmount: 50,
       remainingAmount: 250,
-      currentStage: "painting",
+      currentStage: null,
     });
     expect(loadMyCatalogQuotePage).toHaveBeenCalledWith(USER.id, {
-      limit: 10,
+      limit: 50,
     });
   });
 
-  it("keeps the account when pieces and production stage are unknown", async () => {
-    mockLoggedIn();
-    getCustomerDashboardStats.mockRejectedValue(new Error("offline"));
-    fetchCustomerOrderProgress.mockRejectedValue(
-      new Error("Pedido nao encontrado na fila de producao"),
-    );
-    listMyCollectionProgress.mockRejectedValue(new Error("offline"));
-    const result = await loadRealTonecosAccount();
-    expect(result.status).toBe("real");
-    if (result.status !== "real") return;
-    expect(result.account.piecesOwned).toBeNull();
-    expect(result.account.akatsukiOwned).toBeNull();
-    expect(result.account.akatsukiTotal).toBeNull();
-    expect(result.account.orders[0].currentStage).toBeNull();
-  });
 
   it("returns error when a required source fails", async () => {
     mockLoggedIn();
@@ -334,14 +265,6 @@ describe("loadRealTonecosAccount", () => {
         collection_characters: { name: "Itachi Uchiha", description: null },
       },
     ]);
-    fetchCustomerOrderProgress.mockImplementation(
-      async (orderId: string, orderType: string) => {
-        if (orderType === "subscription_delivery" && orderId === "del-1") {
-          throw new Error("Pedido nao encontrado na fila de producao");
-        }
-        return { currentStage: "painting" };
-      },
-    );
     const result = await loadRealTonecosAccount();
     expect(result.status).toBe("real");
     if (result.status !== "real") return;
@@ -365,16 +288,12 @@ describe("loadRealTonecosAccount", () => {
     expect(second).toMatchObject({
       id: "del-2",
       kind: "collection_delivery",
-      modelSummary: "pain",
+      modelSummary: "Pain",
       status: "scheduled",
       trackingCode: null,
-      currentStage: "painting",
+      currentStage: null,
       createdAt: "2026-10-01T12:00:00.000Z",
     });
-    expect(fetchCustomerOrderProgress).toHaveBeenCalledWith(
-      "del-1",
-      "subscription_delivery",
-    );
     expect(listSubscriberDeliveries).toHaveBeenCalledWith(["sub-1"]);
   });
 
@@ -407,7 +326,7 @@ describe("loadRealTonecosAccount", () => {
     if (result.status !== "real") return;
     expect(result.account.orders).toHaveLength(2);
     expect(result.account.orders[1].modelSummary).toBe(
-      "Entrega 3 — Akatsuki",
+      "Entrega 3, Akatsuki",
     );
   });
 
@@ -422,32 +341,6 @@ describe("loadRealTonecosAccount", () => {
   });
 
 
-  it("exposes the quote total and the full-lot coin heuristic (L5)", async () => {
-    mockLoggedIn();
-    loadMyCatalogQuotePage.mockResolvedValue({
-      total: 23,
-      limit: 10,
-      offset: 0,
-      rows: [
-        {
-          id: "a0000000-0000-4000-8000-000000000001",
-          status: "pending",
-          createdAt: "2026-11-10T12:00:00.000Z",
-          items: [{ slug: "naruto", quantity: 1 }],
-          quotedAmount: 300,
-          depositAmount: 50,
-          remainingAmount: 250,
-          paymentStatus: null,
-        },
-      ],
-    });
-    const result = await loadRealTonecosAccount();
-    expect(result.status).toBe("real");
-    if (result.status !== "real") return;
-    expect(result.account.ordersTotal).toBe(23);
-    // Lote inicial de 1 movimentação (< 20): sem heurística de "há mais".
-    expect(result.account.coinEntriesHasMore).toBe(false);
-  });
 
   it("marks a full coin lot as possibly having more entries (L5)", async () => {
     mockLoggedIn();
@@ -466,56 +359,6 @@ describe("loadRealTonecosAccount", () => {
     expect(result.account.coinEntriesHasMore).toBe(true);
   });
 
-  it("loads the next order page through the same pipeline (L5)", async () => {
-    mockLoggedIn();
-    loadMyCatalogQuotePage.mockResolvedValue({
-      total: 23,
-      limit: 10,
-      offset: 10,
-      rows: [
-        {
-          id: "a0000000-0000-4000-8000-000000000002",
-          status: "answered",
-          createdAt: "2026-11-09T12:00:00.000Z",
-          items: [{ slug: "zoro", quantity: 1 }],
-          quotedAmount: 300,
-          depositAmount: 50,
-          remainingAmount: 250,
-          paymentStatus: null,
-        },
-      ],
-    });
-    const getModel = vi.fn().mockResolvedValue({ name: "Zoro" });
-    createCanonicalPublicCatalogGateway.mockReturnValue({ getModel });
-    const more = await loadMoreRealAccountOrders(10);
-    expect(loadMyCatalogQuotePage).toHaveBeenCalledWith(USER.id, {
-      limit: 10,
-      offset: 10,
-    });
-    expect(more).toHaveLength(1);
-    expect(more[0]).toMatchObject({
-      id: "a0000000-0000-4000-8000-000000000002",
-      kind: "quote",
-      modelSummary: "Zoro",
-      currentStage: "painting",
-    });
-  });
 
-  it("loads the next coin entries page with limit and offset (L5)", async () => {
-    mockLoggedIn();
-    const entries = [
-      {
-        id: "c0000000-0000-4000-8000-000000000021",
-        delta: 10,
-        type: "admin_credit",
-        reason: "Movimento 21",
-        createdAt: "2026-11-11T16:00:00.000Z",
-      },
-    ];
-    listMyTonecosCoinEntries.mockResolvedValue(entries);
-    const more = await loadMoreRealAccountCoinEntries(20);
-    expect(listMyTonecosCoinEntries).toHaveBeenCalledWith(20, 20);
-    expect(more).toEqual(entries);
-  });
 
 });

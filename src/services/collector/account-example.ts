@@ -14,7 +14,7 @@ const order = (
   kind: "quote",
   createdAt: ago(30),
   status: "answered",
-  itemsCount: 1,
+  items: [],
   quotedAmount: null,
   depositAmount: null,
   remainingAmount: null,
@@ -40,16 +40,12 @@ function buildExample(): RealTonecosAccount {
       { id: "c4", delta: 62, type: "admin_credit", reason: "Cashback do pedido Hulk gigante", createdAt: ago(120) },
       { id: "c5", delta: 81, type: "admin_credit", reason: "Boas-vindas ao programa de Coins", createdAt: ago(160) },
     ],
-    piecesOwned: null,
-    akatsukiOwned: 2,
-    akatsukiTotal: 12,
     orders: [
       order({ id: "o1", modelSummary: "Kratos 6 Diorama", currentStage: "painting", createdAt: ago(41), quotedAmount: 880, depositAmount: 100, remainingAmount: 780, paymentStatus: "deposit_paid" }),
       order({ id: "o2", modelSummary: "Asa Noturna", currentStage: null, createdAt: ago(3), quotedAmount: 420, depositAmount: 50, remainingAmount: 370, paymentStatus: "pending" }),
       order({ id: "o3", kind: "collection_delivery", modelSummary: "Noites de Gotham, peça 2 de 3", currentStage: "printing", createdAt: ago(12) }),
       order({ id: "o4", modelSummary: "Batfamília", currentStage: "shipped", createdAt: ago(74), quotedAmount: 640, depositAmount: 100, remainingAmount: 0, paymentStatus: "fully_paid", trackingCode: "BR123456789BR", trackingCarrier: "Correios" }),
     ],
-    ordersTotal: 3,
     coinEntriesHasMore: false,
   };
 }
