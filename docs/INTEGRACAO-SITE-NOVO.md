@@ -51,9 +51,9 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   licença de venda do estúdio, 12º personagem ou 11 peças (nesse caso
   definir o preço da coleção completa) e fotos próprias. A assinatura foi
   testada do pedido à entrega em 25/12/2026 (mensal e pagamento único) e os
-  dados de teste foram apagados. Falta aplicar no banco, com ok do dono,
-  `20261225200000_tonart_collection_alerts.sql` (e-mail de assinatura nova para
-  a equipe e de abertura para quem pediu aviso). As peças assinadas aparecem só
+  dados de teste foram apagados. A migration
+  `20261225200000_tonart_collection_alerts.sql` já está aplicada: e-mail de
+  assinatura nova para a equipe e de abertura para quem pediu aviso. As peças assinadas aparecem só
   em Coleções; `subscriber-dashboard-service` (e o teste) saiu do repositório.
   Ao lançar, tirar a prévia das duas listas.
 - `tonartstudio.com.br` usa o DNS do Registro.br. Os registros de envio do
