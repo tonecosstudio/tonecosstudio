@@ -56,7 +56,7 @@ export function termsSections(): LegalSection[] {
     { num: "02", title: "Modelos e disponibilidade", icon: "file-text", content: "Imagens, nomes e descrições são referências do catálogo e podem ser atualizados. A presença de um modelo não garante disponibilidade de produção ou preço." },
     { num: "03", title: "Sem transações no site", icon: "alert-triangle", content: "O catálogo não permite concluir compras, pagamentos ou encomendas diretamente pelo site.", highlight: true },
     { num: "04", title: "Contato", icon: "file-text", content: "A página Contato oferece comunicação por e-mail. O envio de um e-mail não confirma pedido, preço, disponibilidade ou prazo." },
-    { num: "05", title: "Imagens e renders 3D", icon: "scale", content: "As imagens e os renders 3D exibidos no catálogo podem não ter sido criados pela TONART Studio e servem apenas como referência." },
+    { num: "05", title: "Imagens do catálogo", icon: "scale", content: "As imagens exibidas no catálogo podem não ter sido criadas pela TONART Studio e servem apenas como referência." },
     { num: "06", title: "Uso responsável", icon: "shield", content: "Não são permitidos acesso não autorizado, exploração abusiva do serviço, envio de conteúdo malicioso ou violação de direitos de terceiros." },
     { num: "07", title: "Mudanças", icon: "file-text", content: "Estes termos se aplicam aos recursos disponíveis no site. Eventuais serviços adicionais terão condições específicas antes de sua utilização." },
   ] : isCommercial() ? [
@@ -65,7 +65,7 @@ export function termsSections(): LegalSection[] {
     { num: "03", title: "Orçamento", icon: "file-text", content: "A solicitação registrada reúne modelos, quantidades e preferências. O estúdio pode responder com disponibilidade, valores e prazos. Consultas por e-mail seguem atendimento externo ao portal. Nenhum desses contatos gera cobrança ou contratação automática." },
     { num: "04", title: "Pagamento e pré-venda", icon: "alert-triangle", content: "O recebimento e a resposta de orçamentos não autorizam cobranças. Recursos de PIX, links de pagamento, envio de comprovantes e pré-venda somente podem ser usados quando a operação correspondente estiver habilitada e suas condições forem apresentadas expressamente ao cliente antes da contratação.", highlight: true },
     { num: "05", title: "TONART Coins", icon: "alert-triangle", content: "Coins são créditos virtuais da conta, sem saque ou transferência. A visualização de saldo não significa que compras, créditos ou abatimentos estejam liberados. Uso e eventual equivalência dependem de habilitação, elegibilidade e condições da oferta confirmadas antes da contratação; não presumir desconto por esta página. Frete, orçamentos, entrada de pré-venda e parcelas de planos não são elegíveis para abatimento." },
-    { num: "06", title: "Imagens e renders 3D", icon: "scale", content: "As imagens e os renders 3D exibidos no catálogo podem não ter sido criados pela TONART Studio e servem apenas como referência." },
+    { num: "06", title: "Imagens do catálogo", icon: "scale", content: "As imagens exibidas no catálogo podem não ter sido criadas pela TONART Studio e servem apenas como referência." },
     { num: "07", title: "Uso adequado", icon: "shield", content: "São vedados acesso não autorizado, fraude, abuso de sistemas e uso indevido de conteúdo ou dados." },
   ] : [
     {
@@ -101,9 +101,9 @@ export function termsSections(): LegalSection[] {
     },
     {
       num: "06",
-      title: "Imagens e renders 3D",
+      title: "Imagens do catálogo",
       icon: "scale",
-      content: "As imagens e os renders 3D exibidos no catálogo podem não ter sido criados pela TONART Studio e servem apenas como referência.",
+      content: "As imagens exibidas no catálogo podem não ter sido criadas pela TONART Studio e servem apenas como referência.",
     },
     {
       num: "07",
