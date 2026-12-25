@@ -61,7 +61,7 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 - Comprovante de pedido (25/12/2026): o envio era recusado pelo cofre
   `payment-vouchers`, porque `20261114155000` recriou as regras só com
   assinaturas. Corrigido em `20261225160000_tonart_order_voucher_storage.sql`,
-  ainda **não aplicada**.
+  aplicada. Testado: cliente envia, equipe abre, recusa e o cliente é avisado.
 - Avisos de pedido por e-mail (25/12/2026): `20261225120000_tonart_order_emails.sql`
   aplicada, função `tonart-order-emails` publicada e segredos `EMAIL_API_KEY`,
   `EMAIL_FROM` e `EMAIL_FROM_NAME` gravados. "Verify JWT" desligado só nessa
