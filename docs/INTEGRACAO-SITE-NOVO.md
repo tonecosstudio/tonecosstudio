@@ -40,9 +40,12 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 - Funcionou: cadastro, login, pedido por altura, conta do cliente, resposta com
   valor no painel e todas as telas do painel.
 - O endereço estável da prévia foi liberado em `ALLOWED_ORIGINS` e nos
-  redirecionamentos do Auth. Cobrança testada pela prévia: funciona. Faltam
-  comprovante, confirmação de pagamento e etapas seguintes. Ao lançar, tirar a
-  prévia das duas listas.
+  redirecionamentos do Auth. Pelo painel da prévia, um pedido de teste foi da
+  cobrança à entrega: recebido por fora, produção, envio com rastreio, entrega e
+  peça na estante. Falta testar o comprovante enviado pelo cliente, o crédito de
+  Coins e a reserva com entrada. Ao lançar, tirar a prévia das duas listas.
+- `tonartstudio.com.br` usa o DNS do Registro.br e não tem MX nem TXT: hoje o
+  domínio não recebe nem está autorizado a enviar e-mail.
 - Worker do catálogo na Cloudflare: `/api/admin/telegram-drafts/*` responde
   `admin_required` a um administrador válido (conferir `ADMIN_SUPABASE_URL` e
   `ADMIN_SUPABASE_ANON_KEY`, que devem ser do projeto em uso), e

@@ -63,7 +63,8 @@ export function TodayPanel({ desk, customers }: { desk: Desk; customers: DeskCus
   ].filter((task) => task.total > 0);
   const waiting = tasks.reduce((sum, task) => sum + task.total, 0);
   const open = list.filter((order) => !["done", "closed", "answer"].includes(laneOf(order)));
-  const received = open.reduce((sum, order) => sum + paidOf(order), 0);
+  const paid = list.filter((order) => laneOf(order) !== "closed" && paidOf(order) > 0);
+  const received = paid.reduce((sum, order) => sum + paidOf(order), 0);
   const missing = open.reduce((sum, order) => sum + owedOf(order), 0);
   const fresh = views.filter((view) => Date.now() - Date.parse(view.customer.createdAt) < 30 * 86_400_000).length;
   const expiring = views.filter((view) => (view.customer.coins?.expiring ?? 0) > 0);
@@ -95,7 +96,7 @@ export function TodayPanel({ desk, customers }: { desk: Desk; customers: DeskCus
       </section>
       <Figures
         items={[
-          { label: "Já recebido", value: formatMoney(received), note: `em ${count(open.length, "pedido aberto", "pedidos abertos")}`, to: `${adminPath("pedidos")}?ver=lista` },
+          { label: "Já recebido", value: formatMoney(received), note: `de ${count(paid.length, "pedido", "pedidos")}`, to: `${adminPath("pedidos")}?ver=lista` },
           { label: "Falta receber", value: formatMoney(missing), note: `${formatMoney(due)} cobrados agora`, to: `${adminPath("clientes")}?situacao=paying` },
           { label: "Clientes", value: count(views.length, "pessoa", "pessoas"), note: fresh === 0 ? "Nenhum novo em 30 dias" : `${count(fresh, "novo", "novos")} em 30 dias`, to: adminPath("clientes") },
           ...(complete ? [{ label: "Coins vencendo", value: coinText(expiring.reduce((sum, view) => sum + view.customer.coins!.expiring, 0)), note: expiring.length === 0 ? "Nenhum em 30 dias" : `de ${count(expiring.length, "cliente", "clientes")} em 30 dias`, to: `${adminPath("clientes")}?coins=expiring` }] : []),
