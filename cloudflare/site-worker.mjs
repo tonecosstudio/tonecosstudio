@@ -1,6 +1,6 @@
 /**
- * Loja na Cloudflare. Arquivo que existe no build sai direto da rede dela, sem
- * gastar a cota do Worker; o resto chega aqui:
+ * Loja na Cloudflare Pages. `/assets` e `/fonts` saem direto da rede dela, sem
+ * gastar a cota de 100 mil pedidos por dia; o resto chega aqui:
  *
  * - `/catalogo-api/*`: catálogo e fotos, com as mesmas regras da Vercel;
  * - `/modelos/*`: página da peça e do personagem já com título e foto para o
@@ -47,6 +47,8 @@ async function route(request, url, env) {
     if (match) return shellResponse(request, url, env, match, handle, resolveConfig);
   }
   if (url.pathname.includes(".")) {
+    const file = await env.ASSETS.fetch(request);
+    if (file.ok || file.status === 304) return file;
     return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   return new Response(await readShell(url, env), {

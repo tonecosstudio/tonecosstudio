@@ -7,7 +7,12 @@ import worker from "../../cloudflare/site-worker.mjs";
 const { headers: rules } = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"));
 const SHELL = "<!doctype html><html><head><title>TONART</title></head><body></body></html>";
 const env = {
-  ASSETS: { fetch: async () => new Response(SHELL, { headers: { "content-type": "text/html" } }) },
+  ASSETS: {
+    fetch: async (request) =>
+      new URL(request.url ?? request).pathname === "/"
+        ? new Response(SHELL, { headers: { "content-type": "text/html" } })
+        : new Response("not found", { status: 404 }),
+  },
   CATALOG_WORKER: {
     fetch: async () => new Response("img", { headers: { "content-type": "image/webp", "cache-control": "public, max-age=86400" } }),
   },

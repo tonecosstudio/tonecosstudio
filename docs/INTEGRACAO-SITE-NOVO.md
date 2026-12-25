@@ -113,11 +113,11 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   comercial no plano Hobby: por isso a
   loja vai para a Cloudflare (plano grátis aceita loja; só proíbe digitar
   cartão no site).
-- Cloudflare: `cloudflare/` junta as mesmas peças da Vercel (`api/`,
-  `functions/`, cabeçalhos de `vercel.json`), testado no ambiente local dela.
-  Build `npm run build:cloudflare`, publicação `npm run deploy:cloudflare`.
-  Falta, com ok do dono: criar o projeto `tonart-loja` na conta que tem o
-  Worker `tonecos-catalogo-api`, pôr lá as variáveis `VITE_*` da Vercel,
-  liberar o endereço de teste no Supabase, testar e só então apontar o domínio.
-  Ao mudar o DNS, levar junto os registros de e-mail do Resend. Depois da
-  troca, sai o que é só da Vercel.
+- Cloudflare: usa o projeto Pages `tonecosstudio`, que já existe, já está
+  ligado ao GitHub e já tem o acesso ao catálogo (`CATALOG_WORKER`).
+  `functions/_middleware.js` e `cloudflare/` juntam as mesmas peças da Vercel;
+  `scripts/cloudflare/prepare-pages.mjs` roda no fim do build. Testado no
+  ambiente local dela. Falta, com ok do dono: ligar as versões de teste para
+  `lancamento/site-novo`, conferir as variáveis, liberar o endereço no
+  Supabase, testar e só então apontar o domínio, levando junto os registros de
+  e-mail do Resend. Depois da troca, sai o que é só da Vercel.

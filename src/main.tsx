@@ -18,7 +18,7 @@ const App = lazy(
 );
 
 // As medições são um serviço da Vercel; em outra hospedagem o arquivo não existe.
-const onVercel = import.meta.env.VITE_SITE_HOST !== "cloudflare";
+const onVercel = !import.meta.env.VITE_CLOUDFLARE_PAGES;
 
 createRoot(document.getElementById("root")!).render(
   <>

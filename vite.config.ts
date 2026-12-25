@@ -152,6 +152,9 @@ function isUsableSupabase(url = ""): boolean {
 
 // https://vitejs.dev/config/
 export default defineConfig(async ({ mode, command }) => {
+  // A Cloudflare Pages se identifica no build; `src/main.tsx` usa para saber
+  // que as medições da Vercel não existem lá.
+  if (process.env.CF_PAGES) process.env.VITE_CLOUDFLARE_PAGES = "1";
   if (command === "serve" && mode === "development") {
     const configured = loadEnv(mode, __dirname, "VITE_");
     for (const [name, value] of Object.entries(DEV_DEFAULTS)) {
