@@ -125,3 +125,8 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   e-mail). Está liberado nos redirecionamentos do Auth e em `ALLOWED_ORIGINS`,
   junto com o domínio da loja e a prévia da Vercel. Ao lançar, tirar os dois
   endereços de teste das duas listas.
+- Testado nesse endereço em 25/12/2026: páginas públicas, fotos, conta do
+  cliente, as 10 telas do painel e um pedido TESTE do orçamento à entrega
+  (entrada, comprovante, restante, rastreio e estante). Tudo apagado depois.
+- `20261225235500_tonart_catalog_recent_fast.sql` aplicada em 25/12/2026, com ok
+  do dono: "Chegaram ao catálogo" devolve a mesma lista sem ler a tabela inteira.
