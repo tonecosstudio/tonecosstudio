@@ -25,6 +25,9 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 3. Avisos por e-mail ao cliente e à equipe.
 4. Migration `20261223120000` (taxas do cartão): confirmar se foi aplicada.
    Sem as taxas, o site mostra só o preço no Pix.
+   Migration `20261225090000` (clientes do painel: Coins, rank, cidade,
+   anotações e extrato completo): aplicar. Sem ela o painel funciona, com
+   menos dados e um aviso na tela.
 5. `VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE=true` em produção, só com
    aprovação do dono. Na prévia da Vercel as contas já abrem sozinhas
    (`vite.config.ts`).

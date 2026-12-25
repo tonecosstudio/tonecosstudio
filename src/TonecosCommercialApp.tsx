@@ -109,6 +109,7 @@ const commercialRoutes: ReactNode = (
       PUBLIC_ROUTES.homeRankAdmin,
       PUBLIC_ROUTES.homeRankAdminSection,
       PUBLIC_ROUTES.homeRankAdminOrder,
+      PUBLIC_ROUTES.homeRankAdminCustomer,
       PUBLIC_ROUTES.homeRankAdminCollection,
       PUBLIC_ROUTES.homeRankAdminTool,
     ].map((path) => (

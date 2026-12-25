@@ -16,8 +16,7 @@ import {
 import { createStorageSignedUrl } from "@/services/supabase/storage-client";
 import { requireTonecosAdminAccess } from "@/services/auth/tonecos-admin-access";
 import { sendPaymentLink } from "@/services/admin/payments/send-payment-link-service";
-import { listTonartAdminProfiles, type TonartAdminProfilesPage } from "@/services/admin/overview/tonart-admin-profiles-service";
-import { getTonartAdminOverview, type TonartAdminCoinEntry } from "@/services/admin/overview/tonart-admin-workspace-service";
+import type { TonartAdminCoinEntry } from "@/services/admin/overview/tonart-admin-workspace-service";
 import { creditTonecosCoins, reverseTonecosCoinEntry } from "@/services/coins/tonecos-coins-service";
 import { addExampleCoins, exampleCoinsUsed, patchExampleOrder, setExampleCoinsUsed } from "@/services/collector/account-example";
 import { addExamplePiece, getMyCollectorCard, type CollectorPiece, type OrderProgress } from "@/services/collector/collector-service";
@@ -280,21 +279,11 @@ export async function setOrderStage(order: DeskOrder, stage: ProductionStage, tr
   });
 }
 
-export async function loadCustomers(search: string, offset: number): Promise<TonartAdminProfilesPage> {
-  if (!isDeskExample()) return listTonartAdminProfiles({ search, limit: 25, offset });
-  const rows = deskExample().profiles.filter((item) => `${item.fullName} ${item.email}`.toLowerCase().includes(search.trim().toLowerCase()));
-  return { total: rows.length, limit: 25, offset, rows: rows.slice(offset, offset + 25) };
-}
-
 /** Peças do cliente, para calcular o rank dele. */
 export async function loadCustomerPieces(userId: string): Promise<CollectorPiece[]> {
   if (!isDeskExample()) return deskRpc<CollectorPiece[]>("admin_customer_pieces", { p_user_id: userId });
-  return userId === "marina" ? (await getMyCollectorCard()).pieces : [];
-}
-
-export async function loadCoinLedger(): Promise<TonartAdminCoinEntry[]> {
-  if (isDeskExample()) return structuredClone(deskExample().ledger);
-  return (await getTonartAdminOverview()).recentCoinEntries;
+  if (userId === "marina") return (await getMyCollectorCard()).pieces;
+  return deskExample().pieces.filter((piece) => piece.userId === userId);
 }
 
 /** `referenceKey` igual nunca credita duas vezes, mesmo se a rede cair no meio. */
@@ -303,6 +292,8 @@ export async function creditCoins(input: { userId: string; email: string; amount
     const { ledger } = deskExample();
     if (ledger.some((entry) => entry.id === input.referenceKey)) return { repeated: true };
     ledger.unshift({ id: input.referenceKey, userId: input.userId, userEmail: input.email, type: "admin_credit", delta: input.amount, reason: input.reason, createdAt: new Date().toISOString(), reversesEntryId: null });
+    const coins = deskExample().customers.find((item) => item.id === input.userId)?.coins;
+    if (coins) Object.assign(coins, { balance: coins.balance + input.amount, earned: coins.earned + input.amount });
     if (input.userId === "marina") addExampleCoins(input.amount, input.reason, "admin_credit");
     return { repeated: false };
   }
@@ -325,6 +316,8 @@ export async function reverseCoins(entry: TonartAdminCoinEntry, reason: string) 
   if (isDeskExample()) {
     const example = deskExample();
     example.ledger.unshift({ ...entry, id: `estorno-${example.nextId++}`, delta: -entry.delta, type: entry.delta > 0 ? "bonus_reversal" : "purchase_reversal", reason, createdAt: new Date().toISOString(), reversesEntryId: entry.id });
+    const coins = example.customers.find((item) => item.id === entry.userId)?.coins;
+    if (coins) coins.balance -= entry.delta;
     if (entry.userId === "marina") addExampleCoins(-entry.delta, reason, entry.delta > 0 ? "bonus_reversal" : "purchase_reversal");
     return;
   }

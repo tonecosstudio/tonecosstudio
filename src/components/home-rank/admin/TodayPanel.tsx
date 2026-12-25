@@ -1,12 +1,14 @@
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { useCovers, type Desk } from "@/hooks/useDesk";
+import type { DeskCustomers } from "@/hooks/useDeskCustomers";
 import { useDeskCollections } from "@/hooks/useDeskCollections";
-import { BOARD, chargeOf, LANES, laneOf, paidOf, type Lane } from "@/services/admin/desk/order-lanes";
+import { owedOf } from "@/services/admin/desk/customers";
+import { BOARD, chargeOf, LANES, laneOf, paidOf, type DeskOrder, type Lane } from "@/services/admin/desk/order-lanes";
 import { formatMoney } from "../ranks";
 import { Block, LoadError } from "../account/parts";
 import { urgentGaps } from "./CollectionsDesk";
-import { count, Empty, OrderTicket } from "./parts";
+import { coinText, count, Empty, Figures, OrderTicket } from "./parts";
 import { adminPath } from "./sections";
 
 const TASKS: Partial<Record<Lane, [string, string]>> = {
@@ -15,11 +17,35 @@ const TASKS: Partial<Record<Lane, [string, string]>> = {
   ship: ["peça paga para enviar", "peças pagas para enviar"],
 };
 
-export function TodayPanel({ desk }: { desk: Desk }) {
+const monthLabel = new Intl.DateTimeFormat("pt-BR", { month: "short" });
+
+/** Quantos pedidos entraram em cada um dos últimos seis meses. */
+function Months({ orders }: { orders: DeskOrder[] }) {
+  const now = new Date();
+  const months = Array.from({ length: 6 }, (_, index) => new Date(now.getFullYear(), now.getMonth() - 5 + index, 1));
+  const totals = months.map((month) => orders.filter((order) => new Date(order.createdAt).getFullYear() === month.getFullYear() && new Date(order.createdAt).getMonth() === month.getMonth()).length);
+  const most = Math.max(1, ...totals);
+  return (
+    <ol className="ad-bars">
+      {months.map((month, index) => (
+        <li key={month.getTime()}>
+          <div>
+            <b>{totals[index]}</b>
+            <i style={{ height: `calc((100% - 2rem) * ${totals[index] / most})` }} />
+          </div>
+          <span>{monthLabel.format(month).replace(".", "")}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function TodayPanel({ desk, customers }: { desk: Desk; customers: DeskCustomers }) {
   const { orders, list, claims, requests } = desk;
   const gaps = urgentGaps(useDeskCollections().list).length;
   const inLane = (lane: Lane) => list.filter((order) => laneOf(order) === lane);
   const unsent = list.filter((order) => ["payment", "balance"].includes(laneOf(order)) && !order.chargeSent);
+  const { views, complete } = customers;
   const urgent = [...inLane("review"), ...inLane("answer"), ...unsent, ...inLane("ship")].slice(0, 6);
   const cover = useCovers(urgent.map((order) => order.items[0]?.slug ?? ""));
   if (orders.isError) return <LoadError what="O painel" retry={() => void orders.refetch()} />;
@@ -38,7 +64,9 @@ export function TodayPanel({ desk }: { desk: Desk }) {
   const waiting = tasks.reduce((sum, task) => sum + task.total, 0);
   const open = list.filter((order) => !["done", "closed", "answer"].includes(laneOf(order)));
   const received = open.reduce((sum, order) => sum + paidOf(order), 0);
-  const missing = open.reduce((sum, order) => sum + (order.total ?? 0) - order.coinsUsed - paidOf(order), 0);
+  const missing = open.reduce((sum, order) => sum + owedOf(order), 0);
+  const fresh = views.filter((view) => Date.now() - Date.parse(view.customer.createdAt) < 30 * 86_400_000).length;
+  const expiring = views.filter((view) => (view.customer.coins?.expiring ?? 0) > 0);
   const due = list
     .filter((order) => ["payment", "review", "balance"].includes(laneOf(order)))
     .reduce((sum, order) => sum + (chargeOf(order).amount ?? 0), 0);
@@ -65,6 +93,14 @@ export function TodayPanel({ desk }: { desk: Desk }) {
           </ul>
         )}
       </section>
+      <Figures
+        items={[
+          { label: "Já recebido", value: formatMoney(received), note: `em ${count(open.length, "pedido aberto", "pedidos abertos")}`, to: `${adminPath("pedidos")}?ver=lista` },
+          { label: "Falta receber", value: formatMoney(missing), note: `${formatMoney(due)} cobrados agora`, to: `${adminPath("clientes")}?situacao=paying` },
+          { label: "Clientes", value: count(views.length, "pessoa", "pessoas"), note: fresh === 0 ? "Nenhum novo em 30 dias" : `${count(fresh, "novo", "novos")} em 30 dias`, to: adminPath("clientes") },
+          ...(complete ? [{ label: "Coins vencendo", value: coinText(expiring.reduce((sum, view) => sum + view.customer.coins!.expiring, 0)), note: expiring.length === 0 ? "Nenhum em 30 dias" : `de ${count(expiring.length, "cliente", "clientes")} em 30 dias`, to: `${adminPath("clientes")}?coins=expiring` }] : []),
+        ]}
+      />
       <Block title="Comece por aqui" action={<Link className="hr-link" to={adminPath("pedidos")}>Ver todos os pedidos</Link>}>
         {urgent.length === 0 ? (
           <Empty>Nenhum pedido depende de você agora.</Empty>
@@ -95,22 +131,8 @@ export function TodayPanel({ desk }: { desk: Desk }) {
             })}
           </ul>
         </Block>
-        <Block title="Dinheiro dos pedidos abertos">
-          <dl className="ad-money">
-            <div>
-              <dt>Já recebido</dt>
-              <dd>{formatMoney(received)}</dd>
-            </div>
-            <div>
-              <dt>Cobrado agora</dt>
-              <dd>{formatMoney(due)}</dd>
-            </div>
-            <div>
-              <dt>Falta receber ao todo</dt>
-              <dd>{formatMoney(missing)}</dd>
-            </div>
-          </dl>
-          <p className="hr-note">{count(open.length, "pedido com valor definido", "pedidos com valor definido")}, ainda não entregues.</p>
+        <Block title="Pedidos por mês">
+          <Months orders={list} />
         </Block>
       </div>
     </>

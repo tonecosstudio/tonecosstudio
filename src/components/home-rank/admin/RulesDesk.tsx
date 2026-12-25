@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCoinsRules } from "@/hooks/useCoinsRules";
 import { useCollectorSettings } from "@/hooks/useCollector";
+import { depositForPrice } from "@/services/pricing/deposit-tiers";
+import { formatMoney } from "../ranks";
 import { useDepositTiers } from "@/hooks/useDepositTiers";
 import { COINS_FIELDS, DEPOSIT_FIELDS, RANK_FIELDS, ruleProblem, type RuleField, type RuleGroup } from "@/services/admin/desk/site-rules";
 import { clearCoinsRulesCache } from "@/services/coins/coins-rules-service";
@@ -17,6 +19,46 @@ const SWITCHES = [
   ["collection_payment_monthly_enabled", "Aceitar coleção paga por mês"],
   ["collection_payment_full_enabled", "Aceitar coleção paga de uma vez"],
 ] as const;
+
+const EXAMPLES = [300, 880, 2000];
+
+/** O que os números digitados significam para o cliente, antes de salvar. */
+function Effect({ group, values }: { group: RuleGroup; values: Record<string, string> }) {
+  if (ruleProblem(group, values)) return null;
+  const of = (key: string) => Number(values[key]);
+  const rows =
+    group === "deposit"
+      ? EXAMPLES.map((price) => [
+          `Peça de ${formatMoney(price)}`,
+          `entrada de ${formatMoney(
+            depositForPrice(price, {
+              tier1MaxPrice: of("deposit_tier_1_max_price"),
+              tier1Amount: of("deposit_tier_1_amount"),
+              tier2MaxPrice: of("deposit_tier_2_max_price"),
+              tier2Amount: of("deposit_tier_2_amount"),
+              tier3Amount: of("deposit_tier_3_amount"),
+            }),
+          )}`,
+        ])
+      : group === "coins"
+        ? [
+            ["Peça de R$ 300, rank E", `devolve ${Math.round(3 * of("coins_cashback_base_percent"))} Coins`],
+            ["Peça de R$ 300, rank S", `devolve ${Math.round(3 * of("coins_cashback_legend_percent"))} Coins`],
+            ["Desconto máximo nela", formatMoney(3 * of("coins_usage_cap_percent"))],
+          ]
+        : [];
+  if (rows.length === 0) return null;
+  return (
+    <dl className="ad-effect" aria-label="Como fica para o cliente">
+      {rows.map(([label, result]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{result}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 function RuleForm({ group, fields, initial }: { group: RuleGroup; fields: RuleField[]; initial: Record<string, string> }) {
   const queryClient = useQueryClient();
@@ -65,6 +107,7 @@ function RuleForm({ group, fields, initial }: { group: RuleGroup; fields: RuleFi
             {label}
           </label>
         ))}
+      <Effect group={group} values={values} />
       <Fail text={error} />
       {saved && (
         <p className="hr-ok" role="status">

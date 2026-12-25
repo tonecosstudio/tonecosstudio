@@ -6,6 +6,7 @@ import { useCollectorSettings } from "@/hooks/useCollector";
 import { deskErrorText } from "@/hooks/desk-error-text";
 import { loadCustomerPieces, loadDesk } from "@/services/admin/desk/desk-service";
 import { isDeskExample } from "@/services/admin/desk/example-mode";
+import { DEFAULT_COLLECTOR_SETTINGS } from "@/services/collector/collector-settings-service";
 import { getAdminCollectorInbox } from "@/services/collector/collector-service";
 import { cashbackForRank, pointsForPiece, rankForPoints } from "@/services/collector/rank-points";
 
@@ -16,7 +17,7 @@ export function useDesk() {
   const inbox = useQuery({ queryKey: ["admin-collector-inbox"], queryFn: getAdminCollectorInbox, retry: false, staleTime: 30_000 });
   const refresh = () =>
     Promise.all(
-      ["desk-orders", "admin-collector-inbox", "my-collector-card", "rank-account", "rank-order", "desk-pieces", "desk-coins"].map((key) =>
+      ["desk-orders", "admin-collector-inbox", "my-collector-card", "rank-account", "rank-order", "desk-pieces", "desk-coins", "desk-customers", "desk-customer"].map((key) =>
         queryClient.invalidateQueries({ queryKey: [key] }),
       ),
     );
@@ -50,7 +51,7 @@ export function useCovers(slugs: string[]) {
 
 /** Rank do cliente com as mesmas regras que ele vê na conta. */
 export function useCustomerRank(userId: string) {
-  const settings = useCollectorSettings().data!;
+  const settings = useCollectorSettings().data ?? DEFAULT_COLLECTOR_SETTINGS;
   const rules = useCoinsRules().data?.rules;
   const pieces = useQuery({ queryKey: ["desk-pieces", userId], queryFn: () => loadCustomerPieces(userId), retry: false });
   const points = (pieces.data ?? []).reduce((sum, piece) => sum + pointsForPiece(piece.priceBrl, settings.points), 0);

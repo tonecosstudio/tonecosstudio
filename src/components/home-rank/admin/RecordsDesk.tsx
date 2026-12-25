@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { homeRankAdminCustomerPath } from "@/config/routes";
 import type { Desk } from "@/hooks/useDesk";
+import type { DeskCustomers } from "@/hooks/useDeskCustomers";
 import {
   answerCollectionRequest,
   collectorErrorText,
@@ -25,8 +28,10 @@ type Draft = Pick<ClaimDecision, "decision"> & { price: string; date: string };
 
 function ClaimReview({
   claim,
+  customerId,
   onDone,
 }: {
+  customerId: string | undefined;
   claim: AdminInbox["claims"][number];
   onDone: () => Promise<unknown>;
 }) {
@@ -78,6 +83,11 @@ function ClaimReview({
   return (
     <form className="hr-panel hr-review" onSubmit={submit}>
       <h3>{claim.customerName ?? claim.customerEmail}</h3>
+      {customerId && (
+        <Link className="hr-link ad-start" to={homeRankAdminCustomerPath(customerId)}>
+          Ver a ficha do cliente
+        </Link>
+      )}
       <p>
         Comprava por {CHANNEL_LABELS[claim.contactChannel]}:{" "}
         <b>{claim.contactValue}</b>
@@ -138,8 +148,9 @@ function ClaimReview({
 }
 
 /** O que chega de fora dos pedidos: peças antigas e coleções. */
-export function RecordsDesk({ desk }: { desk: Desk }) {
+export function RecordsDesk({ desk, customers }: { desk: Desk; customers: DeskCustomers }) {
   const { inbox, claims, requests, refresh } = desk;
+  const idOf = (email: string) => customers.views.find((view) => view.customer.email === email)?.customer.id;
   const [error, setError] = useState("");
   const collections = useDeskCollections();
   const done = () => Promise.all([refresh(), collections.refresh()]);
@@ -153,7 +164,7 @@ export function RecordsDesk({ desk }: { desk: Desk }) {
         ) : (
           <div className="ad-stack">
             {claims.map((claim) => (
-              <ClaimReview key={claim.id} claim={claim} onDone={refresh} />
+              <ClaimReview key={claim.id} claim={claim} customerId={idOf(claim.customerEmail)} onDone={refresh} />
             ))}
           </div>
         )}

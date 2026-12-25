@@ -3,8 +3,9 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, MessageCircle } from "lucide-react";
-import { homeRankModelPath, homeRankOrderPath } from "@/config/routes";
+import { homeRankAdminCustomerPath, homeRankModelPath, homeRankOrderPath } from "@/config/routes";
 import { useCovers, useCustomerRank, useDeskAction, type Desk } from "@/hooks/useDesk";
+import type { DeskCustomers } from "@/hooks/useDeskCustomers";
 import {
   answerOrder,
   archiveOrder,
@@ -19,6 +20,7 @@ import {
   setOrderStage,
 } from "@/services/admin/desk/desk-service";
 import {
+  BOARD,
   chargeOf,
   discounted,
   LANES,
@@ -36,7 +38,7 @@ import type { ProductionStage } from "@/types/production";
 import { useFixedTotal } from "../FixedPrice";
 import { formatMoney, pieceLabel } from "../ranks";
 import { formatDate, LoadError, Picture } from "../account/parts";
-import { age, Fail, nameOf } from "./parts";
+import { age, coinText, Fail, nameOf } from "./parts";
 import { adminPath } from "./sections";
 
 type Props = { order: DeskOrder; done: () => Promise<unknown> };
@@ -431,7 +433,7 @@ function Archive({ order, done }: Props) {
 }
 
 /** Um pedido inteiro, com a próxima ação sempre em primeiro lugar. */
-export function OrderDesk({ id, desk }: { id: string; desk: Desk }) {
+export function OrderDesk({ id, desk, customers }: { id: string; desk: Desk; customers: DeskCustomers }) {
   const { orders, list, refresh, example } = desk;
   const order = list.find((item) => item.id === id);
   const cover = useCovers(order?.items.map((item) => item.slug) ?? []);
@@ -481,6 +483,7 @@ export function OrderDesk({ id, desk }: { id: string; desk: Desk }) {
           </div>
         </div>
       </header>
+      <Path order={order} />
       <div className="ac-detail-grid">
         <div>
           {order.notes && (
@@ -561,7 +564,7 @@ export function OrderDesk({ id, desk }: { id: string; desk: Desk }) {
               {order.responseMessage && <p className="hr-note">Você respondeu: {order.responseMessage}</p>}
             </section>
           )}
-          <CustomerCard order={order} />
+          <CustomerCard order={order} customers={customers} />
           {(lane === "answer" || lane === "payment") && <Archive {...props} />}
         </div>
         <aside>
@@ -578,19 +581,51 @@ export function OrderDesk({ id, desk }: { id: string; desk: Desk }) {
   );
 }
 
-function CustomerCard({ order }: { order: DeskOrder }) {
+/** Em que ponto o pedido está, do orçamento à entrega. */
+function Path({ order }: { order: DeskOrder }) {
+  const lane = laneOf(order);
+  if (lane === "closed") return null;
+  // Quem paga de uma vez não passa pela cobrança do restante.
+  const steps = BOARD.filter((step) => step !== "balance" || order.isPreorder);
+  const at = steps.indexOf(lane);
+  return (
+    <ol className="ad-path" aria-label="Andamento do pedido">
+      {steps.map((step, index) => (
+        <li key={step} data-state={index < at ? "done" : index === at ? "now" : "next"} aria-current={index === at ? "step" : undefined}>
+          {laneTag(step)}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function CustomerCard({ order, customers }: { order: DeskOrder; customers: DeskCustomers }) {
   const customer = useCustomerRank(order.userId);
+  const view = customers.views.find((item) => item.customer.id === order.userId);
+  const coins = view?.customer.coins?.balance;
   return (
     <section>
       <h2>Cliente</h2>
       <div className="ad-person" data-rank={customer.rank}>
         <b>{customer.known ? customer.rank : nameOf(order).slice(0, 1).toUpperCase()}</b>
         <p>
-          <strong>{nameOf(order)}</strong>
-          {order.customerEmail}
-          {customer.known && <span>{pieceLabel(customer.pieces)} na estante</span>}
+          <Link className="hr-link" to={homeRankAdminCustomerPath(order.userId)}>
+            {nameOf(order)}
+          </Link>
+          <span>{order.customerEmail}</span>
+          <span>
+            {[
+              view && view.orders.length > 1 && `${view.orders.length} pedidos`,
+              view && view.paid > 0 && `${formatMoney(view.paid)} pagos`,
+              customer.known && customer.pieces > 0 && `${pieceLabel(customer.pieces)} na estante`,
+              coins && `${coinText(coins)} Coins`,
+            ]
+              .filter(Boolean)
+              .join(", ") || "Primeiro pedido"}
+          </span>
         </p>
       </div>
+      {view?.customer.note && <p className="ad-remember">{view.customer.note}</p>}
     </section>
   );
 }

@@ -1,170 +1,153 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { useDeskAction, type Desk } from "@/hooks/useDesk";
-import { loadCoinLedger, loadCustomers, reverseCoins } from "@/services/admin/desk/desk-service";
+import { homeRankAdminCustomerPath } from "@/config/routes";
+import type { Desk } from "@/hooks/useDesk";
+import type { DeskCustomers } from "@/hooks/useDeskCustomers";
+import { findCustomers, sortCustomers } from "@/services/admin/desk/customers";
 import { laneOf } from "@/services/admin/desk/order-lanes";
-import type { TonartAdminCoinEntry } from "@/services/admin/overview/tonart-admin-workspace-service";
 import { Block, formatDate, LoadError } from "../account/parts";
+import { CoinLedger } from "./CoinLedger";
 import { CreditCoins } from "./CreditCoins";
-import { Empty, Fail } from "./parts";
+import { coinText, count, Empty, Figures, RankBadge } from "./parts";
 import { adminPath } from "./sections";
 
-const TYPE: Record<TonartAdminCoinEntry["type"], string> = {
-  admin_credit: "Crédito",
-  purchase_spend: "Uso em pedido",
-  refund: "Devolução",
-  shipment_bonus: "Bônus de coleção",
-  purchase_reversal: "Uso estornado",
-  bonus_reversal: "Bônus estornado",
-  legacy_import: "Saldo antigo",
-};
-/** Só estes dois tipos têm estorno no banco. */
-const REVERSIBLE = new Set<TonartAdminCoinEntry["type"]>(["purchase_spend", "shipment_bonus"]);
+const TOP = 8;
 
-function Credit({ desk }: { desk: Desk }) {
+function Credit({ desk, customers }: { desk: Desk; customers: DeskCustomers }) {
   const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState<string | null>(null);
   const query = search.trim();
-  const found = useQuery({
-    queryKey: ["desk-customers", query, "coins"],
-    queryFn: () => loadCustomers(query, 0),
-    enabled: query.length >= 2,
-    retry: false,
-  });
-  const customer = found.data?.rows.find((row) => row.id === chosen);
+  const found = query.length < 2 ? [] : findCustomers(customers.views, { search: query, status: null, rank: null, coins: "any" });
+  const view = customers.views.find((item) => item.customer.id === chosen);
   return (
     <div className="ad-stack">
-      <label className="ad-search">
-        <span>Para quem?</span>
-        <input
-          type="search"
-          placeholder="Nome ou e-mail do cliente"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-            setChosen(null);
-          }}
-        />
-      </label>
-      {found.isError && <LoadError what="A busca" retry={() => void found.refetch()} />}
-      {query.length >= 2 && found.data?.rows.length === 0 && <Empty>Ninguém com esse nome ou e-mail.</Empty>}
-      {!customer && found.data && found.data.rows.length > 0 && query.length >= 2 && (
-        <ul className="ad-pick">
-          {found.data.rows.slice(0, 6).map((row) => (
-            <li key={row.id}>
-              <button type="button" onClick={() => setChosen(row.id)}>
-                <strong>{row.fullName || row.email}</strong>
-                <span>{row.email}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {customer && (
+      {view ? (
         <>
-          <p>
-            <b>{customer.fullName || customer.email}</b>, {customer.email}
+          <p className="ad-chosen">
+            <span>
+              <strong>{view.label}</strong>
+              {view.customer.coins ? `Tem ${coinText(view.customer.coins.balance)} Coins` : view.customer.email}
+            </span>
+            <button type="button" className="hr-link" onClick={() => setChosen(null)}>
+              Trocar
+            </button>
           </p>
-          <CreditCoins key={customer.id} customer={customer} done={desk.refresh} />
+          <CreditCoins key={view.customer.id} customer={view.customer} done={desk.refresh} />
+        </>
+      ) : (
+        <>
+          <label className="ad-search">
+            <span>Para quem?</span>
+            <input type="search" placeholder="Nome ou e-mail do cliente" value={search} onChange={(event) => setSearch(event.target.value)} />
+          </label>
+          {query.length >= 2 && found.length === 0 && <Empty>Ninguém com esse nome ou e-mail.</Empty>}
+          <ul className="ad-pick">
+            {found.slice(0, 6).map(({ customer, label }) => (
+              <li key={customer.id}>
+                <button type="button" onClick={() => setChosen(customer.id)}>
+                  <strong>{label}</strong>
+                  <span>{customer.email}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </>
       )}
     </div>
   );
 }
 
-function Entry({ entry, reversed, done }: { entry: TonartAdminCoinEntry; reversed: boolean; done: () => Promise<unknown> }) {
-  const [asking, setAsking] = useState(false);
-  const [reason, setReason] = useState("");
-  const { busy, error, run } = useDeskAction("coins");
+function Holders({ customers }: { customers: DeskCustomers }) {
+  const holders = sortCustomers(findCustomers(customers.views, { search: "", status: null, rank: null, coins: "with" }), "coins");
+  const most = holders[0]?.customer.coins?.balance ?? 1;
   return (
-    <li>
-      <span>
-        <b>{entry.reason}</b>
-        {TYPE[entry.type]}, {entry.userEmail ?? "conta removida"}, {formatDate(entry.createdAt)}
-      </span>
-      <span className="ad-entry-end">
-        {REVERSIBLE.has(entry.type) && !reversed && !asking && (
-          <button type="button" className="hr-link" onClick={() => setAsking(true)}>
-            Estornar
-          </button>
-        )}
-        <strong data-out={entry.delta < 0}>
-          {entry.delta > 0 ? "+" : "−"}
-          {Math.abs(entry.delta).toLocaleString("pt-BR")}
-        </strong>
-      </span>
-      {asking && (
-        <form
-          className="hr-panel"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void run(async () => { await reverseCoins(entry, reason.trim()); setAsking(false); await done(); });
-          }}
-        >
-          <label>
-            Motivo do estorno
-            <input required minLength={4} maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} />
-          </label>
-          <Fail text={error} />
-          <div className="hr-actions">
-            <button type="submit" className="hr-button" disabled={busy || reason.trim().length < 4}>
-              {busy ? "Estornando…" : "Estornar"}
-            </button>
-            <button type="button" className="hr-link" onClick={() => setAsking(false)}>
-              Voltar
-            </button>
-          </div>
-        </form>
+    <Block
+      title="Quem tem mais"
+      action={
+        <Link className="hr-link" to={`${adminPath("clientes")}?coins=with&ordem=coins`}>
+          Ver todos
+        </Link>
+      }
+    >
+      {holders.length === 0 ? (
+        <Empty>Nenhum cliente com saldo.</Empty>
+      ) : (
+        <ol className="ad-holders">
+          {holders.slice(0, TOP).map((view) => {
+            const coins = view.customer.coins!;
+            return (
+              <li key={view.customer.id}>
+                <RankBadge rank={view.rank} />
+                <span>
+                  <Link to={homeRankAdminCustomerPath(view.customer.id)}>{view.label}</Link>
+                  <i>
+                    <i style={{ width: `${(coins.balance / most) * 100}%` }} />
+                  </i>
+                  {coins.expiring > 0 && coins.nextExpiryAt && (
+                    <small>
+                      {coinText(coins.expiring)} vencem a partir de {formatDate(coins.nextExpiryAt)}
+                    </small>
+                  )}
+                </span>
+                <strong>{coinText(coins.balance)}</strong>
+              </li>
+            );
+          })}
+        </ol>
       )}
-    </li>
+    </Block>
   );
 }
 
-export function CoinsDesk({ desk }: { desk: Desk }) {
-  const ledger = useQuery({ queryKey: ["desk-coins"], queryFn: loadCoinLedger, retry: false });
-  const entries = ledger.data ?? [];
-  const reversed = new Set(entries.map((entry) => entry.reversesEntryId));
+export function CoinsDesk({ desk, customers }: { desk: Desk; customers: DeskCustomers }) {
+  const { query, views, complete } = customers;
+  const total = (key: "balance" | "expiring" | "earned" | "spent") => views.reduce((sum, view) => sum + (view.customer.coins?.[key] ?? 0), 0);
+  const names = new Map(views.map((view) => [view.customer.id, view.label]));
   const delivered = desk.list.filter((order) => laneOf(order) === "done").length;
+  if (query.isError) return <LoadError what="Os Coins" retry={() => void query.refetch()} />;
+  if (query.isPending) return <div className="ac-skeleton" role="status" aria-label="Carregando Coins" />;
   return (
-    <div className="ac-pair">
-      <Block title="Últimos lançamentos">
-        {ledger.isError ? (
-          <LoadError what="O extrato" retry={() => void ledger.refetch()} />
-        ) : ledger.isPending ? (
-          <div className="ac-skeleton" role="status" aria-label="Carregando extrato" />
-        ) : entries.length === 0 ? (
-          <Empty>Nenhum lançamento ainda.</Empty>
-        ) : (
-          <ul className="ac-entries ad-entries">
-            {entries.map((entry) => (
-              <Entry key={entry.id} entry={entry} reversed={reversed.has(entry.id)} done={desk.refresh} />
-            ))}
-          </ul>
-        )}
-      </Block>
-      <div className="ad-stack ad-wide">
-        <Block title="Creditar Coins">
-          <Credit desk={desk} />
-        </Block>
-        <Block title="Cashback de pedidos">
-          <p>
-            O valor sai pronto dentro de cada pedido entregue, conforme o rank do cliente, e nunca é creditado duas vezes.{" "}
-            {delivered > 0 && (
-              <Link className="hr-link" to={`${adminPath("pedidos")}?fase=done`}>
-                Ver pedidos entregues
+    <>
+      {complete ? (
+        <Figures
+          items={[
+            { label: "Com os clientes agora", value: coinText(total("balance")), note: "Cada Coin vale R$ 1 de desconto" },
+            { label: "Vencem em 30 dias", value: coinText(total("expiring")), note: `de ${count(views.filter((view) => (view.customer.coins?.expiring ?? 0) > 0).length, "cliente", "clientes")}`, to: `${adminPath("clientes")}?coins=expiring` },
+            { label: "Já creditados", value: coinText(total("earned")) },
+            { label: "Já usados", value: coinText(total("spent")) },
+          ]}
+        />
+      ) : (
+        <p className="ad-locked">Os totais e o saldo de cada cliente em lista dependem da atualização do banco. Enquanto isso, o saldo aparece na ficha do cliente.</p>
+      )}
+      <div className="ad-split">
+        <div>
+          {complete && <Holders customers={customers} />}
+          <Block title="Extrato">
+            <CoinLedger nameOf={(entry) => names.get(entry.userId) ?? entry.userEmail ?? "Conta removida"} done={desk.refresh} />
+          </Block>
+        </div>
+        <aside>
+          <section>
+            <h2>Creditar Coins</h2>
+            <Credit desk={desk} customers={customers} />
+          </section>
+          <section className="hr-panel">
+            <h2>Cashback de pedidos</h2>
+            <p>O valor sai pronto dentro de cada pedido entregue, conforme o rank do cliente, e nunca é creditado duas vezes.</p>
+            <div className="hr-actions">
+              {delivered > 0 && (
+                <Link className="hr-link" to={`${adminPath("pedidos")}?fase=done`}>
+                  Ver entregues
+                </Link>
+              )}
+              <Link className="hr-link" to={adminPath("regras")}>
+                Mudar percentuais
               </Link>
-            )}
-          </p>
-          <p className="hr-note">
-            Os percentuais ficam em{" "}
-            <Link className="hr-link" to={adminPath("regras")}>
-              Regras
-            </Link>
-            .
-          </p>
-        </Block>
+            </div>
+          </section>
+        </aside>
       </div>
-    </div>
+    </>
   );
 }

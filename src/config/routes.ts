@@ -35,6 +35,11 @@ export const homeRankAdminOrderPath = (id: string) =>
   PUBLIC_ROUTES.homeRankAdminOrder.replace(":pedido", encodeURIComponent(id));
 export const homeRankCollectionPath = (slug: string) =>
   PUBLIC_ROUTES.homeRankCollection.replace(":slug", encodeURIComponent(slug));
+export const homeRankAdminCustomerPath = (id: string) =>
+  PUBLIC_ROUTES.homeRankAdminCustomer.replace(
+    ":cliente",
+    encodeURIComponent(id),
+  );
 export const homeRankAdminToolPath = (id: string) =>
   PUBLIC_ROUTES.homeRankAdminTool.replace(
     ":ferramenta",
