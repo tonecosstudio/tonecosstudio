@@ -19,7 +19,8 @@ export function CatalogSection() {
     queryKey: ["tonecos-landing-recent-models", 24],
     queryFn: ({ signal }) => takeLandingRecentPrefetch() ?? gateway!.listRecent(24, signal),
     enabled: gateway !== null,
-    retry: false,
+    // O banco grátis pode demorar na primeira leitura; a segunda costuma vir.
+    retry: 2,
     staleTime: 60_000,
   });
   const categoriesQuery = useCatalogUniverses();
