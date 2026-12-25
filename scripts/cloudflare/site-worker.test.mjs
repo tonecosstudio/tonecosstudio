@@ -5,7 +5,7 @@ import { headersFile, headersFor } from "../../cloudflare/site-headers.mjs";
 import worker from "../../cloudflare/site-worker.mjs";
 
 const { headers: rules } = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"));
-const SHELL = "<!doctype html><html><head><title>TONART</title></head><body></body></html>";
+const SHELL = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 const env = {
   ASSETS: {
     fetch: async (request) =>
@@ -17,6 +17,8 @@ const env = {
     fetch: async () => new Response("img", { headers: { "content-type": "image/webp", "cache-control": "public, max-age=86400" } }),
   },
 };
+// O teste roda na montagem do site: nunca consulta o banco da loja.
+globalThis.fetch = async (_url, { body }) => Response.json(JSON.parse(body).p_slug === "pain" ? { slug: "pain", name: "Pain" } : null);
 const get = (path, init) => worker.fetch(new Request(`https://tonartstudio.com.br${path}`, init), env);
 
 test("toda página leva a proteção e as particulares ficam fora do Google", async () => {
@@ -45,6 +47,8 @@ test("fotos vêm do catálogo, com a política própria mais fechada", async () 
 });
 
 test("endereço de peça inválido responde 404 e nada além de leitura passa", async () => {
+  assert.match(await (await get("/modelos/pain")).text(), /<title>Pain/);
+  assert.equal((await get("/modelos/nao-existe")).status, 404);
   assert.equal((await get("/modelos/Endereco%20Ruim")).status, 404);
   assert.equal((await get("/modelos/pain", { method: "POST" })).status, 405);
   assert.equal((await get("/modelos/%E0%A4%A")).status, 404);
