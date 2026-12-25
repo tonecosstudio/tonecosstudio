@@ -110,6 +110,14 @@
 .ac-pay h2 { margin: 0; font-size: 1.7875rem; }
 .ac-pay > strong { font: var(--title-face) 4.225rem/0.93 var(--title); }
 .ac-pay[data-due="true"] { background: #ffc81a; }
+.ac-state { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 1.125rem; }
+.ac-state > div { display: grid; gap: 0.625rem; }
+.ac-state > svg { box-sizing: content-box; padding: 0.625rem; border-radius: 12px; background: var(--paper); }
+.ac-state strong { font: var(--title-face) 3.25rem/0.93 var(--title); }
+.ac-state[data-tone="team"] { background: #1b56f5; color: #fff; }
+.ac-state[data-tone="team"] > svg { background: #ffc81a; color: var(--ink); }
+.ac-state[data-tone="ok"] { background: #08795a; color: #fff; }
+.ac-state[data-tone="ok"] > svg { background: #fff; color: #08795a; }
 .ac-pix { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; padding: 0.75rem 0.75rem 0.75rem 1rem; border-radius: 10px; background: #fff; }
 .ac-pix > span { font-size: 0.9375rem; color: var(--soft); }
 .ac-pix > b { grid-column: 1; font-weight: 900; overflow-wrap: anywhere; user-select: all; }

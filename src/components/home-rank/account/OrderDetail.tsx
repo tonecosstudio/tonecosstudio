@@ -2,7 +2,7 @@ import { sizeText } from "@/components/home-rank/piece-size";
 import { useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, FileUp } from "lucide-react";
+import { BadgeCheck, Check, Copy, FileUp, Hourglass, PackageCheck, SearchCheck, type LucideIcon } from "lucide-react";
 import { homeRankModelPath } from "@/config/routes";
 import type { AccountData } from "@/hooks/useAccountData";
 import { commercialQuoteErrorText } from "@/pages/commercial/commercial-quote-error-text";
@@ -177,24 +177,30 @@ function Payment({ quote, view, example, onChange }: { quote: CustomerCatalogQuo
       </div>
     );
   }
-  const [title, text] =
-    status === "under_review"
-      ? ["Conferindo seu pagamento", "Recebemos o comprovante. Avisamos aqui assim que a equipe confirmar."]
-      : status === "fully_paid"
-        ? ["Tudo pago", view.done ? "Obrigado por mais uma peça na estante." : "Agora é com a gente. Acompanhe cada etapa por aqui."]
-        : status === "deposit_paid" && quote.readyForFinalPayment
-          ? ["Sua peça ficou pronta", `${quote.remainingAmount === null ? "O restante" : `Faltam ${formatMoney(quote.remainingAmount)}`}. Os dados para pagar aparecem aqui em breve.`]
-        : status === "deposit_paid"
-          ? ["Entrada confirmada", "O restante só é cobrado quando a peça estiver pronta."]
-          : quote.quotedAmount === null
-            ? ["Calculando seu orçamento", "A equipe está definindo valor e prazo. Nada foi cobrado."]
-            : ["Pagamento chegando", "O valor está definido. Os dados para pagar aparecem aqui em breve."];
+  const [tone, Icon, title, text] = payNotice(quote, status, view.done);
   return (
-    <div className="hr-panel ac-pay">
-      <h2>{title}</h2>
-      <p>{text}</p>
+    <div className="hr-panel ac-pay ac-state" data-tone={tone} role="status">
+      <Icon size={40} strokeWidth={2.25} aria-hidden="true" />
+      <div>
+        <h2>{title}</h2>
+        {status === "under_review" && step.amount !== null && <strong>{formatMoney(step.amount)}</strong>}
+        <p>{text}</p>
+      </div>
     </div>
   );
+}
+
+/** Cor e ícone dizem de quem é a vez antes de ler: azul com a equipe, verde resolvido, claro esperando. */
+function payNotice(quote: CustomerCatalogQuote, status: string, done: boolean): [tone: "team" | "ok" | "wait", icon: LucideIcon, title: string, text: string] {
+  if (status === "under_review")
+    return ["team", SearchCheck, "Comprovante recebido", "Agora é com a gente. Conferimos na conta e avisamos por e-mail e no sininho. Você não precisa fazer mais nada."];
+  if (status === "fully_paid")
+    return ["ok", BadgeCheck, "Tudo pago", done ? "Obrigado por mais uma peça na estante." : "Agora é com a gente. Acompanhe cada etapa por aqui."];
+  if (status === "deposit_paid" && quote.readyForFinalPayment)
+    return ["ok", PackageCheck, "Sua peça ficou pronta", `${quote.remainingAmount === null ? "O restante" : `Faltam ${formatMoney(quote.remainingAmount)}`}. Os dados para pagar aparecem aqui em breve.`];
+  if (status === "deposit_paid") return ["ok", BadgeCheck, "Entrada confirmada", "Sua vaga está garantida. O restante só é cobrado quando a peça estiver pronta."];
+  if (quote.quotedAmount === null) return ["wait", Hourglass, "Calculando seu orçamento", "A equipe está definindo valor e prazo. Nada foi cobrado."];
+  return ["wait", Hourglass, "Pagamento chegando", "O valor está definido. Os dados para pagar aparecem aqui em breve."];
 }
 
 function Values({ quote }: { quote: CustomerCatalogQuote }) {
