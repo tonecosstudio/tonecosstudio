@@ -60,10 +60,10 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   Os outros avisos do Auth continuam no modelo padrão.
 - Avisos de pedido por e-mail (25/12/2026): `20261225120000_tonart_order_emails.sql`
   aplicada, função `tonart-order-emails` publicada e segredos `EMAIL_API_KEY`,
-  `EMAIL_FROM` e `EMAIL_FROM_NAME` gravados. Envio testado pelo painel do
-  Supabase: funciona. Falta desligar "Verify JWT" nessa função (o
-  `supabase/config.toml` já diz `verify_jwt = false`), com o ok do dono: até lá o
-  banco não consegue chamá-la e os avisos ficam na fila.
+  `EMAIL_FROM` e `EMAIL_FROM_NAME` gravados. "Verify JWT" desligado só nessa
+  função, com o ok do dono, como diz o `supabase/config.toml`. Testado pelo
+  painel: "a caminho" e "entregue" chegaram sozinhos. Faltam ver na prática os
+  de pedido novo, orçamento, cobrança e comprovante.
   Os textos nascem na migration, junto com o aviso do
   sininho; o desenho fica em `supabase/functions/_shared/order-email-template.ts`.
   Os botões usam `SITE_URL`: antes do lançamento, abrem o site antigo.
