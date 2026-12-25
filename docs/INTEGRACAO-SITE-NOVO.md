@@ -106,3 +106,9 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   recusa todo cadastro. A versão `2026-11-29` segue aceita por causa do site
   antigo; tirar depois do lançamento.
 - Antes de lançar, apagar as contas de teste: "teste" e a criada em 25/12/2026.
+- Tudo roda em plano grátis, por decisão do dono. Em 25/12/2026: banco com 248
+  de 500 MB e tráfego com 0,32 de 5 GB no mês. Não abra leitura repetida que
+  traga listas inteiras, nem guarde imagem no Supabase. Falta aplicar, com ok
+  do dono, `20261225234000_tonart_database_guard.sql` (avisa a partir de 400
+  MB). O plano grátis não faz cópia de segurança. A Vercel não permite uso
+  comercial no plano Hobby: avaliar mudança para a Cloudflare.

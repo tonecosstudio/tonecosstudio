@@ -10,10 +10,17 @@ import { DEFAULT_COLLECTOR_SETTINGS } from "@/services/collector/collector-setti
 import { getAdminCollectorInbox } from "@/services/collector/collector-service";
 import { cashbackForRank, pointsForPiece, rankForPoints } from "@/services/collector/rank-points";
 
+/**
+ * A leitura traz todos os pedidos, e o banco tem cota de tráfego: com o painel
+ * aberto ela se repete a cada cinco minutos. Voltar para a aba ou tocar em
+ * atualizar busca na hora, e pedido novo também chega por e-mail.
+ */
+const ORDERS_REFRESH_MS = 5 * 60_000;
+
 /** Pedidos e registros que todas as seções do painel usam. */
 export function useDesk() {
   const queryClient = useQueryClient();
-  const orders = useQuery({ queryKey: ["desk-orders"], queryFn: loadDesk, retry: false, staleTime: 30_000, refetchInterval: 60_000 });
+  const orders = useQuery({ queryKey: ["desk-orders"], queryFn: loadDesk, retry: false, staleTime: 30_000, refetchInterval: ORDERS_REFRESH_MS });
   const inbox = useQuery({ queryKey: ["admin-collector-inbox"], queryFn: getAdminCollectorInbox, retry: false, staleTime: 30_000 });
   const refresh = () =>
     Promise.all(
