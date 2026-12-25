@@ -23,11 +23,11 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 2. Pedido completo: orçamento, valor, entrada no Pix, comprovante, etapas,
    restante e entrega, vistos pelo cliente e pelo painel.
 3. Avisos por e-mail ao cliente e à equipe.
-4. Migration `20261223120000` (taxas do cartão): confirmar se foi aplicada.
-   Sem as taxas, o site mostra só o preço no Pix.
-   Migration `20261225090000` (clientes do painel: Coins, rank, cidade,
-   anotações e extrato completo): aplicar. Sem ela o painel funciona, com
-   menos dados e um aviso na tela.
+4. Migrations: `20261223120000` (taxas do cartão) e `20261225090000`
+   (clientes do painel) estão aplicadas, conferido em 24/12/2026.
+   `20261220090000` (mácrons na busca) e `20261221210000` (catálogo por
+   personagem) não constam no histórico do banco: conferir se foram aplicadas
+   por outro caminho antes de rodar.
 5. `VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE=true` em produção, só com
    aprovação do dono. Na prévia da Vercel as contas já abrem sozinhas
    (`vite.config.ts`).
@@ -39,16 +39,21 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 
 - Funcionou: cadastro, login, pedido por altura, conta do cliente, resposta com
   valor no painel e todas as telas do painel.
-- `admin-rpc` recusa a origem da prévia. Por isso cobrar, confirmar pagamento e
-  ofertas não rodam nela. Liberar o endereço da prévia em `ALLOWED_ORIGINS`
-  (segredo das Edge Functions) ou testar no domínio oficial.
+- O endereço estável da prévia foi liberado em `ALLOWED_ORIGINS` e nos
+  redirecionamentos do Auth. Cobrança testada pela prévia: funciona. Faltam
+  comprovante, confirmação de pagamento e etapas seguintes. Ao lançar, tirar a
+  prévia das duas listas.
 - Worker do catálogo na Cloudflare: `/api/admin/telegram-drafts/*` responde
   `admin_required` a um administrador válido (conferir `ADMIN_SUPABASE_URL` e
   `ADMIN_SUPABASE_ANON_KEY`, que devem ser do projeto em uso), e
   `/api/admin/promotions/blackfriday` responde 404 (publicar a versão atual e a
   migration `0054`).
-- E-mails de cadastro saem no modelo padrão do Supabase. Aplicar
-  `supabase/templates/*.html` no painel e ligar SMTP com o domínio da loja.
+- E-mails de cadastro saem no modelo padrão do Supabase. O Supabase só deixa
+  trocar os modelos com SMTP próprio ligado: primeiro o SMTP com o domínio da
+  loja, depois aplicar `supabase/templates/*.html`.
+- O projeto está no plano gratuito, com o período de tolerância encerrado: se
+  passar da cota, o banco para de responder (402). Em 24/12/2026 o maior uso
+  era o tamanho do banco, 247 MB de 500 MB.
 - Reserva com entrada: em produção só aparece no pedido com
   `VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE=true`. Sem ela, a loja explica a
   entrada, mas todo pedido nasce com pagamento integral.
