@@ -124,7 +124,7 @@ describe("commercial admin route authorization", () => {
 
     await waitFor(() =>
       expect(screen.getByTestId("current-location")).toHaveTextContent(
-        "/login?depois=%2Fpainel%2Fpedidos%3Ffase%3Danswer",
+        "/login?modo=entrar&depois=%2Fpainel%2Fpedidos%3Ffase%3Danswer",
       ),
     );
     expect(
@@ -190,7 +190,7 @@ describe("commercial admin route authorization", () => {
 
     await waitFor(() =>
       expect(screen.getByTestId("current-location")).toHaveTextContent(
-        "/login?depois=%2Fpainel%2Fcatalogo",
+        "/login?modo=entrar&depois=%2Fpainel%2Fcatalogo",
       ),
     );
     expect(screen.queryByText("Painel novo da loja")).not.toBeInTheDocument();

@@ -70,7 +70,7 @@ function AdminAccessGate({ children }: { children: ReactNode }) {
   if (status !== "guest") return <RankAdminGate status={status} />;
   return (
     <Navigate
-      to={`${PUBLIC_ROUTES.homeRankAccess}?depois=${encodeURIComponent(location.pathname + location.search)}`}
+      to={`${PUBLIC_ROUTES.homeRankAccess}?modo=entrar&depois=${encodeURIComponent(location.pathname + location.search)}`}
       replace
     />
   );
