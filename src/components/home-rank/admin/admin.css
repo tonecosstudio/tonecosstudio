@@ -50,6 +50,8 @@
 
 /* Peças comuns */
 .ad-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); overflow: hidden; border-radius: 14px; background: #fff; }
+/* Quatro números: todos na mesma linha ou dois a dois, nunca três e um. */
+.ad-figures:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(min(50%, max(12.5rem, (50rem - 100%) * 999)), 1fr)); }
 .ad-figures > div { position: relative; padding: 1.125rem 1.5rem 1.25rem; box-shadow: -2px 0 0 var(--line), 0 -2px 0 var(--line); }
 .ad-figures > div:has(a):hover { background: #fff6d6; }
 .ad-figures dt { color: var(--soft); }
