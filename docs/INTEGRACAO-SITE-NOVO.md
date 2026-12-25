@@ -117,7 +117,11 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   ligado ao GitHub e já tem o acesso ao catálogo (`CATALOG_WORKER`).
   `cloudflare/site-worker.mjs` junta as mesmas peças da Vercel, com as opções
   públicas em `cloudflare/store-env.mjs`. Lá o comando é `npm run build:pages`,
-  e só `lancamento/site-novo` gera versão de teste. Falta, com ok do dono: ligar as versões de teste para
-  `lancamento/site-novo`, conferir as variáveis, liberar o endereço no
-  Supabase, testar e só então apontar o domínio, levando junto os registros de
-  e-mail do Resend. Depois da troca, sai o que é só da Vercel.
+  e só `lancamento/site-novo` gera versão de teste. Falta, com ok do dono:
+  apontar o domínio, levando junto os registros de e-mail do Resend. Depois da troca, sai o que é só da Vercel.
+- Endereço de teste na Cloudflare (25/12/2026):
+  `https://lancamento-site-novo.tonecosstudio.pages.dev`, montado a cada envio
+  para `lancamento/site-novo` e protegido pelo Cloudflare Access (código por
+  e-mail). Está liberado nos redirecionamentos do Auth e em `ALLOWED_ORIGINS`,
+  junto com o domínio da loja e a prévia da Vercel. Ao lançar, tirar os dois
+  endereços de teste das duas listas.
