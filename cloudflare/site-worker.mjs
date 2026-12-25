@@ -15,7 +15,9 @@ import { handleModelShellRequest, resolveModelShellConfig } from "../api/modelo-
 import { handleCharacterShellRequest, resolvePersonagemShellConfig } from "../api/personagem-shell.js";
 import { onRequest as catalogRequest } from "../functions/catalogo-api/[[path]].js";
 import { headersFor } from "./site-headers.mjs";
-import { STORE_SUPABASE } from "./store-env.mjs";
+import { STORE_CONTACT, STORE_SUPABASE } from "./store-env.mjs";
+
+const OFFICIAL_HOST = new URL(STORE_CONTACT.VITE_WEBSITE_URL).hostname;
 
 const SHELL_ROUTES = [
   [/^\/modelos\/personagem\/([^/]+)\/?$/, handleCharacterShellRequest, resolvePersonagemShellConfig],
@@ -60,6 +62,10 @@ async function route(request, url, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.hostname === `www.${OFFICIAL_HOST}`) {
+      url.hostname = OFFICIAL_HOST;
+      return Response.redirect(url.href, 308);
+    }
     let response;
     try {
       response = await route(request, url, env);
@@ -72,6 +78,8 @@ export default {
     for (const [key, value] of headersFor(vercel.headers, url.pathname)) {
       if (!headers.has(key)) headers.set(key, value);
     }
+    // O endereço `pages.dev` é cópia do oficial: fica fora do Google.
+    if (url.hostname !== OFFICIAL_HOST) headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
     return new Response(response.body, { status: response.status, headers });
   },
 };

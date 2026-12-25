@@ -208,3 +208,22 @@ test("index release removes only the hold meta and is idempotent", () => {
     /Unexpected/,
   );
 });
+
+test("Cloudflare Pages releases indexing only for main", () => {
+  const pages = {
+    CF_PAGES: "1",
+    CF_PAGES_BRANCH: "main",
+    VITE_TONECOS_COMMERCIAL_MVP: "true",
+    TONECOS_PUBLIC_INDEXING_RELEASE: "true",
+    TONECOS_PUBLIC_ORIGIN: "https://tonartstudio.com.br",
+  };
+  assert.equal(resolveIndexingRelease(pages).enabled, true);
+  for (const changed of [
+    { CF_PAGES_BRANCH: "lancamento/site-novo" },
+    { CF_PAGES_BRANCH: undefined },
+    { VITE_PREVIEW_READ_ONLY: "true" },
+    { TONECOS_PUBLIC_ORIGIN: "https://tonecosstudio.pages.dev" },
+  ]) {
+    assert.throws(() => resolveIndexingRelease({ ...pages, ...changed }), JSON.stringify(changed));
+  }
+});

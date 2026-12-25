@@ -33,3 +33,9 @@ export const STORE_OPEN = {
   VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE: "true",
   VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE: "true",
 };
+
+/** Versão oficial, montada de `main`: libera o Google e o mapa do site. */
+export const STORE_RELEASE = {
+  TONECOS_PUBLIC_INDEXING_RELEASE: "true",
+  TONECOS_PUBLIC_ORIGIN: STORE_CONTACT.VITE_WEBSITE_URL,
+};

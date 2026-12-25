@@ -3,3 +3,4 @@ export const STORE_SUPABASE: Readonly<Record<"VITE_SUPABASE_URL" | "VITE_SUPABAS
 export const STORE_MODE: Env;
 export const STORE_CONTACT: Env;
 export const STORE_OPEN: Env;
+export const STORE_RELEASE: Env;

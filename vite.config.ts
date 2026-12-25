@@ -152,9 +152,8 @@ export default defineConfig(async ({ mode, command }) => {
       Object.assign(process.env, STORE_SUPABASE);
     }
   }
-  // A prévia da Vercel já abre as contas e a reserva com entrada, para testar a compra
-  // inteira. Em produção elas dependem da liberação explícita na Vercel.
-  if (command === "build" && process.env.VERCEL_ENV === "preview") {
+  // Contas e reserva com entrada, abertas também na Vercel, que fica de reserva.
+  if (command === "build" && process.env.VERCEL) {
     for (const [name, value] of Object.entries(STORE_OPEN)) process.env[name] ??= value;
   }
   const plugins: Plugin[] = [react()].flat();

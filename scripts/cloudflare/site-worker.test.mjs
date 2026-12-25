@@ -63,3 +63,11 @@ test("o arquivo da Cloudflare cobre as mesmas regras da Vercel", () => {
     ["Cache-Control", "public, max-age=31536000, immutable"],
   );
 });
+
+test("www leva ao endereço oficial e a cópia em pages.dev fica fora do Google", async () => {
+  const moved = await worker.fetch(new Request("https://www.tonartstudio.com.br/modelos/pain?de=insta"), env);
+  assert.equal(moved.status, 308);
+  assert.equal(moved.headers.get("location"), "https://tonartstudio.com.br/modelos/pain?de=insta");
+  const copy = await worker.fetch(new Request("https://tonecosstudio.pages.dev/colecoes"), env);
+  assert.match(copy.headers.get("x-robots-tag"), /noindex/);
+});

@@ -1,5 +1,6 @@
 /**
- * Vercel production release-gated robots/sitemap for the existing TONART SPA.
+ * Release-gated robots/sitemap for the existing TONART SPA: production of
+ * `main`, on Vercel or on Cloudflare Pages.
  *
  * The static leg (robots + the static routes) never queries the catalog,
  * D1, R2 or any remote network. Only in release mode does this script also
@@ -42,16 +43,20 @@ export function resolveIndexingRelease(env = process.env) {
   const gitSha = (env.VERCEL_GIT_COMMIT_SHA || "").trim();
   const gitMetadataBlocksRelease =
     gitRef !== "" ? gitRef !== "main" : gitSha !== "";
+  const vercelMain =
+    env.VERCEL === "1" &&
+    env.VERCEL_ENV === "production" &&
+    !gitMetadataBlocksRelease;
+  // A Cloudflare Pages sempre informa a branch que está montando.
+  const pagesMain = env.CF_PAGES === "1" && env.CF_PAGES_BRANCH === "main";
   if (
-    env.VERCEL !== "1" ||
-    env.VERCEL_ENV !== "production" ||
-    gitMetadataBlocksRelease ||
+    !(vercelMain || pagesMain) ||
     env.VITE_TONECOS_COMMERCIAL_MVP !== "true" ||
     env.VITE_PUBLIC_CATALOG_MVP === "true" ||
     env.VITE_PREVIEW_READ_ONLY === "true"
   ) {
     throw new Error(
-      "Indexing may only be released by approved Vercel production main",
+      "Indexing may only be released by an approved production build of main",
     );
   }
   const raw = (env.TONECOS_PUBLIC_ORIGIN || "").trim();
