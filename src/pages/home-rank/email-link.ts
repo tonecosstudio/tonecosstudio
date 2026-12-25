@@ -3,9 +3,16 @@
  * confirmou e `error_code` quando não; no mesmo navegador do cadastro o `code`
  * já vira login, e em outro aparelho a pessoa só precisa entrar com a senha.
  */
-export function emailLinkReturn(search: string, hash = ""): "confirmed" | "used" | null {
-  const params = [new URLSearchParams(search), new URLSearchParams(hash.replace(/^#/, ""))];
-  if (params.some((item) => item.has("error_code") || item.has("error"))) return "used";
+export function emailLinkReturn(
+  search: string,
+  hash = "",
+): "confirmed" | "used" | null {
+  const params = [
+    new URLSearchParams(search),
+    new URLSearchParams(hash.replace(/^#/, "")),
+  ];
+  if (params.some((item) => item.has("error_code") || item.has("error")))
+    return "used";
   return params[0].has("code") ? "confirmed" : null;
 }
 

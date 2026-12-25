@@ -26,9 +26,15 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     if (isReloadingForNewBuild()) return;
-    log.error("ErrorBoundary capturou um erro", { error, componentStack: errorInfo.componentStack });
+    log.error("ErrorBoundary capturou um erro", {
+      error,
+      componentStack: errorInfo.componentStack,
+    });
     this.props.onError?.(error, errorInfo);
-    errorTracking.trackError(error, { componentStack: errorInfo.componentStack, source: "ErrorBoundary" });
+    errorTracking.trackError(error, {
+      componentStack: errorInfo.componentStack,
+      source: "ErrorBoundary",
+    });
   }
 
   render() {
@@ -42,7 +48,10 @@ export class ErrorBoundary extends Component<Props, State> {
       <main className="fail" role="alert">
         <div>
           <h1>Essa tela não abriu</h1>
-          <p>Recarregue a página para tentar de novo. Seus pedidos e seus dados continuam salvos.</p>
+          <p>
+            Recarregue a página para tentar de novo. Seus pedidos e seus dados
+            continuam salvos.
+          </p>
           <div className="fail-actions">
             <button type="button" onClick={() => window.location.reload()}>
               Recarregar a página

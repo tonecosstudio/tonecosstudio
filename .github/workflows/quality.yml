@@ -167,7 +167,7 @@ jobs:
         run: npm ci --onnxruntime-node-install-cuda=skip
 
       - name: Build production bundle
-        run: npm run build
+        run: npm run build:pages
 
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high

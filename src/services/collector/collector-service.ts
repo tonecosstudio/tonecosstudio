@@ -55,12 +55,18 @@ export type CollectorCardData = {
   claims: PieceClaim[];
   requests: CollectionRequest[];
 };
-export type AdminCustomer = { customerName: string | null; customerEmail: string };
+export type AdminCustomer = {
+  customerName: string | null;
+  customerEmail: string;
+};
 export type AdminInbox = {
   claims: Array<PieceClaim & AdminCustomer>;
   requests: Array<CollectionRequest & AdminCustomer>;
 };
-export type NewClaimItem = Pick<ClaimItem, "title" | "modelSlug" | "approxYear">;
+export type NewClaimItem = Pick<
+  ClaimItem,
+  "title" | "modelSlug" | "approxYear"
+>;
 export type ClaimDecision = {
   itemId: string;
   decision: "confirmed" | "rejected";
@@ -75,15 +81,22 @@ type RpcClient = {
   ): PromiseLike<{ data: unknown; error: { message: string } | null }>;
 };
 
-async function call<T>(name: string, args?: Record<string, unknown>): Promise<T> {
+async function call<T>(
+  name: string,
+  args?: Record<string, unknown>,
+): Promise<T> {
   assertTonecosCommercialEnabled();
-  const { data, error } = await (supabase as unknown as RpcClient).rpc(name, args);
+  const { data, error } = await (supabase as unknown as RpcClient).rpc(
+    name,
+    args,
+  );
   if (error) throw new Error(error.message);
   return data as T;
 }
 
 /** Conta de exemplo do ambiente local; some do build de produção. */
-const example: (CollectorCardData & { nextId: number }) | null = import.meta.env.DEV
+const example: (CollectorCardData & { nextId: number }) | null = import.meta.env
+  .DEV
   ? {
       nextId: 1,
       pieces: (
@@ -114,8 +127,20 @@ const example: (CollectorCardData & { nextId: number }) | null = import.meta.env
           note: "Comprei as duas juntas em um evento.",
           reply: null,
           items: [
-            { id: "item-a", title: "Coringa", modelSlug: null, approxYear: 2020, decision: "pending" },
-            { id: "item-b", title: "Darth Vader", modelSlug: null, approxYear: null, decision: "pending" },
+            {
+              id: "item-a",
+              title: "Coringa",
+              modelSlug: null,
+              approxYear: 2020,
+              decision: "pending",
+            },
+            {
+              id: "item-b",
+              title: "Darth Vader",
+              modelSlug: null,
+              approxYear: null,
+              decision: "pending",
+            },
           ],
         },
       ],
@@ -197,12 +222,18 @@ export type OrderProgress = {
   trackingCarrier: string | null;
 };
 /** Etapa e rastreio dos próprios pedidos. */
-export const getMyOrderProgress = () => call<OrderProgress[]>("get_my_order_progress");
+export const getMyOrderProgress = () =>
+  call<OrderProgress[]>("get_my_order_progress");
 
-export const exampleCollectorPieces = (): CollectorPiece[] => structuredClone(localExample()?.pieces ?? []);
+export const exampleCollectorPieces = (): CollectorPiece[] =>
+  structuredClone(localExample()?.pieces ?? []);
 
 /** Peça entregue pelo painel de exemplo entra na estante de exemplo. */
-export function addExamplePiece(title: string, priceBrl: number | null, origin: "order" | "collection" = "order") {
+export function addExamplePiece(
+  title: string,
+  priceBrl: number | null,
+  origin: "order" | "collection" = "order",
+) {
   const local = localExample();
   local?.pieces.push({
     id: `peca-${local.nextId++}`,
@@ -241,7 +272,9 @@ export async function reviewPieceClaim(input: {
     claim.status = "answered";
     claim.reply = input.reply || null;
     for (const item of claim.items) {
-      const decision = input.decisions.find((entry) => entry.itemId === item.id);
+      const decision = input.decisions.find(
+        (entry) => entry.itemId === item.id,
+      );
       if (!decision) continue;
       item.decision = decision.decision;
       if (decision.decision === "confirmed") {
@@ -264,7 +297,9 @@ export async function reviewPieceClaim(input: {
   });
 }
 
-export async function answerCollectionRequest(requestId: string): Promise<void> {
+export async function answerCollectionRequest(
+  requestId: string,
+): Promise<void> {
   const local = localExample();
   if (local) {
     const request = local.requests.find((item) => item.id === requestId);

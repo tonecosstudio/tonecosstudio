@@ -56,7 +56,9 @@ export function useTonecosPasswordRecovery(loginPath?: string) {
       // An ordinary signed-in session is never proof of recovery ownership.
       if (!token || recoveryTypeRef.current !== "recovery") {
         setVerified(false);
-        setError("Não foi possível validar o link. Solicite um novo e-mail de recuperação.");
+        setError(
+          "Não foi possível validar o link. Solicite um novo e-mail de recuperação.",
+        );
         return;
       }
       // Supabase Auth verifies the token and returns the authenticated owner.
@@ -66,7 +68,9 @@ export function useTonecosPasswordRecovery(loginPath?: string) {
       recoveryTokenRef.current = null;
       setVerified(Boolean(verifiedUserId));
       if (!verifiedUserId)
-        setError("Não foi possível validar o link. Solicite um novo e-mail de recuperação.");
+        setError(
+          "Não foi possível validar o link. Solicite um novo e-mail de recuperação.",
+        );
     } catch {
       setVerified(false);
       setError(

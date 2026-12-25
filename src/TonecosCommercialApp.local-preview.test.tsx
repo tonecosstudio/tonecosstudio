@@ -5,7 +5,10 @@ import type { ReactNode } from "react";
 const shellProps = vi.hoisted(() => vi.fn());
 
 vi.mock("@/CatalogMvpShell", () => ({
-  CatalogMvpShell: (props: { navigation?: ReactNode; extraRoutes?: ReactNode }) => {
+  CatalogMvpShell: (props: {
+    navigation?: ReactNode;
+    extraRoutes?: ReactNode;
+  }) => {
     shellProps(props);
     return <main data-testid="commercial-shell" />;
   },
@@ -26,7 +29,8 @@ describe("TonecosCommercialApp local preview boot", () => {
     vi.stubEnv("VITE_SUPABASE_URL", "https://production-project.supabase.co");
     vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "production-publishable-key");
 
-    const { default: TonecosCommercialApp } = await import("@/TonecosCommercialApp");
+    const { default: TonecosCommercialApp } =
+      await import("@/TonecosCommercialApp");
     render(<TonecosCommercialApp />);
 
     expect(screen.getByTestId("commercial-shell")).toBeInTheDocument();

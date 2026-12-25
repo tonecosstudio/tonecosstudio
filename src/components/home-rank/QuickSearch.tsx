@@ -202,16 +202,14 @@ export function QuickSearch() {
             <div>
               <h2>Ou escolha um universo</h2>
               <div className="hr-chips">
-                {(categories.data ?? [])
-                  .slice(0, 9)
-                  .map((item) => (
-                    <Link
-                      key={item.id}
-                      to={homeRankCatalogPath({ category: item.id })}
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
+                {(categories.data ?? []).slice(0, 9).map((item) => (
+                  <Link
+                    key={item.id}
+                    to={homeRankCatalogPath({ category: item.id })}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
               </div>
             </div>
           </div>

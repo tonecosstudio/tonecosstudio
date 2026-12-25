@@ -16,7 +16,8 @@ export function RankRoad({
   const progress = rankProgress(points, rules);
   const index = RANK_ORDER.indexOf(progress.letter);
   const position =
-    ((index + (progress.next ? progress.ratio : 0)) / (RANK_ORDER.length - 1)) * 100;
+    ((index + (progress.next ? progress.ratio : 0)) / (RANK_ORDER.length - 1)) *
+    100;
   return (
     <ol className="ac-road" style={{ "--at": position / 100 } as CSSProperties}>
       {RANK_ORDER.map((letter, i) => (

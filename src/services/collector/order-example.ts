@@ -8,8 +8,13 @@ export function exampleOrderDetail(order: RealTonecosAccountOrder): {
   quote: CustomerCatalogQuote;
   events: CatalogQuoteEvent[];
 } {
-  const after = (days: number) => new Date(Date.parse(order.createdAt) + days * 86_400_000).toISOString();
-  const event = (id: number, days: number, data: Partial<CatalogQuoteEvent>): CatalogQuoteEvent => ({
+  const after = (days: number) =>
+    new Date(Date.parse(order.createdAt) + days * 86_400_000).toISOString();
+  const event = (
+    id: number,
+    days: number,
+    data: Partial<CatalogQuoteEvent>,
+  ): CatalogQuoteEvent => ({
     id,
     quoteId: order.id,
     type: "status_changed",
@@ -20,7 +25,8 @@ export function exampleOrderDetail(order: RealTonecosAccountOrder): {
     createdAt: after(days),
     ...data,
   });
-  const message = "Oi, Marina! Conseguimos fazer na escala 1/6, com base e pintura completa. Prazo de 45 dias depois da entrada.";
+  const message =
+    "Oi, Marina! Conseguimos fazer na escala 1/6, com base e pintura completa. Prazo de 45 dias depois da entrada.";
   return {
     quote: {
       id: order.id,
@@ -44,7 +50,8 @@ export function exampleOrderDetail(order: RealTonecosAccountOrder): {
       paymentStatus: order.paymentStatus,
       paymentLink: null,
       pixKey: "chave-de-exemplo@tonart.local",
-      paymentInstructions: "Confira o nome do recebedor antes de confirmar o Pix.",
+      paymentInstructions:
+        "Confira o nome do recebedor antes de confirmar o Pix.",
       paymentLinkSentAt: after(1),
       finalPaymentNotifiedAt: null,
       readyForFinalPayment: false,
@@ -58,7 +65,13 @@ export function exampleOrderDetail(order: RealTonecosAccountOrder): {
     events: [
       event(1, 0, { type: "submitted", fromStatus: null, toStatus: "pending" }),
       event(2, 0.2, {}),
-      event(3, 1, { type: "answered", fromStatus: "reviewing", toStatus: "answered", amount: order.quotedAmount, responseText: message }),
+      event(3, 1, {
+        type: "answered",
+        fromStatus: "reviewing",
+        toStatus: "answered",
+        amount: order.quotedAmount,
+        responseText: message,
+      }),
     ],
   };
 }

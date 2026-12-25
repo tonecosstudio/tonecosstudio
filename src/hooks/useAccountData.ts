@@ -6,15 +6,24 @@ import {
   loadRealTonecosAccount,
   type RealTonecosAccount,
 } from "@/services/account/tonart-real-account";
-import { EXAMPLE_COVERS, exampleAccount } from "@/services/collector/account-example";
-import { getMyOrderProgress, type CollectorPiece } from "@/services/collector/collector-service";
+import {
+  EXAMPLE_COVERS,
+  exampleAccount,
+} from "@/services/collector/account-example";
+import {
+  getMyOrderProgress,
+  type CollectorPiece,
+} from "@/services/collector/collector-service";
 import { pointsForPiece } from "@/services/collector/rank-points";
 import {
   getMyTonecosProfile,
   isTonecosLocalPreviewEnabled,
 } from "@/services/customer/tonecos-account-service";
 
-export type ShelfPiece = CollectorPiece & { points: number; image: string | null };
+export type ShelfPiece = CollectorPiece & {
+  points: number;
+  image: string | null;
+};
 
 /** Tudo que a área do cliente mostra, reunido uma vez para todas as seções. */
 export function useAccountData(session: CollectorSession) {
@@ -29,14 +38,22 @@ export function useAccountData(session: CollectorSession) {
       if (result.status !== "real") throw new Error(result.status);
       // Etapa informada no painel; sem a tabela no banco, segue o que já veio.
       const progress = new Map(
-        (await getMyOrderProgress().catch(() => [])).map((item) => [item.quoteId, item]),
+        (await getMyOrderProgress().catch(() => [])).map((item) => [
+          item.quoteId,
+          item,
+        ]),
       );
       return {
         ...result.account,
         orders: result.account.orders.map((order) => {
           const own = progress.get(order.id);
           return own
-            ? { ...order, currentStage: own.stage, trackingCode: own.trackingCode, trackingCarrier: own.trackingCarrier }
+            ? {
+                ...order,
+                currentStage: own.stage,
+                trackingCode: own.trackingCode,
+                trackingCarrier: own.trackingCarrier,
+              }
             : order;
         }),
       };
@@ -53,9 +70,10 @@ export function useAccountData(session: CollectorSession) {
   const pieces = collector.card.data?.pieces ?? [];
   const slugs = [
     ...new Set(
-      [...pieces.map((piece) => piece.modelSlug), ...(account.data?.orders ?? []).map((order) => order.items[0]?.slug)].filter(
-        (slug): slug is string => Boolean(slug),
-      ),
+      [
+        ...pieces.map((piece) => piece.modelSlug),
+        ...(account.data?.orders ?? []).map((order) => order.items[0]?.slug),
+      ].filter((slug): slug is string => Boolean(slug)),
     ),
   ];
   const covers = useQueries({
@@ -86,7 +104,10 @@ export function useAccountData(session: CollectorSession) {
     orderCover: (id: string) =>
       example
         ? (EXAMPLE_COVERS[id] ?? null)
-        : coverOf(account.data?.orders.find((order) => order.id === id)?.items[0]?.slug),
+        : coverOf(
+            account.data?.orders.find((order) => order.id === id)?.items[0]
+              ?.slug,
+          ),
     memberSince: pieces
       .flatMap((piece) => piece.receivedOn?.slice(0, 4) ?? [])
       .sort()[0],

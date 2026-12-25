@@ -101,7 +101,11 @@ export function CollectorCard({
               </div>
               <div>
                 <dt>Cashback</dt>
-                <dd>{coinsRules ? `${cashbackForRank(rank.letter, coinsRules)}%` : "…"}</dd>
+                <dd>
+                  {coinsRules
+                    ? `${cashbackForRank(rank.letter, coinsRules)}%`
+                    : "…"}
+                </dd>
               </div>
             </dl>
             <div className="hr-bar" aria-hidden="true">

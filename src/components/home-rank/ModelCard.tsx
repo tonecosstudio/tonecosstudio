@@ -34,8 +34,16 @@ export function ChooseButton({
         setSelectedModels((current) => toggleCanonicalSelection(current, model))
       }
     >
-      {chosen ? <Check size={20} strokeWidth={3} aria-hidden="true" /> : <Plus size={20} strokeWidth={3} aria-hidden="true" />}
-      {full ? `Limite de ${MAX_CANONICAL_SELECTION} peças` : chosen ? "No pedido" : "Escolher"}
+      {chosen ? (
+        <Check size={20} strokeWidth={3} aria-hidden="true" />
+      ) : (
+        <Plus size={20} strokeWidth={3} aria-hidden="true" />
+      )}
+      {full
+        ? `Limite de ${MAX_CANONICAL_SELECTION} peças`
+        : chosen
+          ? "No pedido"
+          : "Escolher"}
     </button>
   );
 }

@@ -4,14 +4,44 @@ import { homeRankAdminToolPath } from "@/config/routes";
 import type { RankLetter } from "@/services/collector/rank-points";
 import { adminPath } from "./sections";
 
-type Tool = { id: string; label: string; intro: string; rank: RankLetter; view: ComponentType };
+type Tool = {
+  id: string;
+  label: string;
+  intro: string;
+  rank: RankLetter;
+  view: ComponentType;
+};
 
 /** Ferramentas de uso eventual. Cada uma só é baixada quando abre. */
 const TOOLS: Tool[] = [
-  { id: "telegram", label: "Rascunhos do Telegram", intro: "Revise o que chegou dos estúdios antes de ir para o catálogo.", rank: "C", view: lazy(() => import("@/pages/commercial/TonartTelegramDrafts")) },
-  { id: "fotos", label: "Revisão de fotos", intro: "Confira nome, série e fotos dos modelos do acervo.", rank: "D", view: lazy(() => import("@/pages/commercial/TonartAdminCatalogReview")) },
-  { id: "ofertas", label: "Ofertas", intro: "Monte ofertas com escala, acabamento e frete definidos.", rank: "A", view: lazy(() => import("@/pages/commercial/TonartCommercialOffersAdmin")) },
-  { id: "black-friday", label: "Black Friday", intro: "Fotos escolhidas para a campanha, prontas para exportar.", rank: "S", view: lazy(() => import("@/pages/commercial/TonartPromotionSelection")) },
+  {
+    id: "telegram",
+    label: "Rascunhos do Telegram",
+    intro: "Revise o que chegou dos estúdios antes de ir para o catálogo.",
+    rank: "C",
+    view: lazy(() => import("@/pages/commercial/TonartTelegramDrafts")),
+  },
+  {
+    id: "fotos",
+    label: "Revisão de fotos",
+    intro: "Confira nome, série e fotos dos modelos do acervo.",
+    rank: "D",
+    view: lazy(() => import("@/pages/commercial/TonartAdminCatalogReview")),
+  },
+  {
+    id: "ofertas",
+    label: "Ofertas",
+    intro: "Monte ofertas com escala, acabamento e frete definidos.",
+    rank: "A",
+    view: lazy(() => import("@/pages/commercial/TonartCommercialOffersAdmin")),
+  },
+  {
+    id: "black-friday",
+    label: "Black Friday",
+    intro: "Fotos escolhidas para a campanha, prontas para exportar.",
+    rank: "S",
+    view: lazy(() => import("@/pages/commercial/TonartPromotionSelection")),
+  },
 ];
 
 export function ToolsDesk() {

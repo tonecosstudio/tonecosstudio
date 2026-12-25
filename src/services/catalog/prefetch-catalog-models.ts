@@ -2,9 +2,7 @@ import { isCatalogMediaUnderReview } from "@/config/catalog-public-mvp";
 import { createCanonicalPublicCatalogGateway } from "./catalog-gateway-provider";
 import { cardCoverUrl } from "./catalog-card-cover";
 import { preloadCatalogImage } from "./preload-catalog-image";
-import {
-  type PublicCatalogGroupedPage,
-} from "./public-catalog-gateway";
+import { type PublicCatalogGroupedPage } from "./public-catalog-gateway";
 
 /**
  * Early start for the /modelos first page.
@@ -50,7 +48,9 @@ let slot: {
  * can. Never throws: an unconfigured gateway or a media hold simply
  * leaves the slot empty and the page keeps its previous behaviour.
  */
-export function startCatalogModelsPrefetch({ header = true }: {
+export function startCatalogModelsPrefetch({
+  header = true,
+}: {
   /** The current header paints the first group's full cover; the new identity's does not. */
   header?: boolean;
 } = {}): void {
@@ -86,7 +86,9 @@ export function startCatalogModelsPrefetch({ header = true }: {
           0,
           CATALOG_MODELS_PRELOAD_COVER_COUNT,
         )) {
-          preloadCatalogImage(cardCoverUrl(group.representative, gateway.mediaUrl));
+          preloadCatalogImage(
+            cardCoverUrl(group.representative, gateway.mediaUrl),
+          );
         }
       })
       .catch(() => undefined);

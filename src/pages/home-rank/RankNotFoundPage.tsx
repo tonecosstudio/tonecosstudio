@@ -7,14 +7,26 @@ import { PUBLIC_ROUTES } from "@/config/routes";
 /** Endereço que não existe dentro da nova identidade. */
 export default function RankNotFoundPage() {
   return (
-    <RankChrome rank="E" title="Página não encontrada" description="Este endereço não existe na Tonart." noindex>
+    <RankChrome
+      rank="E"
+      title="Página não encontrada"
+      description="Este endereço não existe na Tonart."
+      noindex
+    >
       <section className="hr-page-top hr-lost">
         <div className="hr-wrap">
           <div>
             <h1>Este card ainda não foi revelado</h1>
-            <p>O endereço mudou ou foi digitado errado. A peça que você procura pode estar no catálogo.</p>
+            <p>
+              O endereço mudou ou foi digitado errado. A peça que você procura
+              pode estar no catálogo.
+            </p>
             <div className="hr-actions">
-              <button type="button" className="hr-button" onClick={openQuickSearch}>
+              <button
+                type="button"
+                className="hr-button"
+                onClick={openQuickSearch}
+              >
                 <Search size={20} aria-hidden="true" />
                 Buscar um personagem
               </button>

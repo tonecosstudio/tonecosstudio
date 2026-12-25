@@ -1,7 +1,10 @@
 import { useCoinsRules } from "@/hooks/useCoinsRules";
 import { useCollectorSettings, useMyCollectorCard } from "@/hooks/useCollector";
 import { DEFAULT_COLLECTOR_SETTINGS } from "@/services/collector/collector-settings-service";
-import { pointsForPiece, rankForPoints } from "@/services/collector/rank-points";
+import {
+  pointsForPiece,
+  rankForPoints,
+} from "@/services/collector/rank-points";
 
 /** Card, pontos e rank do cliente logado, calculados das peças confirmadas. */
 export function useCollectorRank(enabled = true) {

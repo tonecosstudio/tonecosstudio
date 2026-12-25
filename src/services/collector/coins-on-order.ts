@@ -30,19 +30,31 @@ export type CoinsOnOrder = {
  * pelo menos R$ 1 para o pagamento final.
  */
 export function coinsOnOrder(
-  quote: Pick<CustomerCatalogQuote, "status" | "isPreorder" | "paymentStatus" | "quotedAmount" | "depositAmount" | "commercialOfferSnapshot">,
+  quote: Pick<
+    CustomerCatalogQuote,
+    | "status"
+    | "isPreorder"
+    | "paymentStatus"
+    | "quotedAmount"
+    | "depositAmount"
+    | "commercialOfferSnapshot"
+  >,
   balance: number,
   capPercent: number,
 ): CoinsOnOrder {
   const status = quote.paymentStatus ?? "pending";
   const total = quote.quotedAmount ?? 0;
-  const eligible = quote.status === "answered" && quote.commercialOfferSnapshot === null && total > 0;
+  const eligible =
+    quote.status === "answered" &&
+    quote.commercialOfferSnapshot === null &&
+    total > 0;
   const due = total - (quote.isPreorder ? (quote.depositAmount ?? 0) : 0);
   const cap = Math.floor((total * capPercent) / 100);
   return {
     due,
     max: Math.max(0, Math.min(Math.floor(balance), cap, Math.ceil(due) - 1)),
-    open: eligible && status === (quote.isPreorder ? "deposit_paid" : "pending"),
+    open:
+      eligible && status === (quote.isPreorder ? "deposit_paid" : "pending"),
     later: eligible && quote.isPreorder && status === "pending",
   };
 }

@@ -4,7 +4,10 @@ import { homeRankCollectionPath } from "@/config/routes";
 import type { AccountData } from "@/hooks/useAccountData";
 import { useCatalogGateway } from "@/hooks/useCatalogGateway";
 import { useCollections, useMyCollections } from "@/hooks/useCollections";
-import { monthName, monthShort } from "@/services/collections/collection-calendar";
+import {
+  monthName,
+  monthShort,
+} from "@/services/collections/collection-calendar";
 import type { MyCollection } from "@/services/collections/collections-service";
 import { stateText } from "../CollectionJoin";
 import { formatMoney, pieceLabel } from "../ranks";
@@ -18,7 +21,11 @@ const STATUS: Record<string, string> = {
 };
 
 /** Assinatura do cliente: próxima peça, parcelas e o mês de cada uma. */
-export function MyCollectionCard({ subscription }: { subscription: MyCollection }) {
+export function MyCollectionCard({
+  subscription,
+}: {
+  subscription: MyCollection;
+}) {
   const gateway = useCatalogGateway();
   const { deliveries, mode, total } = subscription;
   const owned = deliveries.filter((item) => item.status === "delivered").length;
@@ -48,7 +55,10 @@ export function MyCollectionCard({ subscription }: { subscription: MyCollection 
               : `Falta confirmar o pagamento de ${formatMoney(total)}.`
             : `${paid} de ${deliveries.length} parcelas de ${formatMoney(total / deliveries.length)} pagas.`}
         </p>
-        <Link className="hr-button" to={homeRankCollectionPath(subscription.slug)}>
+        <Link
+          className="hr-button"
+          to={homeRankCollectionPath(subscription.slug)}
+        >
           Ver o calendário
         </Link>
       </div>
@@ -60,11 +70,16 @@ export function MyCollectionCard({ subscription }: { subscription: MyCollection 
                 <Lock size={30} aria-hidden="true" />
               </div>
             ) : (
-              <Picture src={gateway?.mediaUrl(delivery.item.coverStorageKey) ?? null} name={delivery.item.name ?? "?"} />
+              <Picture
+                src={gateway?.mediaUrl(delivery.item.coverStorageKey) ?? null}
+                name={delivery.item.name ?? "?"}
+              />
             )}
             <b>{monthShort(delivery.month)}</b>
             <span>
-              {delivery.status === "delivered" && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+              {delivery.status === "delivered" && (
+                <Check size={16} strokeWidth={3} aria-hidden="true" />
+              )}
               {STATUS[delivery.status] ?? "Agendada"}
             </span>
           </li>
@@ -78,15 +93,28 @@ export function CollectionsPanel({ data }: { data: AccountData }) {
   const mine = useMyCollections();
   const collections = useCollections();
   const requests = data.card.data?.requests ?? [];
-  const waiting = requests.filter((request) => request.status === "new" || mine.data === null);
+  const waiting = requests.filter(
+    (request) => request.status === "new" || mine.data === null,
+  );
   const subscriptions = mine.data?.subscriptions ?? [];
   const others = (collections.data ?? []).filter(
-    (item) => item.state !== "closed" && !subscriptions.some((entry) => entry.collectionId === item.id),
+    (item) =>
+      item.state !== "closed" &&
+      !subscriptions.some((entry) => entry.collectionId === item.id),
   );
-  if (mine.isPending) return <div className="ac-skeleton" role="status" aria-label="Carregando coleções" />;
+  if (mine.isPending)
+    return (
+      <div
+        className="ac-skeleton"
+        role="status"
+        aria-label="Carregando coleções"
+      />
+    );
   return (
     <>
-      {mine.isError && <LoadError what="Suas coleções" retry={() => void mine.refetch()} />}
+      {mine.isError && (
+        <LoadError what="Suas coleções" retry={() => void mine.refetch()} />
+      )}
       {subscriptions.map((subscription) => (
         <MyCollectionCard key={subscription.id} subscription={subscription} />
       ))}
@@ -106,14 +134,22 @@ export function CollectionsPanel({ data }: { data: AccountData }) {
                     , pedida em {formatDate(request.createdAt)}
                   </span>
                 </div>
-                <b>{request.status === "new" ? "Aguardando contato" : "Respondida"}</b>
+                <b>
+                  {request.status === "new"
+                    ? "Aguardando contato"
+                    : "Respondida"}
+                </b>
               </li>
             ))}
           </ul>
         </Block>
       )}
       {others.length > 0 && (
-        <Block title={subscriptions.length > 0 ? "Outras coleções" : "Comece uma coleção"}>
+        <Block
+          title={
+            subscriptions.length > 0 ? "Outras coleções" : "Comece uma coleção"
+          }
+        >
           <ul className="hr-sagas">
             {others.map((item) => (
               <li key={item.id} data-rank={item.accent}>

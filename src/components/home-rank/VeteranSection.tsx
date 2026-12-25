@@ -15,7 +15,11 @@ const MARKS = [
 /** Chamada para quem já comprava antes do site existir. */
 export function VeteranSection() {
   return (
-    <section id="ja-sou-cliente" className="hr-section" aria-labelledby="hr-veteran">
+    <section
+      id="ja-sou-cliente"
+      className="hr-section"
+      aria-labelledby="hr-veteran"
+    >
       <div className="hr-wrap hr-veteran">
         <figure>
           <div>
@@ -37,7 +41,9 @@ export function VeteranSection() {
           <figcaption>Exemplo com a estante de um cliente</figcaption>
         </figure>
         <div>
-          <h2 id="hr-veteran">Já comprava com a gente? Seu rank não começa do zero</h2>
+          <h2 id="hr-veteran">
+            Já comprava com a gente? Seu rank não começa do zero
+          </h2>
           <p className="hr-lead">
             Diga quais peças você tem e o contato que usava para comprar. Nós
             conferimos e colocamos no seu card.
@@ -45,7 +51,14 @@ export function VeteranSection() {
           <p className="hr-note">
             Não lembra a data ou o valor? Tudo bem, não precisa.
           </p>
-          <Link className="hr-button" to={rankAccountsOpen() ? PUBLIC_ROUTES.homeRankPieces : PUBLIC_ROUTES.homeRankContact}>
+          <Link
+            className="hr-button"
+            to={
+              rankAccountsOpen()
+                ? PUBLIC_ROUTES.homeRankPieces
+                : PUBLIC_ROUTES.homeRankContact
+            }
+          >
             Registrar minhas peças
           </Link>
         </div>

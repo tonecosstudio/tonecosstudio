@@ -3,7 +3,11 @@ import { Link } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { homeRankAdminCustomerPath } from "@/config/routes";
 import { useDeskAction } from "@/hooks/useDesk";
-import { LEDGER_PAGE, loadCoinLedger, type CoinEntry } from "@/services/admin/desk/customers-service";
+import {
+  LEDGER_PAGE,
+  loadCoinLedger,
+  type CoinEntry,
+} from "@/services/admin/desk/customers-service";
 import { reverseCoins } from "@/services/admin/desk/desk-service";
 import { formatDate, LoadError } from "../account/parts";
 import { coinText, Empty, Fail } from "./parts";
@@ -18,9 +22,20 @@ const TYPE: Record<CoinEntry["type"], string> = {
   legacy_import: "Saldo antigo",
 };
 /** Só estes dois tipos têm estorno no banco. */
-const REVERSIBLE = new Set<CoinEntry["type"]>(["purchase_spend", "shipment_bonus"]);
+const REVERSIBLE = new Set<CoinEntry["type"]>([
+  "purchase_spend",
+  "shipment_bonus",
+]);
 
-function Entry({ entry, nameOf, done }: { entry: CoinEntry; nameOf?: (entry: CoinEntry) => string; done: () => Promise<unknown> }) {
+function Entry({
+  entry,
+  nameOf,
+  done,
+}: {
+  entry: CoinEntry;
+  nameOf?: (entry: CoinEntry) => string;
+  done: () => Promise<unknown>;
+}) {
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");
   const { busy, error, run } = useDeskAction("coins");
@@ -30,17 +45,26 @@ function Entry({ entry, nameOf, done }: { entry: CoinEntry; nameOf?: (entry: Coi
         <b>{entry.reason}</b>
         {nameOf && (
           <>
-            <Link className="hr-link" to={homeRankAdminCustomerPath(entry.userId)}>
+            <Link
+              className="hr-link"
+              to={homeRankAdminCustomerPath(entry.userId)}
+            >
               {nameOf(entry)}
             </Link>{" "}
           </>
         )}
         {TYPE[entry.type]} em {formatDate(entry.createdAt)}
-        {entry.expiresAt && entry.delta > 0 && `, vale até ${formatDate(entry.expiresAt)}`}
+        {entry.expiresAt &&
+          entry.delta > 0 &&
+          `, vale até ${formatDate(entry.expiresAt)}`}
       </span>
       <span className="ad-entry-end">
         {REVERSIBLE.has(entry.type) && !entry.reversed && !asking && (
-          <button type="button" className="hr-link" onClick={() => setAsking(true)}>
+          <button
+            type="button"
+            className="hr-link"
+            onClick={() => setAsking(true)}
+          >
             Estornar
           </button>
         )}
@@ -63,14 +87,28 @@ function Entry({ entry, nameOf, done }: { entry: CoinEntry; nameOf?: (entry: Coi
         >
           <label>
             Motivo do estorno
-            <input required minLength={4} maxLength={200} value={reason} onChange={(event) => setReason(event.target.value)} />
+            <input
+              required
+              minLength={4}
+              maxLength={200}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
           </label>
           <Fail text={error} />
           <div className="hr-actions">
-            <button type="submit" className="hr-button" disabled={busy || reason.trim().length < 4}>
+            <button
+              type="submit"
+              className="hr-button"
+              disabled={busy || reason.trim().length < 4}
+            >
               {busy ? "Estornando…" : "Estornar"}
             </button>
-            <button type="button" className="hr-link" onClick={() => setAsking(false)}>
+            <button
+              type="button"
+              className="hr-link"
+              onClick={() => setAsking(false)}
+            >
               Voltar
             </button>
           </div>
@@ -81,11 +119,32 @@ function Entry({ entry, nameOf, done }: { entry: CoinEntry; nameOf?: (entry: Coi
 }
 
 /** Extrato de Coins: da loja inteira ou de um cliente. */
-export function CoinLedger({ userId = null, nameOf, done }: { userId?: string | null; nameOf?: (entry: CoinEntry) => string; done: () => Promise<unknown> }) {
+export function CoinLedger({
+  userId = null,
+  nameOf,
+  done,
+}: {
+  userId?: string | null;
+  nameOf?: (entry: CoinEntry) => string;
+  done: () => Promise<unknown>;
+}) {
   const [limit, setLimit] = useState(userId ? 10 : LEDGER_PAGE);
-  const ledger = useQuery({ queryKey: ["desk-coins", userId, limit], queryFn: () => loadCoinLedger(userId, limit), placeholderData: keepPreviousData, retry: false });
-  if (ledger.isError) return <LoadError what="O extrato" retry={() => void ledger.refetch()} />;
-  if (ledger.isPending) return <div className="ac-skeleton" role="status" aria-label="Carregando extrato" />;
+  const ledger = useQuery({
+    queryKey: ["desk-coins", userId, limit],
+    queryFn: () => loadCoinLedger(userId, limit),
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+  if (ledger.isError)
+    return <LoadError what="O extrato" retry={() => void ledger.refetch()} />;
+  if (ledger.isPending)
+    return (
+      <div
+        className="ac-skeleton"
+        role="status"
+        aria-label="Carregando extrato"
+      />
+    );
   const { rows, total, complete } = ledger.data;
   return (
     <>
@@ -98,9 +157,19 @@ export function CoinLedger({ userId = null, nameOf, done }: { userId?: string | 
           ))}
         </ul>
       )}
-      {!complete && <p className="hr-note">Aqui aparecem só os lançamentos mais novos da loja. O extrato inteiro depende da atualização do banco.</p>}
+      {!complete && (
+        <p className="hr-note">
+          Aqui aparecem só os lançamentos mais novos da loja. O extrato inteiro
+          depende da atualização do banco.
+        </p>
+      )}
       {rows.length < total && (
-        <button type="button" className="hr-button ad-start" disabled={ledger.isFetching} onClick={() => setLimit(limit + LEDGER_PAGE)}>
+        <button
+          type="button"
+          className="hr-button ad-start"
+          disabled={ledger.isFetching}
+          onClick={() => setLimit(limit + LEDGER_PAGE)}
+        >
           Mostrar mais
         </button>
       )}

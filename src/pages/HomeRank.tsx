@@ -75,7 +75,11 @@ export default function HomeRank() {
         coinsRules={coinsRules}
       />
       <AlbumSection />
-      <CoinsSection rank={rank} rules={coinsRules} depositTiers={depositTiers} />
+      <CoinsSection
+        rank={rank}
+        rules={coinsRules}
+        depositTiers={depositTiers}
+      />
       <DeliveriesSection />
       <VeteranSection />
 

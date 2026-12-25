@@ -1,19 +1,46 @@
-import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useDeferredValue,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { useNavigate } from "react-router-dom";
 import { Package, Search, UserRound, type LucideIcon } from "lucide-react";
-import { homeRankAdminCustomerPath, homeRankAdminOrderPath } from "@/config/routes";
+import {
+  homeRankAdminCustomerPath,
+  homeRankAdminOrderPath,
+} from "@/config/routes";
 import type { Desk } from "@/hooks/useDesk";
 import type { DeskCustomers } from "@/hooks/useDeskCustomers";
-import { CUSTOMER_STATUS, findCustomers, matches } from "@/services/admin/desk/customers";
+import {
+  CUSTOMER_STATUS,
+  findCustomers,
+  matches,
+} from "@/services/admin/desk/customers";
 import { laneOf, laneTag } from "@/services/admin/desk/order-lanes";
 import { nameOf } from "./parts";
 import { adminPath, SECTION_ORDER, SECTIONS } from "./sections";
 
-type Hit = { key: string; to: string; icon: LucideIcon; title: string; detail: string };
+type Hit = {
+  key: string;
+  to: string;
+  icon: LucideIcon;
+  title: string;
+  detail: string;
+};
 const LIMIT = 5;
 
 /** Uma busca para pedidos, clientes e telas do painel. Abre com Ctrl+K ou "/". */
-export function AdminSearch({ desk, customers }: { desk: Desk; customers: DeskCustomers }) {
+export function AdminSearch({
+  desk,
+  customers,
+}: {
+  desk: Desk;
+  customers: DeskCustomers;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [search, setSearch] = useState("");
   const [at, setAt] = useState(0);
@@ -23,9 +50,18 @@ export function AdminSearch({ desk, customers }: { desk: Desk; customers: DeskCu
 
   useEffect(() => {
     const open = (event: globalThis.KeyboardEvent) => {
-      const typing = (event.target as HTMLElement).closest?.("input, textarea, select, [contenteditable]");
-      const shortcut = (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)) || (event.key === "/" && !typing);
-      if (!shortcut || dialog.current?.open || document.querySelector("dialog[open]")) return;
+      const typing = (event.target as HTMLElement).closest?.(
+        "input, textarea, select, [contenteditable]",
+      );
+      const shortcut =
+        (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)) ||
+        (event.key === "/" && !typing);
+      if (
+        !shortcut ||
+        dialog.current?.open ||
+        document.querySelector("dialog[open]")
+      )
+        return;
       event.preventDefault();
       dialog.current?.showModal();
     };
@@ -34,17 +70,55 @@ export function AdminSearch({ desk, customers }: { desk: Desk; customers: DeskCu
   }, []);
 
   const hits = useMemo((): Hit[] => {
-    const screens = SECTION_ORDER.filter((key) => !query || matches(`${SECTIONS[key].label} ${SECTIONS[key].intro}`, query)).map(
-      (key): Hit => ({ key, to: adminPath(key), icon: SECTIONS[key].icon, title: SECTIONS[key].label, detail: SECTIONS[key].intro }),
+    const screens = SECTION_ORDER.filter(
+      (key) =>
+        !query ||
+        matches(`${SECTIONS[key].label} ${SECTIONS[key].intro}`, query),
+    ).map(
+      (key): Hit => ({
+        key,
+        to: adminPath(key),
+        icon: SECTIONS[key].icon,
+        title: SECTIONS[key].label,
+        detail: SECTIONS[key].intro,
+      }),
     );
     if (!query) return screens;
-    const people = findCustomers(customers.views, { search: query, status: null, rank: null, coins: "any" }).map(
-      (view): Hit => ({ key: view.customer.id, to: homeRankAdminCustomerPath(view.customer.id), icon: UserRound, title: view.label, detail: `Cliente, ${CUSTOMER_STATUS[view.status].label.toLowerCase()}` }),
+    const people = findCustomers(customers.views, {
+      search: query,
+      status: null,
+      rank: null,
+      coins: "any",
+    }).map(
+      (view): Hit => ({
+        key: view.customer.id,
+        to: homeRankAdminCustomerPath(view.customer.id),
+        icon: UserRound,
+        title: view.label,
+        detail: `Cliente, ${CUSTOMER_STATUS[view.status].label.toLowerCase()}`,
+      }),
     );
     const orders = desk.list
-      .filter((order) => matches(`${order.title} ${nameOf(order)} ${order.customerEmail} ${order.id} ${order.trackingCode ?? ""}`, query))
-      .map((order): Hit => ({ key: order.id, to: homeRankAdminOrderPath(order.id), icon: Package, title: order.title, detail: `Pedido de ${nameOf(order)}, ${laneTag(laneOf(order)).toLowerCase()}` }));
-    return [...people.slice(0, LIMIT), ...orders.slice(0, LIMIT), ...screens.slice(0, 3)];
+      .filter((order) =>
+        matches(
+          `${order.title} ${nameOf(order)} ${order.customerEmail} ${order.id} ${order.trackingCode ?? ""}`,
+          query,
+        ),
+      )
+      .map(
+        (order): Hit => ({
+          key: order.id,
+          to: homeRankAdminOrderPath(order.id),
+          icon: Package,
+          title: order.title,
+          detail: `Pedido de ${nameOf(order)}, ${laneTag(laneOf(order)).toLowerCase()}`,
+        }),
+      );
+    return [
+      ...people.slice(0, LIMIT),
+      ...orders.slice(0, LIMIT),
+      ...screens.slice(0, 3),
+    ];
   }, [query, customers.views, desk.list]);
 
   const go = (hit: Hit | undefined) => {
@@ -58,13 +132,22 @@ export function AdminSearch({ desk, customers }: { desk: Desk; customers: DeskCu
       go(hits[at]);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      setAt((current) => (hits.length === 0 ? 0 : (current + (event.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length));
+      setAt((current) =>
+        hits.length === 0
+          ? 0
+          : (current + (event.key === "ArrowDown" ? 1 : hits.length - 1)) %
+            hits.length,
+      );
     }
   };
 
   return (
     <>
-      <button type="button" className="ad-find" onClick={() => dialog.current?.showModal()}>
+      <button
+        type="button"
+        className="ad-find"
+        onClick={() => dialog.current?.showModal()}
+      >
         <Search size={20} strokeWidth={2.5} aria-hidden="true" />
         <span>Buscar pedido, cliente ou tela</span>
         <kbd>Ctrl K</kbd>
@@ -77,7 +160,9 @@ export function AdminSearch({ desk, customers }: { desk: Desk; customers: DeskCu
           setSearch("");
           setAt(0);
         }}
-        onClick={(event) => event.target === event.currentTarget && dialog.current?.close()}
+        onClick={(event) =>
+          event.target === event.currentTarget && dialog.current?.close()
+        }
       >
         <div>
           <label>
@@ -98,7 +183,11 @@ export function AdminSearch({ desk, customers }: { desk: Desk; customers: DeskCu
               }}
               onKeyDown={press}
             />
-            <button type="button" className="hr-link" onClick={() => dialog.current?.close()}>
+            <button
+              type="button"
+              className="hr-link"
+              onClick={() => dialog.current?.close()}
+            >
               Fechar
             </button>
           </label>
@@ -107,7 +196,15 @@ export function AdminSearch({ desk, customers }: { desk: Desk; customers: DeskCu
               const Icon = hit.icon;
               return (
                 // Quem usa teclado navega pelo campo; o clique é o atalho do mouse.
-                <li key={hit.key} id={`${list}-${index}`} role="option" aria-selected={index === at} onMouseMove={() => setAt(index)} onClick={() => go(hit)} onKeyDown={press}>
+                <li
+                  key={hit.key}
+                  id={`${list}-${index}`}
+                  role="option"
+                  aria-selected={index === at}
+                  onMouseMove={() => setAt(index)}
+                  onClick={() => go(hit)}
+                  onKeyDown={press}
+                >
                   <Icon size={22} aria-hidden="true" />
                   <span>
                     <strong>{hit.title}</strong>

@@ -20,26 +20,37 @@ export default function RankWishesPage() {
   const gateway = useCatalogGateway();
   const { selectedModels, setSelectedModels } = useCatalogBrowsing();
   const [notice, setNotice] = useState("");
-  const missing = wishes.filter((wish) => !selectedModels.some((item) => item.id === wish.id));
+  const missing = wishes.filter(
+    (wish) => !selectedModels.some((item) => item.id === wish.id),
+  );
 
   const share = async () => {
     const text = [
       "Minha lista de desejos na Tonart:",
-      ...wishes.map((model) => `${catalogModelDisplayName(model)} (${model.franchise}) ${window.location.origin}${homeRankModelPath(model.slug)}`),
+      ...wishes.map(
+        (model) =>
+          `${catalogModelDisplayName(model)} (${model.franchise}) ${window.location.origin}${homeRankModelPath(model.slug)}`,
+      ),
     ].join("\n");
     try {
-      if (typeof navigator.share === "function") await navigator.share({ text });
+      if (typeof navigator.share === "function")
+        await navigator.share({ text });
       else {
         await navigator.clipboard.writeText(text);
         setNotice("Lista copiada. É só colar na conversa.");
       }
     } catch (reason) {
-      if (!(reason instanceof DOMException && reason.name === "AbortError")) setNotice("Não deu para compartilhar agora.");
+      if (!(reason instanceof DOMException && reason.name === "AbortError"))
+        setNotice("Não deu para compartilhar agora.");
     }
   };
 
   return (
-    <RankChrome rank="A" title="Lista de desejos" description="As peças do catálogo que você quer na sua estante.">
+    <RankChrome
+      rank="A"
+      title="Lista de desejos"
+      description="As peças do catálogo que você quer na sua estante."
+    >
       <PageTop title="Lista de desejos" figure="A">
         <p>
           {wishes.length > 0
@@ -52,11 +63,19 @@ export default function RankWishesPage() {
               type="button"
               className="hr-button"
               disabled={missing.length === 0}
-              onClick={() => setSelectedModels((current) => [...current, ...missing].slice(0, MAX_CANONICAL_SELECTION))}
+              onClick={() =>
+                setSelectedModels((current) =>
+                  [...current, ...missing].slice(0, MAX_CANONICAL_SELECTION),
+                )
+              }
             >
               {missing.length === 0 ? "Todas no pedido" : "Pôr todas no pedido"}
             </button>
-            <button type="button" className="hr-link" onClick={() => void share()}>
+            <button
+              type="button"
+              className="hr-link"
+              onClick={() => void share()}
+            >
               Mandar a lista para alguém
             </button>
           </div>

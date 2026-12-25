@@ -242,8 +242,9 @@ export function CollectionJoin({
         <div className="hr-single">
           <p>
             <b>Quer só uma?</b> Qualquer peça avulsa desta coleção
-            {collection.scale ? `, na escala ${collection.scale},` : ""} custa{" "}
-            <b>{formatMoney(single.price)} no Pix</b>.
+            {collection.scale
+              ? `, na escala ${collection.scale},`
+              : ""} custa <b>{formatMoney(single.price)} no Pix</b>.
           </p>
           <CardPrice price={single.price} />
           <Link className="hr-link" to={PUBLIC_ROUTES.homeRankQuote}>

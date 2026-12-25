@@ -45,9 +45,11 @@ function Gallery({ model }: { model: PublicCatalogDetail }) {
   const images = gallery.data?.items ?? [];
   const active = images.find((image) => image.id === activeId) ?? images[0];
   const keys = active
-    ? [active.variantKeys.detail, active.variantKeys.card, active.variantKeys.thumb].filter(
-        (key): key is string => key !== null,
-      )
+    ? [
+        active.variantKeys.detail,
+        active.variantKeys.card,
+        active.variantKeys.thumb,
+      ].filter((key): key is string => key !== null)
     : [];
   const name = catalogModelDisplayName(model);
   // A miniatura já está na página: segura o lugar enquanto a foto grande chega.
@@ -61,8 +63,14 @@ function Gallery({ model }: { model: PublicCatalogDetail }) {
         onPointerMove={(event) => {
           if (event.pointerType === "touch") return;
           const box = event.currentTarget.getBoundingClientRect();
-          event.currentTarget.style.setProperty("--zx", `${((event.clientX - box.left) / box.width) * 100}%`);
-          event.currentTarget.style.setProperty("--zy", `${((event.clientY - box.top) / box.height) * 100}%`);
+          event.currentTarget.style.setProperty(
+            "--zx",
+            `${((event.clientX - box.left) / box.width) * 100}%`,
+          );
+          event.currentTarget.style.setProperty(
+            "--zy",
+            `${((event.clientY - box.top) / box.height) * 100}%`,
+          );
         }}
       >
         <CanonicalCatalogImage
@@ -85,7 +93,9 @@ function Gallery({ model }: { model: PublicCatalogDetail }) {
               onClick={() => setActiveId(image.id)}
             >
               <CanonicalCatalogImage
-                src={gateway.mediaUrl(image.variantKeys.thumb ?? image.variantKeys.card)}
+                src={gateway.mediaUrl(
+                  image.variantKeys.thumb ?? image.variantKeys.card,
+                )}
                 alt=""
                 imageClassName="h-full w-full object-cover"
                 fallbackLabel=""
@@ -144,7 +154,11 @@ export default function RankModelPage() {
       rank="S"
       title={model ? `${name} — ${BRAND_NAME}` : name}
       // Mesmos dados que `api/modelo-shell.js` serve ao Google.
-      description={model?.description?.trim() ? model.description : "Ficha do modelo publicado no catálogo TONART Studio."}
+      description={
+        model?.description?.trim()
+          ? model.description
+          : "Ficha do modelo publicado no catálogo TONART Studio."
+      }
       image={(model && gateway?.mediaUrl(model.coverStorageKey)) ?? undefined}
       url={model ? homeRankModelPath(model.slug) : undefined}
       type={model ? "product" : undefined}
@@ -163,7 +177,10 @@ export default function RankModelPage() {
                 <p className="hr-lead">
                   <Link
                     className="hr-link"
-                    to={homeRankCatalogPath({ category: model.categorySlug, franchise: model.franchiseSlug })}
+                    to={homeRankCatalogPath({
+                      category: model.categorySlug,
+                      franchise: model.franchiseSlug,
+                    })}
                   >
                     {model.franchise}
                   </Link>
@@ -193,7 +210,10 @@ export default function RankModelPage() {
                     <dd>{model.code}</dd>
                   </div>
                 </dl>
-                <ChooseButton model={model} className="hr-button hr-choose-big" />
+                <ChooseButton
+                  model={model}
+                  className="hr-button hr-choose-big"
+                />
                 <WishButton model={model} label />
                 <ModelCollections model={model} />
                 <p className="hr-note">
@@ -210,7 +230,11 @@ export default function RankModelPage() {
                   : "Não conseguimos abrir esta peça. Ela pode ter saído do catálogo."}
               </p>
               {!restricted && gateway && (
-                <button type="button" className="hr-button" onClick={() => void query.refetch()}>
+                <button
+                  type="button"
+                  className="hr-button"
+                  onClick={() => void query.refetch()}
+                >
                   Tentar de novo
                 </button>
               )}
@@ -250,7 +274,10 @@ export default function RankModelPage() {
               <h2 id="hr-related">Mais de {model.franchise}</h2>
               <Link
                 className="hr-link"
-                to={homeRankCatalogPath({ category: model.categorySlug, franchise: model.franchiseSlug })}
+                to={homeRankCatalogPath({
+                  category: model.categorySlug,
+                  franchise: model.franchiseSlug,
+                })}
               >
                 Ver todas
               </Link>

@@ -9,13 +9,20 @@ import { useCollectorSession } from "@/hooks/useCollectorSession";
 import { hasTonecosAdminAccess } from "@/services/auth/tonecos-admin-access";
 import type { PublicCatalogModel } from "@/services/catalog/public-catalog-gateway";
 import { isDeskExample } from "@/services/admin/desk/example-mode";
-import { monthName, type Collection } from "@/services/collections/collection-calendar";
+import {
+  monthName,
+  type Collection,
+} from "@/services/collections/collection-calendar";
 import { CardPrice } from "./CardPrice";
 import { formatMoney } from "./ranks";
 import "./admin/admin.css";
 
 // Só quem é admin baixa esta parte.
-const AddToCollection = lazy(() => import("./admin/AddToCollection").then((module) => ({ default: module.AddToCollection })));
+const AddToCollection = lazy(() =>
+  import("./admin/AddToCollection").then((module) => ({
+    default: module.AddToCollection,
+  })),
+);
 
 /** O preço fixo de qualquer peça avulsa da coleção, no Pix e no cartão. */
 function SinglePrice({ collection }: { collection: Collection }) {
@@ -24,7 +31,8 @@ function SinglePrice({ collection }: { collection: Collection }) {
   return (
     <div className="hr-single">
       <p>
-        Avulsa{collection.scale ? ` na escala ${collection.scale}` : ""}: <b>{formatMoney(single.price)} no Pix</b>
+        Avulsa{collection.scale ? ` na escala ${collection.scale}` : ""}:{" "}
+        <b>{formatMoney(single.price)} no Pix</b>
       </p>
       <CardPrice price={single.price} />
     </div>
@@ -44,18 +52,26 @@ export function ModelCollections({ model }: { model: PublicCatalogModel }) {
     staleTime: 5 * 60_000,
   });
   const found = (collections.data ?? []).flatMap((collection) => {
-    const item = collection.items.find((entry) => entry.modelSlug === model.slug);
+    const item = collection.items.find(
+      (entry) => entry.modelSlug === model.slug,
+    );
     return item && collection.state !== "closed" ? [{ collection, item }] : [];
   });
   return (
     <>
       {found.map(({ collection, item }) => (
         <div key={collection.id}>
-          <Link className="hr-in-saga" data-rank={collection.accent} to={homeRankCollectionPath(collection.slug)}>
+          <Link
+            className="hr-in-saga"
+            data-rank={collection.accent}
+            to={homeRankCollectionPath(collection.slug)}
+          >
             <Layers size={22} aria-hidden="true" />
             <span>
               <b>Faz parte da coleção {collection.name}</b>
-              {item.month ? `Sai em ${monthName(item.month)}, com preço fixo` : "Assinatura com preço fixo"}
+              {item.month
+                ? `Sai em ${monthName(item.month)}, com preço fixo`
+                : "Assinatura com preço fixo"}
             </span>
           </Link>
           <SinglePrice collection={collection} />
@@ -63,12 +79,26 @@ export function ModelCollections({ model }: { model: PublicCatalogModel }) {
       ))}
       {admin.data && (
         <div className="ad hr-admin-strip">
-          <button type="button" className="hr-link" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <button
+            type="button"
+            className="hr-link"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
             Admin: pôr em uma coleção
           </button>
           {open && (
             <Suspense fallback={null}>
-              <AddToCollection models={[{ slug: model.slug, name: catalogModelDisplayName(model), franchise: model.franchise, coverStorageKey: model.coverStorageKey }]} />
+              <AddToCollection
+                models={[
+                  {
+                    slug: model.slug,
+                    name: catalogModelDisplayName(model),
+                    franchise: model.franchise,
+                    coverStorageKey: model.coverStorageKey,
+                  },
+                ]}
+              />
             </Suspense>
           )}
         </div>

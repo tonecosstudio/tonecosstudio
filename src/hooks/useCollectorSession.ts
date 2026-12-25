@@ -4,7 +4,11 @@ import {
   getTonecosCurrentUser,
 } from "@/services/customer/tonecos-account-service";
 
-export type CollectorSession = { id: string; email: string | null; name: string };
+export type CollectorSession = {
+  id: string;
+  email: string | null;
+  name: string;
+};
 
 /** Cliente logado (ou `null`). O nome vem do perfil; sem ele, fica vazio. */
 export function useCollectorSession(enabled = true) {

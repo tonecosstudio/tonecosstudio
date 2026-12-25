@@ -3,15 +3,35 @@ import { assertTonecosCommercialEnabled } from "@/config/tonecos-commercial-auth
 import type { CollectionPaymentMode } from "@/services/collector/collection-payment";
 import { submitCollectionRequest } from "@/services/collector/collector-service";
 import type { RankLetter } from "@/services/collector/rank-points";
-import { monthOf, type Collection, type CollectionItem, type Month } from "./collection-calendar";
+import {
+  monthOf,
+  type Collection,
+  type CollectionItem,
+  type Month,
+} from "./collection-calendar";
 import { collectionsExample } from "./collections-example";
 
 type RpcClient = {
-  rpc(name: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
+  rpc(
+    name: string,
+    args?: Record<string, unknown>,
+  ): PromiseLike<{
+    data: unknown;
+    error: { message: string; code?: string } | null;
+  }>;
 };
-export async function collectionRpc<T>(name: string, args?: Record<string, unknown>): Promise<T> {
-  const { data, error } = await (supabase as unknown as RpcClient).rpc(name, args);
-  if (error) throw new Error(error.code === "PGRST202" ? "DESK_MIGRATION_MISSING" : error.message);
+export async function collectionRpc<T>(
+  name: string,
+  args?: Record<string, unknown>,
+): Promise<T> {
+  const { data, error } = await (supabase as unknown as RpcClient).rpc(
+    name,
+    args,
+  );
+  if (error)
+    throw new Error(
+      error.code === "PGRST202" ? "DESK_MIGRATION_MISSING" : error.message,
+    );
   return data as T;
 }
 
@@ -45,7 +65,15 @@ const STANDARD: Collection = {
 /** O que o banco faz com um personagem em segredo, repetido no exemplo local. */
 const mask = (item: CollectionItem): CollectionItem =>
   item.secret && !(item.month && item.month <= monthOf(new Date()))
-    ? { ...item, hiddenNow: true, modelSlug: null, label: null, name: null, franchise: null, coverStorageKey: null }
+    ? {
+        ...item,
+        hiddenNow: true,
+        modelSlug: null,
+        label: null,
+        name: null,
+        franchise: null,
+        coverStorageKey: null,
+      }
     : item;
 
 export async function listCollections(): Promise<Collection[]> {
@@ -58,20 +86,36 @@ export async function listCollections(): Promise<Collection[]> {
     }
   }
   const order = ["open", "soon", "closed"];
-  const taken = (id: string) => new Set(local.deliveries.filter((entry) => entry.collectionId === id).map((entry) => entry.subscriptionId)).size;
+  const taken = (id: string) =>
+    new Set(
+      local.deliveries
+        .filter((entry) => entry.collectionId === id)
+        .map((entry) => entry.subscriptionId),
+    ).size;
   return structuredClone(
     local.collections
       .filter((item) => item.state !== "draft")
       .sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state))
       .map((item) => ({
         ...item,
-        slotsLeft: item.subscriberLimit === null ? null : Math.max(0, item.subscriberLimit - taken(item.id)),
+        slotsLeft:
+          item.subscriberLimit === null
+            ? null
+            : Math.max(0, item.subscriberLimit - taken(item.id)),
         items: item.items.map(mask),
       })),
   );
 }
 
-export type MyDelivery = { id: string; number: number; month: Month; status: string; trackingCode: string | null; paid: boolean; item: CollectionItem };
+export type MyDelivery = {
+  id: string;
+  number: number;
+  month: Month;
+  status: string;
+  trackingCode: string | null;
+  paid: boolean;
+  item: CollectionItem;
+};
 export type MyCollection = {
   id: string;
   collectionId: string;
@@ -82,7 +126,10 @@ export type MyCollection = {
   total: number;
   deliveries: MyDelivery[];
 };
-export type MyCollections = { interests: string[]; subscriptions: MyCollection[] };
+export type MyCollections = {
+  interests: string[];
+  subscriptions: MyCollection[];
+};
 
 /** `null` quando o banco ainda não tem o calendário. */
 export async function getMyCollections(): Promise<MyCollections | null> {
@@ -91,34 +138,53 @@ export async function getMyCollections(): Promise<MyCollections | null> {
     try {
       return await collectionRpc<MyCollections>("get_my_collections");
     } catch (error) {
-      if (error instanceof Error && error.message === "DESK_MIGRATION_MISSING") return null;
+      if (error instanceof Error && error.message === "DESK_MIGRATION_MISSING")
+        return null;
       throw error;
     }
   }
   const mine = local.deliveries.filter((entry) => entry.userId === "marina");
   return structuredClone({
     interests: [...local.interests],
-    subscriptions: [...new Set(mine.map((entry) => entry.subscriptionId))].map((id) => {
-      const deliveries = mine.filter((entry) => entry.subscriptionId === id);
-      const collection = local.collections.find((item) => item.id === deliveries[0].collectionId)!;
-      return {
-        id,
-        collectionId: collection.id,
-        slug: collection.slug,
-        name: collection.name,
-        accent: collection.accent,
-        mode: deliveries[0].mode,
-        total: deliveries[0].total,
-        deliveries: deliveries.map((entry) => ({ ...entry, item: mask(collection.items.find((item) => item.id === entry.itemId)!) })),
-      };
-    }),
+    subscriptions: [...new Set(mine.map((entry) => entry.subscriptionId))].map(
+      (id) => {
+        const deliveries = mine.filter((entry) => entry.subscriptionId === id);
+        const collection = local.collections.find(
+          (item) => item.id === deliveries[0].collectionId,
+        )!;
+        return {
+          id,
+          collectionId: collection.id,
+          slug: collection.slug,
+          name: collection.name,
+          accent: collection.accent,
+          mode: deliveries[0].mode,
+          total: deliveries[0].total,
+          deliveries: deliveries.map((entry) => ({
+            ...entry,
+            item: mask(
+              collection.items.find((item) => item.id === entry.itemId)!,
+            ),
+          })),
+        };
+      },
+    ),
   });
 }
 
-export async function requestCollection(input: { collection: Collection; pieces: number; paymentMode: CollectionPaymentMode; shownTotal: number }) {
+export async function requestCollection(input: {
+  collection: Collection;
+  pieces: number;
+  paymentMode: CollectionPaymentMode;
+  shownTotal: number;
+}) {
   const { collection, ...rest } = input;
   if (collectionsExample() || collection.id === STANDARD.id) {
-    await submitCollectionRequest({ collectionId: collection.id, collectionName: collection.name, ...rest });
+    await submitCollectionRequest({
+      collectionId: collection.id,
+      collectionName: collection.name,
+      ...rest,
+    });
     return;
   }
   assertTonecosCommercialEnabled();
@@ -133,11 +199,15 @@ export async function requestCollection(input: { collection: Collection; pieces:
 export async function setCollectionInterest(collectionId: string, on: boolean) {
   const local = collectionsExample();
   if (!local) {
-    await collectionRpc("toggle_collection_interest", { p_collection_id: collectionId, p_on: on });
+    await collectionRpc("toggle_collection_interest", {
+      p_collection_id: collectionId,
+      p_on: on,
+    });
     return;
   }
   const collection = local.collections.find((item) => item.id === collectionId);
-  if (collection && on !== local.interests.has(collectionId)) collection.interested += on ? 1 : -1;
+  if (collection && on !== local.interests.has(collectionId))
+    collection.interested += on ? 1 : -1;
   if (on) local.interests.add(collectionId);
   else local.interests.delete(collectionId);
 }

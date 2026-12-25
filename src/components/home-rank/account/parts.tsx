@@ -9,11 +9,14 @@ import { formatMoney } from "../ranks";
 import { ORDER_STEPS, orderView } from "./order-status";
 
 export const formatDate = (iso: string) =>
-  new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("pt-BR", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(
+    "pt-BR",
+    {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    },
+  );
 
 export function Block({
   title,
@@ -41,7 +44,12 @@ export function Picture({ src, name }: { src: string | null; name: string }) {
   return (
     <div className="ac-picture">
       {src ? (
-        <CanonicalCatalogImage src={src} alt="" imageClassName="h-full w-full object-cover" fallbackLabel="" />
+        <CanonicalCatalogImage
+          src={src}
+          alt=""
+          imageClassName="h-full w-full object-cover"
+          fallbackLabel=""
+        />
       ) : (
         <span aria-hidden="true">{name.slice(0, 1)}</span>
       )}
@@ -49,7 +57,13 @@ export function Picture({ src, name }: { src: string | null; name: string }) {
   );
 }
 
-export function LoadError({ what, retry }: { what: string; retry: () => void }) {
+export function LoadError({
+  what,
+  retry,
+}: {
+  what: string;
+  retry: () => void;
+}) {
   return (
     <p className="ac-fail" role="alert">
       {what} não carregou agora.{" "}
@@ -69,7 +83,9 @@ export function Tracker({ step }: { step: number }) {
           data-state={index < step ? "done" : index === step ? "now" : "next"}
           aria-current={index === step ? "step" : undefined}
         >
-          <i aria-hidden="true">{index < step && <Check size={14} strokeWidth={4} />}</i>
+          <i aria-hidden="true">
+            {index < step && <Check size={14} strokeWidth={4} />}
+          </i>
           <span>{label}</span>
         </li>
       ))}
@@ -88,8 +104,16 @@ function Payment({ order }: { order: RealTonecosAccountOrder }) {
         : 0;
   return (
     <div className="ac-payment">
-      <div className="ac-meter" role="img" aria-label={`Pago ${formatMoney(paid)} de ${formatMoney(total)}`}>
-        <i style={{ width: `${total > 0 ? Math.min(100, (paid / total) * 100) : 0}%` }} />
+      <div
+        className="ac-meter"
+        role="img"
+        aria-label={`Pago ${formatMoney(paid)} de ${formatMoney(total)}`}
+      >
+        <i
+          style={{
+            width: `${total > 0 ? Math.min(100, (paid / total) * 100) : 0}%`,
+          }}
+        />
       </div>
       <dl>
         <div>
@@ -97,8 +121,18 @@ function Payment({ order }: { order: RealTonecosAccountOrder }) {
           <dd>{formatMoney(paid)}</dd>
         </div>
         <div>
-          <dt>{paid === 0 && order.depositAmount ? "Entrada no Pix" : "Falta pagar"}</dt>
-          <dd>{formatMoney(paid === 0 && order.depositAmount ? order.depositAmount : total - paid)}</dd>
+          <dt>
+            {paid === 0 && order.depositAmount
+              ? "Entrada no Pix"
+              : "Falta pagar"}
+          </dt>
+          <dd>
+            {formatMoney(
+              paid === 0 && order.depositAmount
+                ? order.depositAmount
+                : total - paid,
+            )}
+          </dd>
         </div>
         <div>
           <dt>Total</dt>
@@ -125,9 +159,7 @@ export function OrderCard({
         <header>
           <div>
             <h3>{order.modelSummary}</h3>
-            <p>
-              Pedido de {formatDate(order.createdAt)}
-            </p>
+            <p>Pedido de {formatDate(order.createdAt)}</p>
           </div>
           <b className="ac-tag">{view.label}</b>
         </header>
@@ -136,14 +168,17 @@ export function OrderCard({
         <Payment order={order} />
         {order.trackingCode && (
           <p className="ac-tracking">
-            Rastreio{order.trackingCarrier ? ` ${order.trackingCarrier}` : ""}: <b>{order.trackingCode}</b>
+            Rastreio{order.trackingCarrier ? ` ${order.trackingCarrier}` : ""}:{" "}
+            <b>{order.trackingCode}</b>
           </p>
         )}
         <Link
           className={view.waitingCustomer ? "hr-button" : "hr-link"}
           to={homeRankOrderPath(order.id)}
         >
-          {view.waitingCustomer ? "Ver orçamento e reservar" : "Detalhes e pagamento"}
+          {view.waitingCustomer
+            ? "Ver orçamento e reservar"
+            : "Detalhes e pagamento"}
         </Link>
       </div>
     </article>

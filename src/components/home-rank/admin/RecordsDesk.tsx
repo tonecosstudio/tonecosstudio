@@ -51,8 +51,13 @@ function ClaimReview({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const change = (id: string, patch: Partial<Draft>) =>
-    setDrafts((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
-  const confirmed = claim.items.filter((item) => drafts[item.id].decision === "confirmed").length;
+    setDrafts((current) => ({
+      ...current,
+      [id]: { ...current[id], ...patch },
+    }));
+  const confirmed = claim.items.filter(
+    (item) => drafts[item.id].decision === "confirmed",
+  ).length;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -84,7 +89,10 @@ function ClaimReview({
     <form className="hr-panel hr-review" onSubmit={submit}>
       <h3>{claim.customerName ?? claim.customerEmail}</h3>
       {customerId && (
-        <Link className="hr-link ad-start" to={homeRankAdminCustomerPath(customerId)}>
+        <Link
+          className="hr-link ad-start"
+          to={homeRankAdminCustomerPath(customerId)}
+        >
           Ver a ficha do cliente
         </Link>
       )}
@@ -102,11 +110,17 @@ function ClaimReview({
                 <input
                   type="checkbox"
                   checked={draft.decision === "confirmed"}
-                  onChange={(event) => change(item.id, { decision: event.target.checked ? "confirmed" : "rejected" })}
+                  onChange={(event) =>
+                    change(item.id, {
+                      decision: event.target.checked ? "confirmed" : "rejected",
+                    })
+                  }
                 />
                 <span>
                   <b>{item.title}</b>
-                  {item.approxYear ? `Por volta de ${item.approxYear}` : "Ano não informado"}
+                  {item.approxYear
+                    ? `Por volta de ${item.approxYear}`
+                    : "Ano não informado"}
                 </span>
               </label>
               <label>
@@ -119,7 +133,9 @@ function ClaimReview({
                   placeholder="Não sei"
                   disabled={draft.decision !== "confirmed"}
                   value={draft.price}
-                  onChange={(event) => change(item.id, { price: event.target.value })}
+                  onChange={(event) =>
+                    change(item.id, { price: event.target.value })
+                  }
                 />
               </label>
               <label>
@@ -128,7 +144,9 @@ function ClaimReview({
                   type="date"
                   disabled={draft.decision !== "confirmed"}
                   value={draft.date}
-                  onChange={(event) => change(item.id, { date: event.target.value })}
+                  onChange={(event) =>
+                    change(item.id, { date: event.target.value })
+                  }
                 />
               </label>
             </li>
@@ -137,25 +155,57 @@ function ClaimReview({
       </ul>
       <label>
         Resposta para o cliente (opcional)
-        <input maxLength={500} value={reply} onChange={(event) => setReply(event.target.value)} />
+        <input
+          maxLength={500}
+          value={reply}
+          onChange={(event) => setReply(event.target.value)}
+        />
       </label>
-      {error && <p className="hr-error" role="alert">{error}</p>}
+      {error && (
+        <p className="hr-error" role="alert">
+          {error}
+        </p>
+      )}
       <button type="submit" className="hr-button" disabled={busy}>
-        {busy ? "Salvando…" : confirmed ? `Confirmar ${pieceLabel(confirmed)}` : "Recusar registro"}
+        {busy
+          ? "Salvando…"
+          : confirmed
+            ? `Confirmar ${pieceLabel(confirmed)}`
+            : "Recusar registro"}
       </button>
     </form>
   );
 }
 
 /** O que chega de fora dos pedidos: peças antigas e coleções. */
-export function RecordsDesk({ desk, customers }: { desk: Desk; customers: DeskCustomers }) {
+export function RecordsDesk({
+  desk,
+  customers,
+}: {
+  desk: Desk;
+  customers: DeskCustomers;
+}) {
   const { inbox, claims, requests, refresh } = desk;
-  const idOf = (email: string) => customers.views.find((view) => view.customer.email === email)?.customer.id;
+  const idOf = (email: string) =>
+    customers.views.find((view) => view.customer.email === email)?.customer.id;
   const [error, setError] = useState("");
   const collections = useDeskCollections();
   const done = () => Promise.all([refresh(), collections.refresh()]);
-  if (inbox.isError) return <LoadError what="A lista de registros" retry={() => void inbox.refetch()} />;
-  if (inbox.isPending) return <div className="ac-skeleton" role="status" aria-label="Carregando registros" />;
+  if (inbox.isError)
+    return (
+      <LoadError
+        what="A lista de registros"
+        retry={() => void inbox.refetch()}
+      />
+    );
+  if (inbox.isPending)
+    return (
+      <div
+        className="ac-skeleton"
+        role="status"
+        aria-label="Carregando registros"
+      />
+    );
   return (
     <>
       <Block title="Peças compradas antes do site">
@@ -164,7 +214,12 @@ export function RecordsDesk({ desk, customers }: { desk: Desk; customers: DeskCu
         ) : (
           <div className="ad-stack">
             {claims.map((claim) => (
-              <ClaimReview key={claim.id} claim={claim} customerId={idOf(claim.customerEmail)} onDone={refresh} />
+              <ClaimReview
+                key={claim.id}
+                claim={claim}
+                customerId={idOf(claim.customerEmail)}
+                onDone={refresh}
+              />
             ))}
           </div>
         )}
@@ -176,33 +231,44 @@ export function RecordsDesk({ desk, customers }: { desk: Desk; customers: DeskCu
         ) : (
           <ul className="hr-list">
             {requests.map((request) => {
-              const collection = collections.list.find((item) => item.id === request.collectionId);
+              const collection = collections.list.find(
+                (item) => item.id === request.collectionId,
+              );
               return (
-              <li key={request.id}>
-                <div>
-                  <strong>
-                    {request.customerName ?? request.customerEmail}: {request.collectionName}, {pieceLabel(request.pieces)}
-                  </strong>
-                  <span>
-                    {request.paymentMode === "monthly"
-                      ? `Mensal, ${request.pieces}x de ${formatMoney(request.shownTotal / request.pieces)}`
-                      : `De uma vez, ${formatMoney(request.shownTotal)}`}
-                  </span>
-                  <span>{request.customerEmail}</span>
-                </div>
-                <button
-                  type="button"
-                  className={collection ? "hr-link" : "hr-button"}
-                  onClick={() =>
-                    void answerCollectionRequest(request.id)
-                      .then(refresh)
-                      .catch((reason: unknown) => setError(collectorErrorText(reason)))
-                  }
-                >
-                  {collection ? "Dispensar" : "Marcar como respondido"}
-                </button>
-                {collection && <StartCollection request={request} collection={collection} onDone={done} />}
-              </li>
+                <li key={request.id}>
+                  <div>
+                    <strong>
+                      {request.customerName ?? request.customerEmail}:{" "}
+                      {request.collectionName}, {pieceLabel(request.pieces)}
+                    </strong>
+                    <span>
+                      {request.paymentMode === "monthly"
+                        ? `Mensal, ${request.pieces}x de ${formatMoney(request.shownTotal / request.pieces)}`
+                        : `De uma vez, ${formatMoney(request.shownTotal)}`}
+                    </span>
+                    <span>{request.customerEmail}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={collection ? "hr-link" : "hr-button"}
+                    onClick={() =>
+                      void answerCollectionRequest(request.id)
+                        .then(refresh)
+                        .catch((reason: unknown) =>
+                          setError(collectorErrorText(reason)),
+                        )
+                    }
+                  >
+                    {collection ? "Dispensar" : "Marcar como respondido"}
+                  </button>
+                  {collection && (
+                    <StartCollection
+                      request={request}
+                      collection={collection}
+                      onDone={done}
+                    />
+                  )}
+                </li>
               );
             })}
           </ul>

@@ -44,20 +44,82 @@ import "@/components/home-rank/account/account.css";
 
 const SECTIONS: Record<
   AccountSection,
-  { label: string; title: string; intro: string; icon: LucideIcon; view: (data: AccountData) => ReactNode }
+  {
+    label: string;
+    title: string;
+    intro: string;
+    icon: LucideIcon;
+    view: (data: AccountData) => ReactNode;
+  }
 > = {
-  inicio: { label: "Início", title: "", intro: "", icon: House, view: (data) => <Overview data={data} /> },
-  pedidos: { label: "Pedidos", title: "Pedidos", intro: "Do orçamento à entrega, em que etapa está cada peça.", icon: Package, view: (data) => <OrdersPanel data={data} /> },
-  estante: { label: "Estante", title: "Minha estante", intro: "Todas as peças da Tonart que são suas.", icon: Library, view: (data) => <ShelfPanel data={data} /> },
-  colecoes: { label: "Coleções", title: "Coleções", intro: "O que você já completou e o que está a caminho.", icon: Layers, view: (data) => <CollectionsPanel data={data} /> },
-  avisos: { label: "Avisos", title: "Avisos", intro: "O que mudou nos seus pedidos e coleções.", icon: Bell, view: () => <NoticesPanel /> },
-  coins: { label: "Coins", title: "Coins", intro: "Cada Coin vale R$ 1 de desconto na próxima peça.", icon: Coins, view: (data) => <CoinsPanel data={data} /> },
-  rank: { label: "Rank", title: "Meu rank", intro: "Onde você está e o que vem a seguir.", icon: Trophy, view: (data) => <RankPanel data={data} /> },
-  dados: { label: "Meus dados", title: "Meus dados", intro: "Contato, entrega e senha.", icon: UserRound, view: (data) => <ProfilePanel data={data} /> },
+  inicio: {
+    label: "Início",
+    title: "",
+    intro: "",
+    icon: House,
+    view: (data) => <Overview data={data} />,
+  },
+  pedidos: {
+    label: "Pedidos",
+    title: "Pedidos",
+    intro: "Do orçamento à entrega, em que etapa está cada peça.",
+    icon: Package,
+    view: (data) => <OrdersPanel data={data} />,
+  },
+  estante: {
+    label: "Estante",
+    title: "Minha estante",
+    intro: "Todas as peças da Tonart que são suas.",
+    icon: Library,
+    view: (data) => <ShelfPanel data={data} />,
+  },
+  colecoes: {
+    label: "Coleções",
+    title: "Coleções",
+    intro: "O que você já completou e o que está a caminho.",
+    icon: Layers,
+    view: (data) => <CollectionsPanel data={data} />,
+  },
+  avisos: {
+    label: "Avisos",
+    title: "Avisos",
+    intro: "O que mudou nos seus pedidos e coleções.",
+    icon: Bell,
+    view: () => <NoticesPanel />,
+  },
+  coins: {
+    label: "Coins",
+    title: "Coins",
+    intro: "Cada Coin vale R$ 1 de desconto na próxima peça.",
+    icon: Coins,
+    view: (data) => <CoinsPanel data={data} />,
+  },
+  rank: {
+    label: "Rank",
+    title: "Meu rank",
+    intro: "Onde você está e o que vem a seguir.",
+    icon: Trophy,
+    view: (data) => <RankPanel data={data} />,
+  },
+  dados: {
+    label: "Meus dados",
+    title: "Meus dados",
+    intro: "Contato, entrega e senha.",
+    icon: UserRound,
+    view: (data) => <ProfilePanel data={data} />,
+  },
 };
 const ORDER = Object.keys(SECTIONS) as AccountSection[];
 
-function Account({ session, section, order }: { session: CollectorSession; section: AccountSection; order?: string }) {
+function Account({
+  session,
+  section,
+  order,
+}: {
+  session: CollectorSession;
+  section: AccountSection;
+  order?: string;
+}) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const data = useAccountData(session);
@@ -78,7 +140,8 @@ function Account({ session, section, order }: { session: CollectorSession; secti
   const { title, intro, view } = SECTIONS[section];
   const { unread } = useNotices();
   const counts: Partial<Record<AccountSection, number>> = {
-    pedidos: data.account.data?.orders.filter((order) => !orderView(order).done).length,
+    pedidos: data.account.data?.orders.filter((order) => !orderView(order).done)
+      .length,
     estante: data.shelf.length,
     avisos: unread,
     coins: data.account.data?.coinsBalance,
@@ -96,7 +159,13 @@ function Account({ session, section, order }: { session: CollectorSession; secti
   };
 
   return (
-    <RankChrome rank={data.rank} title={title || "Minha conta"} description="Seu card, suas peças e seus pedidos na Tonart." signedIn inAccount>
+    <RankChrome
+      rank={data.rank}
+      title={title || "Minha conta"}
+      description="Seu card, suas peças e seus pedidos na Tonart."
+      signedIn
+      inAccount
+    >
       <RankUp
         userId={session.id}
         ready={data.card.isSuccess}
@@ -120,10 +189,16 @@ function Account({ session, section, order }: { session: CollectorSession; secti
             {ORDER.map((key) => {
               const Icon = SECTIONS[key].icon;
               return (
-                <Link key={key} to={accountPath(key)} aria-current={key === section ? "page" : undefined}>
+                <Link
+                  key={key}
+                  to={accountPath(key)}
+                  aria-current={key === section ? "page" : undefined}
+                >
                   <Icon size={20} aria-hidden="true" />
                   {SECTIONS[key].label}
-                  {counts[key] ? <span>{counts[key]!.toLocaleString("pt-BR")}</span> : null}
+                  {counts[key] ? (
+                    <span>{counts[key]!.toLocaleString("pt-BR")}</span>
+                  ) : null}
                 </Link>
               );
             })}
@@ -133,7 +208,11 @@ function Account({ session, section, order }: { session: CollectorSession; secti
                 Painel da loja
               </Link>
             )}
-            <button type="button" disabled={leaving} onClick={() => void signOut()}>
+            <button
+              type="button"
+              disabled={leaving}
+              onClick={() => void signOut()}
+            >
               <LogOut size={20} aria-hidden="true" />
               Sair
             </button>
@@ -147,7 +226,11 @@ function Account({ session, section, order }: { session: CollectorSession; secti
               <p>{intro}</p>
             </header>
           )}
-          {order ? <OrderDetail key={order} id={order} data={data} /> : view(data)}
+          {order ? (
+            <OrderDetail key={order} id={order} data={data} />
+          ) : (
+            view(data)
+          )}
         </div>
       </div>
     </RankChrome>
@@ -160,5 +243,11 @@ export default function RankAccountPage() {
   if (!ORDER.includes(section) || secao === "inicio") {
     return <Navigate to={PUBLIC_ROUTES.homeRankAccount} replace />;
   }
-  return <SignedInOnly>{(session) => <Account session={session} section={section} order={pedido} />}</SignedInOnly>;
+  return (
+    <SignedInOnly>
+      {(session) => (
+        <Account session={session} section={section} order={pedido} />
+      )}
+    </SignedInOnly>
+  );
 }

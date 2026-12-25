@@ -7,9 +7,17 @@ import { Block, formatDate, LoadError } from "./parts";
 
 const coins = (value: number) => value.toLocaleString("pt-BR");
 
-export function CoinEntries({ entries }: { entries: readonly TonecosCoinEntry[] }) {
+export function CoinEntries({
+  entries,
+}: {
+  entries: readonly TonecosCoinEntry[];
+}) {
   if (entries.length === 0) {
-    return <p className="hr-note">Nenhum movimento ainda. Seus Coins aparecem aqui.</p>;
+    return (
+      <p className="hr-note">
+        Nenhum movimento ainda. Seus Coins aparecem aqui.
+      </p>
+    );
   }
   return (
     <ul className="ac-entries">
@@ -34,16 +42,30 @@ export function CoinsPanel({ data }: { data: AccountData }) {
   const [kind, setKind] = useState<"all" | "in" | "out">("all");
   const [price, setPrice] = useState("500");
   const real = account.data;
-  if (account.isError) return <LoadError what="Seu extrato" retry={() => void account.refetch()} />;
-  if (!real) return <div className="ac-skeleton" role="status" aria-label="Carregando Coins" />;
+  if (account.isError)
+    return (
+      <LoadError what="Seu extrato" retry={() => void account.refetch()} />
+    );
+  if (!real)
+    return (
+      <div
+        className="ac-skeleton"
+        role="status"
+        aria-label="Carregando Coins"
+      />
+    );
 
   const value = Number(price);
   const usable =
     coinsRules && value > 0
-      ? Math.min(real.coinsBalance, Math.floor((value * coinsRules.usageCapPercent) / 100))
+      ? Math.min(
+          real.coinsBalance,
+          Math.floor((value * coinsRules.usageCapPercent) / 100),
+        )
       : null;
   const entries = real.coinEntries.filter(
-    (entry) => kind === "all" || (kind === "in" ? entry.delta > 0 : entry.delta < 0),
+    (entry) =>
+      kind === "all" || (kind === "in" ? entry.delta > 0 : entry.delta < 0),
   );
   return (
     <>
@@ -53,7 +75,9 @@ export function CoinsPanel({ data }: { data: AccountData }) {
           <strong>{coins(real.coinsBalance)}</strong>
           <p>Equivale a {formatMoney(real.coinsBalance)} de desconto.</p>
           {real.coinsNextExpiryAt && (
-            <p className="ac-wallet-expiry">Próximo vencimento em {formatDate(real.coinsNextExpiryAt)}</p>
+            <p className="ac-wallet-expiry">
+              Próximo vencimento em {formatDate(real.coinsNextExpiryAt)}
+            </p>
           )}
         </div>
         <dl>
@@ -76,8 +100,19 @@ export function CoinsPanel({ data }: { data: AccountData }) {
           title="Extrato"
           action={
             <div className="hr-chips" role="group" aria-label="Filtrar extrato">
-              {([["all", "Tudo"], ["in", "Entradas"], ["out", "Usos"]] as const).map(([key, label]) => (
-                <button key={key} type="button" aria-pressed={kind === key} onClick={() => setKind(key)}>
+              {(
+                [
+                  ["all", "Tudo"],
+                  ["in", "Entradas"],
+                  ["out", "Usos"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={kind === key}
+                  onClick={() => setKind(key)}
+                >
                   {label}
                 </button>
               ))}
@@ -85,13 +120,21 @@ export function CoinsPanel({ data }: { data: AccountData }) {
           }
         >
           <CoinEntries entries={entries} />
-          {real.coinEntriesHasMore && <p className="hr-note">Mostrando os 20 movimentos mais recentes.</p>}
+          {real.coinEntriesHasMore && (
+            <p className="hr-note">Mostrando os 20 movimentos mais recentes.</p>
+          )}
         </Block>
         <Block title="Quanto dá para usar?">
           <div className="hr-panel ac-flat">
             <label>
               Valor da próxima peça, em reais
-              <input type="number" min="1" inputMode="numeric" value={price} onChange={(event) => setPrice(event.target.value)} />
+              <input
+                type="number"
+                min="1"
+                inputMode="numeric"
+                value={price}
+                onChange={(event) => setPrice(event.target.value)}
+              />
             </label>
             <dl className="hr-summary" aria-live="polite">
               <div>
@@ -100,7 +143,11 @@ export function CoinsPanel({ data }: { data: AccountData }) {
               </div>
               <div>
                 <dt>Sairia por</dt>
-                <dd>{usable === null ? "A confirmar" : formatMoney(value - usable)}</dd>
+                <dd>
+                  {usable === null
+                    ? "A confirmar"
+                    : formatMoney(value - usable)}
+                </dd>
               </div>
             </dl>
             <p className="hr-note">
@@ -108,7 +155,10 @@ export function CoinsPanel({ data }: { data: AccountData }) {
                 ? `Coins pagam até ${coinsRules.usageCapPercent}% da peça. No rank ${rank}, cada pedido avulso devolve ${cashbackForRank(rank, coinsRules)}% do que você paga em dinheiro.`
                 : "O limite de uso é confirmado no orçamento."}
             </p>
-            <p className="hr-note">A entrada e as coleções são pagas em dinheiro. Cashback e bônus valem por 12 meses, e os mais antigos saem primeiro.</p>
+            <p className="hr-note">
+              A entrada e as coleções são pagas em dinheiro. Cashback e bônus
+              valem por 12 meses, e os mais antigos saem primeiro.
+            </p>
           </div>
         </Block>
       </div>

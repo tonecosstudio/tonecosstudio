@@ -38,20 +38,64 @@ export type DeskOrder = {
 
 /** Onde o pedido está parado, na ordem em que ele anda. */
 export const LANES = {
-  answer: { label: "Responder", hint: "Dar valor e prazo", yours: true, rank: "A" },
-  payment: { label: "Aguardando pagamento", hint: "Enviar o Pix e esperar o comprovante", yours: false, rank: "E" },
-  review: { label: "Conferir comprovante", hint: "O cliente já enviou", yours: true, rank: "S" },
-  production: { label: "Em produção", hint: "Atualizar a etapa", yours: true, rank: "C" },
-  balance: { label: "Cobrar restante", hint: "Peça pronta, falta o saldo", yours: false, rank: "B" },
+  answer: {
+    label: "Responder",
+    hint: "Dar valor e prazo",
+    yours: true,
+    rank: "A",
+  },
+  payment: {
+    label: "Aguardando pagamento",
+    hint: "Enviar o Pix e esperar o comprovante",
+    yours: false,
+    rank: "E",
+  },
+  review: {
+    label: "Conferir comprovante",
+    hint: "O cliente já enviou",
+    yours: true,
+    rank: "S",
+  },
+  production: {
+    label: "Em produção",
+    hint: "Atualizar a etapa",
+    yours: true,
+    rank: "C",
+  },
+  balance: {
+    label: "Cobrar restante",
+    hint: "Peça pronta, falta o saldo",
+    yours: false,
+    rank: "B",
+  },
   ship: { label: "Enviar", hint: "Pago por inteiro", yours: true, rank: "D" },
-  transit: { label: "A caminho", hint: "Marcar quando chegar", yours: false, rank: "C" },
+  transit: {
+    label: "A caminho",
+    hint: "Marcar quando chegar",
+    yours: false,
+    rank: "C",
+  },
   done: { label: "Entregues", hint: "Concluídos", yours: false, rank: "E" },
   closed: { label: "Encerrados", hint: "Arquivados", yours: false, rank: "E" },
 } as const;
 export type Lane = keyof typeof LANES;
 /** O mesmo nome, no singular, para um pedido só. */
-export const laneTag = (lane: Lane) => (lane === "done" ? "Entregue" : lane === "closed" ? "Encerrado" : LANES[lane].label);
-export const BOARD: readonly Lane[] = ["answer", "payment", "review", "production", "balance", "ship", "transit", "done"];
+export const laneTag = (lane: Lane) =>
+  lane === "done"
+    ? "Entregue"
+    : lane === "closed"
+      ? "Encerrado"
+      : LANES[lane].label;
+export const BOARD: readonly Lane[] = [
+  "answer",
+  "payment",
+  "review",
+  "production",
+  "balance",
+  "ship",
+  "transit",
+  "done",
+];
 
 export function laneOf(order: DeskOrder): Lane {
   if (order.status === "archived") return "closed";
@@ -65,25 +109,36 @@ export function laneOf(order: DeskOrder): Lane {
       return order.readyForFinal ? "balance" : "production";
     case "fully_paid":
       // Na pré-venda o saldo só é pago com a peça pronta.
-      return order.isPreorder || order.stage === "ready_to_ship" ? "ship" : "production";
+      return order.isPreorder || order.stage === "ready_to_ship"
+        ? "ship"
+        : "production";
     default:
       return "payment";
   }
 }
 
-export type Charge = { type: "deposit" | "final" | "full"; amount: number | null };
+export type Charge = {
+  type: "deposit" | "final" | "full";
+  amount: number | null;
+};
 
 /** O que pode ser cobrado agora, com o valor oficial gravado no pedido. */
 export function chargeOf(order: DeskOrder): Charge {
-  if (!order.isPreorder) return { type: "full", amount: order.remaining ?? order.total };
+  if (!order.isPreorder)
+    return { type: "full", amount: order.remaining ?? order.total };
   const final = order.readyForFinal || order.voucher?.type === "final";
-  return final ? { type: "final", amount: order.remaining } : { type: "deposit", amount: order.deposit };
+  return final
+    ? { type: "final", amount: order.remaining }
+    : { type: "deposit", amount: order.deposit };
 }
 
 /** Só dinheiro: Coins usados não entram no que foi recebido nem no cashback. */
 export function paidOf(order: DeskOrder): number {
-  if (order.paymentStatus === "fully_paid") return (order.total ?? 0) - order.coinsUsed;
-  const depositIn = order.paymentStatus === "deposit_paid" || (order.paymentStatus === "under_review" && order.voucher?.type === "final");
+  if (order.paymentStatus === "fully_paid")
+    return (order.total ?? 0) - order.coinsUsed;
+  const depositIn =
+    order.paymentStatus === "deposit_paid" ||
+    (order.paymentStatus === "under_review" && order.voucher?.type === "final");
   return depositIn && order.isPreorder ? (order.deposit ?? 0) : 0;
 }
 
@@ -96,7 +151,12 @@ export function parseMoney(input: string): number | null {
   return plain.test(raw) ? Number(raw) : null;
 }
 export const discounted = (list: number, percent: number) =>
-  Number((list - Math.round(((list * percent) / 100 + Number.EPSILON) * 100) / 100).toFixed(2));
+  Number(
+    (
+      list -
+      Math.round(((list * percent) / 100 + Number.EPSILON) * 100) / 100
+    ).toFixed(2),
+  );
 
 export const STAGES: ReadonlyArray<{ id: ProductionStage; label: string }> = [
   { id: "payment_confirmed", label: "Na fila" },
@@ -116,7 +176,11 @@ export function noticeFor(order: DeskOrder, link: string): string {
   const name = order.customerName?.split(" ")[0];
   const charge = chargeOf(order);
   const money = (value: number | null) =>
-    value === null ? "" : value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\u00a0/g, " ");
+    value === null
+      ? ""
+      : value
+          .toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+          .replace(/\u00a0/g, " ");
   const text: Record<Lane, string> = {
     answer: `recebemos seu pedido de ${order.title}. Já estamos calculando valor e prazo.`,
     payment: `o orçamento de ${order.title} está pronto: ${money(order.total)}. ${charge.type === "deposit" ? `Para reservar, a entrada é de ${money(charge.amount)}.` : ""} Está tudo na sua conta: ${link}`,
@@ -128,7 +192,10 @@ export function noticeFor(order: DeskOrder, link: string): string {
     done: `sua peça ${order.title} foi entregue! Manda uma foto dela na sua estante?`,
     closed: `seu pedido de ${order.title} foi encerrado. Se quiser retomar, é só chamar.`,
   };
-  return `Oi${name ? `, ${name}` : ""}! Aqui é da Tonart: ${text[laneOf(order)]}`.replace(/ {2,}/g, " ");
+  return `Oi${name ? `, ${name}` : ""}! Aqui é da Tonart: ${text[laneOf(order)]}`.replace(
+    / {2,}/g,
+    " ",
+  );
 }
 export const whatsappLink = (phone: string, text: string) => {
   const digits = phone.replace(/\D/g, "");

@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react";
 import { Paintbrush } from "lucide-react";
 import { rankInfo } from "./ranks";
 import type { RankLetter } from "@/services/collector/rank-points";
@@ -17,7 +23,12 @@ export function PaintPiece() {
   const [index, setIndex] = useState(0);
   const [painted, setPainted] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const work = useRef<{ color: HTMLImageElement; mask: HTMLCanvasElement; cells: Set<number>; todo: Set<number> } | null>(null);
+  const work = useRef<{
+    color: HTMLImageElement;
+    mask: HTMLCanvasElement;
+    cells: Set<number>;
+    todo: Set<number>;
+  } | null>(null);
   const last = useRef<{ x: number; y: number } | null>(null);
   const piece = PIECES[index];
   const src = rankInfo(piece.rank).cutout.src;
@@ -36,7 +47,9 @@ export function PaintPiece() {
   const reset = useCallback(() => {
     const data = work.current;
     if (!data) return;
-    data.mask.getContext("2d")!.clearRect(0, 0, data.mask.width, data.mask.height);
+    data.mask
+      .getContext("2d")!
+      .clearRect(0, 0, data.mask.width, data.mask.height);
     data.cells.clear();
     setPainted(0);
     render();
@@ -62,7 +75,8 @@ export function PaintPiece() {
       p.drawImage(color, 0, 0, GRID, GRID);
       const pixels = p.getImageData(0, 0, GRID, GRID).data;
       const todo = new Set<number>();
-      for (let cell = 0; cell < GRID * GRID; cell++) if (pixels[cell * 4 + 3] > 128) todo.add(cell);
+      for (let cell = 0; cell < GRID * GRID; cell++)
+        if (pixels[cell * 4 + 3] > 128) todo.add(cell);
       work.current = { color, mask, cells: new Set(), todo };
     };
     color.src = src;
@@ -79,7 +93,12 @@ export function PaintPiece() {
     const frame = (now: number) => {
       const progress = Math.min(1, (now - started) / 700);
       m.fillStyle = "#000";
-      m.fillRect(0, data.mask.height * (1 - progress), data.mask.width, data.mask.height);
+      m.fillRect(
+        0,
+        data.mask.height * (1 - progress),
+        data.mask.width,
+        data.mask.height,
+      );
       render();
       if (progress < 1 && work.current === data) requestAnimationFrame(frame);
     };
@@ -111,7 +130,8 @@ export function PaintPiece() {
     m.lineTo(x + 0.1, y);
     m.stroke();
     last.current = { x, y };
-    const steps = Math.ceil(Math.hypot(x - from.x, y - from.y) / (radius / 2)) || 1;
+    const steps =
+      Math.ceil(Math.hypot(x - from.x, y - from.y) / (radius / 2)) || 1;
     for (let step = 0; step <= steps; step++) {
       const px = from.x + ((x - from.x) * step) / steps;
       const py = from.y + ((y - from.y) * step) / steps;
@@ -153,13 +173,26 @@ export function PaintPiece() {
       <div className="hr-paint-bar">
         <div className="hr-chips" role="group" aria-label="Peça para pintar">
           {PIECES.map((item, position) => (
-            <button key={item.name} type="button" aria-pressed={position === index} onClick={() => setIndex(position)}>
+            <button
+              key={item.name}
+              type="button"
+              aria-pressed={position === index}
+              onClick={() => setIndex(position)}
+            >
               {item.name}
             </button>
           ))}
         </div>
-        <output>{painted === 1 ? "Pronta para a estante" : `${Math.round((painted / DONE) * 100)}% pintada`}</output>
-        <button type="button" className="hr-link" onClick={painted === 1 ? reset : finish}>
+        <output>
+          {painted === 1
+            ? "Pronta para a estante"
+            : `${Math.round((painted / DONE) * 100)}% pintada`}
+        </output>
+        <button
+          type="button"
+          className="hr-link"
+          onClick={painted === 1 ? reset : finish}
+        >
           {painted === 1 ? "Pintar de novo" : "Pintar tudo"}
         </button>
       </div>

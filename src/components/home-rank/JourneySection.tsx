@@ -43,8 +43,8 @@ export function JourneySection({
         <div>
           <h2 id="hr-journey">Toda peça é pintada à mão. Tente pintar esta</h2>
           <p className="hr-lead">
-            Ela sai da impressora assim, cinza. O que dá vida é o pincel, e
-            isso ninguém aqui faz em série.
+            Ela sai da impressora assim, cinza. O que dá vida é o pincel, e isso
+            ninguém aqui faz em série.
           </p>
           <ol className="hr-steps">
             {steps.map((step) => (

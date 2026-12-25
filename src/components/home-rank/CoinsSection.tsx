@@ -1,6 +1,9 @@
 import { useState } from "react";
 import type { CoinsRules } from "@/services/coins/coins-rules-service";
-import { cashbackForRank, type RankLetter } from "@/services/collector/rank-points";
+import {
+  cashbackForRank,
+  type RankLetter,
+} from "@/services/collector/rank-points";
 import {
   depositForPrice,
   type DepositTiers,
@@ -32,7 +35,11 @@ export function CoinsSection({
     valid && depositTiers ? depositForPrice(value, depositTiers) : null;
 
   return (
-    <section id="coins" className="hr-section hr-white" aria-labelledby="hr-coins">
+    <section
+      id="coins"
+      className="hr-section hr-white"
+      aria-labelledby="hr-coins"
+    >
       <div className="hr-wrap hr-coins">
         <div>
           <h2 id="hr-coins">Uma peça ajuda a pagar a próxima</h2>

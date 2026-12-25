@@ -30,7 +30,9 @@ describe("entrada por faixa de preço", () => {
   it("usa o que a equipe salvou, sem depender de nenhuma outra regra", async () => {
     answer(saved);
     const tiers = await fetchDepositTiers();
-    expect([400, 401, 1000, 1001].map((price) => depositForPrice(price, tiers))).toEqual([60, 120, 120, 250]);
+    expect(
+      [400, 401, 1000, 1001].map((price) => depositForPrice(price, tiers)),
+    ).toEqual([60, 120, 120, 250]);
     expect(read.mock.calls[0][1]).toEqual(Object.keys(saved));
   });
 

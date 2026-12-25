@@ -37,14 +37,20 @@ function Denied() {
       <p>
         {email ? (
           <>
-            Você entrou como <strong>{email}</strong>, que é uma conta de cliente.
+            Você entrou como <strong>{email}</strong>, que é uma conta de
+            cliente.
           </>
         ) : (
           "Você entrou com uma conta de cliente."
         )}{" "}
         Para abrir o painel, entre com a conta da equipe.
       </p>
-      <button type="button" className="hr-button" disabled={leaving} onClick={() => void switchAccount()}>
+      <button
+        type="button"
+        className="hr-button"
+        disabled={leaving}
+        onClick={() => void switchAccount()}
+      >
         {leaving ? "Saindo…" : "Trocar de conta"}
       </button>
       {failed && <p role="alert">Não deu para sair da conta. Tente de novo.</p>}
@@ -58,9 +64,18 @@ function Denied() {
 }
 
 /** Espera ou recusa de acesso ao painel, no visual dele. */
-export default function RankAdminGate({ status }: { status: "checking" | "denied" | "error" }) {
+export default function RankAdminGate({
+  status,
+}: {
+  status: "checking" | "denied" | "error";
+}) {
   return (
-    <RankChrome rank="S" title="Painel" description="Administração da Tonart." inAccount>
+    <RankChrome
+      rank="S"
+      title="Painel"
+      description="Administração da Tonart."
+      inAccount
+    >
       <section className="hr-section">
         <div className="hr-wrap hr-empty" role="status">
           {status === "checking" && <p>Conferindo sua permissão…</p>}

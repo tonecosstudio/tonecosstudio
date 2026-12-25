@@ -1,8 +1,14 @@
 import { AUTH_PASSWORD_POLICY } from "@/config/auth";
 
 const CHECKS = [
-  { label: `${AUTH_PASSWORD_POLICY.minimumLength} caracteres`, ok: (v: string) => v.length >= AUTH_PASSWORD_POLICY.minimumLength },
-  { label: "maiúscula e minúscula", ok: (v: string) => /[a-z]/.test(v) && /[A-Z]/.test(v) },
+  {
+    label: `${AUTH_PASSWORD_POLICY.minimumLength} caracteres`,
+    ok: (v: string) => v.length >= AUTH_PASSWORD_POLICY.minimumLength,
+  },
+  {
+    label: "maiúscula e minúscula",
+    ok: (v: string) => /[a-z]/.test(v) && /[A-Z]/.test(v),
+  },
   { label: "número", ok: (v: string) => /\d/.test(v) },
   { label: "símbolo", ok: (v: string) => /[^A-Za-z0-9]/.test(v) },
 ];

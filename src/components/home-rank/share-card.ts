@@ -13,7 +13,12 @@ const COLORS: Record<RankLetter, [paint: string, text: string]> = {
   S: ["#ffc81a", INK],
 };
 
-export type ShareCard = { rank: RankLetter; name: string; pieces: number; points: number };
+export type ShareCard = {
+  rank: RankLetter;
+  name: string;
+  pieces: number;
+  points: number;
+};
 
 const load = (src: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
@@ -24,7 +29,12 @@ const load = (src: string) =>
   });
 
 /** Desenha o card em 1080x1350, pronto para story ou feed. */
-export async function drawShareCard({ rank, name, pieces, points }: ShareCard): Promise<Blob> {
+export async function drawShareCard({
+  rank,
+  name,
+  pieces,
+  points,
+}: ShareCard): Promise<Blob> {
   const info = rankInfo(rank);
   const [paint, text] = COLORS[rank];
   const [figure] = await Promise.all([
@@ -38,8 +48,10 @@ export async function drawShareCard({ rank, name, pieces, points }: ShareCard): 
   canvas.height = H;
   const c = canvas.getContext("2d")!;
   const display = (size: number) => `${size}px "Dela Gothic One", sans-serif`;
-  const title = (size: number) => `italic 900 ${size}px "Barlow Condensed", sans-serif`;
-  const body = (size: number) => `700 ${size}px "Zen Kaku Gothic New", sans-serif`;
+  const title = (size: number) =>
+    `italic 900 ${size}px "Barlow Condensed", sans-serif`;
+  const body = (size: number) =>
+    `700 ${size}px "Zen Kaku Gothic New", sans-serif`;
 
   c.fillStyle = paint;
   c.fillRect(0, 0, W, H);
@@ -72,7 +84,13 @@ export async function drawShareCard({ rank, name, pieces, points }: ShareCard): 
   c.shadowColor = "rgb(13 15 44 / 0.5)";
   c.shadowBlur = 50;
   c.shadowOffsetY = 24;
-  c.drawImage(figure, (W - width * scale) / 2, 1010 - height * scale, width * scale, height * scale);
+  c.drawImage(
+    figure,
+    (W - width * scale) / 2,
+    1010 - height * scale,
+    width * scale,
+    height * scale,
+  );
   c.shadowColor = "transparent";
 
   c.fillStyle = INK;
@@ -96,13 +114,20 @@ export async function drawShareCard({ rank, name, pieces, points }: ShareCard): 
   c.font = title(66);
   const count = `${pieces} ${pieces === 1 ? "peça" : "peças"}`;
   c.fillText(count, 70, 1262);
-  c.fillText(`${Math.round(points).toLocaleString("pt-BR")} pontos`, 110 + c.measureText(count).width, 1262);
+  c.fillText(
+    `${Math.round(points).toLocaleString("pt-BR")} pontos`,
+    110 + c.measureText(count).width,
+    1262,
+  );
   c.textAlign = "right";
   c.fillStyle = "#ffc81a";
   c.font = display(46);
   c.fillText("TONART", W - 70, 1262);
 
   return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("share_card_blob"))), "image/png"),
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("share_card_blob"))),
+      "image/png",
+    ),
   );
 }

@@ -29,17 +29,27 @@ export function Evolution({
   const undated = pieces.filter((piece) => !piece.receivedOn);
   const base = undated.reduce((sum, piece) => sum + piece.points, 0);
   const start = Date.parse(dated[0].receivedOn!);
-  const end = Math.max(Date.now(), Date.parse(dated[dated.length - 1].receivedOn!) + 1);
+  const end = Math.max(
+    Date.now(),
+    Date.parse(dated[dated.length - 1].receivedOn!) + 1,
+  );
   let total = base;
   const steps = dated.map((piece) => {
     total += piece.points;
-    return { piece, total, x: ((Date.parse(piece.receivedOn!) - start) / (end - start)) * 100 };
+    return {
+      piece,
+      total,
+      x: ((Date.parse(piece.receivedOn!) - start) / (end - start)) * 100,
+    };
   });
   const next = nextRank(rankForPoints(total, rules));
   const top = Math.max(total, next ? rules.minimum[next] : 0) * 1.08;
   const y = (value: number) => 100 - (value / top) * 100;
   const line = steps
-    .map((step, index) => `${index === 0 ? `M0 ${y(base)}` : `H${step.x}`} V${y(step.total)}`)
+    .map(
+      (step, index) =>
+        `${index === 0 ? `M0 ${y(base)}` : `H${step.x}`} V${y(step.total)}`,
+    )
     .join(" ");
   const years = Array.from(
     { length: new Date(end).getFullYear() - new Date(start).getFullYear() },
@@ -51,11 +61,19 @@ export function Evolution({
         {RANK_ORDER.slice(1)
           .filter((letter) => rules.minimum[letter] <= top)
           .map((letter) => (
-            <div key={letter} className="ac-level" style={{ top: `${y(rules.minimum[letter])}%` }}>
+            <div
+              key={letter}
+              className="ac-level"
+              style={{ top: `${y(rules.minimum[letter])}%` }}
+            >
               <span>Rank {letter}</span>
             </div>
           ))}
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
           <path className="ac-area" d={`${line} H100 V100 H0 Z`} />
           <path className="ac-line" d={`${line} H100`} />
         </svg>
@@ -77,7 +95,12 @@ export function Evolution({
       </div>
       <div className="ac-years" aria-hidden="true">
         {years.map((year) => (
-          <span key={year} style={{ left: `${((Date.parse(`${year}-01-01`) - start) / (end - start)) * 100}%` }}>
+          <span
+            key={year}
+            style={{
+              left: `${((Date.parse(`${year}-01-01`) - start) / (end - start)) * 100}%`,
+            }}
+          >
             {year}
           </span>
         ))}

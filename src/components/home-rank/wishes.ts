@@ -17,7 +17,12 @@ function read(): readonly PublicCatalogModel[] {
     const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     cache = Array.isArray(saved)
       ? saved
-          .filter((item) => typeof item?.id === "string" && typeof item?.slug === "string" && typeof item?.name === "string")
+          .filter(
+            (item) =>
+              typeof item?.id === "string" &&
+              typeof item?.slug === "string" &&
+              typeof item?.name === "string",
+          )
           .slice(0, MAX_WISHES)
       : EMPTY;
   } catch {
@@ -46,4 +51,5 @@ const subscribe = (notify: () => void) => {
   };
 };
 
-export const useWishes = () => useSyncExternalStore(subscribe, read, () => EMPTY);
+export const useWishes = () =>
+  useSyncExternalStore(subscribe, read, () => EMPTY);

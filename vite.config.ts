@@ -83,7 +83,8 @@ function tonartCommercialCriticalPreload(): Plugin {
       }
       const htmlItem = items.find(
         (item): item is BundleAssetLike =>
-          item.type === "asset" && item.fileName === "index.html",
+          item.type === "asset" &&
+          (item as BundleAssetLike).fileName === "index.html",
       );
       if (!htmlItem || typeof htmlItem.source !== "string") return;
       const currentHtml = htmlItem.source;

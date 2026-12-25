@@ -51,8 +51,12 @@ describe("ErrorBoundary", () => {
       </ErrorBoundary>,
     );
 
-    expect(screen.getByRole("button", { name: "Recarregar a página" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ir para o início" })).toHaveAttribute("href", "/");
+    expect(
+      screen.getByRole("button", { name: "Recarregar a página" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Ir para o início" }),
+    ).toHaveAttribute("href", "/");
   });
 
   it("should call onError callback when error occurs", () => {

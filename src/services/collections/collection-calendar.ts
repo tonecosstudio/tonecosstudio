@@ -51,10 +51,13 @@ const format = (month: Month, options: Intl.DateTimeFormatOptions) => {
   return new Date(year, index - 1, 1).toLocaleDateString("pt-BR", options);
 };
 /** "fevereiro de 2027" */
-export const monthLong = (month: Month) => format(month, { month: "long", year: "numeric" });
+export const monthLong = (month: Month) =>
+  format(month, { month: "long", year: "numeric" });
 /** "fevereiro" quando é do ano corrente; senão leva o ano. */
 export const monthName = (month: Month, today = new Date()) =>
-  month.startsWith(String(today.getFullYear())) ? format(month, { month: "long" }) : monthLong(month);
+  month.startsWith(String(today.getFullYear()))
+    ? format(month, { month: "long" })
+    : monthLong(month);
 /** "Fev 27" */
 export const monthShort = (month: Month) => {
   const text = format(month, { month: "short" }).replace(".", "");
@@ -62,19 +65,34 @@ export const monthShort = (month: Month) => {
 };
 
 /** Um personagem a cada `step` meses, a partir do lançamento. */
-export const spreadMonths = (launch: Month, count: number, step: number): Month[] =>
+export const spreadMonths = (
+  launch: Month,
+  count: number,
+  step: number,
+): Month[] =>
   Array.from({ length: count }, (_, index) => addMonths(launch, index * step));
 
 /**
  * Primeiro mês de quem assina hoje: até o dia limite entra no mês seguinte,
  * depois dele no outro. Nunca antes do lançamento.
  */
-export function firstMonth(collection: Pick<Collection, "cutoffDay" | "launchMonth">, today = new Date()): Month {
-  const next = addMonths(monthOf(today), today.getDate() <= collection.cutoffDay ? 1 : 2);
-  return collection.launchMonth && collection.launchMonth > next ? collection.launchMonth : next;
+export function firstMonth(
+  collection: Pick<Collection, "cutoffDay" | "launchMonth">,
+  today = new Date(),
+): Month {
+  const next = addMonths(
+    monthOf(today),
+    today.getDate() <= collection.cutoffDay ? 1 : 2,
+  );
+  return collection.launchMonth && collection.launchMonth > next
+    ? collection.launchMonth
+    : next;
 }
 /** Último dia para entrar no mês mostrado por `firstMonth`. */
-export function joinDeadline(collection: Pick<Collection, "cutoffDay" | "launchMonth">, today = new Date()): Date {
+export function joinDeadline(
+  collection: Pick<Collection, "cutoffDay" | "launchMonth">,
+  today = new Date(),
+): Date {
   const [year, index] = firstMonth(collection, today).split("-").map(Number);
   return new Date(year, index - 2, collection.cutoffDay);
 }
@@ -84,16 +102,22 @@ export type ScheduledItem<T> = { item: T; month: Month };
  * Peças de uma assinatura: segue o calendário a partir do primeiro mês. Quem
  * entra com a coleção andando recebe por último os personagens que já saíram.
  */
-export function buildSchedule<T extends Pick<CollectionItem, "id" | "position" | "month">>(
+export function buildSchedule<
+  T extends Pick<CollectionItem, "id" | "position" | "month">,
+>(
   items: readonly T[],
   start: Month,
   pieces: number,
   skip: ReadonlySet<string> = new Set(),
 ): ScheduledItem<T>[] {
-  const free = items.filter((item) => !skip.has(item.id)).sort((a, b) => a.position - b.position);
+  const free = items
+    .filter((item) => !skip.has(item.id))
+    .sort((a, b) => a.position - b.position);
   const ahead = free
     .filter((item) => item.month !== null && item.month >= start)
-    .sort((a, b) => a.month!.localeCompare(b.month!) || a.position - b.position);
+    .sort(
+      (a, b) => a.month!.localeCompare(b.month!) || a.position - b.position,
+    );
   const rest = free.filter((item) => !ahead.includes(item));
   const schedule: ScheduledItem<T>[] = [];
   let next = start;
@@ -105,7 +129,11 @@ export function buildSchedule<T extends Pick<CollectionItem, "id" | "position" |
   return schedule;
 }
 
-export type CollectionOffer = { pieces: number; price: number; bonusCoins: number };
+export type CollectionOffer = {
+  pieces: number;
+  price: number;
+  bonusCoins: number;
+};
 /** Preço próprio da coleção vence a tabela geral. Só entram planos que cabem. */
 export function collectionOffers(
   collection: Pick<Collection, "prices" | "items">,
@@ -113,12 +141,19 @@ export function collectionOffers(
   bonusPerPiece: number,
 ): CollectionOffer[] {
   const source = collection.prices
-    ? Object.entries(collection.prices).map(([pieces, price]) => ({ pieces: Number(pieces), price }))
+    ? Object.entries(collection.prices).map(([pieces, price]) => ({
+        pieces: Number(pieces),
+        price,
+      }))
     : general;
   return source
     .filter((plan) => plan.pieces <= collection.items.length)
     .sort((a, b) => a.pieces - b.pieces)
-    .map(({ pieces, price }) => ({ pieces, price, bonusCoins: pieces === 1 ? 0 : pieces * bonusPerPiece }));
+    .map(({ pieces, price }) => ({
+      pieces,
+      price,
+      bonusCoins: pieces === 1 ? 0 : pieces * bonusPerPiece,
+    }));
 }
 
 export const slugify = (name: string) =>

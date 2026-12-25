@@ -11,7 +11,11 @@ export function CardPrice({ price }: { price: number }) {
   if (!most) return null;
   return (
     <details className="hr-card-price">
-      <summary>{most.installments > 1 ? `No cartão, até ${most.installments}x de ${formatMoney(most.installment)}` : `No cartão, ${formatMoney(most.total)}`}</summary>
+      <summary>
+        {most.installments > 1
+          ? `No cartão, até ${most.installments}x de ${formatMoney(most.installment)}`
+          : `No cartão, ${formatMoney(most.total)}`}
+      </summary>
       <table>
         <thead>
           <tr>
@@ -26,7 +30,11 @@ export function CardPrice({ price }: { price: number }) {
           </tr>
           {options.map((option) => (
             <tr key={option.installments}>
-              <th scope="row">{option.installments === 1 ? "Cartão à vista" : `${option.installments}x de ${formatMoney(option.installment)}`}</th>
+              <th scope="row">
+                {option.installments === 1
+                  ? "Cartão à vista"
+                  : `${option.installments}x de ${formatMoney(option.installment)}`}
+              </th>
               <td>{formatMoney(option.total)}</td>
             </tr>
           ))}

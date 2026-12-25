@@ -154,16 +154,13 @@ describe("loadRealTonecosAccount", () => {
     expect(getMyTonecosProfile).not.toHaveBeenCalled();
   });
 
-
   it("carries the bonus validity from the coin balance", async () => {
     mockLoggedIn();
     const result = await loadRealTonecosAccount();
     expect(result.status).toBe("real");
     if (result.status !== "real") return;
     expect(result.account.coinsTotalExpired).toBe(25);
-    expect(result.account.coinsNextExpiryAt).toBe(
-      "2027-03-01T12:00:00.000Z",
-    );
+    expect(result.account.coinsNextExpiryAt).toBe("2027-03-01T12:00:00.000Z");
   });
 
   it("returns unavailable when the commercial entry is disabled", async () => {
@@ -198,7 +195,6 @@ describe("loadRealTonecosAccount", () => {
     });
   });
 
-
   it("returns error when a required source fails", async () => {
     mockLoggedIn();
     getMyTonecosProfile.mockRejectedValue(new Error("boom"));
@@ -223,7 +219,4 @@ describe("loadRealTonecosAccount", () => {
     if (result.status !== "real") return;
     expect(result.account.coinEntriesHasMore).toBe(true);
   });
-
-
-
 });

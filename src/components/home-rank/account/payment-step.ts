@@ -16,7 +16,9 @@ function safeLink(value: string | null): string | null {
   if (!value) return null;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password ? url.toString() : null;
+    return url.protocol === "https:" && !url.username && !url.password
+      ? url.toString()
+      : null;
   } catch {
     return null;
   }
@@ -38,9 +40,12 @@ export function paymentStep(quote: CustomerCatalogQuote): PaymentStep {
   const current =
     type !== "final" ||
     (Boolean(quote.finalPaymentNotifiedAt && quote.paymentLinkSentAt) &&
-      Date.parse(quote.paymentLinkSentAt ?? "") >= Date.parse(quote.finalPaymentNotifiedAt ?? ""));
+      Date.parse(quote.paymentLinkSentAt ?? "") >=
+        Date.parse(quote.finalPaymentNotifiedAt ?? ""));
   const open = status === "pending" || final;
-  const ready = Boolean(open && current && quote.paymentLinkSentAt && (link || quote.pixKey));
+  const ready = Boolean(
+    open && current && quote.paymentLinkSentAt && (link || quote.pixKey),
+  );
   const offer = quote.commercialOfferSnapshot;
   const paidWithCoins =
     offer !== null &&
@@ -54,12 +59,17 @@ export function paymentStep(quote: CustomerCatalogQuote): PaymentStep {
     pixKey: quote.pixKey,
     ready,
     canSendProof:
-      ready && quote.quotedAmount !== null && quote.status === "answered" && amount !== null && amount > 0,
+      ready &&
+      quote.quotedAmount !== null &&
+      quote.status === "answered" &&
+      amount !== null &&
+      amount > 0,
     canCancel:
       offer !== null &&
       quote.status !== "archived" &&
       (status === "pending" || paidWithCoins) &&
       !quote.paymentLinkSentAt &&
-      (!quote.paymentVoucherPath || Boolean(quote.paymentVoucherRejectionReason)),
+      (!quote.paymentVoucherPath ||
+        Boolean(quote.paymentVoucherRejectionReason)),
   };
 }

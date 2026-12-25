@@ -1,6 +1,6 @@
 /**
  * Page - Wrapper simples para páginas com SEO
- * 
+ *
  * Usado para adicionar metadados SEO às páginas.
  * O layout (header/footer) é gerenciado pelo MainLayout.
  */

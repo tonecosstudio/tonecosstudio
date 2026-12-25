@@ -71,11 +71,19 @@ export function Cabinet({
               <dl className="hr-summary">
                 <div>
                   <dt>Recebida</dt>
-                  <dd>{open.receivedOn ? formatDate(open.receivedOn) : "Data não informada"}</dd>
+                  <dd>
+                    {open.receivedOn
+                      ? formatDate(open.receivedOn)
+                      : "Data não informada"}
+                  </dd>
                 </div>
                 <div>
                   <dt>Valor</dt>
-                  <dd>{open.priceBrl === null ? "Não informado" : formatMoney(open.priceBrl)}</dd>
+                  <dd>
+                    {open.priceBrl === null
+                      ? "Não informado"
+                      : formatMoney(open.priceBrl)}
+                  </dd>
                 </div>
                 <div>
                   <dt>Pontos</dt>
@@ -86,7 +94,11 @@ export function Cabinet({
                   <dd>{ORIGIN[open.origin]}</dd>
                 </div>
               </dl>
-              <button type="button" className="hr-button" onClick={() => dialog.current?.close()}>
+              <button
+                type="button"
+                className="hr-button"
+                onClick={() => dialog.current?.close()}
+              >
                 Fechar
               </button>
             </div>

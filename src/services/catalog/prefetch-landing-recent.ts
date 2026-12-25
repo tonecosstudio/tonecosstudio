@@ -54,7 +54,9 @@ let slot: {
  * throws: an unconfigured gateway or a media hold simply leaves the slot
  * empty and the page keeps its previous behaviour.
  */
-export function startLandingRecentPrefetch({ covers = LANDING_PRELOAD_COVER_COUNT }: {
+export function startLandingRecentPrefetch({
+  covers = LANDING_PRELOAD_COVER_COUNT,
+}: {
   /** Covers above the fold. The new home opens with its own art, so it warms none. */
   covers?: number;
 } = {}): void {

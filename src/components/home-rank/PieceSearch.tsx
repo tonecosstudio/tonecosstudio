@@ -8,7 +8,11 @@ import type { NewClaimItem } from "@/services/collector/collector-service";
 const MIN_SEARCH = 3;
 
 /** Busca no catálogo para apontar a peça; quem não acha adiciona pelo nome. */
-export function PieceSearch({ onAdd }: { onAdd: (item: NewClaimItem) => void }) {
+export function PieceSearch({
+  onAdd,
+}: {
+  onAdd: (item: NewClaimItem) => void;
+}) {
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   useEffect(() => {
@@ -25,7 +29,8 @@ export function PieceSearch({ onAdd }: { onAdd: (item: NewClaimItem) => void }) 
   }, []);
   const results = useQuery({
     queryKey: ["piece-search", query],
-    queryFn: ({ signal }) => gateway!.listPage({ search: query, limit: 8 }, signal),
+    queryFn: ({ signal }) =>
+      gateway!.listPage({ search: query, limit: 8 }, signal),
     enabled: gateway !== null && query.length >= MIN_SEARCH,
     retry: false,
     staleTime: 60_000,
@@ -68,7 +73,13 @@ export function PieceSearch({ onAdd }: { onAdd: (item: NewClaimItem) => void }) 
                   <li key={model.id}>
                     <button
                       type="button"
-                      onClick={() => add({ title: title.slice(0, 160), modelSlug: model.slug, approxYear: null })}
+                      onClick={() =>
+                        add({
+                          title: title.slice(0, 160),
+                          modelSlug: model.slug,
+                          approxYear: null,
+                        })
+                      }
                     >
                       <CanonicalCatalogImage
                         src={gateway?.mediaUrl(model.coverStorageKey) ?? null}
@@ -89,7 +100,9 @@ export function PieceSearch({ onAdd }: { onAdd: (item: NewClaimItem) => void }) 
           <button
             type="button"
             className="hr-link"
-            onClick={() => add({ title: typed, modelSlug: null, approxYear: null })}
+            onClick={() =>
+              add({ title: typed, modelSlug: null, approxYear: null })
+            }
           >
             Adicionar “{typed}” pelo nome
           </button>

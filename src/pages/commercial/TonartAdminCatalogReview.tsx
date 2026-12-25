@@ -469,9 +469,7 @@ export default function TonartAdminCatalogReview() {
                         {model.imageCount}
                       </td>
                       <td className="py-4 pr-3 text-xs">
-                        {model.coverStorageKey
-                          ? "Com capa"
-                          : "Sem capa"}
+                        {model.coverStorageKey ? "Com capa" : "Sem capa"}
                       </td>
                       <td className="py-4 text-right">
                         <button
@@ -673,10 +671,8 @@ export default function TonartAdminCatalogReview() {
               </p>
               <p className="mt-2 text-sm text-white/75">
                 Capa no índice:{" "}
-                {review.model.coverStorageKey
-                  ? "com capa"
-                  : "sem capa"}
-                . Versão da galeria: {review.model.galleryVersion}.
+                {review.model.coverStorageKey ? "com capa" : "sem capa"}. Versão
+                da galeria: {review.model.galleryVersion}.
               </p>
               {review.gallery && review.gallery.items.length > 0 && (
                 <div

@@ -53,7 +53,11 @@ function ClaimForm() {
         contactChannel: channel,
         contactValue: contact.trim(),
         note: note.trim(),
-        items: items.map(({ title, modelSlug, approxYear }) => ({ title, modelSlug, approxYear })),
+        items: items.map(({ title, modelSlug, approxYear }) => ({
+          title,
+          modelSlug,
+          approxYear,
+        })),
       });
       await queryClient.invalidateQueries({ queryKey: ["my-collector-card"] });
       setSent(items.length);
@@ -66,18 +70,26 @@ function ClaimForm() {
   };
 
   return (
-    <RankChrome rank={rank} title="Registrar minhas peças" description="Registre as peças que você comprou da Tonart antes do site." signedIn>
-      <PageTop title={sent ? "Registro enviado" : "Traga sua coleção para o card"} figure="D">
-          <p>
-            {sent
-              ? `Vamos conferir ${pieceLabel(sent)} com nosso histórico. Quando estiver pronto, elas aparecem na sua estante e somam pontos.`
-              : "Diga quais peças da Tonart você já tem. Nós conferimos com nosso histórico e elas entram no seu rank."}
-          </p>
-          {sent > 0 && (
-            <Link className="hr-button hr-gap" to={PUBLIC_ROUTES.homeRankAccount}>
-              Ver minha conta
-            </Link>
-          )}
+    <RankChrome
+      rank={rank}
+      title="Registrar minhas peças"
+      description="Registre as peças que você comprou da Tonart antes do site."
+      signedIn
+    >
+      <PageTop
+        title={sent ? "Registro enviado" : "Traga sua coleção para o card"}
+        figure="D"
+      >
+        <p>
+          {sent
+            ? `Vamos conferir ${pieceLabel(sent)} com nosso histórico. Quando estiver pronto, elas aparecem na sua estante e somam pontos.`
+            : "Diga quais peças da Tonart você já tem. Nós conferimos com nosso histórico e elas entram no seu rank."}
+        </p>
+        {sent > 0 && (
+          <Link className="hr-button hr-gap" to={PUBLIC_ROUTES.homeRankAccount}>
+            Ver minha conta
+          </Link>
+        )}
       </PageTop>
       {!sent && (
         <section className="hr-section">
@@ -88,7 +100,10 @@ function ClaimForm() {
                 <PieceSearch
                   onAdd={(item) => {
                     setError("");
-                    setItems((current) => [...current, { ...item, key: Date.now() }]);
+                    setItems((current) => [
+                      ...current,
+                      { ...item, key: Date.now() },
+                    ]);
                   }}
                 />
               )}
@@ -106,7 +121,12 @@ function ClaimForm() {
                             setItems((current) =>
                               current.map((entry) =>
                                 entry.key === item.key
-                                  ? { ...entry, approxYear: event.target.value ? Number(event.target.value) : null }
+                                  ? {
+                                      ...entry,
+                                      approxYear: event.target.value
+                                        ? Number(event.target.value)
+                                        : null,
+                                    }
                                   : entry,
                               ),
                             )
@@ -122,7 +142,11 @@ function ClaimForm() {
                         type="button"
                         className="hr-link"
                         aria-label={`Tirar ${item.title}`}
-                        onClick={() => setItems((current) => current.filter((entry) => entry.key !== item.key))}
+                        onClick={() =>
+                          setItems((current) =>
+                            current.filter((entry) => entry.key !== item.key),
+                          )
+                        }
                       >
                         Tirar
                       </button>
@@ -134,28 +158,61 @@ function ClaimForm() {
             <div className="hr-panel">
               <h2>Como você comprava?</h2>
               <p>É por esse contato que achamos seus pedidos antigos.</p>
-              <div className="hr-chips" role="group" aria-label="Canal de compra">
+              <div
+                className="hr-chips"
+                role="group"
+                aria-label="Canal de compra"
+              >
                 {(Object.keys(CHANNELS) as ContactChannel[]).map((key) => (
-                  <button key={key} type="button" aria-pressed={key === channel} onClick={() => setChannel(key)}>
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={key === channel}
+                    onClick={() => setChannel(key)}
+                  >
                     {CHANNELS[key].label}
                   </button>
                 ))}
               </div>
               <label>
                 {CHANNELS[channel].hint}
-                <input required minLength={3} maxLength={160} value={contact} onChange={(event) => setContact(event.target.value)} />
+                <input
+                  required
+                  minLength={3}
+                  maxLength={160}
+                  value={contact}
+                  onChange={(event) => setContact(event.target.value)}
+                />
               </label>
               <label>
                 Algo que ajude a identificar? (opcional)
-                <textarea rows={3} maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />
+                <textarea
+                  rows={3}
+                  maxLength={1000}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                />
               </label>
-              {error && <p className="hr-error" role="alert">{error}</p>}
+              {error && (
+                <p className="hr-error" role="alert">
+                  {error}
+                </p>
+              )}
               <button type="submit" className="hr-button" disabled={busy}>
-                {busy ? "Enviando…" : items.length ? `Enviar ${pieceLabel(items.length)}` : "Enviar registro"}
+                {busy
+                  ? "Enviando…"
+                  : items.length
+                    ? `Enviar ${pieceLabel(items.length)}`
+                    : "Enviar registro"}
               </button>
               <p className="hr-note">
                 Prefere mandar foto da estante?{" "}
-                <a className="hr-link" href="https://ig.me/m/tonecosstudios" target="_blank" rel="noreferrer">
+                <a
+                  className="hr-link"
+                  href="https://ig.me/m/tonecosstudios"
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   Envie no Instagram
                 </a>
               </p>

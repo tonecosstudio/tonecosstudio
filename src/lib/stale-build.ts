@@ -9,7 +9,10 @@ let reloading = false;
 
 export const isReloadingForNewBuild = () => reloading;
 
-export function reloadForNewBuild(reload = () => window.location.reload(), now = Date.now()): boolean {
+export function reloadForNewBuild(
+  reload = () => window.location.reload(),
+  now = Date.now(),
+): boolean {
   if (reloading) return true;
   try {
     if (now - Number(sessionStorage.getItem(KEY) ?? 0) < WAIT_MS) return false;

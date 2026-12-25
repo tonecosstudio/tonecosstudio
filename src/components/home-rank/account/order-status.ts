@@ -57,16 +57,35 @@ export function orderView(order: RealTonecosAccountOrder): OrderView {
       done: step === ORDER_STEPS.length - 1,
     };
   }
-  const before = (label: string, text: string, waitingCustomer = false, done = false) => ({
+  const before = (
+    label: string,
+    text: string,
+    waitingCustomer = false,
+    done = false,
+  ) => ({
     step: null,
     label,
     text,
     waitingCustomer,
     done,
   });
-  if (order.status === "archived") return before("Encerrado", "Este pedido foi encerrado.", false, true);
-  if (order.paymentStatus === "under_review") return before("Conferindo pagamento", "Seu comprovante está com a equipe.");
-  if (order.paymentStatus === "deposit_paid" || order.paymentStatus === "fully_paid") return before("Na fila", "Pagamento confirmado. A produção começa em breve.");
-  if (order.status === "answered") return before("Orçamento pronto", "O valor já saiu. Confira para reservar sua vaga na produção.", true);
+  if (order.status === "archived")
+    return before("Encerrado", "Este pedido foi encerrado.", false, true);
+  if (order.paymentStatus === "under_review")
+    return before("Conferindo pagamento", "Seu comprovante está com a equipe.");
+  if (
+    order.paymentStatus === "deposit_paid" ||
+    order.paymentStatus === "fully_paid"
+  )
+    return before(
+      "Na fila",
+      "Pagamento confirmado. A produção começa em breve.",
+    );
+  if (order.status === "answered")
+    return before(
+      "Orçamento pronto",
+      "O valor já saiu. Confira para reservar sua vaga na produção.",
+      true,
+    );
   return before("Em análise", "Estamos calculando valor e prazo.");
 }

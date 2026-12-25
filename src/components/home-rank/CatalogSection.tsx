@@ -1,9 +1,16 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { PUBLIC_ROUTES, homeRankCatalogPath, homeRankModelPath } from "@/config/routes";
+import {
+  PUBLIC_ROUTES,
+  homeRankCatalogPath,
+  homeRankModelPath,
+} from "@/config/routes";
 import { useCatalogGateway } from "@/hooks/useCatalogGateway";
 import { useCatalogUniverses } from "@/hooks/useCatalogUniverses";
-import { HOME_EXCLUDED_MODEL_IDS, takeLandingRecentPrefetch } from "@/services/catalog/prefetch-landing-recent";
+import {
+  HOME_EXCLUDED_MODEL_IDS,
+  takeLandingRecentPrefetch,
+} from "@/services/catalog/prefetch-landing-recent";
 import { ModelCard } from "./ModelCard";
 
 const CARDS = 10;
@@ -17,7 +24,8 @@ export function CatalogSection() {
   const gateway = useCatalogGateway();
   const recent = useQuery({
     queryKey: ["tonecos-landing-recent-models", 24],
-    queryFn: ({ signal }) => takeLandingRecentPrefetch() ?? gateway!.listRecent(24, signal),
+    queryFn: ({ signal }) =>
+      takeLandingRecentPrefetch() ?? gateway!.listRecent(24, signal),
     enabled: gateway !== null,
     // O banco grátis pode demorar na primeira leitura; a segunda costuma vir.
     retry: 2,
@@ -54,7 +62,12 @@ export function CatalogSection() {
             )}
           </p>
         ) : (
-          <ul className="hr-models hr-rail" tabIndex={0} aria-label="Modelos recentes" aria-busy={recent.isPending}>
+          <ul
+            className="hr-models hr-rail"
+            tabIndex={0}
+            aria-label="Modelos recentes"
+            aria-busy={recent.isPending}
+          >
             {recent.isPending
               ? Array.from({ length: CARDS }, (_, index) => (
                   <li key={index} className="hr-model hr-model-empty" />
@@ -76,10 +89,11 @@ export function CatalogSection() {
             <h3>Escolha por universo</h3>
             <ul>
               {categories.map((category, index) => (
-                <li key={category.id} data-rank={TILE_COLORS[index % TILE_COLORS.length]}>
-                  <Link
-                    to={homeRankCatalogPath({ category: category.id })}
-                  >
+                <li
+                  key={category.id}
+                  data-rank={TILE_COLORS[index % TILE_COLORS.length]}
+                >
+                  <Link to={homeRankCatalogPath({ category: category.id })}>
                     <span>{category.label}</span>
                     <b>{count.format(category.count)}</b>
                   </Link>

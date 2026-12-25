@@ -25,15 +25,20 @@ export function RankSection({
         <div className="hr-head">
           <h2 id="hr-ranks">Do rank E ao rank S</h2>
           <p>
-            Cada peça que chega na sua casa vale {formatPoints(pointsRules.perPiece)},
-            mais {formatPoints(pointsRules.perReal)} por real. Assim, tanto a
+            Cada peça que chega na sua casa vale{" "}
+            {formatPoints(pointsRules.perPiece)}, mais{" "}
+            {formatPoints(pointsRules.perReal)} por real. Assim, tanto a
             quantidade quanto o valor da coleção contam. As peças que você já
             recebeu também entram.
           </p>
         </div>
         <ol className="hr-ladder">
           {RANKS.map((rank, index) => (
-            <li key={rank.letter} data-rank={rank.letter} data-locked={index > current}>
+            <li
+              key={rank.letter}
+              data-rank={rank.letter}
+              data-locked={index > current}
+            >
               <img src={rank.cutout.src} alt="" loading="lazy" />
               <button
                 type="button"

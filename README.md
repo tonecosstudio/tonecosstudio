@@ -28,11 +28,11 @@ Site oficial da Tonecos Studios (estatuetas artesanais sob encomenda): vitrine, 
 
 ## Arquitetura — divisão por função (decisão do dono, 13/12/2026)
 
-| Camada | Autoridade vigente |
-| --- | --- |
-| Dados do catálogo, contas e orçamentos | **Supabase** (projeto `rgsgxrkesreefxttwzlx`): tabelas `public_catalog_*` + RPCs; Auth, `profiles`, `quotes` |
-| Imagens e mídia | **Cloudflare**: Worker `tonecos-catalogo-api` + R2 `tonecos-catalogo-media`, servidos ao site por `/catalogo-api/media/...` |
-| Masters do acervo (coletor) | **Somente no PC do dono** — nunca em storage público |
+| Camada                                 | Autoridade vigente                                                                                                          |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Dados do catálogo, contas e orçamentos | **Supabase** (projeto `rgsgxrkesreefxttwzlx`): tabelas `public_catalog_*` + RPCs; Auth, `profiles`, `quotes`                |
+| Imagens e mídia                        | **Cloudflare**: Worker `tonecos-catalogo-api` + R2 `tonecos-catalogo-media`, servidos ao site por `/catalogo-api/media/...` |
+| Masters do acervo (coletor)            | **Somente no PC do dono** — nunca em storage público                                                                        |
 
 - **Quarentena SpecialSTL:** 264 modelos com mídia selada seguem fora do ar, aplicada no Worker; liberação só com render limpo aprovado pelo dono (procedimento no documento do catálogo).
 - O Worker/D1 seguem existindo como caminho de volta dos dados. O bucket `catalog-public` do Supabase fica **vazio por desenho** — não apagar o bucket nem as tabelas.

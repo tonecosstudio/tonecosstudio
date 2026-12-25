@@ -3,7 +3,11 @@ import { Link } from "react-router-dom";
 import { PageTop } from "@/components/home-rank/PageTop";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { CONTACT } from "@/config/constants";
-import { isLegalCatalogOnly, privacySections, termsSections } from "@/config/legal-content";
+import {
+  isLegalCatalogOnly,
+  privacySections,
+  termsSections,
+} from "@/config/legal-content";
 import { TONART_LEGAL_DOCUMENT_VERSIONS } from "@/config/legal-document-versions";
 import { PUBLIC_ROUTES } from "@/config/routes";
 
@@ -15,7 +19,10 @@ const PAGES = {
     figure: "D",
     sections: termsSections,
     contact: () => CONTACT.CONTACT_EMAIL,
-    other: { to: PUBLIC_ROUTES.homeRankPrivacy, label: "Ler a política de privacidade" },
+    other: {
+      to: PUBLIC_ROUTES.homeRankPrivacy,
+      label: "Ler a política de privacidade",
+    },
   },
   privacy: {
     title: "Privacidade",
@@ -32,7 +39,9 @@ const PAGES = {
 export default function RankLegalPage({ kind }: { kind: keyof typeof PAGES }) {
   const page = PAGES[kind];
   const sections = page.sections();
-  const version = new Date(`${TONART_LEGAL_DOCUMENT_VERSIONS[kind]}T12:00:00`).toLocaleDateString("pt-BR", {
+  const version = new Date(
+    `${TONART_LEGAL_DOCUMENT_VERSIONS[kind]}T12:00:00`,
+  ).toLocaleDateString("pt-BR", {
     dateStyle: "long",
   });
   const [current, setCurrent] = useState(sections[0].num);
@@ -44,16 +53,24 @@ export default function RankLegalPage({ kind }: { kind: keyof typeof PAGES }) {
       },
       { rootMargin: "-20% 0px -65%" },
     );
-    document.querySelectorAll(".hr-legal article").forEach((node) => seen.observe(node));
+    document
+      .querySelectorAll(".hr-legal article")
+      .forEach((node) => seen.observe(node));
     return () => seen.disconnect();
   }, []);
   const email = page.contact();
 
   return (
-    <RankChrome rank={page.figure} title={page.title} description={page.description}>
+    <RankChrome
+      rank={page.figure}
+      title={page.title}
+      description={page.description}
+    >
       <PageTop title={page.title} figure={page.figure}>
         <p>{page.intro}</p>
-        {!isLegalCatalogOnly() && <p className="hr-version">Versão de {version}</p>}
+        {!isLegalCatalogOnly() && (
+          <p className="hr-version">Versão de {version}</p>
+        )}
       </PageTop>
       <section className="hr-section" aria-label={page.title}>
         <div className="hr-wrap hr-legal">
@@ -61,7 +78,10 @@ export default function RankLegalPage({ kind }: { kind: keyof typeof PAGES }) {
             <ol>
               {sections.map((item) => (
                 <li key={item.num}>
-                  <a href={`#parte-${item.num}`} aria-current={item.num === current ? "true" : undefined}>
+                  <a
+                    href={`#parte-${item.num}`}
+                    aria-current={item.num === current ? "true" : undefined}
+                  >
                     {item.title}
                   </a>
                 </li>
@@ -70,7 +90,11 @@ export default function RankLegalPage({ kind }: { kind: keyof typeof PAGES }) {
           </nav>
           <div>
             {sections.map((item) => (
-              <article key={item.num} id={`parte-${item.num}`} data-highlight={item.highlight}>
+              <article
+                key={item.num}
+                id={`parte-${item.num}`}
+                data-highlight={item.highlight}
+              >
                 <b aria-hidden="true">{Number(item.num)}</b>
                 <div>
                   <h2>{item.title}</h2>

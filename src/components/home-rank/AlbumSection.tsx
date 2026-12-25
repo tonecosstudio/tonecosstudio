@@ -20,11 +20,19 @@ export function AlbumSection() {
   const { data = [] } = useCollections();
   const collections = data.filter((item) => item.state !== "closed");
   const [chosen, setChosen] = useState<string | null>(null);
-  const collection = collections.find((item) => item.id === chosen) ?? collections[0];
+  const collection =
+    collections.find((item) => item.id === chosen) ?? collections[0];
   const choice = usePlanChoice(collection);
   const { plan, single, mode, payment, schedule } = choice;
   const discount =
-    plan && single ? Math.round((1 - collectionPayment(plan, mode, payment).total / (plan.pieces * single.price)) * 100) : 0;
+    plan && single
+      ? Math.round(
+          (1 -
+            collectionPayment(plan, mode, payment).total /
+              (plan.pieces * single.price)) *
+            100,
+        )
+      : 0;
   const summary = [
     `${plan?.pieces ?? 0} de ${pieceLabel(collection?.items.length ?? 0)}`,
     discount > 0 ? `${discount}% mais em conta que avulsa` : "",
@@ -37,15 +45,24 @@ export function AlbumSection() {
         <div className="hr-head">
           <h2 id="hr-album">Assine uma coleção</h2>
           <p>
-            Nós escolhemos o tema e um personagem para cada mês. Você assina por um preço fixo, menor que o da peça
-            avulsa, e recebe uma peça por vez.
+            Nós escolhemos o tema e um personagem para cada mês. Você assina por
+            um preço fixo, menor que o da peça avulsa, e recebe uma peça por
+            vez.
           </p>
         </div>
 
-        <ul className="hr-shelf" data-many={collections.length > 1} aria-label="Coleções">
+        <ul
+          className="hr-shelf"
+          data-many={collections.length > 1}
+          aria-label="Coleções"
+        >
           {collections.map((item) => (
             <li key={item.id} data-rank={item.accent}>
-              <button type="button" aria-pressed={item.id === collection?.id} onClick={() => setChosen(item.id)}>
+              <button
+                type="button"
+                aria-pressed={item.id === collection?.id}
+                onClick={() => setChosen(item.id)}
+              >
                 <strong>{item.name}</strong>
                 <span>
                   {pieceLabel(item.items.length)}
@@ -56,25 +73,46 @@ export function AlbumSection() {
               </button>
             </li>
           ))}
-          {SEALED.slice(0, Math.max(0, SHELF - collections.length)).map((rank) => (
-            <li key={rank} data-rank={rank} className="hr-sealed">
-              <strong>Próxima coleção</strong>
-              <span>Tema em definição</span>
-            </li>
-          ))}
+          {SEALED.slice(0, Math.max(0, SHELF - collections.length)).map(
+            (rank) => (
+              <li key={rank} data-rank={rank} className="hr-sealed">
+                <strong>Próxima coleção</strong>
+                <span>Tema em definição</span>
+              </li>
+            ),
+          )}
         </ul>
 
         {collection && (
           <div className="hr-album" data-rank={collection.accent}>
             <div>
-              <h3>{collection.state === "open" ? `${collection.name}: quantas peças você quer?` : collection.name}</h3>
-              {collection.state === "soon" && collection.description && <p>{collection.description}</p>}
-              <CollectionJoin key={collection.id} collection={collection} choice={choice} />
+              <h3>
+                {collection.state === "open"
+                  ? `${collection.name}: quantas peças você quer?`
+                  : collection.name}
+              </h3>
+              {collection.state === "soon" && collection.description && (
+                <p>{collection.description}</p>
+              )}
+              <CollectionJoin
+                key={collection.id}
+                collection={collection}
+                choice={choice}
+              />
             </div>
             <div className="hr-binder">
-              <CollectionCalendar compact items={collection.items} schedule={schedule} />
-              {collection.state === "open" && plan && <p aria-live="polite">{summary.join(", ")}</p>}
-              <Link className="hr-link" to={homeRankCollectionPath(collection.slug)}>
+              <CollectionCalendar
+                compact
+                items={collection.items}
+                schedule={schedule}
+              />
+              {collection.state === "open" && plan && (
+                <p aria-live="polite">{summary.join(", ")}</p>
+              )}
+              <Link
+                className="hr-link"
+                to={homeRankCollectionPath(collection.slug)}
+              >
                 Ver o calendário completo
               </Link>
             </div>

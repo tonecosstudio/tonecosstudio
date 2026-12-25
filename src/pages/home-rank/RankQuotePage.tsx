@@ -63,7 +63,8 @@ export default function RankQuotePage() {
 
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [size, setSize] = useState(rememberedSize);
-  const [finishing, setFinishing] = useState<(typeof FINISHES)[number]["value"]>("pintado");
+  const [finishing, setFinishing] =
+    useState<(typeof FINISHES)[number]["value"]>("pintado");
   const [notes, setNotes] = useState("");
   const [intent, setIntent] = useState<CatalogQuoteIntent>("quote");
   const [name, setName] = useState("");
@@ -98,7 +99,10 @@ export default function RankQuotePage() {
     setError("");
     try {
       let current = saved;
-      if (name.trim() !== (saved.full_name ?? "") || phone.trim() !== (saved.phone ?? "")) {
+      if (
+        name.trim() !== (saved.full_name ?? "") ||
+        phone.trim() !== (saved.phone ?? "")
+      ) {
         try {
           await updateMyTonecosProfile({ fullName: name, phone });
           current = await getMyTonecosProfile();
@@ -146,21 +150,26 @@ export default function RankQuotePage() {
   };
 
   const page = (heading: string, intro: string, body?: ReactNode) => (
-    <RankChrome rank="S" title="Pedir orçamento" description="Envie as peças que você quer e receba valor e prazo da Tonart." signedIn={user !== null}>
+    <RankChrome
+      rank="S"
+      title="Pedir orçamento"
+      description="Envie as peças que você quer e receba valor e prazo da Tonart."
+      signedIn={user !== null}
+    >
       <PageTop title={heading} figure="S">
-          <p>{intro}</p>
-          {sent > 0 && (
-            <div className="hr-actions">
-              {rankAccountsOpen() && (
-                <Link className="hr-button" to={PUBLIC_ROUTES.homeRankAccount}>
-                  Acompanhar na minha conta
-                </Link>
-              )}
-              <Link className="hr-link" to={PUBLIC_ROUTES.homeRankCatalog}>
-                Voltar ao catálogo
+        <p>{intro}</p>
+        {sent > 0 && (
+          <div className="hr-actions">
+            {rankAccountsOpen() && (
+              <Link className="hr-button" to={PUBLIC_ROUTES.homeRankAccount}>
+                Acompanhar na minha conta
               </Link>
-            </div>
-          )}
+            )}
+            <Link className="hr-link" to={PUBLIC_ROUTES.homeRankCatalog}>
+              Voltar ao catálogo
+            </Link>
+          </div>
+        )}
       </PageTop>
       {body && <section className="hr-section">{body}</section>}
     </RankChrome>
@@ -186,8 +195,15 @@ export default function RankQuotePage() {
         </div>
         <div className="hr-panel">
           <h2>Pedir por mensagem</h2>
-          <p>Mande o nome, uma imagem de referência e o tamanho que você quer.</p>
-          <a className="hr-button" href={DIRECT_URL} target="_blank" rel="noreferrer">
+          <p>
+            Mande o nome, uma imagem de referência e o tamanho que você quer.
+          </p>
+          <a
+            className="hr-button"
+            href={DIRECT_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
             Falar no Instagram
           </a>
           {CONTACT.CONTACT_EMAIL && (
@@ -229,12 +245,26 @@ export default function RankQuotePage() {
                   <span>{model.franchise}</span>
                   <FixedPrice slug={model.slug} />
                 </div>
-                <div className="hr-stepper" role="group" aria-label={`Quantidade de ${title}`}>
-                  <button type="button" aria-label="Diminuir" disabled={quantity <= 1} onClick={() => change(quantity - 1)}>
+                <div
+                  className="hr-stepper"
+                  role="group"
+                  aria-label={`Quantidade de ${title}`}
+                >
+                  <button
+                    type="button"
+                    aria-label="Diminuir"
+                    disabled={quantity <= 1}
+                    onClick={() => change(quantity - 1)}
+                  >
                     −
                   </button>
                   <output>{quantity}</output>
-                  <button type="button" aria-label="Aumentar" disabled={quantity >= 10} onClick={() => change(quantity + 1)}>
+                  <button
+                    type="button"
+                    aria-label="Aumentar"
+                    disabled={quantity >= 10}
+                    onClick={() => change(quantity + 1)}
+                  >
                     +
                   </button>
                 </div>
@@ -242,7 +272,11 @@ export default function RankQuotePage() {
                   type="button"
                   className="hr-link"
                   aria-label={`Tirar ${title}`}
-                  onClick={() => setSelectedModels((models) => models.filter((item) => item.id !== model.id))}
+                  onClick={() =>
+                    setSelectedModels((models) =>
+                      models.filter((item) => item.id !== model.id),
+                    )
+                  }
                 >
                   Tirar
                 </button>
@@ -262,7 +296,12 @@ export default function RankQuotePage() {
           <h2>Como você quer?</h2>
           <label>
             Tamanho
-            <select value={size.value} onChange={(event) => setSize({ ...size, value: event.target.value as SizeValue })}>
+            <select
+              value={size.value}
+              onChange={(event) =>
+                setSize({ ...size, value: event.target.value as SizeValue })
+              }
+            >
               {SIZES.map((item) => (
                 <option key={item.value} value={item.value}>
                   {item.label}
@@ -281,7 +320,9 @@ export default function RankQuotePage() {
                 max={PIECE_CM.max}
                 placeholder="Ex.: 20"
                 value={size.cm}
-                onChange={(event) => setSize({ ...size, cm: event.target.value })}
+                onChange={(event) =>
+                  setSize({ ...size, cm: event.target.value })
+                }
               />
             </label>
           )}
@@ -291,21 +332,33 @@ export default function RankQuotePage() {
           </p>
           <div className="hr-chips" role="group" aria-label="Acabamento">
             {FINISHES.map((item) => (
-              <button key={item.value} type="button" aria-pressed={item.value === finishing} onClick={() => setFinishing(item.value)}>
+              <button
+                key={item.value}
+                type="button"
+                aria-pressed={item.value === finishing}
+                onClick={() => setFinishing(item.value)}
+              >
                 {item.label}
               </button>
             ))}
           </div>
           <label>
             Detalhes (opcional)
-            <textarea rows={3} maxLength={1950} value={notes} onChange={(event) => setNotes(event.target.value)} />
+            <textarea
+              rows={3}
+              maxLength={1950}
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+            />
           </label>
           {isTonartPreorderEntryPubliclyVisible() && (
             <label className="hr-check">
               <input
                 type="checkbox"
                 checked={intent === "preorder"}
-                onChange={(event) => setIntent(event.target.checked ? "preorder" : "quote")}
+                onChange={(event) =>
+                  setIntent(event.target.checked ? "preorder" : "quote")
+                }
               />
               <span>
                 <b>Quero reservar com entrada</b>
@@ -316,23 +369,45 @@ export default function RankQuotePage() {
           )}
           <label>
             Seu nome
-            <input required maxLength={160} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
+            <input
+              required
+              maxLength={160}
+              autoComplete="name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
           </label>
           <label>
             Telefone com DDD (opcional)
-            <input type="tel" maxLength={40} autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
+            <input
+              type="tel"
+              maxLength={40}
+              autoComplete="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+            />
           </label>
-          {error && <p className="hr-error" role="alert">{error}</p>}
+          {error && (
+            <p className="hr-error" role="alert">
+              {error}
+            </p>
+          )}
           <button type="submit" className="hr-button" disabled={busy}>
             {busy ? "Enviando…" : "Enviar pedido de orçamento"}
           </button>
-          <p className="hr-note">Nenhuma cobrança agora. A resposta vai para {user.email}.</p>
+          <p className="hr-note">
+            Nenhuma cobrança agora. A resposta vai para {user.email}.
+          </p>
         </div>
       ) : user ? (
         <div className="hr-panel" role="alert">
           <h2>Seus dados não carregaram</h2>
           <p>As peças escolhidas continuam aqui.</p>
-          <button type="button" className="hr-button" onClick={() => void profile.refetch()}>
+          <button
+            type="button"
+            className="hr-button"
+            onClick={() => void profile.refetch()}
+          >
             Tentar de novo
           </button>
         </div>
@@ -343,17 +418,26 @@ export default function RankQuotePage() {
             Com a conta, você acompanha a resposta e a peça já conta para o seu
             rank quando chegar. Sua escolha fica guardada.
           </p>
-          <Link className="hr-button" to={`${PUBLIC_ROUTES.homeRankAccess}?depois=${PUBLIC_ROUTES.homeRankQuote}`}>
+          <Link
+            className="hr-button"
+            to={`${PUBLIC_ROUTES.homeRankAccess}?depois=${PUBLIC_ROUTES.homeRankQuote}`}
+          >
             Criar conta
           </Link>
-          <Link className="hr-link" to={`${PUBLIC_ROUTES.homeRankAccess}?modo=entrar&depois=${PUBLIC_ROUTES.homeRankQuote}`}>
+          <Link
+            className="hr-link"
+            to={`${PUBLIC_ROUTES.homeRankAccess}?modo=entrar&depois=${PUBLIC_ROUTES.homeRankQuote}`}
+          >
             Já tenho conta
           </Link>
         </div>
       ) : (
         <div className="hr-panel">
           <h2>Envie por mensagem</h2>
-          <p>Preparamos o texto com as peças que você escolheu. É só revisar e enviar.</p>
+          <p>
+            Preparamos o texto com as peças que você escolheu. É só revisar e
+            enviar.
+          </p>
           {draft && (
             <>
               <a className="hr-button" href={draft.href}>
@@ -363,13 +447,22 @@ export default function RankQuotePage() {
                 Texto do pedido
                 <textarea rows={8} readOnly value={draft.body} />
               </label>
-              <button type="button" className="hr-link" onClick={() => void copyDraft()}>
+              <button
+                type="button"
+                className="hr-link"
+                onClick={() => void copyDraft()}
+              >
                 Copiar texto
               </button>
               {copied && <p role="status">{copied}</p>}
             </>
           )}
-          <a className="hr-link" href={DIRECT_URL} target="_blank" rel="noreferrer">
+          <a
+            className="hr-link"
+            href={DIRECT_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
             Enviar pelo Instagram
           </a>
         </div>

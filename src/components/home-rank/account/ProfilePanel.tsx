@@ -13,9 +13,19 @@ import {
 } from "@/services/customer/tonecos-account-service";
 import { Block, LoadError } from "./parts";
 
-const STATES = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
+const STATES =
+  "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(
+    " ",
+  );
 const EMPTY: TonecosDeliveryAddress = {
-  street: "", number: "", complement: "", neighborhood: "", city: "", state: "SP", zipCode: "", country: "BR",
+  street: "",
+  number: "",
+  complement: "",
+  neighborhood: "",
+  city: "",
+  state: "SP",
+  zipCode: "",
+  country: "BR",
 };
 type Status = { ok: boolean; text: string } | null;
 
@@ -42,15 +52,28 @@ function useSave() {
 
 const Message = ({ status }: { status: Status }) =>
   status && (
-    <p className={status.ok ? "hr-ok" : "hr-error"} role={status.ok ? "status" : "alert"}>
+    <p
+      className={status.ok ? "hr-ok" : "hr-error"}
+      role={status.ok ? "status" : "alert"}
+    >
       {status.text}
     </p>
   );
 
 export function ProfilePanel({ data }: { data: AccountData }) {
   const { profile } = data;
-  if (profile.isError) return <LoadError what="Seu cadastro" retry={() => void profile.refetch()} />;
-  if (!profile.data) return <div className="ac-skeleton" role="status" aria-label="Carregando cadastro" />;
+  if (profile.isError)
+    return (
+      <LoadError what="Seu cadastro" retry={() => void profile.refetch()} />
+    );
+  if (!profile.data)
+    return (
+      <div
+        className="ac-skeleton"
+        role="status"
+        aria-label="Carregando cadastro"
+      />
+    );
   return <Forms key={profile.data.id} data={data} />;
 }
 
@@ -65,7 +88,9 @@ function Forms({ data }: { data: AccountData }) {
   const [phone, setPhone] = useState(saved.phone ?? "");
   const [address, setAddress] = useState<TonecosDeliveryAddress>(() => ({
     ...EMPTY,
-    ...(saved.delivery_address && typeof saved.delivery_address === "object" && !Array.isArray(saved.delivery_address)
+    ...(saved.delivery_address &&
+    typeof saved.delivery_address === "object" &&
+    !Array.isArray(saved.delivery_address)
       ? (saved.delivery_address as Partial<TonecosDeliveryAddress>)
       : {}),
   }));
@@ -76,14 +101,20 @@ function Forms({ data }: { data: AccountData }) {
       queryClient.invalidateQueries({ queryKey: ["quote-profile"] }),
       queryClient.invalidateQueries({ queryKey: ["collector-session"] }),
     ]);
-  const field = (key: keyof TonecosDeliveryAddress, label: string, extra: object = {}) => (
+  const field = (
+    key: keyof TonecosDeliveryAddress,
+    label: string,
+    extra: object = {},
+  ) => (
     <label data-field={key}>
       {label}
       <input
         value={address[key] ?? ""}
         required={key !== "complement"}
         maxLength={120}
-        onChange={(event) => setAddress((now) => ({ ...now, [key]: event.target.value }))}
+        onChange={(event) =>
+          setAddress((now) => ({ ...now, [key]: event.target.value }))
+        }
         {...extra}
       />
     </label>
@@ -104,11 +135,23 @@ function Forms({ data }: { data: AccountData }) {
         >
           <label>
             Nome
-            <input required maxLength={160} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} />
+            <input
+              required
+              maxLength={160}
+              autoComplete="name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
           </label>
           <label>
             Telefone com DDD
-            <input type="tel" maxLength={40} autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
+            <input
+              type="tel"
+              maxLength={40}
+              autoComplete="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+            />
           </label>
           <p className="hr-note">E-mail da conta: {saved.email}</p>
           <Message status={contact.status} />
@@ -124,13 +167,21 @@ function Forms({ data }: { data: AccountData }) {
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
             void delivery.run(async () => {
-              await updateMyTonecosDeliveryAddress({ ...address, zipCode: address.zipCode.replace(/\D/g, "") });
+              await updateMyTonecosDeliveryAddress({
+                ...address,
+                zipCode: address.zipCode.replace(/\D/g, ""),
+              });
               await refresh();
             }, "Endereço salvo.");
           }}
         >
           <div className="ac-address">
-            {field("zipCode", "CEP", { inputMode: "numeric", autoComplete: "postal-code", pattern: "[0-9]{5}-?[0-9]{3}", title: "8 números" })}
+            {field("zipCode", "CEP", {
+              inputMode: "numeric",
+              autoComplete: "postal-code",
+              pattern: "[0-9]{5}-?[0-9]{3}",
+              title: "8 números",
+            })}
             {field("street", "Rua", { autoComplete: "address-line1" })}
             {field("number", "Número", { maxLength: 20 })}
             {field("complement", "Complemento")}
@@ -138,7 +189,12 @@ function Forms({ data }: { data: AccountData }) {
             {field("city", "Cidade", { autoComplete: "address-level2" })}
             <label data-field="state">
               Estado
-              <select value={address.state} onChange={(event) => setAddress((now) => ({ ...now, state: event.target.value }))}>
+              <select
+                value={address.state}
+                onChange={(event) =>
+                  setAddress((now) => ({ ...now, state: event.target.value }))
+                }
+              >
                 {STATES.map((state) => (
                   <option key={state}>{state}</option>
                 ))}
@@ -158,11 +214,21 @@ function Forms({ data }: { data: AccountData }) {
           onSubmit={(event: FormEvent) => {
             event.preventDefault();
             if (data.example) {
-              secret.setStatus({ ok: false, text: "Na prévia local a senha não pode ser trocada." });
+              secret.setStatus({
+                ok: false,
+                text: "Na prévia local a senha não pode ser trocada.",
+              });
               return;
             }
             void secret
-              .run(() => changeTonecosPassword({ currentPassword: current, newPassword: fresh }), "Senha trocada.")
+              .run(
+                () =>
+                  changeTonecosPassword({
+                    currentPassword: current,
+                    newPassword: fresh,
+                  }),
+                "Senha trocada.",
+              )
               .then((changed) => {
                 if (!changed) return;
                 queryClient.clear();
@@ -172,15 +238,29 @@ function Forms({ data }: { data: AccountData }) {
         >
           <label>
             Senha atual
-            <input required type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />
+            <input
+              required
+              type="password"
+              autoComplete="current-password"
+              value={current}
+              onChange={(event) => setCurrent(event.target.value)}
+            />
           </label>
           <label>
             Senha nova
-            <input required type="password" autoComplete="new-password" minLength={AUTH_PASSWORD_POLICY.minimumLength} value={fresh} onChange={(event) => setFresh(event.target.value)} />
+            <input
+              required
+              type="password"
+              autoComplete="new-password"
+              minLength={AUTH_PASSWORD_POLICY.minimumLength}
+              value={fresh}
+              onChange={(event) => setFresh(event.target.value)}
+            />
           </label>
           <p className="hr-note">
-            Mínimo de {AUTH_PASSWORD_POLICY.minimumLength} caracteres, com maiúscula, minúscula, número e símbolo.
-            Você vai entrar de novo depois da troca.
+            Mínimo de {AUTH_PASSWORD_POLICY.minimumLength} caracteres, com
+            maiúscula, minúscula, número e símbolo. Você vai entrar de novo
+            depois da troca.
           </p>
           <Message status={secret.status} />
           <button type="submit" className="hr-button" disabled={secret.busy}>

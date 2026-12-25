@@ -25,13 +25,21 @@ export function SignedInOnly({
     );
   }
   return (
-    <RankChrome rank="S" title="Minha conta" description="Conta de colecionador Tonart.">
+    <RankChrome
+      rank="S"
+      title="Minha conta"
+      description="Conta de colecionador Tonart."
+    >
       <section className="hr-section">
         <div className="hr-wrap" role="status">
           {session.isError ? (
             <>
               <p>Não foi possível abrir sua conta agora.</p>
-              <button type="button" className="hr-button hr-gap" onClick={() => void session.refetch()}>
+              <button
+                type="button"
+                className="hr-button hr-gap"
+                onClick={() => void session.refetch()}
+              >
                 Tentar de novo
               </button>
             </>

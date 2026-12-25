@@ -73,7 +73,9 @@ describe("commercial quote error copy", () => {
 
   it("does not blame the account when the voucher upload is refused", () => {
     const text = commercialQuoteErrorText(
-      new Error('Falha no upload: new row violates row-level security policy for table "objects"'),
+      new Error(
+        'Falha no upload: new row violates row-level security policy for table "objects"',
+      ),
     );
     expect(text).toContain("guardar o comprovante");
     expect(text).not.toContain("conta atual");

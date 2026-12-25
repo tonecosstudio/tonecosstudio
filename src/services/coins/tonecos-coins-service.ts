@@ -103,8 +103,15 @@ function integer(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value);
 }
 function coinHundredths(value: unknown, allowNegative = false): number | null {
-  const raw = typeof value === "number" ? String(value) : typeof value === "string" ? value : "";
-  const pattern = allowNegative ? /^-?\d+(?:\.\d{1,2})?$/ : /^\d+(?:\.\d{1,2})?$/;
+  const raw =
+    typeof value === "number"
+      ? String(value)
+      : typeof value === "string"
+        ? value
+        : "";
+  const pattern = allowNegative
+    ? /^-?\d+(?:\.\d{1,2})?$/
+    : /^\d+(?:\.\d{1,2})?$/;
   if (!pattern.test(raw)) return null;
   const negative = raw.startsWith("-");
   const [whole, fraction = ""] = (negative ? raw.slice(1) : raw).split(".");
@@ -155,10 +162,12 @@ export async function getMyTonecosCoinBalance(): Promise<TonecosCoinBalance> {
     spentHundredths < 0 ||
     expiredHundredths < 0 ||
     entry_count < 0 ||
-    balanceHundredths !== earnedHundredths - spentHundredths - expiredHundredths ||
+    balanceHundredths !==
+      earnedHundredths - spentHundredths - expiredHundredths ||
     !(
       nextExpiryRaw === null ||
-      (typeof nextExpiryRaw === "string" && !Number.isNaN(Date.parse(nextExpiryRaw)))
+      (typeof nextExpiryRaw === "string" &&
+        !Number.isNaN(Date.parse(nextExpiryRaw)))
     ) ||
     !(
       updated_at === null ||
@@ -300,14 +309,21 @@ export async function reverseTonecosCoinEntry(input: {
     throw new Error("tonecos_local_preview_read_only");
   }
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
-  if (!uuidPattern.test(input.entryId) || reason.length < 4 || reason.length > 500) {
+  if (
+    !uuidPattern.test(input.entryId) ||
+    reason.length < 4 ||
+    reason.length > 500
+  ) {
     throw new Error("tonecos_coin_reversal_input_invalid");
   }
   await requireOwnAccount();
-  const { data, error } = await tonecos.rpc("admin_reverse_tonecos_coin_entry", {
-    p_entry_id: input.entryId,
-    p_reason: reason,
-  });
+  const { data, error } = await tonecos.rpc(
+    "admin_reverse_tonecos_coin_entry",
+    {
+      p_entry_id: input.entryId,
+      p_reason: reason,
+    },
+  );
   if (error) throw error;
   const result = object(data);
   const balanceHundredths = coinHundredths(result.balance);
@@ -375,7 +391,9 @@ export async function applyTonecosCoinsToQuote(input: {
 }
 
 /** Returns the Coins of an unpaid order to the wallet, with the validity they had. */
-export async function removeTonecosCoinsFromQuote(quoteId: string): Promise<void> {
+export async function removeTonecosCoinsFromQuote(
+  quoteId: string,
+): Promise<void> {
   assertTonecosCoinsEnabled();
   if (isTonecosLocalPreviewEnabled()) {
     throw new Error("tonecos_local_preview_read_only");
@@ -384,7 +402,9 @@ export async function removeTonecosCoinsFromQuote(quoteId: string): Promise<void
     throw new Error("tonecos_coin_quote_payment_input_invalid");
   }
   await requireOwnAccount();
-  const { error } = await tonecos.rpc("remove_tonecos_coins_from_quote", { p_quote_id: quoteId });
+  const { error } = await tonecos.rpc("remove_tonecos_coins_from_quote", {
+    p_quote_id: quoteId,
+  });
   if (error) throw error;
 }
 

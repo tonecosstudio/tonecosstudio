@@ -13,16 +13,31 @@ const HAND = 3;
 const PAGE = 48;
 /** Páginas puladas ao acaso, para não sair sempre o começo do catálogo. */
 const MAX_JUMPS = 3;
-const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
+const pick = <T,>(list: readonly T[]) =>
+  list[Math.floor(Math.random() * list.length)];
 
 type Gateway = NonNullable<ReturnType<typeof useCatalogGateway>>;
 
-async function draw(gateway: Gateway, category: string, seen: ReadonlySet<string>) {
+async function draw(
+  gateway: Gateway,
+  category: string,
+  seen: ReadonlySet<string>,
+) {
   let page = await gateway.listPage({ category, limit: PAGE });
-  for (let jumps = Math.floor(Math.random() * (MAX_JUMPS + 1)); jumps > 0 && page.nextCursor; jumps--) {
-    page = await gateway.listPage({ category, limit: PAGE, cursor: page.nextCursor });
+  for (
+    let jumps = Math.floor(Math.random() * (MAX_JUMPS + 1));
+    jumps > 0 && page.nextCursor;
+    jumps--
+  ) {
+    page = await gateway.listPage({
+      category,
+      limit: PAGE,
+      cursor: page.nextCursor,
+    });
   }
-  const pool = page.items.filter((model) => model.coverStorageKey && !seen.has(model.id));
+  const pool = page.items.filter(
+    (model) => model.coverStorageKey && !seen.has(model.id),
+  );
   const bag = pool.length >= HAND ? pool : page.items;
   const hand: PublicCatalogModel[] = [];
   while (hand.length < Math.min(HAND, bag.length)) {
@@ -39,7 +54,9 @@ export function SummonSection() {
   const [hand, setHand] = useState<PublicCatalogModel[]>([]);
   const [round, setRound] = useState(0);
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
-  const [state, setState] = useState<"idle" | "drawing" | "open" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "drawing" | "open" | "failed">(
+    "idle",
+  );
   const categories = useCatalogUniverses();
   const options = (categories.data ?? []).filter((item) => item.count >= HAND);
 
@@ -52,7 +69,9 @@ export function SummonSection() {
         new Promise((resolve) => window.setTimeout(resolve, 450)),
       ]);
       setHand(next);
-      setSeen((current) => new Set([...current, ...next.map((model) => model.id)]));
+      setSeen(
+        (current) => new Set([...current, ...next.map((model) => model.id)]),
+      );
       setRound((value) => value + 1);
       setState(next.length > 0 ? "open" : "failed");
     } catch {
@@ -72,7 +91,10 @@ export function SummonSection() {
           </p>
           <label>
             De qual universo?
-            <select value={category} onChange={(event) => setCategory(event.target.value)}>
+            <select
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+            >
               <option value="">Surpresa</option>
               {options.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -81,10 +103,21 @@ export function SummonSection() {
               ))}
             </select>
           </label>
-          <button type="button" className="hr-button hr-button-gold" disabled={state === "drawing" || options.length === 0} onClick={() => void summon()}>
-            {state === "drawing" ? "Embaralhando…" : hand.length > 0 ? "Tirar outros 3" : "Tirar 3 cards"}
+          <button
+            type="button"
+            className="hr-button hr-button-gold"
+            disabled={state === "drawing" || options.length === 0}
+            onClick={() => void summon()}
+          >
+            {state === "drawing"
+              ? "Embaralhando…"
+              : hand.length > 0
+                ? "Tirar outros 3"
+                : "Tirar 3 cards"}
           </button>
-          {state === "failed" && <p role="alert">Os cards não vieram desta vez. Tente de novo.</p>}
+          {state === "failed" && (
+            <p role="alert">Os cards não vieram desta vez. Tente de novo.</p>
+          )}
         </div>
         <ul className="hr-hand" data-state={state} aria-live="polite">
           {Array.from({ length: HAND }, (_, index) => {

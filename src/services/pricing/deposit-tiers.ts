@@ -38,7 +38,13 @@ function readTiers(settings: ReadonlyMap<string, unknown>): DepositTiers {
   ) {
     throw new Error("Entrada inválida: maior que o preço da faixa");
   }
-  return { tier1MaxPrice, tier1Amount, tier2MaxPrice, tier2Amount, tier3Amount };
+  return {
+    tier1MaxPrice,
+    tier1Amount,
+    tier2MaxPrice,
+    tier2Amount,
+    tier3Amount,
+  };
 }
 
 /** Valores padrão do projeto, iguais aos da decisão comercial. */

@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { CoinsRules } from "@/services/coins/coins-rules-service";
-import { RANK_ORDER, type RankLetter, type RankPointsRules } from "@/services/collector/rank-points";
+import {
+  RANK_ORDER,
+  type RankLetter,
+  type RankPointsRules,
+} from "@/services/collector/rank-points";
 import { CollectorCard } from "../CollectorCard";
 import { rankInfo } from "../ranks";
 import { ShareCardButton } from "../ShareCardButton";
@@ -37,7 +41,8 @@ export function RankUp({
     try {
       const seen = localStorage.getItem(key(userId)) as RankLetter | null;
       localStorage.setItem(key(userId), rank);
-      if (seen && RANK_ORDER.indexOf(rank) > RANK_ORDER.indexOf(seen)) setShowing(true);
+      if (seen && RANK_ORDER.indexOf(rank) > RANK_ORDER.indexOf(seen))
+        setShowing(true);
     } catch {
       // Sem armazenamento não há como saber o rank anterior.
     }
@@ -53,22 +58,45 @@ export function RankUp({
 
   const info = rankInfo(rank);
   return (
-    <dialog ref={dialog} className="ac-up" data-rank={rank} aria-labelledby="ac-up-title" onClose={() => setShowing(false)}>
+    <dialog
+      ref={dialog}
+      className="ac-up"
+      data-rank={rank}
+      aria-labelledby="ac-up-title"
+      onClose={() => setShowing(false)}
+    >
       {showing && (
         <div>
           <b className="ac-up-letter" aria-hidden="true">
             {rank}
           </b>
-          <CollectorCard pieces={pieces} points={points} pointsRules={pointsRules} coinsRules={coinsRules} name={name} />
+          <CollectorCard
+            pieces={pieces}
+            points={points}
+            pointsRules={pointsRules}
+            coinsRules={coinsRules}
+            name={name}
+          />
           <div className="ac-up-copy">
             <h2 id="ac-up-title">Você é rank {rank}</h2>
             <p>
               {info.level}
-              {info.perk ? `. Vantagem do rank: ${info.perk.toLowerCase()}.` : "."}
+              {info.perk
+                ? `. Vantagem do rank: ${info.perk.toLowerCase()}.`
+                : "."}
             </p>
             <div className="hr-actions">
-              <ShareCardButton rank={rank} name={name} pieces={pieces} points={points} />
-              <button type="button" className="hr-link" onClick={() => dialog.current?.close()}>
+              <ShareCardButton
+                rank={rank}
+                name={name}
+                pieces={pieces}
+                points={points}
+              />
+              <button
+                type="button"
+                className="hr-link"
+                onClick={() => dialog.current?.close()}
+              >
                 Continuar
               </button>
             </div>
