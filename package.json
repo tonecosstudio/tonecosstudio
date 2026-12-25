@@ -11,6 +11,7 @@
     "collector:test": "npm --prefix apps/telegram-image-collector test",
     "collector:check": "npm --prefix apps/telegram-image-collector run check",
     "build": "npm run catalog:monorepo:check && node scripts/security/assert-catalog-mvp-build.mjs && node --test scripts/branding/generate-og-image.test.mjs scripts/cloudflare/catalog-pages-proxy.test.mjs scripts/cloudflare/site-worker.test.mjs scripts/security/assert-public-mvp-bundle.test.mjs scripts/security/edge-cors.test.mjs scripts/seo/generate-public-index.test.mjs scripts/seo/generate-catalog-sitemap.test.mjs scripts/seo/modelo-shell.test.mjs scripts/seo/personagem-shell.test.mjs scripts/catalog/franchise-slug-aliases.test.mjs && vite build && node scripts/security/assert-public-mvp-bundle.mjs && node scripts/branding/generate-og-image.mjs && node scripts/seo/generate-public-index.mjs && node scripts/cloudflare/prepare-pages.mjs",
+    "build:pages": "node scripts/cloudflare/build-pages.mjs",
     "build:dev": "vite build --mode development",
     "typecheck": "tsc -b --pretty false",
     "typecheck:app": "tsc -p tsconfig.app.json --pretty false --noEmit",

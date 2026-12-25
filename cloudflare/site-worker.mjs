@@ -15,6 +15,7 @@ import { handleModelShellRequest, resolveModelShellConfig } from "../api/modelo-
 import { handleCharacterShellRequest, resolvePersonagemShellConfig } from "../api/personagem-shell.js";
 import { onRequest as catalogRequest } from "../functions/catalogo-api/[[path]].js";
 import { headersFor } from "./site-headers.mjs";
+import { STORE_SUPABASE } from "./store-env.mjs";
 
 const SHELL_ROUTES = [
   [/^\/modelos\/personagem\/([^/]+)\/?$/, handleCharacterShellRequest, resolvePersonagemShellConfig],
@@ -35,7 +36,7 @@ async function shellResponse(request, url, env, match, handle, resolveConfig) {
   page.searchParams.set("slug", match[1]);
   return handle(new Request(page), {
     fetcher: fetch,
-    config: resolveConfig(env),
+    config: resolveConfig(STORE_SUPABASE),
     readShell: () => readShell(url, env),
   });
 }

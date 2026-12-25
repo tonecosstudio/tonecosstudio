@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import { STORE_MODE, STORE_OPEN, STORE_SUPABASE } from "./cloudflare/store-env.mjs";
 import { catalogReadOnlyViteProxy } from "./scripts/dev/catalog-readonly-vite-proxy.mjs";
 
 /**
@@ -118,30 +119,6 @@ function tonartCommercialCriticalPreload(): Plugin {
   };
 }
 
-/**
- * `npm run dev` abre a loja sem precisar configurar nada; o que estiver no
- * `.env.local` continua valendo. O build não usa estes padrões: lá o modo é
- * sempre explícito (scripts/security/assert-catalog-mvp-build.mjs).
- */
-const DEV_DEFAULTS = {
-  VITE_TONECOS_COMMERCIAL_MVP: "true",
-  VITE_PUBLIC_CATALOG_MVP: "false",
-  VITE_PREVIEW_READ_ONLY: "false",
-  VITE_CATALOG_QUOTES_ENABLED: "true",
-  VITE_CATALOG_SOURCE: "supabase",
-};
-
-/**
- * Projeto da loja, com a chave publicável (feita para o navegador). No
- * ambiente local só o catálogo público o lê: conta, pedidos e admin seguem
- * isolados em `src/config/supabase-environment.ts`.
- */
-const STORE_SUPABASE = {
-  VITE_SUPABASE_URL: "https://rgsgxrkesreefxttwzlx.supabase.co",
-  VITE_SUPABASE_PUBLISHABLE_KEY:
-    "sb_publishable_8cNFJn7CDgGwMClmUVjblg_nkUfwqu5",
-};
-
 /** Um Supabase rodando na própria máquina, ou o da loja; outro projeto, não. */
 function isUsableSupabase(url = ""): boolean {
   return (
@@ -156,8 +133,12 @@ export default defineConfig(async ({ mode, command }) => {
   // que as medições da Vercel não existem lá.
   if (process.env.CF_PAGES) process.env.VITE_CLOUDFLARE_PAGES = "1";
   if (command === "serve" && mode === "development") {
+    // `npm run dev` abre a loja sem precisar configurar nada, e o que estiver no
+    // `.env.local` continua valendo. No ambiente local só o catálogo público lê
+    // o banco: conta, pedidos e painel seguem isolados em
+    // `src/config/supabase-environment.ts`. O build não usa estes padrões.
     const configured = loadEnv(mode, __dirname, "VITE_");
-    for (const [name, value] of Object.entries(DEV_DEFAULTS)) {
+    for (const [name, value] of Object.entries(STORE_MODE)) {
       if (!configured[name]) process.env[name] = value;
     }
     if (
@@ -174,8 +155,7 @@ export default defineConfig(async ({ mode, command }) => {
   // A prévia da Vercel já abre as contas e a reserva com entrada, para testar a compra
   // inteira. Em produção elas dependem da liberação explícita na Vercel.
   if (command === "build" && process.env.VERCEL_ENV === "preview") {
-    process.env.VITE_TONART_CUSTOMER_ACCOUNTS_PUBLICLY_VISIBLE ??= "true";
-    process.env.VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE ??= "true";
+    for (const [name, value] of Object.entries(STORE_OPEN)) process.env[name] ??= value;
   }
   const plugins: Plugin[] = [react()].flat();
   if (process.env.VITE_TONECOS_COMMERCIAL_MVP === "true") {
