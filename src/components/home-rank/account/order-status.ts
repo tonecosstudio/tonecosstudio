@@ -65,7 +65,6 @@ export function orderView(order: RealTonecosAccountOrder): OrderView {
     done,
   });
   if (order.status === "archived") return before("Encerrado", "Este pedido foi encerrado.", false, true);
-  if (order.kind === "collection_delivery") return before("Agendada", "Esta peça da coleção ainda vai entrar em produção.");
   if (order.paymentStatus === "under_review") return before("Conferindo pagamento", "Seu comprovante está com a equipe.");
   if (order.paymentStatus === "deposit_paid" || order.paymentStatus === "fully_paid") return before("Na fila", "Pagamento confirmado. A produção começa em breve.");
   if (order.status === "answered") return before("Orçamento pronto", "O valor já saiu. Confira para reservar sua vaga na produção.", true);

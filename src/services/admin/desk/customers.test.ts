@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_RANK_POINTS } from "@/services/collector/rank-points";
 import { customersSheet, findCustomers, sortCustomers, viewCustomers, type DeskCustomer } from "./customers";
+import type { DeskDelivery } from "./collections-desk-service";
 import type { DeskOrder } from "./order-lanes";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");
@@ -14,7 +15,7 @@ const order = (userId: string, more: Partial<DeskOrder>): DeskOrder =>
     id: `pedido-${userId}`, userId, createdAt: daysAgo(3), total: 300, coinsUsed: 0, isPreorder: false, status: "answered",
     paymentStatus: "pending", chargeSent: true, items: [], title: "Peça", customerName: null, customerEmail: "", trackingCode: null, ...more,
   }) as DeskOrder;
-const view = (customers: DeskCustomer[], orders: DeskOrder[] = []) => viewCustomers(customers, orders, DEFAULT_RANK_POINTS, NOW);
+const view = (customers: DeskCustomer[], orders: DeskOrder[] = [], deliveries: DeskDelivery[] = []) => viewCustomers(customers, orders, DEFAULT_RANK_POINTS, deliveries, NOW);
 
 describe("clientes do painel", () => {
   it("dá a cada cliente a situação que mais pede ação", () => {
@@ -26,6 +27,13 @@ describe("clientes do painel", () => {
     expect(status({})).toBe("paying");
     expect(status(null, { piecePrices: [300], lastSeenAt: daysAgo(10) })).toBe("done");
     expect(status(null, { piecePrices: [300], lastSeenAt: daysAgo(200) })).toBe("quiet");
+  });
+
+  it("conta a assinatura de coleção no que o cliente pagou e deve", () => {
+    const plan = (paid: boolean) =>
+      [1, 2].map((number) => ({ id: `e${number}`, subscriptionId: "s", userId: "ana", month: `2027-0${number}`, number, pieces: 2, total: 500, mode: "monthly", status: "scheduled", paid: paid || number === 2 }) as DeskDelivery);
+    expect(view([customer("ana")], [], plan(false))[0]).toMatchObject({ status: "paying", paid: 250, owed: 250 });
+    expect(view([customer("ana")], [], plan(true))[0]).toMatchObject({ status: "making", paid: 500, owed: 0 });
   });
 
   it("não inventa rank nem Coins quando o banco ainda não informa", () => {

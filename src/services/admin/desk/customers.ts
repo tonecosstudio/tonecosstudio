@@ -1,4 +1,7 @@
 import { pointsForPiece, rankForPoints, type RankLetter, type RankPointsRules } from "@/services/collector/rank-points";
+import { collectionMoney } from "./collection-money";
+import type { DeskDelivery } from "./collections-desk-service";
+import { groupBy } from "./group-by";
 import { laneOf, paidOf, type DeskOrder } from "./order-lanes";
 
 /** Cliente como o painel recebe; `null` é o que o banco ainda não informa em lista. */
@@ -37,6 +40,8 @@ export type CustomerView = {
   customer: DeskCustomer;
   label: string;
   orders: DeskOrder[];
+  /** Peças das assinaturas de coleção. */
+  deliveries: DeskDelivery[];
   open: number;
   status: CustomerStatus;
   paid: number;
@@ -52,11 +57,11 @@ export function waitsForTeam(order: DeskOrder): boolean {
   return lane === "answer" || lane === "review" || lane === "ship" || ((lane === "payment" || lane === "balance") && !order.chargeSent);
 }
 
-function statusOf(orders: DeskOrder[], pieces: number, lastActivity: string, now: number): CustomerStatus {
+function statusOf(orders: DeskOrder[], deliveries: DeskDelivery[], pieces: number, lastActivity: string, now: number): CustomerStatus {
   const lanes = orders.map(laneOf);
   if (orders.some(waitsForTeam)) return "waiting";
-  if (lanes.some((lane) => lane === "payment" || lane === "balance")) return "paying";
-  if (lanes.some((lane) => lane === "production" || lane === "transit")) return "making";
+  if (lanes.some((lane) => lane === "payment" || lane === "balance") || collectionMoney(deliveries, new Date(now)).due.subscriptions > 0) return "paying";
+  if (lanes.some((lane) => lane === "production" || lane === "transit") || deliveries.some((item) => item.status !== "delivered")) return "making";
   if (!lanes.includes("done") && pieces === 0) return "new";
   return now - Date.parse(lastActivity) > QUIET_DAYS * DAY ? "quiet" : "done";
 }
@@ -65,8 +70,9 @@ function statusOf(orders: DeskOrder[], pieces: number, lastActivity: string, now
 export const owedOf = (order: DeskOrder): number =>
   ["answer", "done", "closed"].includes(laneOf(order)) ? 0 : Math.max(0, (order.total ?? 0) - order.coinsUsed - paidOf(order));
 
-export function viewCustomer(customer: DeskCustomer, orders: DeskOrder[], points: RankPointsRules, now = Date.now()): CustomerView {
+export function viewCustomer(customer: DeskCustomer, orders: DeskOrder[], points: RankPointsRules, deliveries: DeskDelivery[] = [], now = Date.now()): CustomerView {
   const prices = customer.piecePrices;
+  const plans = collectionMoney(deliveries, new Date(now));
   const lastActivity = [customer.createdAt, customer.lastSeenAt, ...orders.map((order) => order.createdAt)]
     .filter((value): value is string => value !== null)
     .reduce((latest, value) => (Date.parse(value) > Date.parse(latest) ? value : latest));
@@ -74,20 +80,21 @@ export function viewCustomer(customer: DeskCustomer, orders: DeskOrder[], points
     customer,
     label: customer.name || customer.email,
     orders,
+    deliveries,
     open: orders.filter((order) => !["done", "closed"].includes(laneOf(order))).length,
-    status: statusOf(orders, prices?.length ?? 0, lastActivity, now),
-    paid: orders.reduce((sum, order) => sum + paidOf(order), 0),
-    owed: orders.reduce((sum, order) => sum + owedOf(order), 0),
+    status: statusOf(orders, deliveries, prices?.length ?? 0, lastActivity, now),
+    paid: orders.reduce((sum, order) => sum + paidOf(order), plans.received),
+    owed: orders.reduce((sum, order) => sum + owedOf(order), plans.owed),
     pieces: prices?.length ?? null,
     rank: prices && rankForPoints(prices.reduce<number>((sum, price) => sum + pointsForPiece(price, points), 0), points),
     lastActivity,
   };
 }
 
-export function viewCustomers(customers: DeskCustomer[], orders: DeskOrder[], points: RankPointsRules, now = Date.now()): CustomerView[] {
-  const byUser = new Map<string, DeskOrder[]>();
-  for (const order of orders) byUser.set(order.userId, [...(byUser.get(order.userId) ?? []), order]);
-  return customers.map((customer) => viewCustomer(customer, byUser.get(customer.id) ?? [], points, now));
+export function viewCustomers(customers: DeskCustomer[], orders: DeskOrder[], points: RankPointsRules, deliveries: DeskDelivery[] = [], now = Date.now()): CustomerView[] {
+  const byUser = groupBy(orders, (order) => order.userId);
+  const plans = groupBy(deliveries, (item) => item.userId);
+  return customers.map((customer) => viewCustomer(customer, byUser.get(customer.id) ?? [], points, plans.get(customer.id), now));
 }
 
 export const COIN_FILTERS = {

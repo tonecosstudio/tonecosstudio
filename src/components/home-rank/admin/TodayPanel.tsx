@@ -2,9 +2,11 @@ import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { useCovers, type Desk } from "@/hooks/useDesk";
 import type { DeskCustomers } from "@/hooks/useDeskCustomers";
-import { useDeskCollections } from "@/hooks/useDeskCollections";
+import { useDeskCollections, useDeskDeliveries } from "@/hooks/useDeskCollections";
+import { collectionMoney, toMake } from "@/services/admin/desk/collection-money";
 import { owedOf } from "@/services/admin/desk/customers";
 import { BOARD, chargeOf, LANES, laneOf, paidOf, type DeskOrder, type Lane } from "@/services/admin/desk/order-lanes";
+import { monthOf } from "@/services/collections/collection-calendar";
 import { formatMoney } from "../ranks";
 import { Block, LoadError } from "../account/parts";
 import { urgentGaps } from "./CollectionsDesk";
@@ -43,6 +45,9 @@ function Months({ orders }: { orders: DeskOrder[] }) {
 export function TodayPanel({ desk, customers }: { desk: Desk; customers: DeskCustomers }) {
   const { orders, list, claims, requests } = desk;
   const gaps = urgentGaps(useDeskCollections().list).length;
+  const deliveries = useDeskDeliveries();
+  const plans = collectionMoney(deliveries);
+  const toShip = deliveries.filter((item) => toMake(item) && item.month <= monthOf(new Date())).length;
   const inLane = (lane: Lane) => list.filter((order) => laneOf(order) === lane);
   const unsent = list.filter((order) => ["payment", "balance"].includes(laneOf(order)) && !order.chargeSent);
   const { views, complete } = customers;
@@ -59,18 +64,20 @@ export function TodayPanel({ desk, customers }: { desk: Desk; customers: DeskCus
     { total: unsent.length, text: unsent.length === 1 ? "cobrança sem Pix enviado" : "cobranças sem Pix enviado", to: adminPath("pedidos") },
     { total: claims.length, text: claims.length === 1 ? "registro de peças antigas" : "registros de peças antigas", to: adminPath("registros") },
     { total: requests.length, text: requests.length === 1 ? "pedido de coleção" : "pedidos de coleção", to: adminPath("registros") },
+    { total: plans.due.subscriptions, text: plans.due.subscriptions === 1 ? "assinatura para cobrar" : "assinaturas para cobrar", to: `${adminPath("colecoes")}?ver=mes` },
+    { total: toShip, text: toShip === 1 ? "peça de coleção para enviar neste mês" : "peças de coleção para enviar neste mês", to: `${adminPath("colecoes")}?ver=mes` },
     { total: gaps, text: gaps === 1 ? "mês de coleção sem personagem" : "meses de coleção sem personagem", to: adminPath("colecoes") },
   ].filter((task) => task.total > 0);
   const waiting = tasks.reduce((sum, task) => sum + task.total, 0);
   const open = list.filter((order) => !["done", "closed", "answer"].includes(laneOf(order)));
   const paid = list.filter((order) => laneOf(order) !== "closed" && paidOf(order) > 0);
-  const received = paid.reduce((sum, order) => sum + paidOf(order), 0);
-  const missing = open.reduce((sum, order) => sum + owedOf(order), 0);
+  const received = paid.reduce((sum, order) => sum + paidOf(order), plans.received);
+  const missing = open.reduce((sum, order) => sum + owedOf(order), plans.owed);
   const fresh = views.filter((view) => Date.now() - Date.parse(view.customer.createdAt) < 30 * 86_400_000).length;
   const expiring = views.filter((view) => (view.customer.coins?.expiring ?? 0) > 0);
   const due = list
     .filter((order) => ["payment", "review", "balance"].includes(laneOf(order)))
-    .reduce((sum, order) => sum + (chargeOf(order).amount ?? 0), 0);
+    .reduce((sum, order) => sum + (chargeOf(order).amount ?? 0), plans.due.amount);
   const most = Math.max(1, ...BOARD.map((lane) => inLane(lane).length));
 
   return (
@@ -96,7 +103,7 @@ export function TodayPanel({ desk, customers }: { desk: Desk; customers: DeskCus
       </section>
       <Figures
         items={[
-          { label: "Já recebido", value: formatMoney(received), note: `de ${count(paid.length, "pedido", "pedidos")}`, to: `${adminPath("pedidos")}?ver=lista` },
+          { label: "Já recebido", value: formatMoney(received), note: `de ${count(paid.length, "pedido", "pedidos")}${plans.payers > 0 ? ` e ${count(plans.payers, "assinatura", "assinaturas")}` : ""}`, to: `${adminPath("pedidos")}?ver=lista` },
           { label: "Falta receber", value: formatMoney(missing), note: `${formatMoney(due)} cobrados agora`, to: `${adminPath("clientes")}?situacao=paying` },
           { label: "Clientes", value: count(views.length, "pessoa", "pessoas"), note: fresh === 0 ? "Nenhum novo em 30 dias" : `${count(fresh, "novo", "novos")} em 30 dias`, to: adminPath("clientes") },
           ...(complete ? [{ label: "Coins vencendo", value: coinText(expiring.reduce((sum, view) => sum + view.customer.coins!.expiring, 0)), note: expiring.length === 0 ? "Nenhum em 30 dias" : `de ${count(expiring.length, "cliente", "clientes")} em 30 dias`, to: `${adminPath("clientes")}?coins=expiring` }] : []),

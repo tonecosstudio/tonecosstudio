@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ChevronRight, CircleAlert } from "lucide-react";
 import { homeRankOrderPath, PUBLIC_ROUTES } from "@/config/routes";
 import type { AccountData } from "@/hooks/useAccountData";
+import { useMyCollections } from "@/hooks/useCollections";
 import { cashbackForRank } from "@/services/collector/rank-points";
 import { CollectorCard } from "../CollectorCard";
 import { ShareCardButton } from "../ShareCardButton";
@@ -14,6 +15,7 @@ import {
 } from "../ranks";
 import { Cabinet } from "./Cabinet";
 import { CoinEntries } from "./CoinsPanel";
+import { MyCollectionCard } from "./CollectionsPanel";
 import { Evolution } from "./Evolution";
 import { orderView } from "./order-status";
 import { Block, LoadError, OrderCard } from "./parts";
@@ -63,6 +65,10 @@ export function Overview({ data }: { data: AccountData }) {
   const firstName = data.session.name.split(/\s+/)[0];
   const orders = account.data?.orders ?? [];
   const active = orders.filter((order) => !orderView(order).done);
+  const collections = (useMyCollections().data?.subscriptions ?? []).filter(
+    (item) =>
+      item.deliveries.some((delivery) => delivery.status !== "delivered"),
+  );
   const tasks = tasksFor(data);
   const latest = [...shelf]
     .sort((a, b) => (b.receivedOn ?? "").localeCompare(a.receivedOn ?? ""))
@@ -87,7 +93,7 @@ export function Overview({ data }: { data: AccountData }) {
           <h1>{firstName ? `Oi, ${firstName}` : "Sua conta"}</h1>
           <p>
             {shelf.length === 0
-              ? active.length > 0
+              ? active.length > 0 || collections.length > 0
                 ? "Seu card já existe. Quando a primeira peça chegar, ela soma pontos aqui."
                 : "Seu card já existe. A primeira peça começa a sua história."
               : `${pieceLabel(shelf.length)} na estante e ${formatPoints(points)}${data.memberSince ? `. Cliente desde ${data.memberSince}.` : "."}`}
@@ -178,6 +184,21 @@ export function Overview({ data }: { data: AccountData }) {
           </div>
         )}
       </Block>
+
+      {collections.length > 0 && (
+        <Block
+          title="Coleções em andamento"
+          action={
+            <Link className="hr-link" to={accountPath("colecoes")}>
+              Ver coleções
+            </Link>
+          }
+        >
+          {collections.slice(0, 2).map((item) => (
+            <MyCollectionCard key={item.id} subscription={item} />
+          ))}
+        </Block>
+      )}
 
       <Block
         title="Minha estante"

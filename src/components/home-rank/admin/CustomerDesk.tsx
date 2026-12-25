@@ -6,12 +6,12 @@ import { homeRankAdminCollectionPath } from "@/config/routes";
 import { useCovers, useCustomerRank, useDeskAction, type Desk } from "@/hooks/useDesk";
 import type { DeskCustomers } from "@/hooks/useDeskCustomers";
 import { useDeskCollections } from "@/hooks/useDeskCollections";
-import { loadCollectionDeliveries, type DeskDelivery } from "@/services/admin/desk/collections-desk-service";
+import type { DeskDelivery } from "@/services/admin/desk/collections-desk-service";
 import { CUSTOMER_STATUS, type CustomerView } from "@/services/admin/desk/customers";
 import { loadCustomerFile, saveCustomerNote, type CustomerFile } from "@/services/admin/desk/customers-service";
 import { loadCustomerPieces } from "@/services/admin/desk/desk-service";
+import { groupBy } from "@/services/admin/desk/group-by";
 import { whatsappLink } from "@/services/admin/desk/order-lanes";
-import { addMonths, monthOf } from "@/services/collections/collection-calendar";
 import { formatMoney, formatPoints, pieceLabel, rankInfo } from "../ranks";
 import { Block, formatDate, LoadError, Picture } from "../account/parts";
 import { CoinLedger } from "./CoinLedger";
@@ -94,12 +94,9 @@ function Contact({ view, file }: { view: CustomerView; file: CustomerFile }) {
   );
 }
 
-function Plans({ userId }: { userId: string }) {
-  const now = monthOf(new Date());
-  const deliveries = useQuery({ queryKey: ["desk-customer", userId, "plans"], queryFn: () => loadCollectionDeliveries(addMonths(now, -24), addMonths(now, 24)), retry: false });
+function Plans({ deliveries }: { deliveries: DeskDelivery[] }) {
   const collections = useDeskCollections().list;
-  const plans = new Map<string, DeskDelivery[]>();
-  for (const item of deliveries.data ?? []) if (item.userId === userId) plans.set(item.subscriptionId, [...(plans.get(item.subscriptionId) ?? []), item]);
+  const plans = groupBy(deliveries, (item) => item.subscriptionId);
   if (plans.size === 0) return null;
   return (
     <Block title="Coleções">
@@ -217,7 +214,7 @@ function File({ view, desk, complete }: { view: CustomerView; desk: Desk; comple
               </div>
             )}
           </Block>
-          <Plans userId={customer.id} />
+          <Plans deliveries={view.deliveries} />
           <Shelf userId={customer.id} />
           <Block title="Extrato de Coins">
             <CoinLedger userId={customer.id} done={desk.refresh} />

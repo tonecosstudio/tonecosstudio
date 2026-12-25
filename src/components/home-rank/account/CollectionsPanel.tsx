@@ -17,7 +17,8 @@ const STATUS: Record<string, string> = {
   delivered: "Na estante",
 };
 
-function Mine({ subscription }: { subscription: MyCollection }) {
+/** Assinatura do cliente: próxima peça, parcelas e o mês de cada uma. */
+export function MyCollectionCard({ subscription }: { subscription: MyCollection }) {
   const gateway = useCatalogGateway();
   const { deliveries, mode, total } = subscription;
   const owned = deliveries.filter((item) => item.status === "delivered").length;
@@ -87,7 +88,7 @@ export function CollectionsPanel({ data }: { data: AccountData }) {
     <>
       {mine.isError && <LoadError what="Suas coleções" retry={() => void mine.refetch()} />}
       {subscriptions.map((subscription) => (
-        <Mine key={subscription.id} subscription={subscription} />
+        <MyCollectionCard key={subscription.id} subscription={subscription} />
       ))}
       {waiting.length > 0 && (
         <Block title="Assinaturas pedidas">

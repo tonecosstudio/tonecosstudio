@@ -126,7 +126,7 @@ export function OrderCard({
           <div>
             <h3>{order.modelSummary}</h3>
             <p>
-              {order.kind === "quote" ? "Pedido de" : "Coleção, desde"} {formatDate(order.createdAt)}
+              Pedido de {formatDate(order.createdAt)}
             </p>
           </div>
           <b className="ac-tag">{view.label}</b>
@@ -139,14 +139,12 @@ export function OrderCard({
             Rastreio{order.trackingCarrier ? ` ${order.trackingCarrier}` : ""}: <b>{order.trackingCode}</b>
           </p>
         )}
-        {order.kind === "quote" && (
-          <Link
-            className={view.waitingCustomer ? "hr-button" : "hr-link"}
-            to={homeRankOrderPath(order.id)}
-          >
-            {view.waitingCustomer ? "Ver orçamento e reservar" : "Detalhes e pagamento"}
-          </Link>
-        )}
+        <Link
+          className={view.waitingCustomer ? "hr-button" : "hr-link"}
+          to={homeRankOrderPath(order.id)}
+        >
+          {view.waitingCustomer ? "Ver orçamento e reservar" : "Detalhes e pagamento"}
+        </Link>
       </div>
     </article>
   );

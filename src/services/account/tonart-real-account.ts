@@ -1,9 +1,8 @@
 /**
  * Conta real do cliente, lida só dos serviços da própria conta: perfil,
- * Coins, pedidos avulsos e entregas de coleção. A etapa de produção e o
- * rastreio dos pedidos avulsos entram em `useAccountData`, pela leitura
- * `getMyOrderProgress`. Leituras opcionais (planos, nomes do catálogo) que
- * falham não derrubam a conta, e nenhum número é inventado.
+ * Coins e pedidos avulsos. A etapa de produção e o rastreio entram em
+ * `useAccountData`, pela leitura `getMyOrderProgress`. As peças de coleção têm
+ * leitura própria (`getMyCollections`) e não aparecem como pedido.
  */
 
 import {
@@ -19,19 +18,11 @@ import {
   loadMyCatalogQuotePage,
   type CustomerCatalogQuote,
 } from "@/services/customer/catalog-quote-service";
-import {
-  listMyTonartPlanHistory,
-  listSubscriberDeliveries,
-  type TonartPlanDelivery,
-  type TonartPlanHistoryEntry,
-} from "@/services/customer/subscriber-dashboard-service";
 import { loadPieceNames, nameFromSlug } from "@/services/quotes/order-pieces";
 import type { ProductionStage } from "@/types/production";
 
 export type RealTonecosAccountOrder = {
   id: string;
-  /** Origem do pedido: orçamento avulso (`quote`) ou entrega de plano de coleção (`collection_delivery`). */
-  kind: "quote" | "collection_delivery";
   createdAt: string;
   status: string;
   /** Peças do pedido, com o nome do catálogo ou, sem ele, o do endereço. */
@@ -88,43 +79,6 @@ function isLoginRequired(error: unknown): boolean {
   return errorMessage(error).includes("tonecos_login_required");
 }
 
-/**
- * Histórico de planos é opcional como as peças: sem leitura, a conta
- * segue só com os orçamentos — nenhum cartão de entrega é inventado.
- */
-async function loadPlanHistory(
-  userId: string,
-): Promise<TonartPlanHistoryEntry[]> {
-  try {
-    return await listMyTonartPlanHistory(userId);
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Nome do personagem de cada entrega, casado pelo id da entrega.
- * Best-effort: sem leitura (ou sem personagem), o título da entrega
- * cai no slug do modelo ou no número da entrega.
- */
-async function loadDeliveryCharacterNames(
-  history: TonartPlanHistoryEntry[],
-): Promise<Map<string, string>> {
-  const names = new Map<string, string>();
-  const subscriptionIds = history.map((entry) => entry.id);
-  if (subscriptionIds.length === 0) return names;
-  try {
-    const deliveries = await listSubscriberDeliveries(subscriptionIds);
-    for (const delivery of deliveries) {
-      const name = delivery.collection_characters?.name?.trim();
-      if (name) names.set(delivery.id, name);
-    }
-  } catch {
-    // Sem os nomes: os títulos caem nos fallbacks de `toRealDeliveryOrder`.
-  }
-  return names;
-}
-
 export function toRealOrder(
   quote: CustomerCatalogQuote,
   modelNames: ReadonlyMap<string, string> = new Map(),
@@ -135,7 +89,6 @@ export function toRealOrder(
   }));
   return {
     id: quote.id,
-    kind: "quote",
     createdAt: quote.createdAt,
     status: quote.status,
     items,
@@ -150,35 +103,6 @@ export function toRealOrder(
     paymentStatus: quote.paymentStatus,
     currentStage: null,
     trackingCode: null,
-    trackingCarrier: null,
-  };
-}
-
-/** Entrega de plano como pedido da conta: sem valores, porque o plano é pago pelo pacote. */
-function toRealDeliveryOrder(
-  entry: TonartPlanHistoryEntry,
-  delivery: TonartPlanDelivery,
-  characterName: string | undefined,
-): RealTonecosAccountOrder {
-  const name =
-    characterName ??
-    (delivery.modelSlug ? nameFromSlug(delivery.modelSlug) : undefined) ??
-    `Entrega ${delivery.deliveryNumber}, ${entry.collectionName ?? entry.planName}`;
-  return {
-    id: delivery.id,
-    kind: "collection_delivery",
-    createdAt: delivery.productionStartedAt ?? entry.createdAt,
-    status: delivery.status,
-    items: delivery.modelSlug
-      ? [{ slug: delivery.modelSlug, name, quantity: 1 }]
-      : [],
-    modelSummary: name,
-    quotedAmount: null,
-    depositAmount: null,
-    remainingAmount: null,
-    paymentStatus: null,
-    currentStage: null,
-    trackingCode: delivery.trackingCode,
     trackingCarrier: null,
   };
 }
@@ -200,25 +124,15 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
   if (!user) return { status: "logged-out" };
 
   try {
-    const [profile, balance, entries, quotes, planHistory] = await Promise.all([
+    const [profile, balance, entries, quotes] = await Promise.all([
       getMyTonecosProfile(),
       getMyTonecosCoinBalance(),
       listMyTonecosCoinEntries(COIN_ENTRIES_PAGE_SIZE),
       loadMyCatalogQuotePage(user.id, { limit: QUOTE_PAGE_SIZE }),
-      loadPlanHistory(user.id),
     ]);
-    // Entregas ao fim do seu plano, ordenadas pelo número da entrega.
-    const deliveryList = planHistory.flatMap((entry) =>
-      [...entry.deliveries]
-        .sort((a, b) => a.deliveryNumber - b.deliveryNumber)
-        .map((delivery) => ({ entry, delivery })),
+    const modelNames = await loadPieceNames(
+      quotes.rows.flatMap((quote) => quote.items.map((item) => item.slug)),
     );
-    const [modelNames, deliveryNames] = await Promise.all([
-      loadPieceNames(
-        quotes.rows.flatMap((quote) => quote.items.map((item) => item.slug)),
-      ),
-      loadDeliveryCharacterNames(planHistory),
-    ]);
     return {
       status: "real",
       account: {
@@ -232,16 +146,7 @@ export async function loadRealTonecosAccount(): Promise<RealTonecosAccountResult
         coinsTotalExpired: balance.totalExpired,
         coinsNextExpiryAt: balance.nextExpiryAt,
         coinEntries: entries,
-        orders: [
-          ...quotes.rows.map((quote) => toRealOrder(quote, modelNames)),
-          ...deliveryList.map(({ entry, delivery }) =>
-            toRealDeliveryOrder(
-              entry,
-              delivery,
-              deliveryNames.get(delivery.id),
-            ),
-          ),
-        ],
+        orders: quotes.rows.map((quote) => toRealOrder(quote, modelNames)),
         coinEntriesHasMore: entries.length === COIN_ENTRIES_PAGE_SIZE,
       },
     };

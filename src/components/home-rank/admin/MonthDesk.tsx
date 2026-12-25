@@ -10,6 +10,7 @@ import {
   type DeskCollection,
   type DeskDelivery,
 } from "@/services/admin/desk/collections-desk-service";
+import { toMake } from "@/services/admin/desk/collection-money";
 import { whatsappLink } from "@/services/admin/desk/order-lanes";
 import { addMonths, monthLong, monthOf, monthShort, type Month } from "@/services/collections/collection-calendar";
 import { LoadError, Picture } from "../account/parts";
@@ -71,6 +72,7 @@ function Batch({ collection, itemId, deliveries, onDone }: { collection: DeskCol
   const item = collection.items.find((entry) => entry.id === itemId);
   const title = item?.label ?? item?.name ?? null;
   const paid = deliveries.filter((entry) => entry.paid).length;
+  const waiting = deliveries.filter(toMake).length;
   const change = (ids: string[], patch: Parameters<typeof updateDeliveries>[1]) => void run(async () => { await updateDeliveries(ids, patch); await onDone(); });
   // Cada botão move só quem está pronto para aquele passo.
   const moves = [
@@ -86,7 +88,7 @@ function Batch({ collection, itemId, deliveries, onDone }: { collection: DeskCol
           <span>{collection.name}</span>
           <h3>{title ?? "Personagem a definir"}</h3>
           <p>
-            {count(deliveries.length, "peça para fazer", "peças para fazer")}, {count(paid, "paga", "pagas")}
+            {waiting === 0 ? "Nada para fazer" : count(waiting, "peça para fazer", "peças para fazer")}, {paid} de {count(deliveries.length, "paga", "pagas")}
           </p>
           <div className="hr-actions">
             {moves.map((move) => (
