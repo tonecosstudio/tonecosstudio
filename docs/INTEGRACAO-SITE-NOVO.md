@@ -45,9 +45,10 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   (comprovante enviado, recusado, reenviado e aprovado, restante, rastreio,
   estante e crédito de Coins). Os dois pedidos TESTE e
   tudo que veio deles foram apagados em 25/12/2026, com ok do dono. A Akatsuki tem
-  11 modelos da Samiho Studios (espaço 12 vazio, sem meses) e está em "Em
+  11 modelos da Samiho Studios (espaço 12 vazio, um por
+  mês de abril/2027 a março/2028) e está em "Em
   breve": com personagens, "Aberta" passa a aceitar pedidos. Antes de abrir:
-  licença de venda do estúdio, meses, 12º personagem ou 11 peças (nesse caso
+  licença de venda do estúdio, 12º personagem ou 11 peças (nesse caso
   definir o preço da coleção completa) e fotos próprias. Falta testar a
   assinatura.
   Ao lançar, tirar a prévia das duas listas.
