@@ -115,9 +115,9 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   cartão no site).
 - Cloudflare: usa o projeto Pages `tonecosstudio`, que já existe, já está
   ligado ao GitHub e já tem o acesso ao catálogo (`CATALOG_WORKER`).
-  `functions/_middleware.js` e `cloudflare/` juntam as mesmas peças da Vercel;
-  `scripts/cloudflare/prepare-pages.mjs` roda no fim do build. Testado no
-  ambiente local dela. Falta, com ok do dono: ligar as versões de teste para
+  `cloudflare/site-worker.mjs` junta as mesmas peças da Vercel, com as opções
+  públicas em `cloudflare/store-env.mjs`. Lá o comando é `npm run build:pages`,
+  e só `lancamento/site-novo` gera versão de teste. Falta, com ok do dono: ligar as versões de teste para
   `lancamento/site-novo`, conferir as variáveis, liberar o endereço no
   Supabase, testar e só então apontar o domínio, levando junto os registros de
   e-mail do Resend. Depois da troca, sai o que é só da Vercel.
