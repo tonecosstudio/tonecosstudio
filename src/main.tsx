@@ -17,6 +17,9 @@ const App = lazy(
     : () => import("./TonecosCommercialApp"),
 );
 
+// As medições são um serviço da Vercel; em outra hospedagem o arquivo não existe.
+const onVercel = import.meta.env.VITE_SITE_HOST !== "cloudflare";
+
 createRoot(document.getElementById("root")!).render(
   <>
     <ErrorBoundary>
@@ -27,7 +30,11 @@ createRoot(document.getElementById("root")!).render(
         </Suspense>
       </HelmetProvider>
     </ErrorBoundary>
-    <Analytics />
-    <SpeedInsights />
+    {onVercel && (
+      <>
+        <Analytics />
+        <SpeedInsights />
+      </>
+    )}
   </>,
 );

@@ -108,7 +108,16 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 - Antes de lançar, apagar as contas de teste: "teste" e a criada em 25/12/2026.
 - Tudo roda em plano grátis, por decisão do dono. Em 25/12/2026: banco com 248
   de 500 MB e tráfego com 0,32 de 5 GB no mês. Não abra leitura repetida que
-  traga listas inteiras, nem guarde imagem no Supabase. Falta aplicar, com ok
-  do dono, `20261225234000_tonart_database_guard.sql` (avisa a partir de 400
-  MB). O plano grátis não faz cópia de segurança. A Vercel não permite uso
-  comercial no plano Hobby: avaliar mudança para a Cloudflare.
+  traga listas inteiras, nem guarde imagem no Supabase. O e-mail de aviso a partir de
+  400 MB já está ligado (`20261225234000_tonart_database_guard.sql`). O plano grátis não faz cópia de segurança. A Vercel não permite uso
+  comercial no plano Hobby: por isso a
+  loja vai para a Cloudflare (plano grátis aceita loja; só proíbe digitar
+  cartão no site).
+- Cloudflare: `cloudflare/` junta as mesmas peças da Vercel (`api/`,
+  `functions/`, cabeçalhos de `vercel.json`), testado no ambiente local dela.
+  Build `npm run build:cloudflare`, publicação `npm run deploy:cloudflare`.
+  Falta, com ok do dono: criar o projeto `tonart-loja` na conta que tem o
+  Worker `tonecos-catalogo-api`, pôr lá as variáveis `VITE_*` da Vercel,
+  liberar o endereço de teste no Supabase, testar e só então apontar o domínio.
+  Ao mudar o DNS, levar junto os registros de e-mail do Resend. Depois da
+  troca, sai o que é só da Vercel.

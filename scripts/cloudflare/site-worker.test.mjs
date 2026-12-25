@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { headersFile, headersFor } from "../../cloudflare/site-headers.mjs";
+import worker from "../../cloudflare/site-worker.mjs";
+
+const { headers: rules } = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"));
+const SHELL = "<!doctype html><html><head><title>TONART</title></head><body></body></html>";
+const env = {
+  ASSETS: { fetch: async () => new Response(SHELL, { headers: { "content-type": "text/html" } }) },
+  CATALOG_WORKER: {
+    fetch: async () => new Response("img", { headers: { "content-type": "image/webp", "cache-control": "public, max-age=86400" } }),
+  },
+};
+const get = (path, init) => worker.fetch(new Request(`https://tonartstudio.com.br${path}`, init), env);
+
+test("toda página leva a proteção e as particulares ficam fora do Google", async () => {
+  for (const path of ["/login", "/minha-conta/pedidos/abc", "/colecoes/akatsuki", "/modelos/pain"]) {
+    const response = await get(path);
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get("content-security-policy"), /default-src 'self'/, path);
+    assert.equal(response.headers.get("x-frame-options"), "DENY", path);
+  }
+  assert.match((await get("/minha-conta/pedidos/abc")).headers.get("x-robots-tag"), /noindex/);
+  assert.equal((await get("/colecoes/akatsuki")).headers.get("x-robots-tag"), null);
+});
+
+test("arquivo que não existe mais responde 404 e não fica guardado", async () => {
+  const response = await get("/assets/RankAccountPage-antigo.js");
+  assert.equal(response.status, 404);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("fotos vêm do catálogo, com a política própria mais fechada", async () => {
+  const response = await get("/catalogo-api/media/h/aa/aaa/card.webp");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-security-policy"), "sandbox");
+  assert.equal((await get("/catalogo-api/api/segredo")).status, 404);
+  assert.equal((await get("/catalogo-api/api/catalog", { method: "POST" })).status, 405);
+});
+
+test("endereço de peça inválido responde 404 e nada além de leitura passa", async () => {
+  assert.equal((await get("/modelos/Endereco%20Ruim")).status, 404);
+  assert.equal((await get("/modelos/pain", { method: "POST" })).status, 405);
+  assert.equal((await get("/modelos/%E0%A4%A")).status, 404);
+});
+
+test("o arquivo da Cloudflare cobre as mesmas regras da Vercel", () => {
+  const file = headersFile(rules);
+  assert.ok(!/\(|:path/.test(file.split("\n").filter((line) => line.startsWith("/")).join("\n")));
+  assert.equal(file.split("\n").filter((line) => line.startsWith("/")).length, rules.length);
+  assert.deepEqual(
+    headersFor(rules, "/assets/x.js").find(([key]) => key === "Cache-Control"),
+    ["Cache-Control", "public, max-age=31536000, immutable"],
+  );
+});
