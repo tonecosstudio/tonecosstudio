@@ -406,5 +406,8 @@ verify_jwt = false
 [functions.email-delivery-webhook]
 verify_jwt = false
 
+[functions.tonart-order-emails]
+verify_jwt = false
+
 [functions.send-alert-digest]
 verify_jwt = false

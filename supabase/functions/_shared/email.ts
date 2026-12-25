@@ -21,6 +21,8 @@ export interface SendEmailParams {
   to: string;
   subject: string;
   html: string;
+  /** Repetir a mesma chave em até 24 horas não envia de novo (Resend). */
+  idempotencyKey?: string;
 }
 
 const SUPPORTED_EMAIL_PROVIDERS = new Set<EmailProvider>(["resend", "sendgrid"]);
@@ -95,6 +97,7 @@ export class EmailService {
       headers: {
         Authorization: `Bearer ${this.config.apiKey}`,
         "Content-Type": "application/json",
+        ...(params.idempotencyKey ? { "Idempotency-Key": params.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from: `${this.config.fromName} <${this.config.fromEmail}>`,

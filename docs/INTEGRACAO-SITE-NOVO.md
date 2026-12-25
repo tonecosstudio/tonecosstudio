@@ -58,7 +58,14 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   aplicados a partir de `supabase/templates/`; mudou o arquivo, reaplicar no
   painel. Nova senha testada: entregue. Limite inicial de 30 e-mails por hora.
   Os outros avisos do Auth continuam no modelo padrão.
-- Avisos de pedido (`send-email`) ainda não têm provedor nas Edge Functions.
+- Avisos de pedido por e-mail: prontos no repositório, ainda **não ligados**.
+  Ordem: (1) aplicar `20261225120000_tonart_order_emails.sql` depois de publicar
+  a função `tonart-order-emails` (sem JWT, não recebe conteúdo); (2) gravar nos
+  segredos das Edge Functions `EMAIL_API_KEY` (Resend, só envio, só
+  `tonartstudio.com.br`), `EMAIL_FROM=contato@tonartstudio.com.br` e
+  `EMAIL_FROM_NAME=Tonart`. Os textos nascem na migration, junto com o aviso do
+  sininho; o desenho fica em `supabase/functions/_shared/order-email-template.ts`.
+  Os botões usam `SITE_URL`: antes do lançamento, abrem o site antigo.
 - O projeto está no plano gratuito, com o período de tolerância encerrado: se
   passar da cota, o banco para de responder (402). Em 24/12/2026 o maior uso
   era o tamanho do banco, 247 MB de 500 MB.
