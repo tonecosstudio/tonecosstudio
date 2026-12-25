@@ -43,8 +43,10 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   redirecionamentos do Auth. Testado na prévia com contas reais, em 24 e
   25/12/2026: pedido integral e pedido com entrada, do orçamento à entrega
   (comprovante enviado, recusado, reenviado e aprovado, restante, rastreio,
-  estante e crédito de Coins). Sobraram dois pedidos TESTE da conta "teste"
-  (R$ 700 e 15 Coins fictícios): apagar antes do lançamento, com ok do dono.
+  estante e crédito de Coins). Os dois pedidos TESTE e
+  tudo que veio deles foram apagados em 25/12/2026, com ok do dono. Falta testar
+  a assinatura: a Akatsuki está ativa, mas sem personagens e sem planos, e
+  `tonart_collection_commerce_enabled` está desligado.
   Ao lançar, tirar a prévia das duas listas.
 - `tonartstudio.com.br` usa o DNS do Registro.br. Os registros de envio do
   Resend estão em `send` e `resend._domainkey`. O domínio principal não tem MX:
