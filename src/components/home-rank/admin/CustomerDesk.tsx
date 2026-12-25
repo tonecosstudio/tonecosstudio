@@ -158,6 +158,7 @@ function Shelf({ userId }: { userId: string }) {
 
 function File({ view, desk, complete }: { view: CustomerView; desk: Desk; complete: boolean }) {
   const { customer, orders } = view;
+  const plans = new Set(view.deliveries.map((item) => item.subscriptionId)).size;
   const file = useQuery({ queryKey: ["desk-customer", customer.id], queryFn: () => loadCustomerFile(customer.id), retry: false });
   const rank = useCustomerRank(customer.id);
   const cover = useCovers(orders.map((order) => order.items[0]?.slug ?? ""));
@@ -195,8 +196,8 @@ function File({ view, desk, complete }: { view: CustomerView; desk: Desk; comple
       </header>
       <Figures
         items={[
-          { label: "Pago em pedidos", value: formatMoney(view.paid), note: count(orders.length, "pedido", "pedidos") },
-          { label: "Falta pagar", value: formatMoney(view.owed), note: view.open === 0 ? "Nada aberto" : count(view.open, "pedido aberto", "pedidos abertos") },
+          { label: "Já pagou", value: formatMoney(view.paid), note: `${count(orders.length, "pedido", "pedidos")}${plans > 0 ? ` e ${count(plans, "assinatura", "assinaturas")}` : ""}` },
+          { label: "Falta pagar", value: formatMoney(view.owed), note: view.open > 0 ? count(view.open, "pedido aberto", "pedidos abertos") : view.owed > 0 ? "Parcelas de coleção" : "Nada aberto" },
           { label: "Estante", value: rank.known ? pieceLabel(rank.pieces) : "…", note: rank.cashback === null ? undefined : `Cashback de ${rank.cashback}%` },
           { label: "Coins", value: coins ? coinText(coins.balance) : "…", note: coins ? (coins.expiring > 0 ? `${coinText(coins.expiring)} vencem em 30 dias` : `${coinText(coins.spent)} já usados`) : undefined },
         ]}
