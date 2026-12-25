@@ -21,6 +21,7 @@ import {
   signInTonecosAccount,
   updateMyTonecosProfile,
 } from "@/services/customer/tonecos-account-service";
+import { EMAIL_LINK_TEXT, emailLinkReturn } from "./email-link";
 
 export default function RankAccessPage() {
   const navigate = useNavigate();
@@ -37,7 +38,13 @@ export default function RankAccessPage() {
     : rankAccountsOpen()
       ? remoteSignup
       : "disabled";
-  const [wantsLogin, setWantsLogin] = useState(params.get("modo") === "entrar");
+  // Lido uma vez: o login automático limpa o endereço logo depois.
+  const [emailLink] = useState(() =>
+    emailLinkReturn(window.location.search, window.location.hash),
+  );
+  const [wantsLogin, setWantsLogin] = useState(
+    params.get("modo") === "entrar" || emailLink !== null,
+  );
   const creating = !wantsLogin && signup !== "disabled";
 
   const [name, setName] = useState("");
@@ -96,7 +103,11 @@ export default function RankAccessPage() {
         await enter();
       }
     } catch (reason) {
-      setError(commercialAccountErrorText(reason));
+      // Senha certa, e-mail ainda não confirmado: oferece outro link.
+      if (/email not confirmed/i.test(String(reason))) {
+        setPassword("");
+        setConfirming(true);
+      } else setError(commercialAccountErrorText(reason));
     } finally {
       setBusy(false);
     }
@@ -201,6 +212,11 @@ export default function RankAccessPage() {
                   Já tenho conta
                 </button>
               </div>
+              {emailLink && !creating && (
+                <p className="hr-ok" role="status">
+                  {EMAIL_LINK_TEXT[emailLink]}
+                </p>
+              )}
               {signup === "disabled" && (
                 <p className="hr-note">Novos cadastros abrem em breve.</p>
               )}
