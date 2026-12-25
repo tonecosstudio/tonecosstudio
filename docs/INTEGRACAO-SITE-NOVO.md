@@ -100,8 +100,9 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 - A prévia da Vercel grava no banco real da loja. Use "TESTE" no nome.
 - Sem conta conectada, `npm run dev` mostra dados de exemplo em conta e painel.
 - A peça é "impressa", nunca "modelada", e o site não fala em "3D".
-
-- Termos de uso: o texto de "Imagens do catálogo" mudou. Falta aplicar, com ok
-  do dono, `20261225220000_tonart_terms_version_2026_12_25.sql` e, só depois,
-  trocar `terms` para `2026-12-25` em `legal-document-versions.ts`. Na ordem
-  inversa o banco recusa todo cadastro.
+- Mudou o texto dos termos? Primeiro uma migration que aceite a versão nova
+  (modelo: `20261225220000_tonart_terms_version_2026_12_25.sql`, já aplicada),
+  depois a data em `legal-document-versions.ts`. Na ordem inversa o banco
+  recusa todo cadastro. A versão `2026-11-29` segue aceita por causa do site
+  antigo; tirar depois do lançamento.
+- Antes de lançar, apagar as contas de teste: "teste" e a criada em 25/12/2026.
