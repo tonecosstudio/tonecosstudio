@@ -44,16 +44,21 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   cobrança à entrega: recebido por fora, produção, envio com rastreio, entrega e
   peça na estante. Falta testar o comprovante enviado pelo cliente, o crédito de
   Coins e a reserva com entrada. Ao lançar, tirar a prévia das duas listas.
-- `tonartstudio.com.br` usa o DNS do Registro.br e não tem MX nem TXT: hoje o
-  domínio não recebe nem está autorizado a enviar e-mail.
+- `tonartstudio.com.br` usa o DNS do Registro.br. Os registros de envio do
+  Resend estão em `send` e `resend._domainkey`. O domínio principal não tem MX:
+  `contato@tonartstudio.com.br` envia, mas ainda não recebe.
 - Worker do catálogo na Cloudflare: `/api/admin/telegram-drafts/*` responde
   `admin_required` a um administrador válido (conferir `ADMIN_SUPABASE_URL` e
   `ADMIN_SUPABASE_ANON_KEY`, que devem ser do projeto em uso), e
   `/api/admin/promotions/blackfriday` responde 404 (publicar a versão atual e a
   migration `0054`).
-- E-mails de cadastro saem no modelo padrão do Supabase. O Supabase só deixa
-  trocar os modelos com SMTP próprio ligado: primeiro o SMTP com o domínio da
-  loja, depois aplicar `supabase/templates/*.html`.
+- E-mails da conta (25/12/2026): SMTP do Resend ligado no Supabase Auth, na
+  conta tonecosstudio do Resend, com remetente `Tonart` e
+  `contato@tonartstudio.com.br`. Modelos de confirmação e de nova senha
+  aplicados a partir de `supabase/templates/`; mudou o arquivo, reaplicar no
+  painel. Nova senha testada: entregue. Limite inicial de 30 e-mails por hora.
+  Os outros avisos do Auth continuam no modelo padrão.
+- Avisos de pedido (`send-email`) ainda não têm provedor nas Edge Functions.
 - O projeto está no plano gratuito, com o período de tolerância encerrado: se
   passar da cota, o banco para de responder (402). Em 24/12/2026 o maior uso
   era o tamanho do banco, 247 MB de 500 MB.
