@@ -40,10 +40,12 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 - Funcionou: cadastro, login, pedido por altura, conta do cliente, resposta com
   valor no painel e todas as telas do painel.
 - O endereço estável da prévia foi liberado em `ALLOWED_ORIGINS` e nos
-  redirecionamentos do Auth. Pelo painel da prévia, um pedido de teste foi da
-  cobrança à entrega: recebido por fora, produção, envio com rastreio, entrega e
-  peça na estante. Falta testar o comprovante enviado pelo cliente, o crédito de
-  Coins e a reserva com entrada. Ao lançar, tirar a prévia das duas listas.
+  redirecionamentos do Auth. Testado na prévia com contas reais, em 24 e
+  25/12/2026: pedido integral e pedido com entrada, do orçamento à entrega
+  (comprovante enviado, recusado, reenviado e aprovado, restante, rastreio,
+  estante e crédito de Coins). Sobraram dois pedidos TESTE da conta "teste"
+  (R$ 700 e 15 Coins fictícios): apagar antes do lançamento, com ok do dono.
+  Ao lançar, tirar a prévia das duas listas.
 - `tonartstudio.com.br` usa o DNS do Registro.br. Os registros de envio do
   Resend estão em `send` e `resend._domainkey`. O domínio principal não tem MX:
   `contato@tonartstudio.com.br` envia, mas ainda não recebe.
@@ -66,8 +68,8 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   aplicada, função `tonart-order-emails` publicada e segredos `EMAIL_API_KEY`,
   `EMAIL_FROM` e `EMAIL_FROM_NAME` gravados. "Verify JWT" desligado só nessa
   função, com o ok do dono, como diz o `supabase/config.toml`. Testado pelo
-  painel: "a caminho" e "entregue" chegaram sozinhos. Faltam ver na prática os
-  de pedido novo, orçamento, cobrança e comprovante.
+  painel: "a caminho" e "entregue" chegaram sozinhos. Todos os avisos
+  de pedido avulso foram vistos na prática; os de coleção, ainda não.
   Os textos nascem na migration, junto com o aviso do
   sininho; o desenho fica em `supabase/functions/_shared/order-email-template.ts`.
   Os botões usam `SITE_URL`: antes do lançamento, abrem o site antigo.

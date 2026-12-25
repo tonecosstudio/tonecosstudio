@@ -341,7 +341,7 @@ function Release({ order, done }: Props) {
   return (
     <section className="hr-panel ad-act">
       <h2>A peça ficou pronta?</h2>
-      <p>Libere a cobrança do restante, {formatMoney(order.remaining ?? 0)}. O cliente é avisado e você envia os dados do Pix em seguida.</p>
+      <p>Libere a cobrança do restante, {formatMoney(order.remaining ?? 0)}. Em seguida você envia os dados do Pix, e aí o cliente é avisado.</p>
       <Fail text={error} />
       <button type="button" className="hr-button" disabled={busy} onClick={() => void run(async () => { await releaseBalance(order); await done(); })}>
         {busy ? "Liberando…" : "Liberar o restante"}
