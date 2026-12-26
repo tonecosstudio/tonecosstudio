@@ -54,6 +54,7 @@
 .hr-header nav { display: flex; align-items: center; gap: 1.75rem; margin-left: auto; font-weight: 700; }
 .hr-header nav a:not(.hr-button):hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
 .hr-logo { font: 400 1.5rem/1 var(--display); }
+a.hr-logo { padding-block: 0.625rem; }
 .hr-tools { display: flex; align-items: center; gap: 0.25rem; }
 .hr-tools > :is(button, a):not(.hr-menu) { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 8px; }
 .hr-tools > :is(button, a):not(.hr-menu):hover { background: rgb(20 22 59 / 0.16); }

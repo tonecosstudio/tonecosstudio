@@ -19,7 +19,11 @@ export function WishButton({
       className={label ? "hr-wish hr-wish-wide" : "hr-wish"}
       aria-pressed={wished}
       aria-label={
-        wished ? `Tirar ${name} dos desejos` : `Guardar ${name} nos desejos`
+        label
+          ? undefined
+          : wished
+            ? `Tirar ${name} dos desejos`
+            : `Guardar ${name} nos desejos`
       }
       onClick={() => toggleWish(model)}
     >

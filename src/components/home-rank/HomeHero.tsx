@@ -73,7 +73,7 @@ export function HomeHero({
                 type="button"
                 className="hr-lineup-card"
                 data-rank={item.letter}
-                aria-label={`Ver o rank ${item.letter}, ${item.level}`}
+                aria-label={`${item.letter} ${item.level}, ver este rank`}
                 tabIndex={place === 0 ? -1 : undefined}
                 aria-hidden={place === 0 || undefined}
                 style={

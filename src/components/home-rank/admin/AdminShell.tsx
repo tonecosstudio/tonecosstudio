@@ -107,7 +107,7 @@ export function AdminShell({
         <a className="ad-skip" href="#painel">
           Pular para o conteúdo
         </a>
-        <aside className="ad-side">
+        <aside className="ad-side" aria-label="Menu do painel">
           <Link
             className="hr-logo"
             to={PUBLIC_ROUTES.homeRankAdmin}
