@@ -621,9 +621,9 @@ export default function TonartTelegramDrafts() {
         <div className="relative overflow-hidden border-b border-white/20 bg-white/5 px-5 py-7 sm:px-8">
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h3 className="text-3xl text-white sm:text-4xl">
+              <h2 className="text-3xl text-white sm:text-4xl">
                 Mesa de curadoria
-              </h3>
+              </h2>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75">
                 Compare as fotos e corrija a ficha de cada estátua. Salvar
                 guarda só o rascunho: nada vai para a loja.
@@ -926,7 +926,7 @@ export default function TonartTelegramDrafts() {
                       <p className="truncate text-xs font-semibold text-[#ffc81a]">
                         {item.studio}
                       </p>
-                      <h4
+                      <h3
                         className={
                           "mt-1 font-semibold leading-snug text-white " +
                           (layout === "grid"
@@ -935,7 +935,7 @@ export default function TonartTelegramDrafts() {
                         }
                       >
                         {item.name}
-                      </h4>
+                      </h3>
                       <p className="mt-1 truncate text-xs text-white/75">
                         {item.variant || item.character || "Modelo do estúdio"}
                       </p>
@@ -1067,9 +1067,9 @@ export default function TonartTelegramDrafts() {
                     </button>
                   </div>
                   <div>
-                    <h4 className="text-2xl leading-tight text-white">
+                    <h3 className="text-2xl leading-tight text-white">
                       {selected.name}
-                    </h4>
+                    </h3>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <span className="rounded-full border border-white/20 px-2.5 py-1 text-xs text-[#ffc81a]">
                         {statusOptions.find(

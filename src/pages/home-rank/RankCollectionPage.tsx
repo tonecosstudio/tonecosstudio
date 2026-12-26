@@ -41,7 +41,7 @@ export default function RankCollectionPage() {
               <p role="status">Abrindo a coleção…</p>
             ) : (
               <div className="hr-empty">
-                <p>Essa coleção não está mais no ar.</p>
+                <h1>Essa coleção não está mais no ar.</h1>
                 <Link
                   className="hr-button"
                   to={PUBLIC_ROUTES.homeRankCollections}

@@ -357,7 +357,7 @@ export default function TonartAdminCatalogReview() {
 
   return (
     <section aria-label="Revisão do catálogo">
-      <h3 className="text-lg font-semibold">Catálogo de modelos</h3>
+      <h2 className="text-lg font-semibold">Catálogo de modelos</h2>
       <p className="mt-3 max-w-3xl text-sm leading-6 text-white/75">
         Os mesmos modelos que o cliente vê na loja.
       </p>
@@ -502,9 +502,9 @@ export default function TonartAdminCatalogReview() {
               className="mt-6 border border-white/20 p-4 sm:p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h4 className="text-lg font-semibold">
+                <h3 className="text-lg font-semibold">
                   Capa: {selectedModel.name}
-                </h4>
+                </h3>
                 <button
                   type="button"
                   className={secondaryClass}
@@ -660,9 +660,9 @@ export default function TonartAdminCatalogReview() {
               aria-label="Resultado da verificação individual"
               className="mt-6 border border-white/20 p-5"
             >
-              <h4 className="text-base font-semibold">
+              <h3 className="text-base font-semibold">
                 Galeria: {review.model.name}
-              </h4>
+              </h3>
               <p className="mt-2 text-sm text-white/75">
                 {review.model.imageCount} imagem(ns) cadastrada(s) no catálogo.{" "}
                 Página {review.pageIndex + 1}:{" "}

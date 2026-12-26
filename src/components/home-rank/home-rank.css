@@ -49,6 +49,9 @@
 .hr-button:hover { background: #2b2f6b; }
 
 /* Topo */
+.hr .hr-skip { position: fixed; top: -4rem; left: 1rem; z-index: 60; padding: 0.75rem 1.25rem; border-radius: 8px; background: #ffc81a; color: #14163b; font-weight: 700; }
+.hr .hr-skip:focus { top: 1rem; }
+.hr > main:focus { outline: none; }
 .hr-header { position: sticky; top: 0; z-index: 30; background: var(--rank); color: var(--on); transition: background-color 0.6s, color 0.3s; }
 .hr-header .hr-wrap { display: flex; align-items: center; gap: 1.5rem; min-height: 4.5rem; }
 .hr-header nav { display: flex; align-items: center; gap: 1.75rem; margin-left: auto; font-weight: 700; }
