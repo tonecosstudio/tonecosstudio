@@ -7,7 +7,82 @@ import {
 import type { DeskCustomer } from "./customers";
 import type { CatalogRow } from "./catalog-desk-service";
 import type { DeskOrder } from "./order-lanes";
+import type { PastSales } from "./past-sales";
 
+const PAST: PastSales = {
+  customers: [
+    {
+      id: "past-1",
+      name: "Otávio Prado",
+      instagram: "otavio.exemplo",
+      city: "Santos",
+      problem: true,
+      note: "Pediu reembolso em março. Peça pronta, falta combinar o envio.",
+    },
+    {
+      id: "past-2",
+      name: "Helena Duarte",
+      instagram: null,
+      city: null,
+      problem: false,
+      note: null,
+    },
+    {
+      id: "past-3",
+      name: "Bruno Falcão",
+      instagram: "bruno.exemplo",
+      city: null,
+      problem: false,
+      note: null,
+    },
+  ],
+  orders: [
+    {
+      number: 41,
+      customerId: "past-1",
+      piece: "Wolverine + Hulk",
+      scale: "1/10",
+      pieces: 2,
+      amount: 650,
+      orderedOn: "2025-08-14",
+      status: "production",
+      note: "Entrada de R$ 100 recebida.",
+    },
+    {
+      number: 12,
+      customerId: "past-1",
+      piece: "Batman",
+      scale: null,
+      pieces: 1,
+      amount: null,
+      orderedOn: null,
+      status: "delivered",
+      note: null,
+    },
+    {
+      number: 38,
+      customerId: "past-2",
+      piece: "Mulher-Maravilha",
+      scale: null,
+      pieces: 1,
+      amount: 320,
+      orderedOn: "2025-05-02",
+      status: "shipped",
+      note: null,
+    },
+    {
+      number: 7,
+      customerId: "past-3",
+      piece: "Jaspion",
+      scale: "15 cm",
+      pieces: 1,
+      amount: 135,
+      orderedOn: "2023-02-20",
+      status: "delivered",
+      note: null,
+    },
+  ],
+};
 /** Dados fictícios do painel no ambiente local. Só no build de desenvolvimento. */
 const ago = (days: number) =>
   new Date(Date.now() - days * 86_400_000).toISOString();
@@ -296,6 +371,7 @@ function build() {
     customers,
     pieces,
     ledger,
+    pastSales: structuredClone(PAST),
     hidden: new Map<string, CatalogRow>(),
     names: new Map<string, string>(),
     featured: [] as CatalogRow[],

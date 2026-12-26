@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   Coins,
   Gauge,
+  History,
   Layers,
   Package,
   SlidersHorizontal,
@@ -37,6 +38,12 @@ export const SECTIONS = {
     label: "Registros",
     intro: "Peças de clientes antigos e pedidos de coleção.",
     icon: ClipboardCheck,
+    group: "Dia a dia",
+  },
+  antigas: {
+    label: "Vendas antigas",
+    intro: "Quem comprou antes do site, o que falta entregar e as reclamações.",
+    icon: History,
     group: "Dia a dia",
   },
   catalogo: {
