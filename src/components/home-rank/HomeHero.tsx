@@ -90,7 +90,12 @@ export function HomeHero({
                 <span className="hr-lineup-face">
                   <b>{item.letter}</b>
                 </span>
-                <img src={item.cutout.src} alt="" decoding="async" />
+                <img
+                  src={item.cutout.src}
+                  alt=""
+                  decoding="async"
+                  {...{ fetchpriority: place === 0 ? "high" : "low" }}
+                />
                 <span className="hr-lineup-name">{item.level}</span>
               </button>
             );

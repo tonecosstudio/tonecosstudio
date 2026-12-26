@@ -57,7 +57,9 @@ function tonartCommercialCriticalPreload(): Plugin {
     configResolved(config) {
       base = config.base || "/";
     },
-    generateBundle(_output, bundle) {
+    // `order: "post"`: o Vite só entrega o index.html depois dos plugins comuns;
+    // sem isso o aviso antecipado saía calado, sem link nenhum.
+    generateBundle: { order: "post", handler(_output, bundle) {
       const items = Object.values(bundle) as unknown as BundleItemLike[];
       const chunks = items.filter(
         (item): item is BundleChunkLike => item.type === "chunk",
@@ -102,10 +104,11 @@ function tonartCommercialCriticalPreload(): Plugin {
           // A malformed optional hint must never fail the build.
         }
       }
+      // Prioridade baixa: antecipa sem atrasar a folha de estilo e o primeiro desenho.
       for (const fileName of selected) {
         if (currentHtml.includes(fileName)) continue;
         links.push(
-          `<link rel="modulepreload" crossorigin href="${base}${fileName}" />`,
+          `<link rel="modulepreload" fetchpriority="low" crossorigin href="${base}${fileName}" />`,
         );
       }
       if (links.length === 0) return;
@@ -116,7 +119,7 @@ function tonartCommercialCriticalPreload(): Plugin {
       this.info(
         `tonart critical preload: ${selected.size} chunk(s) warmed, ${links.length} link(s) injected into index.html`,
       );
-    },
+    } },
   };
 }
 

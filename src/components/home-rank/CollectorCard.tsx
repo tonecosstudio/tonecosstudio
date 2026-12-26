@@ -67,6 +67,7 @@ export function CollectorCard({
             className="hr-card-figure"
             src={rank.cutout.src}
             alt={rank.photo.alt}
+            {...{ fetchpriority: "high" }}
             style={
               {
                 "--h": `${rank.cutout.height}%`,
