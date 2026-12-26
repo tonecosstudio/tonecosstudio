@@ -43,10 +43,7 @@ describe("supabase public catalog transport", () => {
       limit: 24,
     });
     expect(io).toHaveBeenCalledTimes(1);
-    const [url, options] = io.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
+    const [url, options] = io.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(
       "https://rgsgxrkesreefxttwzlx.supabase.co/rest/v1/rpc/public_catalog_page",
     );
@@ -76,59 +73,97 @@ describe("supabase public catalog transport", () => {
     expect(result.nextCursor).toBe("next");
   });
 
-  it("reads a grouped character page through the public_catalog_grouped_page RPC", async () => {
-    const group = {
-      name: "escultura original",
-      franchise_slug: "autoral",
-      model_count: 2,
-      image_count: 5,
-      representative: row,
-    };
+  const browsePage = (items: unknown[], total = 7) => ({
+    items,
+    total_groups: total,
+    total_models: 42,
+    types: { estatueta: 40, busto: 2, desconhecido: 9 },
+  });
+  const group = { model_count: 2, image_count: 5, representative: row };
+
+  it("reads the showcase through the public_catalog_browse RPC", async () => {
     const io = vi.fn(async () =>
-      jsonResponse({
-        items: [group],
-        nextCursor: null,
-        totalGroups: 7,
-        totalModels: 42,
-      }),
+      jsonResponse(
+        browsePage([
+          {
+            ...group,
+            representative: {
+              ...row,
+              character_name: "Escultura",
+              piece_type: "busto",
+            },
+          },
+        ]),
+      ),
     );
     const gateway = createSupabasePublicCatalogGateway(
       io as typeof fetch,
       CONFIG,
     );
-    const result = await gateway.listGroupedPage({
-      search: "escultura",
+    const result = await gateway.browse({
+      search: "2b",
+      type: "busto",
+      sort: "az",
       limit: 36,
     });
-    expect(io).toHaveBeenCalledTimes(1);
-    const [url, options] = io.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
+    const [url, options] = io.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(
-      "https://rgsgxrkesreefxttwzlx.supabase.co/rest/v1/rpc/public_catalog_grouped_page",
+      "https://rgsgxrkesreefxttwzlx.supabase.co/rest/v1/rpc/public_catalog_browse",
     );
     expect(JSON.parse(String(options.body))).toEqual({
       p_category: null,
       p_franchise: null,
-      p_folder: null,
-      p_character_id: null,
-      p_attribute_id: null,
-      p_query: "escultura",
-      p_global: false,
+      p_type: "busto",
+      p_query: "2b",
+      p_sort: "az",
       p_limit: 36,
-      p_cursor: null,
+      p_offset: 0,
     });
-    expect(result.totalGroups).toBe(7);
-    expect(result.totalModels).toBe(42);
-    expect(result.items).toHaveLength(1);
+    expect(result).toMatchObject({
+      nextOffset: 1,
+      totalGroups: 7,
+      totalModels: 42,
+      types: { estatueta: 40, busto: 2 },
+    });
+    expect(result.types).not.toHaveProperty("desconhecido");
     expect(result.items[0]).toMatchObject({
-      normalizedName: "escultura original",
-      franchiseSlug: "autoral",
       modelCount: 2,
-      imageCount: 5,
+      representative: { characterName: "Escultura", pieceType: "busto" },
     });
-    expect(result.items[0].representative.slug).toBe("animal-original");
+  });
+
+  it("ends the showcase at the reported total and refuses bad filters", async () => {
+    const io = vi.fn(async () => jsonResponse(browsePage([group], 37)));
+    const gateway = createSupabasePublicCatalogGateway(
+      io as typeof fetch,
+      CONFIG,
+    );
+    await expect(
+      gateway.browse({ limit: 36, offset: 36 }),
+    ).resolves.toMatchObject({ nextOffset: null });
+    for (const [filters, error] of [
+      [{ search: "a" }, "catalog_search_length_invalid"],
+      [{ category: "../x" }, "catalog_category_invalid"],
+      [{ franchise: "../x" }, "catalog_franchise_invalid"],
+      [{ limit: 61 }, "catalog_limit_invalid"],
+      [{ offset: -1 }, "catalog_cursor_invalid"],
+    ] as const) {
+      await expect(gateway.browse(filters)).rejects.toThrow(error);
+    }
+    expect(io).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [null, "invalid_catalog_browse_page"],
+    [{ items: null }, "invalid_catalog_browse_page_items"],
+    [browsePage([group, group]), "invalid_catalog_group"],
+    [browsePage([{ ...group, model_count: 0 }]), "invalid_catalog_group"],
+  ])("refuses a broken showcase payload %#", async (payload, error) => {
+    const gateway = createSupabasePublicCatalogGateway(
+      (async () => jsonResponse(payload)) as typeof fetch,
+      CONFIG,
+    );
+    await expect(gateway.browse()).rejects.toThrow(error);
   });
 
   it("reads a character's models through the public_catalog_character_models RPC", async () => {
@@ -144,10 +179,7 @@ describe("supabase public catalog transport", () => {
       franchiseSlug: "autoral",
       limit: 36,
     });
-    const [url, options] = io.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
+    const [url, options] = io.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(
       "https://rgsgxrkesreefxttwzlx.supabase.co/rest/v1/rpc/public_catalog_character_models",
     );
@@ -156,6 +188,7 @@ describe("supabase public catalog transport", () => {
       p_franchise: "autoral",
       p_limit: 36,
       p_cursor: null,
+      p_type: null,
     });
     expect(result.totalModels).toBe(1);
     expect(result.items).toHaveLength(1);
@@ -200,10 +233,7 @@ describe("supabase public catalog transport", () => {
     await expect(gateway.getModel("animal-original")).rejects.toThrow(
       "catalog_request_failed_404",
     );
-    const [url, options] = io.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
+    const [url, options] = io.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain("/rest/v1/rpc/public_catalog_model");
     expect(JSON.parse(String(options.body))).toEqual({
       p_slug: "animal-original",
@@ -249,10 +279,7 @@ describe("supabase public catalog transport", () => {
       CONFIG,
     );
     const page = await gateway.listGallery("animal-original", { version: 1 });
-    const [url, options] = io.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
+    const [url, options] = io.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain("/rest/v1/rpc/public_catalog_gallery");
     expect(JSON.parse(String(options.body))).toEqual({
       p_slug: "animal-original",
@@ -342,9 +369,7 @@ describe("supabase public catalog transport", () => {
       string,
       RequestInit,
     ];
-    expect(JSON.parse(String(secondOptions.body)).p_cursor).toBe(
-      cleanCursor,
-    );
+    expect(JSON.parse(String(secondOptions.body)).p_cursor).toBe(cleanCursor);
   });
 
   it("sanitizes a whitespace-bearing caller cursor before it reaches the RPC", async () => {
@@ -356,10 +381,7 @@ describe("supabase public catalog transport", () => {
       CONFIG,
     );
     await gateway.listPage({ limit: 24, cursor: "eyJuYW1lIjoi\nQW5hIn0=" });
-    const [, options] = io.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ];
+    const [, options] = io.mock.calls[0] as unknown as [string, RequestInit];
     expect(JSON.parse(String(options.body)).p_cursor).toBe(
       "eyJuYW1lIjoiQW5hIn0=",
     );
@@ -421,8 +443,6 @@ describe("supabase public catalog transport", () => {
       string,
       RequestInit,
     ];
-    expect(JSON.parse(String(secondOptions.body)).p_cursor).toBe(
-      cleanCursor,
-    );
+    expect(JSON.parse(String(secondOptions.body)).p_cursor).toBe(cleanCursor);
   });
 });

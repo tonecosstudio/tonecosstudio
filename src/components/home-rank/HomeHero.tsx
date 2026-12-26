@@ -118,7 +118,7 @@ export function HomeHero({
             <b>Buscar</b>
           </button>
           <p>
-            São mais de 23 mil modelos.{" "}
+            São mais de 21 mil modelos.{" "}
             <Link className="hr-link" to={PUBLIC_ROUTES.homeRankCatalog}>
               Ver o catálogo
             </Link>

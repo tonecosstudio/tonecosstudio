@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   PublicCatalogCharacterGroup,
-  PublicCatalogGroupedPage,
+  PublicCatalogBrowsePage,
 } from "./public-catalog-gateway";
 
 const mocks = vi.hoisted(() => ({
   mediaUnderReview: false,
   gateway: null as null | {
-    listGroupedPage: ReturnType<typeof vi.fn>;
+    browse: ReturnType<typeof vi.fn>;
     mediaUrl: (key: string | null) => string | null;
   },
   factoryError: false,
@@ -35,12 +35,15 @@ function fakeGroup(coverKey: string): PublicCatalogCharacterGroup {
   } as unknown as PublicCatalogCharacterGroup;
 }
 
-function fakePage(groups: PublicCatalogCharacterGroup[]): PublicCatalogGroupedPage {
+function fakePage(
+  groups: PublicCatalogCharacterGroup[],
+): PublicCatalogBrowsePage {
   return {
     items: groups,
-    nextCursor: null,
+    nextOffset: null,
     totalGroups: groups.length,
     totalModels: groups.length,
+    types: {},
   };
 }
 
@@ -63,17 +66,17 @@ afterEach(() => {
 });
 
 describe("catalog models prefetch", () => {
-  it("starts the bounded grouped read once and hands it to a single consumer", async () => {
+  it("starts the bounded showcase read once and hands it to a single consumer", async () => {
     const page = fakePage([fakeGroup("media/a/card.webp")]);
-    const listGroupedPage = vi.fn(async () => page);
-    mocks.gateway = { listGroupedPage, mediaUrl };
+    const browse = vi.fn(async () => page);
+    mocks.gateway = { browse, mediaUrl };
     const { startCatalogModelsPrefetch, takeCatalogModelsPrefetch } =
       await loadModule();
 
     startCatalogModelsPrefetch();
     startCatalogModelsPrefetch();
-    expect(listGroupedPage).toHaveBeenCalledTimes(1);
-    expect(listGroupedPage).toHaveBeenCalledWith({ limit: 36 });
+    expect(browse).toHaveBeenCalledTimes(1);
+    expect(browse).toHaveBeenCalledWith({ limit: 36 });
 
     await expect(takeCatalogModelsPrefetch()).resolves.toBe(page);
     expect(takeCatalogModelsPrefetch()).toBeNull();
@@ -99,21 +102,21 @@ describe("catalog models prefetch", () => {
 
   it("does not read while catalog media is under review", async () => {
     mocks.mediaUnderReview = true;
-    const listGroupedPage = vi.fn(async () => fakePage([]));
-    mocks.gateway = { listGroupedPage, mediaUrl };
+    const browse = vi.fn(async () => fakePage([]));
+    mocks.gateway = { browse, mediaUrl };
     const { startCatalogModelsPrefetch, takeCatalogModelsPrefetch } =
       await loadModule();
 
     startCatalogModelsPrefetch();
-    expect(listGroupedPage).not.toHaveBeenCalled();
+    expect(browse).not.toHaveBeenCalled();
     expect(takeCatalogModelsPrefetch()).toBeNull();
   });
 
   it("drops a prefetch that is too old to stand in for the query", async () => {
-    const listGroupedPage = vi.fn(async () =>
+    const browse = vi.fn(async () =>
       fakePage([fakeGroup("media/old/card.webp")]),
     );
-    mocks.gateway = { listGroupedPage, mediaUrl };
+    mocks.gateway = { browse, mediaUrl };
     const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
     const { startCatalogModelsPrefetch, takeCatalogModelsPrefetch } =
       await loadModule();
@@ -125,10 +128,10 @@ describe("catalog models prefetch", () => {
 
   it("propagates a rejected read to the consumer without throwing at start", async () => {
     const failure = new Error("catalog_request_failed_500");
-    const listGroupedPage = vi.fn(async () => {
+    const browse = vi.fn(async () => {
       throw failure;
     });
-    mocks.gateway = { listGroupedPage, mediaUrl };
+    mocks.gateway = { browse, mediaUrl };
     const { startCatalogModelsPrefetch, takeCatalogModelsPrefetch } =
       await loadModule();
 
@@ -143,8 +146,8 @@ describe("catalog models prefetch", () => {
       fakeGroup("media/b/card.webp"),
       fakeGroup("media/c/card.webp"),
     ]);
-    const listGroupedPage = vi.fn(async () => page);
-    mocks.gateway = { listGroupedPage, mediaUrl };
+    const browse = vi.fn(async () => page);
+    mocks.gateway = { browse, mediaUrl };
     const { startCatalogModelsPrefetch, takeCatalogModelsPrefetch } =
       await loadModule();
 

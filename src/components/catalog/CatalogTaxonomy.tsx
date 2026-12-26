@@ -67,6 +67,13 @@ export function catalogModelDisplayName(model: {
   return "Referência do acervo";
 }
 
+/** Nome do personagem, para cards e páginas que juntam versões. */
+export const catalogCharacterName = (
+  model: Parameters<typeof catalogModelDisplayName>[0] & {
+    characterName?: string;
+  },
+): string => model.characterName || catalogModelDisplayName(model);
+
 /** Compare visible labels without case or accent differences. */
 export function catalogTagKey(label: string): string {
   return label
@@ -116,7 +123,6 @@ export function orderCatalogCategories<T extends CatalogCategoryOption>(
       );
     });
 }
-
 
 /** Exactly the same text hierarchy in published and review cards. */
 export function CatalogCardIdentity({ name }: { name: string }) {
@@ -363,7 +369,6 @@ export function CatalogModelCardShell({
     </article>
   );
 }
-
 
 /** One image stage: consistent crop, inset, and multi-photo marker in both catalog channels. */
 export function CatalogCardMediaFrame({

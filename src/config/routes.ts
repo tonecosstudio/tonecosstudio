@@ -15,7 +15,16 @@ export function homeRankCatalogPath({
   q,
   category,
   franchise,
-}: { q?: string; category?: string; franchise?: string } = {}): string {
+  tipo,
+  ordem,
+}: {
+  q?: string;
+  category?: string;
+  franchise?: string;
+  /** Formato e ordem são recortes da mesma página, por isso vão na query. */
+  tipo?: string;
+  ordem?: string;
+} = {}): string {
   const base = !category
     ? PUBLIC_ROUTES.homeRankCatalog
     : (franchise
@@ -25,7 +34,12 @@ export function homeRankCatalogPath({
           )
         : PUBLIC_ROUTES.homeRankCategory
       ).replace(":category", encodeURIComponent(category));
-  return q ? `${base}?${new URLSearchParams({ q })}` : base;
+  const query = new URLSearchParams(
+    Object.entries({ q, tipo, ordem }).filter(
+      (entry): entry is [string, string] => Boolean(entry[1]),
+    ),
+  ).toString();
+  return query ? `${base}?${query}` : base;
 }
 export const homeRankModelPath = (slug: string) =>
   PUBLIC_ROUTES.homeRankModel.replace(":slug", encodeURIComponent(slug));

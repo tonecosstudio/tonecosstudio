@@ -84,13 +84,13 @@ function isProvisionalCatalogName(name) {
 
 /**
  * Mirror of catalogModelDisplayName (src/components/catalog/
- * CatalogTaxonomy.tsx), the SPA's own display rule — including its one
- * editorial special case. Identical copy of the mirror in
- * api/modelo-shell.js (modelDisplayName); that module is the source of
- * truth and this mirror changes with it.
+ * CatalogTaxonomy.tsx) and of catalogCharacterName, the SPA's own display
+ * rules — including the one editorial special case.
  */
 export function characterDisplayName(model) {
   if (model.slug === "a-mascara-a-mascara") return "O Máscara";
+  // A página junta versões: vale o nome do personagem, não o da peça.
+  if (model.character_name) return model.character_name;
   if (!isProvisionalCatalogName(model.name)) return model.name;
   return "Referência do acervo";
 }
@@ -369,7 +369,11 @@ export async function handleCharacterShellRequest(
       fetcher,
       config,
       "public_catalog_character_models",
-      { p_name: model.name, p_franchise: model.franchise_slug, p_limit: 1 },
+      {
+        p_name: model.character_name || model.name,
+        p_franchise: model.franchise_slug,
+        p_limit: 1,
+      },
     );
     if (
       page !== null &&

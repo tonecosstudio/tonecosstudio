@@ -135,6 +135,7 @@
 .hr-model-image { position: relative; aspect-ratio: 4 / 5; margin-bottom: 0.875rem; overflow: hidden; background: var(--line); }
 .hr-model-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.55) 48%, transparent 58%); transform: translateX(-110%); }
 .hr-model:hover .hr-model-image::after { transform: translateX(110%); transition: transform 0.7s; }
+.hr-type-tag { position: absolute; bottom: 0.625rem; left: 0.625rem; padding: 0.125rem 0.625rem; border-radius: 4px; background: var(--ink); color: #fff; font-size: 0.875rem; font-style: normal; font-weight: 700; }
 .hr-model strong { display: block; padding-inline: 1rem; font-weight: 900; font-size: 1.125rem; line-height: 1.25; }
 .hr-model a > span { display: block; padding-inline: 1rem; color: var(--soft); }
 .hr-model-empty { aspect-ratio: 0.62; background: #dfe4f0; }

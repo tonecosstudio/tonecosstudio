@@ -593,6 +593,9 @@ async function loadCatalog(manifest) {
     variant_keys: image.variantKeys ?? {},
   })), "model_id,position");
 
+  console.log("[load] rebuilding series, categories and counts");
+  await rebuild(supabase);
+
   if (rowsOnly) {
     console.log(
       "[load] rows-only: no objects uploaded (media stays on Cloudflare; the catalog-public bucket stays empty)",
@@ -616,6 +619,12 @@ async function loadCatalog(manifest) {
     ),
   );
   console.log("[load] done. divergences:", divergences);
+}
+
+/** Séries, categorias, contagens e capas saem das peças já organizadas. */
+async function rebuild(supabase) {
+  const { error } = await supabase.rpc("public_catalog_rebuild");
+  if (error) throw new Error(`public_catalog_rebuild failed: ${error.message}`);
 }
 
 async function upsert(supabase, table, rows, onConflict) {

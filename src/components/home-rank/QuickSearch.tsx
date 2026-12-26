@@ -3,7 +3,10 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
-import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
+import {
+  catalogCharacterName,
+  catalogModelDisplayName,
+} from "@/components/catalog/CatalogTaxonomy";
 import {
   homeRankCatalogPath,
   homeRankCharacterPath,
@@ -11,11 +14,12 @@ import {
   PUBLIC_ROUTES,
 } from "@/config/routes";
 import { useCatalogGateway } from "@/hooks/useCatalogGateway";
+import { MIN_BROWSE_SEARCH } from "@/services/catalog/public-catalog-gateway";
 import { useCatalogUniverses } from "@/hooks/useCatalogUniverses";
 
 const OPEN = "tonart:abrir-busca";
 /** O catálogo só aceita buscas de 3 a 80 caracteres. */
-const MIN_SEARCH = 3;
+const MIN_SEARCH = MIN_BROWSE_SEARCH;
 const RESULTS = 8;
 const RECENT_KEY = "tonart:buscas:v1";
 
@@ -86,7 +90,7 @@ export function QuickSearch() {
   const results = useQuery({
     queryKey: ["quick-search", query],
     queryFn: ({ signal }) =>
-      gateway!.listGroupedPage({ search: query, limit: RESULTS }, signal),
+      gateway!.browse({ search: query, limit: RESULTS }, signal),
     enabled: active && gateway !== null && query.length >= MIN_SEARCH,
     retry: false,
     staleTime: 60_000,
@@ -166,7 +170,11 @@ export function QuickSearch() {
                         fallbackLabel=""
                       />
                       <span>
-                        <b>{catalogModelDisplayName(model)}</b>
+                        <b>
+                          {modelCount > 1
+                            ? catalogCharacterName(model)
+                            : catalogModelDisplayName(model)}
+                        </b>
                         {modelCount > 1
                           ? `${model.franchise}, ${modelCount} versões`
                           : model.franchise}
