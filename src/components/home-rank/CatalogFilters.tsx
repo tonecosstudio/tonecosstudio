@@ -17,6 +17,7 @@ const ALL_SERIES = 1500;
 /** Quantas séries a lista mostra antes de a pessoa digitar. */
 const FIRST_SERIES = 40;
 const RAIL = 8;
+const NO_SERIES = "originais-do-studio";
 
 /** Todas as séries do universo escolhido (ou do catálogo), da maior para a menor. */
 export function useSeries(category: string) {
@@ -210,7 +211,13 @@ export function SeriesPicker({
 export function SeriesRail({ series }: { series: readonly Series[] }) {
   const gateway = useCatalogGateway();
   const items = series
-    .filter((item) => item.coverStorageKey && item.count > 1)
+    .filter(
+      (item) =>
+        item.coverStorageKey &&
+        item.count > 1 &&
+        // "Criações originais" junta o que não tem série: não é uma.
+        item.id !== NO_SERIES,
+    )
     .slice(0, RAIL);
   if (items.length < 4) return null;
   return (

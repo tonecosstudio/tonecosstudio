@@ -190,7 +190,7 @@ export default function RankModelPage() {
             <div className="hr-detail-grid">
               <Gallery key={model.id} model={model} />
               <div className="hr-detail-info">
-                <h1>{name}</h1>
+                <h1 data-long={name.length > 48}>{name}</h1>
                 <p className="hr-lead">
                   <Link
                     className="hr-link"

@@ -171,7 +171,7 @@ chave Pix da Tonart com comprovante continua valendo como segunda opção.
 
 ## Catálogo organizado (26/12/2026)
 
-Três migrações, nesta ordem:
+Quatro migrações, nesta ordem:
 
 1. `20261226050000_tonart_catalog_adult_hidden.sql` tira do site as 1.230 peças
    marcadas como conteúdo adulto. Elas ficam em Painel, Catálogo, Ocultos, com
@@ -180,6 +180,8 @@ Três migrações, nesta ordem:
    categorias e cria a leitura nova da loja.
 3. `20261226070000_tonart_catalog_grouped_page_gone.sql` apaga a leitura antiga.
    Só depois de a versão nova do site estar no ar.
+4. `20261226080000_tonart_catalog_last_names.sql` corrige os últimos nomes
+   técnicos e junta personagens que apareciam com e sem o sobrenome.
 
 O que vale agora:
 
