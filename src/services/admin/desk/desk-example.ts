@@ -104,6 +104,7 @@ function order(
     voucher: null,
     voucherRejection: null,
     chargeSent: false,
+    payOnline: false,
     responseMessage: null,
     offer: null,
     shipping: null,

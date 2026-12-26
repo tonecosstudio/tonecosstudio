@@ -109,15 +109,20 @@ export async function createPrivateRateFingerprint(
     .join("");
 }
 
+/** Endereço público de uma função, para quem chama de fora. */
+export function getFunctionUrl(functionName: string): string {
+  if (!/^[a-z0-9-]+$/.test(functionName)) {
+    throw new Error("Invalid Supabase function name");
+  }
+  return `${getSupabaseUrl()}/functions/v1/${functionName}`;
+}
+
 export function callServiceRoleFunction(
   functionName: string,
   body: unknown,
   init: Omit<RequestInit, "body" | "method"> = {},
 ): Promise<Response> {
-  if (!/^[a-z0-9-]+$/.test(functionName)) {
-    throw new Error("Invalid Supabase function name");
-  }
-
+  const url = getFunctionUrl(functionName);
   const headers = new Headers(init.headers);
   headers.set(
     "Content-Type",
@@ -125,7 +130,7 @@ export function callServiceRoleFunction(
   );
   headers.set("Authorization", `Bearer ${getServiceRoleKey()}`);
 
-  return fetch(`${getSupabaseUrl()}/functions/v1/${functionName}`, {
+  return fetch(url, {
     ...init,
     method: "POST",
     headers,

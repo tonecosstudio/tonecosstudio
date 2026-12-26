@@ -42,6 +42,7 @@ import { formatDate, LoadError, Picture, Tracker } from "./parts";
 import { paymentStep } from "./payment-step";
 import { accountPath } from "./sections";
 import { UseCoins } from "./UseCoins";
+import { OnlinePay, PaymentReturn, useOnlineOptions } from "./OnlinePay";
 
 const PAY_TITLE = {
   deposit: "Pague a entrada para reservar",
@@ -216,6 +217,7 @@ function Payment({
 }) {
   const step = paymentStep(quote);
   const status = quote.paymentStatus ?? "pending";
+  const online = useOnlineOptions(quote, example);
   if (quote.status === "archived") {
     return (
       <div className="hr-panel ac-pay">
@@ -228,22 +230,36 @@ function Payment({
       </div>
     );
   }
-  if (step.ready) {
+  if (step.ready || online) {
+    const type = online?.type ?? step.type;
+    const amount = online?.amount ?? step.amount;
     return (
       <div className="hr-panel ac-pay" data-due="true">
-        <h2>{PAY_TITLE[step.type]}</h2>
-        {step.amount !== null && <strong>{formatMoney(step.amount)}</strong>}
+        <h2>{PAY_TITLE[type]}</h2>
+        {amount !== null && <strong>{formatMoney(amount)}</strong>}
         {quote.paymentVoucherRejectionReason && (
           <p className="hr-error" role="alert">
             Não conseguimos aceitar o último comprovante:{" "}
             {quote.paymentVoucherRejectionReason}
           </p>
         )}
-        {step.type !== "deposit" &&
+        {online && (
+          <OnlinePay
+            quoteId={quote.id}
+            options={online}
+            example={example}
+            onChange={onChange}
+          />
+        )}
+        {online && step.ready && (
+          <p className="ac-or">Ou pague direto para a Tonart</p>
+        )}
+        {!online &&
+          step.type !== "deposit" &&
           step.amount !== null &&
           !quote.commercialOfferSnapshot && <CardPrice price={step.amount} />}
-        {step.pixKey && <CopyKey value={step.pixKey} />}
-        {step.link && (
+        {step.ready && step.pixKey && <CopyKey value={step.pixKey} />}
+        {step.ready && step.link && (
           <a
             className="hr-button"
             href={step.link}
@@ -253,7 +269,7 @@ function Payment({
             Abrir link de pagamento
           </a>
         )}
-        {quote.paymentInstructions && (
+        {step.ready && quote.paymentInstructions && (
           <p className="ac-instructions">{quote.paymentInstructions}</p>
         )}
         {step.canSendProof && (
@@ -518,6 +534,7 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
   return (
     <article className="ac-detail">
       {back}
+      <PaymentReturn onChange={refresh} />
       <header className="ac-detail-top">
         <Picture src={data.orderCover(quote.id)} name={order.modelSummary} />
         <div>

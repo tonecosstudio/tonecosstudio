@@ -411,3 +411,7 @@ verify_jwt = false
 
 [functions.send-alert-digest]
 verify_jwt = false
+
+[functions.tonart-payments]
+# A Stripe chama sem login. A função confere cada porta: login, equipe ou a própria Stripe.
+verify_jwt = false

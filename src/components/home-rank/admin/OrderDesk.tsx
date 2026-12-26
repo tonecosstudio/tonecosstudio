@@ -49,6 +49,7 @@ import { formatMoney, pieceLabel } from "../ranks";
 import { formatDate, LoadError, Picture } from "../account/parts";
 import { age, coinText, Fail, nameOf } from "./parts";
 import { adminPath } from "./sections";
+import { OnlineProblem } from "./OnlinePayments";
 
 type Props = { order: DeskOrder; done: () => Promise<unknown> };
 const CHARGE_NAME = {
@@ -266,15 +267,18 @@ function Charge({ order, done }: Props) {
       ) : (
         <>
           <p>
-            Os dados para pagar já estão na conta dele. O comprovante aparece
-            aqui assim que for enviado.
+            {order.payOnline
+              ? "Ele já pode pagar pelo site. Quando o pagamento cair, o pedido avança sozinho e você recebe um e-mail."
+              : "Os dados para pagar já estão na conta dele. O comprovante aparece aqui assim que for enviado."}
           </p>
           <button
             type="button"
             className="hr-link"
             onClick={() => setAgain(true)}
           >
-            Trocar os dados de pagamento
+            {order.payOnline
+              ? "Mandar também a minha chave Pix"
+              : "Trocar os dados de pagamento"}
           </button>
         </>
       )}
@@ -762,6 +766,7 @@ export function OrderDesk({
           </div>
         </div>
       </header>
+      <OnlineProblem orderId={order.id} />
       <Path order={order} />
       <div className="ac-detail-grid">
         <div>

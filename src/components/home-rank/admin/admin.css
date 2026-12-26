@@ -513,3 +513,10 @@
 .hr .ad-tool :is(input, textarea)::placeholder { color: #5a5f80; opacity: 1; }
 .hr .ad-tool :is(input, select, textarea):focus-visible { border-color: #ffc81a; outline: 3px solid #ffc81a; outline-offset: 0; }
 .ad-tool :is(input[type="checkbox"], input[type="radio"]) { accent-color: #ffc81a; }
+
+/* Pagamentos que entraram pelo site */
+.ad-online { display: grid; gap: 0.75rem; margin-top: 0.5rem; padding-top: 1rem; border-top: 2px solid var(--paper); }
+.ad-online li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.125rem 1rem; }
+.ad-online li > span { grid-column: 1; color: var(--soft); }
+.ad-online li > span b { display: block; color: #b3261e; }
+.ad-online li > strong { grid-column: 2; grid-row: 1; font-variant-numeric: tabular-nums; }

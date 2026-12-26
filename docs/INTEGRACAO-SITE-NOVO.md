@@ -147,3 +147,24 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 - `20261226014500_tonart_catalog_search_order.sql`: na busca, o personagem
   procurado vem primeiro. Aplicada em 25/12/2026. A busca rápida do menu usa a
   mesma lista agrupada.
+
+## Pagamento pelo site com a Stripe (25/12/2026)
+
+O cliente paga entrada, restante ou valor integral no próprio pedido, com cartão
+à vista (ele paga a taxa) ou Pix, quando a conta da Stripe tiver Pix liberado. A
+chave Pix da Tonart com comprovante continua valendo como segunda opção.
+
+- **Banco:** `20261226030000_tonart_online_payments.sql`. O valor sai do pedido
+  (`quote_amount_due`) e a taxa sai de `card_installment_rates`. O registro usa a
+  mesma regra do registro manual (`record_quote_payment`).
+- **Função:** `tonart-payments` (`verify_jwt = false`, porque a Stripe chama sem
+  login). O aviso da Stripe não é aceito como prova: a função consulta a sessão
+  na Stripe antes de registrar.
+- **Segredo:** `STRIPE_SECRET_KEY`, só em Supabase, Edge Functions, Secrets. A
+  chave define se é teste ou real. O endereço de aviso é criado ao ligar.
+- **Painel:** Regras, Pagamento pelo site. Em teste, só a equipe vê os botões.
+  Chave real pede uma segunda confirmação.
+- **Pagamento que não bate** (pedido mudou ou já estava pago): fica como
+  `attention`, aparece no pedido e avisa a equipe por e-mail. Nada é devolvido
+  sozinho.
+- **Limites:** a Stripe não parcela no Brasil. Coleções ainda não cobram pelo site.
