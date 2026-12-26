@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Search } from "lucide-react";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import { catalogTagKey } from "@/components/catalog/CatalogTaxonomy";
+import { seriesMatches } from "@/components/home-rank/series-search";
 import { homeRankCatalogPath } from "@/config/routes";
 import { useCatalogGateway } from "@/hooks/useCatalogGateway";
 import {
@@ -125,9 +126,7 @@ export function SeriesPicker({
   const key = catalogTagKey(text);
   const found = useMemo(
     () =>
-      key
-        ? series.filter((item) => catalogTagKey(item.label).includes(key))
-        : series,
+      key ? series.filter((item) => seriesMatches(item.label, key)) : series,
     [series, key],
   );
   const shown = found.slice(0, FIRST_SERIES);

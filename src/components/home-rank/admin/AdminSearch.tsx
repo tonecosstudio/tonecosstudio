@@ -149,7 +149,9 @@ export function AdminSearch({
         onClick={() => dialog.current?.showModal()}
       >
         <Search size={20} strokeWidth={2.5} aria-hidden="true" />
-        <span>Buscar pedido, cliente ou tela</span>
+        <span>
+          Buscar<span className="ad-find-more"> pedido, cliente ou tela</span>
+        </span>
         <kbd>Ctrl K</kbd>
       </button>
       <dialog
