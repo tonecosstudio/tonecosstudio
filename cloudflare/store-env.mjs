@@ -34,7 +34,13 @@ export const STORE_OPEN = {
   VITE_TONART_PREORDER_ENTRY_PUBLICLY_VISIBLE: "true",
 };
 
-/** Versão oficial, montada de `main`: libera o Google e o mapa do site. */
+/**
+ * Enquanto o pagamento não estiver pronto, o site fica fora do Google.
+ * No lançamento, trocar para `true` e publicar.
+ */
+export const STORE_LAUNCHED = false;
+
+/** Depois do lançamento, a versão de `main` libera o Google e o mapa do site. */
 export const STORE_RELEASE = {
   TONECOS_PUBLIC_INDEXING_RELEASE: "true",
   TONECOS_PUBLIC_ORIGIN: STORE_CONTACT.VITE_WEBSITE_URL,
