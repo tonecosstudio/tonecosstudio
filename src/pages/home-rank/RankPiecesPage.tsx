@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageTop } from "@/components/home-rank/PageTop";
@@ -15,11 +15,27 @@ import {
   type NewClaimItem,
 } from "@/services/collector/collector-service";
 
-const CHANNELS: Record<ContactChannel, { label: string; hint: string }> = {
-  whatsapp: { label: "WhatsApp", hint: "Número com DDD" },
-  instagram: { label: "Instagram", hint: "Seu @ na época" },
-  email: { label: "E-mail", hint: "E-mail que você usava" },
-  other: { label: "Outro", hint: "Loja, evento, indicação" },
+const CHANNELS: Record<
+  ContactChannel,
+  { label: string; hint: string; input: InputHTMLAttributes<HTMLInputElement> }
+> = {
+  // O tipo do campo abre o teclado certo no celular e deixa o aparelho preencher.
+  whatsapp: {
+    label: "WhatsApp",
+    hint: "Número com DDD",
+    input: { type: "tel", autoComplete: "tel" },
+  },
+  instagram: {
+    label: "Instagram",
+    hint: "Seu @ na época",
+    input: { autoCapitalize: "none", autoCorrect: "off", spellCheck: false },
+  },
+  email: {
+    label: "E-mail",
+    hint: "E-mail que você usava",
+    input: { type: "email", autoComplete: "email" },
+  },
+  other: { label: "Outro", hint: "Loja, evento, indicação", input: {} },
 };
 const FIRST_YEAR = 2017;
 const MAX_ITEMS = 60;
@@ -182,6 +198,7 @@ function ClaimForm() {
                   maxLength={160}
                   value={contact}
                   onChange={(event) => setContact(event.target.value)}
+                  {...CHANNELS[channel].input}
                 />
               </label>
               <label>
