@@ -72,7 +72,7 @@ describe("cada tela abre com o seu título", () => {
   it.each([
     ["/", "Seu herói saiu da tela"],
     ["/modelos", "Catálogo"],
-    ["/colecoes", "Um tema, um personagem por mês"],
+    ["/colecoes", "Um personagem por mês"],
     ["/colecoes/akatsuki", "Akatsuki"],
     ["/como-funciona", "Do seu pedido até a sua estante"],
     ["/contato", "Fale com a gente"],

@@ -99,7 +99,7 @@ export default function RankCollectionsPage() {
       title="Coleções"
       description="Coleções da Tonart: um tema, um personagem por mês e preço fixo."
     >
-      <PageTop title="Um tema, um personagem por mês" figure="A">
+      <PageTop title="Um personagem por mês" figure="A">
         <p>
           Cada coleção tem calendário próprio e um preço fixo para qualquer
           peça. Assine e receba uma por vez, ou leve só a que você quer.
