@@ -88,7 +88,7 @@ export default function SEOHead({
       <meta name="twitter:image" content={fullImageUrl} />
 
       <meta name="language" content="pt-BR" />
-      <meta name="theme-color" content="#0a0a0a" />
+      <meta name="theme-color" content="#14163b" />
 
       {jsonLd && (
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
