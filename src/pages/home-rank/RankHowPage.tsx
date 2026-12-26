@@ -23,7 +23,7 @@ const STAGES: ReadonlyArray<{ name: string; text: string; icon: LucideIcon }> =
   [
     {
       name: "Preparação",
-      text: "O arquivo é conferido e ajustado para o tamanho que você escolheu.",
+      text: "O modelo é conferido e ajustado para o tamanho que você escolheu.",
       icon: Hammer,
     },
     {

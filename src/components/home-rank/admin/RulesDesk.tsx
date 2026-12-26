@@ -29,6 +29,7 @@ import {
   toSettingValues,
 } from "@/services/collector/collector-settings-service";
 import { Block } from "../account/parts";
+import { BackupCard } from "./BackupCard";
 import { OnlinePayments } from "./OnlinePayments";
 import { Fail } from "./parts";
 
@@ -300,6 +301,9 @@ export function RulesDesk() {
             )}
           />
         )}
+      </Block>
+      <Block title="Cópia de segurança">
+        <BackupCard />
       </Block>
     </>
   );
