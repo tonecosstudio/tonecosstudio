@@ -33,7 +33,9 @@ export function WishButton({
         fill={wished ? "currentColor" : "none"}
         aria-hidden="true"
       />
-      {label && (wished ? "Nos seus desejos" : "Guardar nos desejos")}
+      {label && (
+        <span>{wished ? "Nos seus desejos" : "Guardar nos desejos"}</span>
+      )}
     </button>
   );
 }
