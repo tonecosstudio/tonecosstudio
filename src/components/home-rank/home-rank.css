@@ -191,6 +191,10 @@ li:nth-child(2) > .hr-hand-card { transition-delay: 0.22s; } li:nth-child(3) > .
 .hr-index li:nth-child(-n + 3) { grid-column: span 2; }
 .hr-index a { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: 100%; min-height: 7.5rem; padding: 1rem; overflow: hidden; border-radius: 10px; background: radial-gradient(circle, rgb(255 255 255 / 0.22) 32%, transparent 36%) 100% 100% / 11px 11px var(--rank); color: var(--on); font-weight: 900; line-height: 1.25; }
 .hr-index li:nth-child(-n + 3) a { min-height: 9.5rem; font: var(--title-face) 1.95rem/1.07 var(--title); }
+.hr-index a { isolation: isolate; }
+.hr-index i { position: absolute; inset: 0 0 0 auto; z-index: -1; width: 62%; overflow: hidden; mask-image: linear-gradient(to left, #000 45%, transparent); }
+.hr-index img { object-position: 50% 15%; transition: transform 0.3s; }
+.hr-index a:hover img { transform: scale(1.05); }
 .hr-index a:hover { box-shadow: 0 0 0 4px var(--ink); }
 .hr-index a > span { position: relative; padding-right: 0.25rem; background: var(--rank); box-shadow: 0 0 0 0.375rem var(--rank); align-self: start; }
 .hr-index b { align-self: start; background: var(--rank); box-shadow: 0 0 0 0.25rem var(--rank); font: 700 1rem/1.2 "Zen Kaku Gothic New", sans-serif; font-variant-numeric: tabular-nums; }

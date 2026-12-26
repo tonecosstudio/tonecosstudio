@@ -15,7 +15,7 @@
 .hr-page-top h1 { max-width: 20ch; font-size: clamp(2.925rem, 6.5vw, 5.2rem); }
 .hr-page-top p { max-width: 46ch; margin-top: 1rem; font-size: 1.1875rem; }
 .hr-page-top .hr-wrap:has(> img) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2rem clamp(1rem, 6vw, 6rem); }
-.hr-page-top .hr-wrap > img { align-self: start; height: clamp(20rem, 32vw, 27rem); margin-block: -1.5rem calc(-1 * clamp(9rem, 15vw, 13rem)); margin-right: clamp(0rem, 4vw, 4rem); max-width: none; filter: drop-shadow(0 16px 18px rgb(13 15 44 / 0.45)); }
+.hr-page-top .hr-wrap > img { mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent); align-self: start; height: clamp(20rem, 32vw, 27rem); margin-block: -1.5rem calc(-1 * clamp(9rem, 15vw, 13rem)); margin-right: clamp(0rem, 4vw, 4rem); max-width: none; filter: drop-shadow(0 16px 18px rgb(13 15 44 / 0.45)); }
 
 .hr-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.125rem; align-content: start; padding: clamp(1.25rem, 3vw, 2.25rem); border-radius: 12px; background: #fff; color: var(--ink); }
 .hr-panel h2 { font-size: 1.95rem; }

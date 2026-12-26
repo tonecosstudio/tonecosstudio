@@ -17,7 +17,10 @@ export type CatalogRow = Pick<
   | "franchise"
   | "coverStorageKey"
   | "imageCount"
->;
+> & {
+  /** Por que a peça está oculta, quando alguém anotou. */
+  hiddenReason?: string;
+};
 export type CatalogKind =
   | "all"
   | "hidden"
@@ -45,6 +48,7 @@ type RawModel = {
   franchise: string;
   cover_storage_key: string | null;
   image_count: number;
+  hidden_reason?: string | null;
 };
 const toRow = (raw: RawModel): CatalogRow => ({
   id: raw.id,
@@ -54,6 +58,7 @@ const toRow = (raw: RawModel): CatalogRow => ({
   franchise: raw.franchise,
   coverStorageKey: raw.cover_storage_key,
   imageCount: raw.image_count,
+  hiddenReason: raw.hidden_reason ?? undefined,
 });
 
 /** A busca geral é a mesma do site; os outros recortes são do admin. */
