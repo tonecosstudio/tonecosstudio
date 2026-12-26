@@ -10,6 +10,7 @@ import { CustomerDesk } from "@/components/home-rank/admin/CustomerDesk";
 import { CustomersDesk } from "@/components/home-rank/admin/CustomersDesk";
 import { OrderDesk } from "@/components/home-rank/admin/OrderDesk";
 import { OrdersBoard } from "@/components/home-rank/admin/OrdersBoard";
+import { PastSalesDesk } from "@/components/home-rank/admin/PastSalesDesk";
 import { RecordsDesk } from "@/components/home-rank/admin/RecordsDesk";
 import { RulesDesk } from "@/components/home-rank/admin/RulesDesk";
 import {
@@ -35,6 +36,7 @@ const VIEWS: Record<
   registros: (desk, customers) => (
     <RecordsDesk desk={desk} customers={customers} />
   ),
+  antigas: () => <PastSalesDesk />,
   catalogo: () => <CatalogDesk />,
   colecoes: () => <CollectionsDesk />,
   coins: (desk, customers) => <CoinsDesk desk={desk} customers={customers} />,

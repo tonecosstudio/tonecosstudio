@@ -51,3 +51,5 @@ coverage
 
 # Cópia de segurança do painel: tem dados de clientes, nunca vai para o GitHub
 **/tonart-copia-*
+**/tonart-vendas-antigas*
+**/tonart-clientes-pedidos*
