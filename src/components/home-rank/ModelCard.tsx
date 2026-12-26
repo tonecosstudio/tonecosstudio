@@ -1,10 +1,16 @@
 import { Link } from "react-router-dom";
 import { Check, Plus } from "lucide-react";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
-import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
+import {
+  catalogCharacterName,
+  catalogModelDisplayName,
+} from "@/components/catalog/CatalogTaxonomy";
 import { useCatalogBrowsing } from "@/services/catalog/catalog-browsing-context";
 import { cardCoverUrl } from "@/services/catalog/catalog-card-cover";
-import type { PublicCatalogModel } from "@/services/catalog/public-catalog-gateway";
+import type {
+  PieceType,
+  PublicCatalogModel,
+} from "@/services/catalog/public-catalog-gateway";
 import {
   MAX_CANONICAL_SELECTION,
   toggleCanonicalSelection,
@@ -48,6 +54,14 @@ export function ChooseButton({
   );
 }
 
+/** Estatueta é o normal da loja; só o que foge disso ganha etiqueta. */
+export const TYPE_TAG: Partial<Record<PieceType, string>> = {
+  busto: "Busto",
+  diorama: "Diorama",
+  chibi: "Chibi",
+  objeto: "Objeto",
+};
+
 /** Peça do catálogo. Com várias versões, o card leva à lista delas. */
 export function ModelCard({
   model,
@@ -74,8 +88,15 @@ export function ModelCard({
             loading={priority ? "eager" : "lazy"}
             imageClassName="h-full w-full object-cover"
           />
+          {versions === 1 && model.pieceType && TYPE_TAG[model.pieceType] && (
+            <em className="hr-type-tag">{TYPE_TAG[model.pieceType]}</em>
+          )}
         </div>
-        <strong>{catalogModelDisplayName(model)}</strong>
+        <strong>
+          {versions > 1
+            ? catalogCharacterName(model)
+            : catalogModelDisplayName(model)}
+        </strong>
         <span>{model.franchise}</span>
       </Link>
       {versions > 1 ? (

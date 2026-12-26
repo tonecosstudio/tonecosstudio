@@ -12,7 +12,7 @@
  * migration (supabase/migrations/20261213090000_public_catalog_supabase_cutover.sql):
  *
  *   RPC public_catalog_sitemap_slugs  slug of every published model
- *   RPC public_catalog_grouped_page    one page of character groups
+ *   RPC public_catalog_browse          one page of character groups
  *                                      (bridge key: normalized name +
  *                                      franchise), each with its
  *                                      representative model — the
@@ -76,7 +76,7 @@
  *                              representative model's slug — the same
  *                              anchor the SPA page itself uses — so the
  *                              emitted URL is the representative's slug
- *                              read from the grouped RPC, never a
+ *                              read from the showcase RPC, never a
  *                              fabricated character slug.
  *
  * The models table has NO updated_at column (verified against the
@@ -103,10 +103,9 @@ import { writeFile } from "node:fs/promises";
 
 const PAGE_SIZE = 1000;
 const CHUNK_SIZE = 20000;
-// The grouped RPC clamps p_limit to [1, 60] (see the migration that
-// created public_catalog_grouped_page), so the character sweep pages
-// at the clamp.
-const GROUPED_PAGE_SIZE = 60;
+// The showcase RPC clamps p_limit to [1, 60], so the character sweep pages at
+// the clamp.
+const BROWSE_PAGE_SIZE = 60;
 
 // O banco grátis às vezes corta uma leitura pesada por tempo. Só esse tipo de
 // falha passageira é repetido; resposta errada continua derrubando o build.
@@ -272,10 +271,8 @@ async function readAllValues(read, fetcher, resource, extraParams, order) {
   return values;
 }
 
-async function readGroupedPage(read, fetcher, cursor) {
-  const body = { p_limit: GROUPED_PAGE_SIZE };
-  if (cursor !== null) body.p_cursor = cursor;
-  const response = await fetchWithRetry(fetcher, read.base + "/rest/v1/rpc/public_catalog_grouped_page", {
+async function readBrowsePage(read, fetcher, offset) {
+  const response = await fetchWithRetry(fetcher, read.base + "/rest/v1/rpc/public_catalog_browse", {
     method: "POST",
     headers: {
       Accept: "application/json",
@@ -283,80 +280,53 @@ async function readGroupedPage(read, fetcher, cursor) {
       apikey: read.publishableKey,
       Authorization: `Bearer ${read.publishableKey}`,
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ p_sort: "az", p_limit: BROWSE_PAGE_SIZE, p_offset: offset }),
   });
   if (!response.ok) {
     const text = await response.text().catch(() => "");
     throw new Error(
-      "Catalog sitemap: public read of rpc/public_catalog_grouped_page failed with HTTP " +
+      "Catalog sitemap: public read of rpc/public_catalog_browse failed with HTTP " +
         response.status +
         (text ? " — " + text.slice(0, 200) : ""),
     );
   }
   const data = await response.json();
-  if (
-    !data ||
-    typeof data !== "object" ||
-    Array.isArray(data) ||
-    "__status" in data ||
-    !Array.isArray(data.items)
-  ) {
-    throw new Error(
-      "Catalog sitemap: public read of rpc/public_catalog_grouped_page returned an unexpected payload",
-    );
+  if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.items)) {
+    throw new Error("Catalog sitemap: public read of rpc/public_catalog_browse returned an unexpected payload");
   }
   return data;
 }
 
 /**
- * Sweeps every character group through the grouped RPC (cursor pages
- * of GROUPED_PAGE_SIZE, the RPC's own clamp) and collects each group's
+ * Sweeps every character group through the showcase RPC (offset pages of
+ * BROWSE_PAGE_SIZE, the RPC's own clamp) and collects each group's
  * representative slug — the anchor of the /modelos/personagem/<slug>
- * route. Same fail-closed discipline as the table legs: the RPC's
- * reported totalGroups is the exact count and any gap, drift, repeat
- * or duplicate throws. The reported totalModels is returned with the
- * slugs so the caller can cross-check it against the models leg: both
- * describe the same published universe, so a disagreement means one of
- * the reads is inconsistent and the build must fail rather than emit a
- * sitemap that contradicts itself.
+ * route. Same fail-closed discipline as the table legs: the RPC's reported
+ * total_groups is the exact count and any gap, drift or duplicate throws.
+ * total_models is returned with the slugs so the caller can cross-check it
+ * against the models leg: both describe the same published universe.
  */
 async function readAllCharacterSlugs(read, fetcher) {
   const slugs = [];
   const seen = new Set();
-  const seenCursors = new Set();
   let totalGroups = null;
   let totalModels = null;
-  let cursor = null;
-  for (;;) {
-    const page = await readGroupedPage(read, fetcher, cursor);
+  do {
+    const page = await readBrowsePage(read, fetcher, slugs.length);
     if (
-      !Number.isInteger(page.totalGroups) ||
-      page.totalGroups < 0 ||
-      !Number.isInteger(page.totalModels) ||
-      page.totalModels < 0
+      !Number.isInteger(page.total_groups) ||
+      page.total_groups < 0 ||
+      !Number.isInteger(page.total_models) ||
+      page.total_models < 0
     ) {
-      throw new Error(
-        "Catalog sitemap: grouped read returned no exact totals (totalGroups: " +
-          page.totalGroups +
-          ", totalModels: " +
-          page.totalModels +
-          ")",
-      );
+      throw new Error("Catalog sitemap: showcase read returned no exact totals");
     }
     if (totalGroups === null) {
-      totalGroups = page.totalGroups;
-      totalModels = page.totalModels;
-    } else if (page.totalGroups !== totalGroups || page.totalModels !== totalModels) {
+      totalGroups = page.total_groups;
+      totalModels = page.total_models;
+    } else if (page.total_groups !== totalGroups || page.total_models !== totalModels) {
       throw new Error(
-        "Catalog sitemap: grouped totals changed during the read (" +
-          totalGroups +
-          "/" +
-          totalModels +
-          " -> " +
-          page.totalGroups +
-          "/" +
-          page.totalModels +
-          ")",
+        `Catalog sitemap: showcase totals changed during the read (${totalGroups}/${totalModels} -> ${page.total_groups}/${page.total_models})`,
       );
     }
     for (const item of page.items) {
@@ -365,42 +335,22 @@ async function readAllCharacterSlugs(read, fetcher) {
         throw new Error("Catalog sitemap: character group without a representative slug");
       }
       if (seen.has(value)) {
-        throw new Error("Catalog sitemap: duplicate representative slug " + value + " in the grouped read");
+        throw new Error("Catalog sitemap: duplicate representative slug " + value + " in the showcase read");
       }
       seen.add(value);
       slugs.push(value);
     }
-    if (page.nextCursor === null || page.nextCursor === undefined) break;
-    if (typeof page.nextCursor !== "string" || page.nextCursor === "") {
-      throw new Error("Catalog sitemap: grouped read returned an invalid next cursor");
-    }
-    if (page.items.length === 0) {
-      throw new Error(
-        "Catalog sitemap: grouped read stopped at " + slugs.length + " of " + totalGroups + " groups",
-      );
-    }
-    if (slugs.length >= totalGroups) {
-      throw new Error(
-        "Catalog sitemap: grouped read promised more pages after the reported total of " +
-          totalGroups +
-          " groups was collected",
-      );
-    }
-    if (seenCursors.has(page.nextCursor)) {
-      throw new Error("Catalog sitemap: grouped read repeated a cursor");
-    }
-    seenCursors.add(page.nextCursor);
-    cursor = page.nextCursor;
-  }
+    if (page.items.length === 0) break;
+  } while (slugs.length < totalGroups);
   if (slugs.length !== totalGroups) {
     throw new Error(
       "Catalog sitemap: collected " +
         slugs.length +
-        " character groups but the grouped read reports " +
+        " character groups but the showcase read reports " +
         totalGroups,
     );
   }
-  return { slugs, totalGroups, totalModels };
+  return { slugs, totalModels };
 }
 
 export async function generateCatalogSitemap({
@@ -426,10 +376,10 @@ export async function generateCatalogSitemap({
   if (modelSlugs.length === 0) {
     throw new Error("Catalog sitemap: the public catalog read returned no models");
   }
-  // Character groups, through the grouped RPC: the character pages are
+  // Character groups, through the showcase RPC: the character pages are
   // public, linked from /modelos and carry their own canonical, so they
   // belong in the sitemap with the same exactness as the models. The
-  // grouped read's totalModels must agree with the models leg — both
+  // showcase read's total_models must agree with the models leg — both
   // count the same published universe.
   const characters = await readAllCharacterSlugs(read, fetcher);
   if (characters.slugs.length === 0) {
@@ -437,7 +387,7 @@ export async function generateCatalogSitemap({
   }
   if (characters.totalModels !== modelSlugs.length) {
     throw new Error(
-      "Catalog sitemap: grouped read reports " +
+      "Catalog sitemap: showcase read reports " +
         characters.totalModels +
         " published models but the models leg collected " +
         modelSlugs.length,

@@ -1,11 +1,19 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   Link,
+  Navigate,
   useNavigate,
   useParams,
   useSearchParams,
 } from "react-router-dom";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  SeriesPicker,
+  SeriesRail,
+  TypeFilter,
+  useChosenInView,
+  useSeries,
+} from "@/components/home-rank/CatalogFilters";
 import { ModelCard } from "@/components/home-rank/ModelCard";
 import { PageTop } from "@/components/home-rank/PageTop";
 import { RankChrome } from "@/components/home-rank/RankChrome";
@@ -16,80 +24,34 @@ import {
   homeRankModelPath,
   PUBLIC_ROUTES,
 } from "@/config/routes";
-import {
-  nextCatalogCursor,
-  useCatalogGateway,
-} from "@/hooks/useCatalogGateway";
+import { useCatalogGateway } from "@/hooks/useCatalogGateway";
 import { useCatalogUniverses } from "@/hooks/useCatalogUniverses";
 import { takeCatalogModelsPrefetch } from "@/services/catalog/prefetch-catalog-models";
 import {
+  MIN_BROWSE_SEARCH,
+  isPieceType,
+  PIECE_TYPES,
   validCatalogSlug,
-  type PublicCatalogCharacterGroup,
+  type CatalogSort,
+  type PieceType,
 } from "@/services/catalog/public-catalog-gateway";
 
 /** O mesmo lote que o preload de `/modelos` pede. */
 const PAGE_SIZE = 36;
-const MIN_SEARCH = 3;
-const MAX_FRANCHISES = 24;
 const UNIVERSE_RANKS = ["A", "C", "B", "D", "E"] as const;
 const number = new Intl.NumberFormat("pt-BR");
 const slugParam = (value: string | null | undefined) =>
   value && validCatalogSlug(value) ? value : "";
+/** Categorias que viraram formato: o endereço antigo leva ao recorte certo. */
+const MOVED_CATEGORIES: Record<string, PieceType> = { chibis: "chibi" };
 
-type Gateway = NonNullable<ReturnType<typeof useCatalogGateway>>;
-type Filters = NonNullable<Parameters<Gateway["listGroupedPage"]>[0]>;
-type GroupsPage = {
-  items: PublicCatalogCharacterGroup[];
-  nextCursor: string | null;
-  totals: { groups: number; models: number } | null;
+type Next = {
+  q?: string;
+  category?: string;
+  franchise?: string;
+  tipo?: string;
+  ordem?: string;
 };
-
-const PLAIN = "plain:";
-
-/**
- * Um card por personagem. O agrupamento depende de uma função recente do
- * banco; onde ela ainda não existe, a lista cai para um card por modelo. O
- * cursor das duas listas é diferente, por isso o da lista simples é marcado.
- */
-async function loadGroups(
-  gateway: Gateway,
-  filters: Filters,
-  signal: AbortSignal,
-): Promise<GroupsPage> {
-  if (!filters.cursor?.startsWith(PLAIN)) {
-    try {
-      const first =
-        !filters.cursor &&
-        !filters.search &&
-        !filters.category &&
-        !filters.franchise;
-      const page = await ((first ? takeCatalogModelsPrefetch() : null) ??
-        gateway.listGroupedPage(filters, signal));
-      return {
-        items: page.items,
-        nextCursor: page.nextCursor,
-        totals: { groups: page.totalGroups, models: page.totalModels },
-      };
-    } catch (error) {
-      if (signal.aborted || filters.cursor) throw error;
-    }
-  }
-  const page = await gateway.listPage(
-    { ...filters, cursor: filters.cursor?.slice(PLAIN.length) },
-    signal,
-  );
-  return {
-    items: page.items.map((model) => ({
-      normalizedName: model.id,
-      franchiseSlug: model.franchiseSlug,
-      modelCount: 1,
-      imageCount: model.imageCount,
-      representative: model,
-    })),
-    nextCursor: page.nextCursor && PLAIN + page.nextCursor,
-    totals: null,
-  };
-}
 
 export default function RankCatalogPage() {
   const [params] = useSearchParams();
@@ -98,62 +60,80 @@ export default function RankCatalogPage() {
   const search = (params.get("q") ?? "").trim().slice(0, 80);
   const category = slugParam(path.category ?? params.get("category"));
   const franchise = slugParam(path.franchise ?? params.get("franchise"));
+  const typeParam = params.get("tipo") ?? "";
+  const type = isPieceType(typeParam) ? typeParam : "";
+  const sort: CatalogSort = params.get("ordem") === "az" ? "az" : "popular";
   const [text, setText] = useState(search);
   const [hint, setHint] = useState("");
   useEffect(() => setText(search), [search]);
 
   const gateway = useCatalogGateway();
-  const searchable = search.length === 0 || search.length >= MIN_SEARCH;
+  const searchable = search.length === 0 || search.length >= MIN_BROWSE_SEARCH;
   const categories = useCatalogUniverses();
-  const franchises = useQuery({
-    queryKey: ["home-rank-franchises", category],
-    queryFn: ({ signal }) =>
-      gateway!.listFranchises({ category, limit: MAX_FRANCHISES }, signal),
-    enabled: gateway !== null && category !== "",
-    retry: false,
-    staleTime: 15 * 60_000,
-  });
+  const series = useSeries(category);
+  const tabs = useChosenInView<HTMLElement>(
+    `${category}/${categories.data?.length ?? 0}`,
+  );
+  const plain =
+    !search && !category && !franchise && !type && sort === "popular";
   const groups = useInfiniteQuery({
-    queryKey: ["home-rank-catalog", search, category, franchise],
-    initialPageParam: "",
+    queryKey: ["home-rank-catalog", search, category, franchise, type, sort],
+    initialPageParam: 0,
     queryFn: ({ pageParam, signal }) =>
-      loadGroups(
-        gateway!,
+      (plain && pageParam === 0 ? takeCatalogModelsPrefetch() : null) ??
+      gateway!.browse(
         {
           search: search || undefined,
           category: category || undefined,
           franchise: franchise || undefined,
+          type: type || undefined,
+          sort,
           limit: PAGE_SIZE,
-          cursor: pageParam || undefined,
+          offset: pageParam,
         },
         signal,
       ),
-    getNextPageParam: nextCatalogCursor,
+    getNextPageParam: (page) => page.nextOffset,
     enabled: gateway !== null && searchable,
-    retry: false,
+    // O banco grátis pode demorar na primeira leitura; a segunda costuma vir.
+    retry: 1,
     staleTime: 60_000,
   });
 
-  const rows = groups.data?.pages.flatMap((page) => page.items) ?? [];
-  const totals = groups.data?.pages[0]?.totals;
-  const categoryLabel = categories.data?.find(
-    (item) => item.id === category,
-  )?.label;
+  const moved = MOVED_CATEGORIES[category];
+  if (moved) {
+    return <Navigate replace to={homeRankCatalogPath({ tipo: moved })} />;
+  }
+
+  // O preload e a página podem trazer a mesma peça na virada; fica a primeira.
+  const seen = new Set<string>();
+  const rows = (groups.data?.pages.flatMap((page) => page.items) ?? []).filter(
+    ({ representative: { id } }) => !seen.has(id) && seen.add(id),
+  );
+  const first = groups.data?.pages[0];
+  const sorted = categories.data ?? [];
+  const categoryLabel = sorted.find((item) => item.id === category)?.label;
   const franchiseLabel = franchise
-    ? (franchises.data?.items.find((item) => item.id === franchise)?.label ??
+    ? (series.data?.find((item) => item.id === franchise)?.label ??
       rows[0]?.representative.franchise)
     : undefined;
 
-  const sorted = categories.data ?? [];
-  const go = (next: { q?: string; category?: string; franchise?: string }) => {
-    const values = { q: search, category, franchise, ...next };
-    navigate(homeRankCatalogPath(values));
-  };
+  const go = (next: Next) =>
+    navigate(
+      homeRankCatalogPath({
+        q: search,
+        category,
+        franchise,
+        tipo: type,
+        ordem: sort === "az" ? "az" : "",
+        ...next,
+      }),
+    );
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const query = text.trim();
-    if (query.length > 0 && query.length < MIN_SEARCH) {
-      setHint(`Escreva pelo menos ${MIN_SEARCH} letras.`);
+    if (query.length > 0 && query.length < MIN_BROWSE_SEARCH) {
+      setHint(`Escreva pelo menos ${MIN_BROWSE_SEARCH} letras.`);
       return;
     }
     setHint("");
@@ -164,17 +144,29 @@ export default function RankCatalogPage() {
   const position = sorted.findIndex((item) => item.id === category);
   const rank =
     position < 0 ? "S" : UNIVERSE_RANKS[position % UNIVERSE_RANKS.length];
+  const place = franchiseLabel ?? categoryLabel;
   const title = search
     ? `Resultados para “${search}”`
-    : (franchiseLabel ?? categoryLabel ?? "Catálogo");
+    : place
+      ? type
+        ? `${PIECE_TYPES[type]} de ${place}`
+        : place
+      : type
+        ? PIECE_TYPES[type]
+        : "Catálogo";
+  const filtered = Boolean(search || category || franchise || type);
 
   return (
     <RankChrome
       rank={rank}
       title={title}
       url={homeRankCatalogPath({ category, franchise })}
-      noindex={search !== ""}
-      description="Busque entre milhares de modelos de anime, games e quadrinhos e peça o orçamento da sua estatueta."
+      noindex={search !== "" || type !== "" || sort === "az"}
+      description={
+        place
+          ? `Estatuetas de ${place} impressas sob encomenda e pintadas à mão. Escolha o personagem e peça o orçamento.`
+          : "Busque entre milhares de modelos de anime, games e quadrinhos e peça o orçamento da sua estatueta."
+      }
     >
       <PageTop title={title} figure={rank} className="hr-catalog-top">
         <form className="hr-search" role="search" onSubmit={submit}>
@@ -200,7 +192,7 @@ export default function RankCatalogPage() {
 
       <section className="hr-section hr-catalog" aria-label="Modelos">
         <div className="hr-wrap">
-          <nav className="hr-tabs" aria-label="Universos">
+          <nav ref={tabs} className="hr-tabs" aria-label="Universos">
             <button
               type="button"
               aria-pressed={!category}
@@ -219,42 +211,62 @@ export default function RankCatalogPage() {
               </button>
             ))}
           </nav>
-          {category && (franchises.data?.items.length ?? 0) > 1 && (
-            <label className="hr-franchise">
-              Série ou jogo
-              <select
-                value={franchise}
-                onChange={(event) => go({ franchise: event.target.value })}
-              >
-                <option value="">Todos</option>
-                {franchise &&
-                  !franchises.data?.items.some(
-                    (item) => item.id === franchise,
-                  ) && (
-                    <option value={franchise}>
-                      {franchiseLabel ?? franchise}
-                    </option>
-                  )}
-                {franchises.data?.items.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label} ({number.format(item.count)})
-                  </option>
-                ))}
-              </select>
-            </label>
+          {!franchise && !search && !type && series.data && (
+            <SeriesRail series={series.data} />
           )}
 
-          <p className="hr-count" role="status">
-            {!searchable
-              ? `Escreva pelo menos ${MIN_SEARCH} letras para buscar.`
-              : gateway === null || groups.isError
-                ? ""
-                : groups.isPending
-                  ? "Buscando modelos…"
-                  : totals && totals.models > 0
-                    ? `${number.format(totals.models)} ${totals.models === 1 ? "modelo" : "modelos"} de ${number.format(totals.groups)} ${totals.groups === 1 ? "personagem" : "personagens"}`
-                    : ""}
-          </p>
+          <div className="hr-filters">
+            {series.data && series.data.length > 1 && (
+              <SeriesPicker
+                series={series.data}
+                value={franchise}
+                label={franchiseLabel}
+                onChange={(item) =>
+                  go(
+                    item
+                      ? { category: item.category, franchise: item.id }
+                      : { franchise: "" },
+                  )
+                }
+              />
+            )}
+            <label className="hr-sort">
+              <span>Ordem</span>
+              <select
+                value={sort}
+                onChange={(event) =>
+                  go({ ordem: event.target.value === "az" ? "az" : "" })
+                }
+              >
+                <option value="popular">Mais versões</option>
+                <option value="az">A a Z</option>
+              </select>
+            </label>
+          </div>
+          <TypeFilter
+            types={first?.types ?? {}}
+            value={type}
+            onChange={(tipo) => go({ tipo })}
+          />
+
+          <div className="hr-count">
+            <p role="status">
+              {!searchable
+                ? `Escreva pelo menos ${MIN_BROWSE_SEARCH} letras para buscar.`
+                : gateway === null || groups.isError
+                  ? ""
+                  : groups.isPending
+                    ? "Buscando peças…"
+                    : first && first.totalModels > 0
+                      ? `${number.format(first.totalModels)} ${first.totalModels === 1 ? "peça" : "peças"} de ${number.format(first.totalGroups)} ${first.totalGroups === 1 ? "personagem" : "personagens"}`
+                      : ""}
+            </p>
+            {filtered && (
+              <Link className="hr-link" to={PUBLIC_ROUTES.homeRankCatalog}>
+                Limpar filtros
+              </Link>
+            )}
+          </div>
 
           {gateway === null || (groups.isError && rows.length === 0) ? (
             <div className="hr-empty" role="alert">
@@ -294,7 +306,7 @@ export default function RankCatalogPage() {
                 const model = group.representative;
                 return (
                   <ModelCard
-                    key={`${group.franchiseSlug}/${group.normalizedName}`}
+                    key={model.id}
                     model={model}
                     versions={group.modelCount}
                     to={

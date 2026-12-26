@@ -2,8 +2,15 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
-import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
-import { ChooseButton, ModelCard } from "@/components/home-rank/ModelCard";
+import {
+  catalogCharacterName,
+  catalogModelDisplayName,
+} from "@/components/catalog/CatalogTaxonomy";
+import {
+  ChooseButton,
+  ModelCard,
+  TYPE_TAG,
+} from "@/components/home-rank/ModelCard";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { ModelCollections } from "@/components/home-rank/ModelCollections";
 import { SizeTool } from "@/components/home-rank/SizeTool";
@@ -120,10 +127,18 @@ export default function RankModelPage() {
   });
   const model = query.data;
   const versions = useQuery({
-    queryKey: ["home-rank-other-versions", model?.name, model?.franchiseSlug],
+    queryKey: [
+      "home-rank-other-versions",
+      model?.characterName,
+      model?.franchiseSlug,
+    ],
     queryFn: ({ signal }) =>
       gateway!.listCharacterModels(
-        { name: model!.name, franchiseSlug: model!.franchiseSlug, limit: 5 },
+        {
+          name: catalogCharacterName(model!),
+          franchiseSlug: model!.franchiseSlug,
+          limit: 5,
+        },
         signal,
       ),
     enabled: model !== undefined,
@@ -136,14 +151,16 @@ export default function RankModelPage() {
   const siblings = useQuery({
     queryKey: ["home-rank-same-franchise", model?.franchiseSlug],
     queryFn: ({ signal }) =>
-      gateway!.listPage({ franchise: model!.franchiseSlug, limit: 12 }, signal),
+      gateway!.browse({ franchise: model!.franchiseSlug, limit: 8 }, signal),
     enabled: model !== undefined && versions.isSuccess && others.length === 0,
     retry: false,
     staleTime: 60_000,
   });
   const related = (siblings.data?.items ?? [])
-    .filter((item) => item.id !== model?.id)
+    .filter((group) => group.representative.id !== model?.id)
     .slice(0, 4);
+  const character = model ? catalogCharacterName(model) : "";
+  const total = versions.data?.totalModels ?? 0;
   const restricted =
     query.error instanceof Error &&
     query.error.message === "catalog_model_media_restricted";
@@ -184,9 +201,27 @@ export default function RankModelPage() {
                   >
                     {model.franchise}
                   </Link>
+                  {total > 1 && (
+                    <>
+                      {", "}
+                      <Link
+                        className="hr-link"
+                        to={homeRankCharacterPath(model.slug)}
+                      >
+                        {`${total} versões de ${character}`}
+                      </Link>
+                    </>
+                  )}
                 </p>
                 {model.description && <p>{model.description}</p>}
                 <dl className="hr-summary">
+                  <div>
+                    <dt>Formato</dt>
+                    <dd>
+                      {(model.pieceType && TYPE_TAG[model.pieceType]) ??
+                        "Estatueta"}
+                    </dd>
+                  </div>
                   <div>
                     <dt>Tamanho</dt>
                     <dd>Por escala ou por altura, você escolhe</dd>
@@ -249,7 +284,7 @@ export default function RankModelPage() {
         <section className="hr-section" aria-labelledby="hr-others">
           <div className="hr-wrap">
             <div className="hr-head">
-              <h2 id="hr-others">Outras versões</h2>
+              <h2 id="hr-others">Outras versões de {character}</h2>
               <Link className="hr-link" to={homeRankCharacterPath(model.slug)}>
                 Ver todas
               </Link>
@@ -283,11 +318,16 @@ export default function RankModelPage() {
               </Link>
             </div>
             <ul className="hr-models">
-              {related.map((item) => (
+              {related.map(({ representative: item, modelCount }) => (
                 <ModelCard
                   key={item.id}
                   model={item}
-                  to={homeRankModelPath(item.slug)}
+                  versions={modelCount}
+                  to={
+                    modelCount > 1
+                      ? homeRankCharacterPath(item.slug)
+                      : homeRankModelPath(item.slug)
+                  }
                   mediaUrl={gateway.mediaUrl}
                 />
               ))}

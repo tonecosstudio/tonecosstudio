@@ -168,3 +168,32 @@ chave Pix da Tonart com comprovante continua valendo como segunda opção.
   `attention`, aparece no pedido e avisa a equipe por e-mail. Nada é devolvido
   sozinho.
 - **Limites:** a Stripe não parcela no Brasil. Coleções ainda não cobram pelo site.
+
+## Catálogo organizado (26/12/2026)
+
+Três migrações, nesta ordem:
+
+1. `20261226050000_tonart_catalog_adult_hidden.sql` tira do site as 1.230 peças
+   marcadas como conteúdo adulto. Elas ficam em Painel, Catálogo, Ocultos, com
+   o motivo gravado, e podem voltar de lá.
+2. `20261226060000_tonart_catalog_organized.sql` arruma nomes, séries e
+   categorias e cria a leitura nova da loja.
+3. `20261226070000_tonart_catalog_grouped_page_gone.sql` apaga a leitura antiga.
+   Só depois de a versão nova do site estar no ar.
+
+O que vale agora:
+
+- Cada peça tem `character_name` (o personagem da ficha) e `piece_type`:
+  estatueta, busto, diorama, chibi ou objeto. Chibi, miniatura e acessório
+  deixaram de ser categoria e viraram formato.
+- Cada série fica em uma categoria só. São 12 categorias.
+- As regras rodam no gatilho da tabela, então peça nova já entra arrumada. As
+  exceções escritas à mão ficam em `private_api`: `public_catalog_name_fixes`,
+  `public_catalog_character_aliases`, `public_catalog_series` e
+  `public_catalog_category_names`.
+- Depois de uma carga, `public_catalog_rebuild()` refaz séries, contagens e
+  capas. O script de carga já chama.
+- A loja, a busca e o mapa do site leem tudo por `public_catalog_browse`:
+  categoria, série, formato, busca e ordem em uma chamada, um card por
+  personagem.
+- Os valores de antes estão em `private_api.public_catalog_before_organizing`.

@@ -223,7 +223,7 @@ export function CatalogDesk() {
   const franchises = useQuery({
     queryKey: ["desk-franchises", category],
     queryFn: ({ signal }) =>
-      gateway!.listFranchises({ category, limit: 100 }, signal),
+      gateway!.listFranchises({ category, limit: 1500 }, signal),
     enabled: gateway !== null && category !== "",
     retry: false,
   });

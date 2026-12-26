@@ -24,7 +24,7 @@ function pageResponse(rows, total) {
 // Stub PostgREST: models only exist behind the sitemap slugs RPC (the
 // direct table read is revoked); categories still come from the table;
 // collections come from the public collections table (RLS public read);
-// character groups come from the grouped RPC (POST, cursor pages), each
+// character groups come from the showcase RPC (POST, offset pages), each
 // model row standing as its own group's representative by default.
 function stubFetcher({
   modelRows,
@@ -32,12 +32,12 @@ function stubFetcher({
   requested,
   collectionRows = [{ slug: "akatsuki" }],
   collectionTotal = 1,
-  groupedItems = null,
-  groupedTotalGroups = null,
-  groupedTotalModels = null,
+  groupItems = null,
+  groupTotalGroups = null,
+  groupTotalModels = null,
 }) {
   const items =
-    groupedItems ??
+    groupItems ??
     modelRows.map((row) => ({
       name: row.slug,
       franchise_slug: "franquia",
@@ -50,14 +50,13 @@ function stubFetcher({
       const offset = Number(parsed.searchParams.get("offset") || "0");
       return pageResponse(offset === 0 ? modelRows : [], modelTotal);
     }
-    if (parsed.pathname.endsWith("/rest/v1/rpc/public_catalog_grouped_page")) {
+    if (parsed.pathname.endsWith("/rest/v1/rpc/public_catalog_browse")) {
       assert.equal(options?.method, "POST");
       return new Response(
         JSON.stringify({
-          items,
-          nextCursor: null,
-          totalGroups: groupedTotalGroups ?? items.length,
-          totalModels: groupedTotalModels ?? modelTotal,
+          items: JSON.parse(options.body).p_offset === 0 ? items : [],
+          total_groups: groupTotalGroups ?? items.length,
+          total_models: groupTotalModels ?? modelTotal,
         }),
         { status: 200, headers: { "content-type": "application/json" } },
       );
@@ -160,7 +159,7 @@ test("zero active collections generates the sitemap without the collections chil
   });
 });
 
-test("character groups are swept through the grouped RPC into sitemap-personagens", async () => {
+test("character groups are swept through the showcase RPC into sitemap-personagens", async () => {
   const requested = [];
   const fetcher = stubFetcher({
     modelRows: [{ slug: "modelo-a" }, { slug: "modelo-b" }],
@@ -194,44 +193,42 @@ test("character groups are swept through the grouped RPC into sitemap-personagen
     assert.match(index, /sitemap-personagens-0001\.xml/);
   });
   assert.ok(
-    requested.some((u) => u.includes("/rest/v1/rpc/public_catalog_grouped_page")),
-    "expected a sweep of the grouped RPC",
+    requested.some((u) => u.includes("/rest/v1/rpc/public_catalog_browse")),
+    "expected a sweep of the showcase RPC",
   );
 });
 
-test("the grouped sweep follows cursors until the reported total is collected", async () => {
+test("the showcase sweep follows offsets until the reported total is collected", async () => {
   const requested = [];
   const base = stubFetcher({
     modelRows: [{ slug: "modelo-a" }, { slug: "modelo-b" }, { slug: "modelo-c" }],
     modelTotal: 3,
     requested,
-    groupedItems: [],
+    groupItems: [],
   });
   const pages = {
-    "": {
+    0: {
       items: [
         { representative: { slug: "rep-a" } },
         { representative: { slug: "rep-b" } },
       ],
-      nextCursor: "cursor-1",
-      totalGroups: 3,
-      totalModels: 3,
+      total_groups: 3,
+      total_models: 3,
     },
-    "cursor-1": {
+    2: {
       items: [{ representative: { slug: "rep-c" } }],
-      nextCursor: null,
-      totalGroups: 3,
-      totalModels: 3,
+      total_groups: 3,
+      total_models: 3,
     },
   };
   const fetcher = async (url, options) => {
     const parsed = new URL(url);
-    if (parsed.pathname.endsWith("/rest/v1/rpc/public_catalog_grouped_page")) {
+    if (parsed.pathname.endsWith("/rest/v1/rpc/public_catalog_browse")) {
       requested.push(parsed.pathname);
       const body = JSON.parse(options.body);
       assert.equal(body.p_limit, 60);
-      const page = pages[body.p_cursor ?? ""];
-      assert.ok(page, "unexpected cursor: " + body.p_cursor);
+      const page = pages[body.p_offset];
+      assert.ok(page, "unexpected offset: " + body.p_offset);
       return new Response(JSON.stringify(page), {
         status: 200,
         headers: { "content-type": "application/json" },
@@ -265,7 +262,7 @@ test("a grouped total above the collected groups fails closed", async () => {
     modelRows: [{ slug: "modelo-a" }, { slug: "modelo-b" }],
     modelTotal: 2,
     requested,
-    groupedTotalGroups: 5,
+    groupTotalGroups: 5,
   });
   await withDist(async (dist) => {
     await assert.rejects(
@@ -278,7 +275,7 @@ test("a grouped total above the collected groups fails closed", async () => {
           fetcher,
           now: new Date("2026-12-22T00:00:00Z"),
         }),
-      /collected 2 character groups but the grouped read reports 5/,
+      /collected 2 character groups but the showcase read reports 5/,
     );
   });
 });
@@ -289,7 +286,7 @@ test("a grouped totalModels that disagrees with the models leg fails closed", as
     modelRows: [{ slug: "modelo-a" }, { slug: "modelo-b" }],
     modelTotal: 2,
     requested,
-    groupedTotalModels: 3,
+    groupTotalModels: 3,
   });
   await withDist(async (dist) => {
     await assert.rejects(
@@ -302,18 +299,18 @@ test("a grouped totalModels that disagrees with the models leg fails closed", as
           fetcher,
           now: new Date("2026-12-22T00:00:00Z"),
         }),
-      /grouped read reports 3 published models but the models leg collected 2/,
+      /showcase read reports 3 published models but the models leg collected 2/,
     );
   });
 });
 
-test("a duplicate representative slug in the grouped read fails closed", async () => {
+test("a duplicate representative slug in the showcase read fails closed", async () => {
   const requested = [];
   const fetcher = stubFetcher({
     modelRows: [{ slug: "modelo-a" }, { slug: "modelo-b" }],
     modelTotal: 2,
     requested,
-    groupedItems: [
+    groupItems: [
       { representative: { slug: "rep-a" } },
       { representative: { slug: "rep-a" } },
     ],
@@ -340,8 +337,8 @@ test("zero character groups fails closed", async () => {
     modelRows: [{ slug: "modelo-a" }],
     modelTotal: 1,
     requested,
-    groupedItems: [],
-    groupedTotalGroups: 0,
+    groupItems: [],
+    groupTotalGroups: 0,
   });
   await withDist(async (dist) => {
     await assert.rejects(
