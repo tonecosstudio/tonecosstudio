@@ -1,0 +1,206 @@
+// Pagamento pelo site. Três portas:
+// - cliente: abre a página de pagamento da Stripe e confere na volta;
+// - Stripe: avisa que algo mudou. O aviso não vale nada sozinho: a função
+//   pergunta à Stripe pela sessão antes de registrar, então aviso falso não paga nada;
+// - equipe: liga e desliga.
+// Valor, taxa e etapa vêm do banco. O navegador só diz qual pedido e qual meio.
+
+import { getCorsHeaders, handleOptions } from "../_shared/cors.ts";
+import { checkRateLimit, RATE_LIMITS } from "../_shared/rate-limit.ts";
+import { stripe, StripeError, stripeIsLive, type StripeSession } from "../_shared/stripe.ts";
+import { assertAdmin, errorToStatus, getClaims, getFunctionUrl, getServiceClient } from "../_shared/supabase.ts";
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const SESSION = /^cs_(test|live)_\w{10,200}$/;
+const TYPE_NAME: Record<string, string> = { deposit: "Entrada", final: "Restante", full: "Pagamento" };
+const EVENTS = [
+  "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
+  "checkout.session.async_payment_failed",
+  "checkout.session.expired",
+];
+const siteUrl = () => (Deno.env.get("SITE_URL") ?? "https://tonartstudio.com.br").replace(/\/+$/, "");
+
+/** Erro que o site sabe explicar pelo código. */
+class PaymentError extends Error {
+  constructor(code: string, readonly status = 409) {
+    super(code);
+  }
+}
+
+async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await getServiceClient().rpc(name, args);
+  if (error) {
+    if (/^(PAYMENT|CARD)_[A-Z_]+$/.test(error.message)) throw new PaymentError(error.message);
+    throw new Error(`${name}: ${error.message}`);
+  }
+  return data as T;
+}
+
+/** Pergunta à Stripe como a sessão está e registra. Pode repetir à vontade. */
+async function settle(sessionId: string): Promise<string> {
+  const known = await rpc<string | null>("online_payment_known", { p_session_id: sessionId });
+  if (known === null) return "unknown";
+  if (known === "paid" || known === "attention") return known;
+  const session = await stripe<StripeSession>("GET", `checkout/sessions/${sessionId}`);
+  if (session.payment_status === "paid") {
+    return await rpc<string>("settle_online_payment", {
+      p_session_id: session.id,
+      p_payment_intent: session.payment_intent,
+      p_amount_cents: session.amount_total,
+      p_currency: session.currency,
+      p_livemode: session.livemode,
+    });
+  }
+  if (session.status === "expired") {
+    await rpc("close_online_payment", { p_session_id: session.id, p_status: "expired" });
+    return "expired";
+  }
+  return session.status === "complete" ? "processing" : "open";
+}
+
+async function pay(userId: string, quoteId: string, method: string): Promise<{ url: string } | { status: string }> {
+  const started = await rpc<
+    { id: string | null; url: string | null; type: string; charged: number; title: string; email: string | null; previous: string[] }
+  >("start_online_payment", {
+    p_user_id: userId,
+    p_quote_id: quoteId,
+    p_method: method,
+    p_livemode: stripeIsLive(),
+  });
+  if (started.url) return { url: started.url };
+
+  // Uma cobrança aberta por pedido: fecha a anterior antes de abrir outra.
+  for (const previous of started.previous) {
+    try {
+      await stripe("POST", `checkout/sessions/${previous}/expire`);
+      await rpc("close_online_payment", { p_session_id: previous, p_status: "expired" });
+    } catch (cause) {
+      if (!(cause instanceof StripeError)) throw cause;
+      const status = await settle(previous);
+      if (status === "paid" || status === "attention") return { status };
+      if (status === "processing") throw new PaymentError("PAYMENT_PENDING");
+    }
+  }
+
+  const page = `${siteUrl()}/minha-conta/pedidos/${quoteId}`;
+  const name = `${TYPE_NAME[started.type]}: ${started.title}`;
+  const session = await stripe<StripeSession>("POST", "checkout/sessions", {
+    mode: "payment",
+    locale: "pt-BR",
+    "payment_method_types[0]": method,
+    "line_items[0][quantity]": 1,
+    "line_items[0][price_data][currency]": "brl",
+    "line_items[0][price_data][unit_amount]": Math.round(started.charged * 100),
+    "line_items[0][price_data][product_data][name]": name,
+    client_reference_id: quoteId,
+    "metadata[quote_id]": quoteId,
+    "payment_intent_data[description]": `${name} (pedido ${quoteId.slice(0, 8)})`,
+    "payment_intent_data[metadata][quote_id]": quoteId,
+    ...(started.email ? { customer_email: started.email } : {}),
+    ...(method === "pix" ? { "payment_method_options[pix][expires_after_seconds]": 1800 } : {}),
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    success_url: `${page}?pagamento={CHECKOUT_SESSION_ID}`,
+    cancel_url: page,
+  }, `tonart-${started.id}`);
+  if (!session.url) throw new Error("Stripe session without url");
+  await rpc("open_online_payment", {
+    p_id: started.id,
+    p_session_id: session.id,
+    p_url: session.url,
+    p_expires_at: new Date(session.expires_at * 1000).toISOString(),
+  });
+  return { url: session.url };
+}
+
+/** Liga conferindo a conta, os meios disponíveis e o aviso automático. */
+async function turnOn(userId: string, acceptLive: boolean) {
+  const live = stripeIsLive();
+  if (live && !acceptLive) throw new PaymentError("PAYMENT_CONFIRM_LIVE");
+  const account = await stripe<{ charges_enabled: boolean; settings?: { dashboard?: { display_name?: string } } }>("GET", "account");
+  if (live && !account.charges_enabled) throw new PaymentError("PAYMENT_ACCOUNT_NOT_READY");
+  const configs = await stripe<{ data: Array<{ is_default: boolean; pix?: { available: boolean } }> }>(
+    "GET",
+    "payment_method_configurations",
+    { limit: 20 },
+  );
+  const pix = configs.data.some((config) => config.is_default && config.pix?.available === true);
+  const url = getFunctionUrl("tonart-payments");
+  const hooks = await stripe<{ data: Array<{ url: string; status: string }> }>("GET", "webhook_endpoints", { limit: 100 });
+  if (!hooks.data.some((hook) => hook.url === url && hook.status === "enabled")) {
+    await stripe("POST", "webhook_endpoints", {
+      url,
+      description: "Pedidos da Tonart",
+      ...Object.fromEntries(EVENTS.map((event, index) => [`enabled_events[${index}]`, event])),
+    });
+  }
+  const mode = live ? "live" : "test";
+  await rpc("set_online_payment_mode", { p_mode: mode, p_card: true, p_pix: pix, p_user_id: userId });
+  return { mode, card: true, pix, account: account.settings?.dashboard?.display_name ?? null };
+}
+
+Deno.serve(async (req) => {
+  const preflight = handleOptions(req);
+  if (preflight) return preflight;
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...getCorsHeaders(req), "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  try {
+    const raw = await req.text();
+    if (raw.length > 262_144) return json({ error: "Payload too large" }, 413);
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(raw) ?? {};
+    } catch {
+      return json({ error: "Invalid JSON" }, 400);
+    }
+
+    if (body.object === "event") {
+      const id = (body.data as { object?: { id?: unknown } } | undefined)?.object?.id;
+      if (!EVENTS.includes(String(body.type)) || typeof id !== "string" || !SESSION.test(id)) {
+        return json({ received: true });
+      }
+      const status = await settle(id);
+      if (body.type === "checkout.session.async_payment_failed" && status === "processing") {
+        await rpc("close_online_payment", { p_session_id: id, p_status: "failed" });
+      }
+      return json({ received: true });
+    }
+
+    if (body.action === "on" || body.action === "off") {
+      const { userId } = await assertAdmin(req);
+      const limited = await checkRateLimit(req, "tonart-payments-admin", RATE_LIMITS.ADMIN, userId);
+      if (limited) return limited;
+      if (body.action === "on") return json({ data: await turnOn(userId, body.live === true) });
+      await rpc("set_online_payment_mode", { p_mode: "off", p_card: false, p_pix: false, p_user_id: userId });
+      return json({ data: { mode: "off", card: false, pix: false, account: null } });
+    }
+
+    const { claims } = await getClaims(req);
+    const userId = String(claims.sub);
+    const limited = await checkRateLimit(req, "tonart-payments", RATE_LIMITS.PURCHASE, userId);
+    if (limited) return limited;
+    if (
+      body.action === "pay" && UUID.test(String(body.quoteId)) &&
+      (body.method === "card" || body.method === "pix")
+    ) {
+      return json({ data: await pay(userId, String(body.quoteId), body.method) });
+    }
+    if (body.action === "confirm" && SESSION.test(String(body.sessionId))) {
+      return json({ data: { status: await settle(String(body.sessionId)) } });
+    }
+    return json({ error: "Invalid request" }, 400);
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    if (cause instanceof PaymentError) return json({ error: message }, cause.status);
+    console.error("tonart-payments:", message);
+    if (cause instanceof StripeError) {
+      return json({ error: message.startsWith("STRIPE_KEY") ? message : "STRIPE_UNAVAILABLE" }, 502);
+    }
+    const status = errorToStatus(message);
+    return json({ error: status === 500 ? "PAYMENT_FAILED" : message }, status);
+  }
+});

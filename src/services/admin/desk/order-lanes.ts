@@ -27,6 +27,8 @@ export type DeskOrder = {
   voucherRejection: string | null;
   /** Os dados para pagar a cobrança atual já foram enviados. */
   chargeSent: boolean;
+  /** O cliente já consegue pagar pelo site, sem a equipe mandar nada. */
+  payOnline: boolean;
   responseMessage: string | null;
   offer: TonartExtraOrderSnapshot | null;
   shipping: number | null;

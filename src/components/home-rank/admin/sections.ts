@@ -65,7 +65,8 @@ export const SECTIONS = {
   },
   regras: {
     label: "Regras",
-    intro: "Entrada, Coins, ranks e coleções. Vale para o site inteiro.",
+    intro:
+      "Pagamento, entrada, Coins, ranks e coleções. Vale para o site inteiro.",
     icon: SlidersHorizontal,
     group: "Ajustes",
   },

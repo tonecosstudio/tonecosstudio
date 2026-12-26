@@ -29,6 +29,7 @@ import {
   toSettingValues,
 } from "@/services/collector/collector-settings-service";
 import { Block } from "../account/parts";
+import { OnlinePayments } from "./OnlinePayments";
 import { Fail } from "./parts";
 
 const SWITCHES = [
@@ -236,6 +237,9 @@ export function RulesDesk() {
   );
   return (
     <>
+      <Block title="Pagamento pelo site">
+        <OnlinePayments />
+      </Block>
       <Block title="Entrada para reservar">
         {!tiers ? (
           skeleton

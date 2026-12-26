@@ -41,6 +41,7 @@ import {
 } from "@/services/pricing/deposit-tiers";
 import type { ProductionStage } from "@/types/production";
 import { deskExample } from "./desk-example";
+import { onlinePaymentsLive } from "@/services/payments/online-payment-service";
 import { isDeskExample } from "./example-mode";
 import { chargeOf, discounted, type DeskOrder } from "./order-lanes";
 
@@ -182,6 +183,7 @@ export async function loadDesk(): Promise<DeskOrder[]> {
   const progress = await deskRpc<OrderProgress[]>("admin_order_progress").catch(
     () => [] as OrderProgress[],
   );
+  const payOnline = await onlinePaymentsLive();
   const paymentOf = new Map(payments.map((item) => [item.id, item]));
   const progressOf = new Map(progress.map((item) => [item.quoteId, item]));
   // Pedidos encerrados não gastam consulta: ficam com o nome tirado do endereço.
@@ -226,10 +228,12 @@ export async function loadDesk(): Promise<DeskOrder[]> {
         : null,
       voucherRejection: payment?.payment_voucher_rejection_reason ?? null,
       chargeSent:
-        Boolean(payment?.payment_link_sent_at) &&
-        (!payment?.ready_for_final_payment ||
-          Date.parse(payment.payment_link_sent_at ?? "") >=
-            Date.parse(payment.final_payment_notified_at ?? "")),
+        payOnline ||
+        (Boolean(payment?.payment_link_sent_at) &&
+          (!payment?.ready_for_final_payment ||
+            Date.parse(payment.payment_link_sent_at ?? "") >=
+              Date.parse(payment.final_payment_notified_at ?? ""))),
+      payOnline,
       responseMessage: quote.responseMessage,
       offer: quote.commercialOfferSnapshot,
       shipping: quote.commercialShippingAmountBrl,

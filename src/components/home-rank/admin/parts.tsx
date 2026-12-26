@@ -55,13 +55,17 @@ export function OrderTicket({
     lane === "payment"
       ? order.voucherRejection
         ? "Comprovante recusado"
-        : order.chargeSent
-          ? "Dados enviados"
-          : "Falta enviar o Pix"
+        : order.payOnline
+          ? "Pode pagar pelo site"
+          : order.chargeSent
+            ? "Dados enviados"
+            : "Falta enviar o Pix"
       : lane === "balance"
-        ? order.chargeSent
-          ? "Cobrança enviada"
-          : "Falta enviar o Pix"
+        ? order.payOnline
+          ? "Pode pagar pelo site"
+          : order.chargeSent
+            ? "Cobrança enviada"
+            : "Falta enviar o Pix"
         : (lane === "production" || lane === "ship") && stage
           ? stage.label
           : null;
