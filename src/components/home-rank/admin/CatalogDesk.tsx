@@ -108,6 +108,7 @@ function Row({
               : count(row.imageCount, "foto", "fotos")}
           </span>
           {place && <em>{place}</em>}
+          {hidden && row.hiddenReason && <em>{row.hiddenReason}</em>}
         </div>
       ) : (
         <form className="ad-rename" onSubmit={rename}>

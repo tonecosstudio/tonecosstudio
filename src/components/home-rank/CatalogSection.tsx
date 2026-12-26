@@ -5,6 +5,7 @@ import {
   homeRankCatalogPath,
   homeRankModelPath,
 } from "@/config/routes";
+import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import { useCatalogGateway } from "@/hooks/useCatalogGateway";
 import { useCatalogUniverses } from "@/hooks/useCatalogUniverses";
 import {
@@ -94,6 +95,18 @@ export function CatalogSection() {
                   data-rank={TILE_COLORS[index % TILE_COLORS.length]}
                 >
                   <Link to={homeRankCatalogPath({ category: category.id })}>
+                    <i>
+                      <CanonicalCatalogImage
+                        src={
+                          gateway?.mediaUrl(category.coverStorageKey ?? null) ??
+                          null
+                        }
+                        alt=""
+                        imageClassName="h-full w-full object-cover"
+                        fallbackIcon={<></>}
+                        fallbackLabel=""
+                      />
+                    </i>
                     <span>{category.label}</span>
                     <b>{count.format(category.count)}</b>
                   </Link>
