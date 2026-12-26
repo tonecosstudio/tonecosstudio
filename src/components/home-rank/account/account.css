@@ -1,4 +1,6 @@
 /* Área do cliente. Menu lateral escuro, conteúdo claro, vitrine iluminada. */
+/* Com o menu na lateral, o topo encosta nele em vez de centralizar. */
+.hr:has(.ac) .hr-header .hr-wrap { width: calc(100% - 2 * var(--gutter)); }
 .ac { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); align-items: start; background: linear-gradient(90deg, var(--ink) 16.5rem, transparent 16.5rem); }
 .ac-main { display: grid; gap: clamp(2.5rem, 4vw, 3.75rem); grid-template-columns: minmax(0, 1fr); max-width: 76rem; padding: clamp(1.5rem, 3vw, 2.75rem) clamp(1.25rem, 3.5vw, 3.25rem) 5rem; }
 .ac h2 { max-width: none; font-size: clamp(1.7875rem, 2.6vw, 2.275rem); }
@@ -197,6 +199,8 @@
 .ac-dot::before { content: ""; width: 0.75rem; height: 0.75rem; border: 2px solid var(--paper); border-radius: 50%; background: var(--ink); }
 .ac-dot > span { position: absolute; bottom: 100%; left: 0; display: none; width: max-content; max-width: 14rem; padding: 0.5rem 0.75rem; border-radius: 6px; background: var(--ink); color: #fff; font-size: 0.9375rem; line-height: 1.35; text-align: left; }
 .ac-dot[data-side="left"] > span { right: 0; left: auto; }
+/* O ponto é pequeno no gráfico; o toque pega em volta. */
+.ac-dot::after { content: ""; position: absolute; inset: -0.5rem; }
 .ac-dot b { display: block; }
 .ac-dot:is(:hover, :focus-visible) { z-index: 2; }
 .ac-dot:is(:hover, :focus-visible) > span { display: block; }
@@ -338,6 +342,10 @@
 .hr .ac-saga li b { font-family: inherit; font-size: 1rem; font-weight: 900; line-height: 1.35; }
 .hr .ac-saga li > span { display: flex; align-items: center; gap: 0.25rem; font-size: 0.9375rem; color: inherit; opacity: 1; }
 .hr .ac-saga li:not([data-status="delivered"]) .ac-picture img { filter: grayscale(1) brightness(1.15); }
+@media (max-width: 700px) {
+  .hr .ac-saga ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem 0.5rem; padding: 0; }
+  .hr .ac-saga li > span { font-size: 0.8125rem; }
+}
 
 /* Avisos */
 .ac-notice-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }

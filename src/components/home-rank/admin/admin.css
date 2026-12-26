@@ -78,7 +78,7 @@
 /* Tabelas */
 .ad-table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; border-radius: 14px; background: #fff; text-align: left; }
 .ad-table th { padding: 0.75rem 1rem; background: #dfe4f0; color: var(--ink); font-size: 0.9375rem; font-weight: 700; white-space: nowrap; }
-.ad-table th button { font-weight: 700; }
+.ad-table th button { min-height: 2.25rem; font-weight: 700; }
 .ad-table th button:hover { text-decoration: underline; text-underline-offset: 4px; }
 .ad-table th[aria-sort] button::after { content: ""; display: inline-block; margin-left: 0.5rem; border: 5px solid transparent; border-top-color: currentColor; transform: translateY(2px); }
 .ad-table th[aria-sort="descending"] button::after { border-top-color: transparent; border-bottom-color: currentColor; transform: translateY(-3px); }
@@ -188,6 +188,28 @@
   /* No celular o botão é estreito: fica só o verbo, sem texto cortado. */
   .ad-find-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+/* Tabela vira fichas antes de os nomes quebrarem letra por letra. */
+@media (max-width: 900px) {
+  .ad-table, .ad-table tbody { display: block; background: none; }
+  .ad-table { overflow: visible; }
+  .ad-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ad-table tbody { display: grid; gap: 0.75rem; }
+  .ad-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; padding: 1rem; border-radius: 12px; background: #fff; }
+  .ad-table td { padding: 0; border: 0; }
+  .ad-table td:first-child { grid-column: 1 / -1; }
+  .ad-table td[data-label]::before { content: attr(data-label); display: block; color: var(--soft); font-size: 0.9375rem; font-weight: 500; }
+  .ad-table tbody tr { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .ad-table td { grid-column: span 2; }
+  .ad-customers td:nth-child(2), .ad-customers td:last-child { grid-column: span 3; }
+  .ad-orders td:last-child { grid-column: span 4; }
+  .ad-customers td:last-child { order: 1; }
+  .ad-customers td:nth-child(n + 3):not(:last-child) { order: 2; }
+  .ad-orders td:nth-child(n + 5) { order: -1; }
+  .ad-orders td:first-child { order: -2; }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  .ad-table tbody { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 360px) {
   .ad-find { gap: 0.375rem; padding-inline: 0.625rem; }
 }
@@ -200,23 +222,7 @@
   .ad-segments button { flex: 0 0 8.25rem; }
   .ad-hero { grid-template-columns: minmax(0, 1fr); }
   .ad-hero > b { width: 4.75rem; font-size: 2.5rem; }
-  .ad-table, .ad-table tbody { display: block; background: none; }
-  .ad-table { overflow: visible; }
-  .ad-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .ad-table tbody { display: grid; gap: 0.75rem; }
-  .ad-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; padding: 1rem; border-radius: 12px; background: #fff; }
-  .ad-table td { padding: 0; border: 0; }
-  .ad-table td:first-child { grid-column: 1 / -1; }
-  .ad-table td[data-label]::before { content: attr(data-label); display: block; color: var(--soft); font-size: 0.9375rem; font-weight: 500; }
   .ad-bars { height: 11rem; }
-  .ad-table tbody tr { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .ad-table td { grid-column: span 2; }
-  .ad-customers td:nth-child(2), .ad-customers td:last-child { grid-column: span 3; }
-  .ad-orders td:last-child { grid-column: span 4; }
-  .ad-customers td:last-child { order: 1; }
-  .ad-customers td:nth-child(n + 3):not(:last-child) { order: 2; }
-  .ad-orders td:nth-child(n + 5) { order: -1; }
-  .ad-orders td:first-child { order: -2; }
   .ad-path { display: flex; align-items: center; }
   .ad-path li { flex: 1; min-width: 0.5rem; height: 0.625rem; padding: 0; overflow: hidden; border-radius: 3px; font-size: 0; }
   .ad-path li[data-state="now"] { flex: none; height: auto; padding: 0.5rem 0.875rem; border-radius: 6px; font-size: 0.9375rem; }
