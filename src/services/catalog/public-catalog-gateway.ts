@@ -107,6 +107,7 @@ export const PIECE_TYPES = {
   busto: "Bustos",
   diorama: "Dioramas",
   chibi: "Chibis",
+  miniatura: "Miniaturas 32 mm",
   objeto: "Objetos",
 } as const;
 export type PieceType = keyof typeof PIECE_TYPES;

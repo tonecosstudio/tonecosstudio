@@ -28,6 +28,7 @@ import { useDeskCollections } from "@/hooks/useDeskCollections";
 import { deskErrorText } from "@/hooks/desk-error-text";
 import { Picture } from "../account/parts";
 import { AddToCollection } from "./AddToCollection";
+import { ShelfDesk } from "./ShelfDesk";
 import { count, Empty, Fail } from "./parts";
 
 const KINDS: Array<[CatalogKind, string]> = [
@@ -195,6 +196,7 @@ export function CatalogDesk() {
   const gateway = useCatalogGateway();
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<CatalogKind>("all");
+  const [shelves, setShelves] = useState(false);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [franchise, setFranchise] = useState("");
@@ -315,22 +317,42 @@ export function CatalogDesk() {
       }
     });
 
+  const chips = (
+    <div className="hr-chips" role="group" aria-label="Recorte do catálogo">
+      {KINDS.map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={!shelves && kind === key}
+          disabled={locked && key !== "all"}
+          onClick={() => {
+            setShelves(false);
+            change(key);
+          }}
+        >
+          {label}
+          {key === "featured" && stars.length > 0 ? ` ${stars.length}` : ""}
+        </button>
+      ))}
+      <button
+        type="button"
+        aria-pressed={shelves}
+        onClick={() => setShelves(true)}
+      >
+        Estúdios e categorias
+      </button>
+    </div>
+  );
+  if (shelves)
+    return (
+      <div className="ad-board">
+        {chips}
+        <ShelfDesk />
+      </div>
+    );
   return (
     <div className="ad-board">
-      <div className="hr-chips" role="group" aria-label="Recorte do catálogo">
-        {KINDS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={kind === key}
-            disabled={locked && key !== "all"}
-            onClick={() => change(key)}
-          >
-            {label}
-            {key === "featured" && stars.length > 0 ? ` ${stars.length}` : ""}
-          </button>
-        ))}
-      </div>
+      {chips}
       <div className="ad-tools">
         <label className="ad-search">
           <span className="sr-only">Buscar modelo</span>
