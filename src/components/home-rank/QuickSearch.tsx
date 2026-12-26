@@ -6,6 +6,7 @@ import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImag
 import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
 import {
   homeRankCatalogPath,
+  homeRankCharacterPath,
   homeRankModelPath,
   PUBLIC_ROUTES,
 } from "@/config/routes";
@@ -83,9 +84,9 @@ export function QuickSearch() {
   }, [text]);
 
   const results = useQuery({
-    queryKey: ["piece-search", query],
+    queryKey: ["quick-search", query],
     queryFn: ({ signal }) =>
-      gateway!.listPage({ search: query, limit: RESULTS }, signal),
+      gateway!.listGroupedPage({ search: query, limit: RESULTS }, signal),
     enabled: active && gateway !== null && query.length >= MIN_SEARCH,
     retry: false,
     staleTime: 60_000,
@@ -148,10 +149,14 @@ export function QuickSearch() {
             </p>
             {items.length > 0 && gateway && (
               <ul className="hr-quick-results">
-                {items.map((model) => (
+                {items.map(({ representative: model, modelCount }) => (
                   <li key={model.id}>
                     <Link
-                      to={homeRankModelPath(model.slug)}
+                      to={
+                        modelCount > 1
+                          ? homeRankCharacterPath(model.slug)
+                          : homeRankModelPath(model.slug)
+                      }
                       onClick={() => rememberSearch(typed)}
                     >
                       <CanonicalCatalogImage
@@ -162,7 +167,9 @@ export function QuickSearch() {
                       />
                       <span>
                         <b>{catalogModelDisplayName(model)}</b>
-                        {model.franchise}
+                        {modelCount > 1
+                          ? `${model.franchise}, ${modelCount} versões`
+                          : model.franchise}
                       </span>
                     </Link>
                   </li>
