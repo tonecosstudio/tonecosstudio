@@ -147,7 +147,7 @@ export function SeriesPicker({
         data-on={value !== ""}
         onClick={() => setOpen((current) => !current)}
       >
-        {value ? (label ?? "Série escolhida") : "Escolher série"}
+        <span>{value ? (label ?? "Série escolhida") : "Escolher série"}</span>
         <ChevronDown size={20} aria-hidden="true" />
       </button>
       {open && (

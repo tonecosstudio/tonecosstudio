@@ -118,6 +118,12 @@ export function RankChrome({
                   {signedIn ? "Minha conta" : "Entrar"}
                 </Link>
               )}
+              {/* Só no menu do celular; no computador estes ficam no rodapé. */}
+              <div className="hr-nav-more">
+                <Link to={PUBLIC_ROUTES.homeRankHow}>Como funciona</Link>
+                <Link to={PUBLIC_ROUTES.homeRankWishes}>Lista de desejos</Link>
+                <Link to={PUBLIC_ROUTES.homeRankContact}>Contato</Link>
+              </div>
               <Link className="hr-button" to={PUBLIC_ROUTES.homeRankQuote}>
                 Pedir orçamento{chosen > 0 ? ` (${chosen})` : ""}
               </Link>

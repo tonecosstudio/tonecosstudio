@@ -118,7 +118,10 @@ export default function RankCatalogPage() {
       rows[0]?.representative.franchise)
     : undefined;
 
-  const go = (next: Next) =>
+  const go = (next: Next) => {
+    // Com os filtros presos no topo, a lista nova começa do começo dela.
+    const list = document.getElementById("hr-catalog-list");
+    if (list && list.getBoundingClientRect().top < 0) list.scrollIntoView();
     navigate(
       homeRankCatalogPath({
         q: search,
@@ -129,6 +132,7 @@ export default function RankCatalogPage() {
         ...next,
       }),
     );
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const query = text.trim();
@@ -175,6 +179,7 @@ export default function RankCatalogPage() {
             <input
               id="hr-catalog-q"
               type="search"
+              placeholder="Personagem ou série"
               maxLength={80}
               value={text}
               aria-describedby={hint ? "hr-catalog-hint" : undefined}
@@ -190,7 +195,11 @@ export default function RankCatalogPage() {
         </form>
       </PageTop>
 
-      <section className="hr-section hr-catalog" aria-label="Modelos">
+      <section
+        id="hr-catalog-list"
+        className="hr-section hr-catalog"
+        aria-label="Modelos"
+      >
         <div className="hr-wrap">
           <nav ref={tabs} className="hr-tabs" aria-label="Universos">
             <button

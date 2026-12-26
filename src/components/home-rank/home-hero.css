@@ -88,6 +88,7 @@
   .hr-lineup-front .hr-card-figure { bottom: 29%; }
   .hr-climb > .hr-wrap { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .hr-climb-count h2 { text-align: center; }
-  .hr-climb-count { justify-content: center; width: auto; }
+  .hr-climb-count { justify-content: center; gap: 0.625rem 0.75rem; width: auto; }
+  .hr-climb { padding-block: 3rem 3.5rem; }
   .hr-climb-track { grid-row: auto; }
 }

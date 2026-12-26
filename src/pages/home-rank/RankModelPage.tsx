@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
@@ -30,7 +30,7 @@ const GALLERY_LIMIT = 24;
 
 function Gallery({ model }: { model: PublicCatalogDetail }) {
   const gateway = useCatalogGateway()!;
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [active, setActive] = useState(0);
   const gallery = useQuery({
     queryKey: ["home-rank-gallery", model.slug, model.galleryVersion],
     queryFn: ({ signal }) =>
@@ -50,54 +50,93 @@ function Gallery({ model }: { model: PublicCatalogDetail }) {
   });
   // Sem galeria (ou se ela falhar), a capa publicada continua valendo.
   const images = gallery.data?.items ?? [];
-  const active = images.find((image) => image.id === activeId) ?? images[0];
-  const keys = active
-    ? [
-        active.variantKeys.detail,
-        active.variantKeys.card,
-        active.variantKeys.thumb,
-      ].filter((key): key is string => key !== null)
-    : [];
+  const slides = images.length > 0 ? images : [null];
   const name = catalogModelDisplayName(model);
-  // A miniatura já está na página: segura o lugar enquanto a foto grande chega.
-  const preview = gateway.mediaUrl(active?.variantKeys.thumb ?? null);
+  const track = useRef<HTMLDivElement>(null);
+  const thumbs = useRef<HTMLDivElement>(null);
+
+  const show = (index: number) => {
+    const row = track.current;
+    row?.scrollTo?.({ left: index * row.clientWidth, behavior: "smooth" });
+  };
+  // Quem manda é a posição do trilho: vale para o dedo e para as miniaturas.
+  const follow = () => {
+    const row = track.current;
+    if (!row || row.clientWidth === 0) return;
+    const next = Math.round(row.scrollLeft / row.clientWidth);
+    if (next === active) return;
+    setActive(next);
+    const strip = thumbs.current;
+    const thumb = strip?.children[next] as HTMLElement | undefined;
+    if (strip && thumb)
+      strip.scrollTo?.({
+        left: thumb.offsetLeft - (strip.clientWidth - thumb.offsetWidth) / 2,
+        behavior: "smooth",
+      });
+  };
 
   return (
     <div className="hr-gallery">
-      <div
-        className="hr-gallery-main"
-        style={preview ? { backgroundImage: `url("${preview}")` } : undefined}
-        onPointerMove={(event) => {
-          if (event.pointerType === "touch") return;
-          const box = event.currentTarget.getBoundingClientRect();
-          event.currentTarget.style.setProperty(
-            "--zx",
-            `${((event.clientX - box.left) / box.width) * 100}%`,
+      <div ref={track} className="hr-gallery-main" onScroll={follow}>
+        {slides.map((image, index) => {
+          const keys = image
+            ? [
+                image.variantKeys.detail,
+                image.variantKeys.card,
+                image.variantKeys.thumb,
+              ].filter((key): key is string => key !== null)
+            : [];
+          // A miniatura já está na página: segura o lugar até a foto grande chegar.
+          const preview = gateway.mediaUrl(image?.variantKeys.thumb ?? null);
+          return (
+            <div
+              key={index}
+              style={
+                preview ? { backgroundImage: `url("${preview}")` } : undefined
+              }
+              onPointerMove={(event) => {
+                if (event.pointerType === "touch") return;
+                const box = event.currentTarget.getBoundingClientRect();
+                event.currentTarget.style.setProperty(
+                  "--zx",
+                  `${((event.clientX - box.left) / box.width) * 100}%`,
+                );
+                event.currentTarget.style.setProperty(
+                  "--zy",
+                  `${((event.clientY - box.top) / box.height) * 100}%`,
+                );
+              }}
+            >
+              <CanonicalCatalogImage
+                src={gateway.mediaUrl(keys[0] ?? model.coverStorageKey)}
+                fallbackSrc={gateway.mediaUrl(keys[1] ?? null)}
+                alt={
+                  index === 0
+                    ? `Referência visual de ${name}`
+                    : `Referência visual de ${name}, foto ${index + 1}`
+                }
+                loading={index === 0 ? "eager" : "lazy"}
+                fetchPriority={index === 0 ? "high" : undefined}
+                imageClassName="h-full w-full object-contain"
+              />
+            </div>
           );
-          event.currentTarget.style.setProperty(
-            "--zy",
-            `${((event.clientY - box.top) / box.height) * 100}%`,
-          );
-        }}
-      >
-        <CanonicalCatalogImage
-          src={gateway.mediaUrl(keys[0] ?? model.coverStorageKey)}
-          fallbackSrc={gateway.mediaUrl(keys[1] ?? null)}
-          alt={`Referência visual de ${name}`}
-          loading="eager"
-          fetchPriority="high"
-          imageClassName="h-full w-full object-contain"
-        />
+        })}
       </div>
       {images.length > 1 && (
-        <div className="hr-thumbs" role="group" aria-label="Fotos da peça">
+        <div
+          ref={thumbs}
+          className="hr-thumbs"
+          role="group"
+          aria-label="Fotos da peça"
+        >
           {images.map((image, index) => (
             <button
               key={image.id}
               type="button"
               aria-label={`Foto ${index + 1} de ${images.length}`}
-              aria-pressed={image.id === active?.id}
-              onClick={() => setActiveId(image.id)}
+              aria-pressed={index === active}
+              onClick={() => show(index)}
             >
               <CanonicalCatalogImage
                 src={gateway.mediaUrl(
@@ -247,17 +286,20 @@ export default function RankModelPage() {
                     <dd>{model.code}</dd>
                   </div>
                 </dl>
-                <ChooseButton
-                  model={model}
-                  className="hr-button hr-choose-big"
-                />
-                <WishButton model={model} label />
-                <ModelCollections model={model} />
                 <p className="hr-note">
                   A imagem é uma referência, inclusive nas cores: diga no
                   orçamento como quer a pintura. A peça final pode variar
                   conforme escala e acabamento.
                 </p>
+                <ModelCollections model={model} />
+                {/* No celular, esta faixa fica presa embaixo da tela. */}
+                <div className="hr-buy">
+                  <ChooseButton
+                    model={model}
+                    className="hr-button hr-choose-big"
+                  />
+                  <WishButton model={model} label />
+                </div>
               </div>
             </div>
           ) : query.isError || gateway === null ? (
