@@ -136,7 +136,7 @@
 .hr-model-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 0.55) 48%, transparent 58%); transform: translateX(-110%); }
 .hr-model:hover .hr-model-image::after { transform: translateX(110%); transition: transform 0.7s; }
 .hr-type-tag { position: absolute; bottom: 0.625rem; left: 0.625rem; padding: 0.125rem 0.625rem; border-radius: 4px; background: var(--ink); color: #fff; font-size: 0.875rem; font-style: normal; font-weight: 700; }
-.hr-model strong { display: block; padding-inline: 1rem; font-weight: 900; font-size: 1.125rem; line-height: 1.25; }
+.hr-model strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; padding-inline: 1rem; font-weight: 900; font-size: 1.125rem; line-height: 1.25; }
 .hr-model a > span { display: block; padding-inline: 1rem; color: var(--soft); }
 .hr-model-empty { aspect-ratio: 0.62; background: #dfe4f0; }
 .hr-choose { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; margin: 0 0.75rem 0.75rem; border-radius: 8px; background: var(--paper); font-weight: 700; }
