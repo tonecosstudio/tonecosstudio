@@ -93,6 +93,8 @@ async function pay(userId: string, quoteId: string, method: string): Promise<{ u
     "line_items[0][price_data][currency]": "brl",
     "line_items[0][price_data][unit_amount]": Math.round(started.charged * 100),
     "line_items[0][price_data][product_data][name]": name,
+    // Sempre em reais: o valor pago tem que ser igual ao cobrado.
+    "adaptive_pricing[enabled]": false,
     client_reference_id: quoteId,
     "metadata[quote_id]": quoteId,
     "payment_intent_data[description]": `${name} (pedido ${quoteId.slice(0, 8)})`,
