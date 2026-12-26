@@ -131,7 +131,8 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 - `20261225235500_tonart_catalog_recent_fast.sql` aplicada em 25/12/2026, com ok
   do dono: "Chegaram ao catálogo" devolve a mesma lista sem ler a tabela inteira.
 - Versão oficial na Cloudflare: sai de `main`, com `STORE_RELEASE`
-  (`cloudflare/store-env.mjs`) liberando Google e mapa do site. `www` leva ao
+  (`cloudflare/store-env.mjs`) liberando Google e mapa do site só quando
+  `STORE_LAUNCHED` for `true` (desde 26/12/2026 está `false`, até o lançamento). `www` leva ao
   endereço principal e a cópia em `pages.dev` fica fora do Google. A Vercel
   segue montando a mesma loja, como reserva.
 - Troca do DNS: o domínio usa DNSSEC no Registro.br. Tirar o registro DS e
