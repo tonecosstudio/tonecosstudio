@@ -158,6 +158,22 @@
 .hr-types span { font-weight: 500; opacity: 0.75; }
 .hr-count { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.25rem; min-height: 1.5rem; margin-block: 1.25rem; color: var(--soft); }
 .hr-count .hr-link { color: var(--ink); }
+/* Série, ordem e formato dividem uma linha quando cabe; no celular cada um tem a sua. */
+.hr-catalog-bar { display: contents; }
+@media (min-width: 961px) {
+  .hr-catalog-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.75rem; margin-top: 1rem; }
+  .hr-catalog-bar > :is(.hr-filters, .hr-types) { margin-top: 0; }
+}
+/* As peças precisam aparecer na primeira tela também no tablet e no computador. */
+@media (min-width: 701px) {
+  .hr-page-top.hr-catalog-top { padding-block: 1.75rem; }
+  .hr-page-top.hr-catalog-top h1 { font-size: clamp(2.5rem, 4.4vw, 3.5rem); }
+  .hr-catalog-top .hr-search { margin-top: 1rem; }
+  .hr-page-top.hr-catalog-top .hr-wrap > img { height: 18rem; margin-block: -1rem -9rem; }
+  .hr-catalog { padding-top: 1.25rem; }
+  .hr-catalog .hr-series-rail a { height: 6.75rem; aspect-ratio: auto; line-height: 1.1; }
+  .hr-count { margin-block: 0.75rem 1rem; }
+}
 .hr-series-rail { margin-top: 0.75rem; }
 .hr-series-rail ul { display: flex; gap: 0.75rem; margin-inline: calc(-1 * var(--gutter)); padding: 0.25rem var(--gutter) 0.75rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
 .hr-series-rail li { flex: none; width: 9.5rem; scroll-snap-align: start; scroll-margin-left: var(--gutter); }
