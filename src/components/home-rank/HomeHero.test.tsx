@@ -27,10 +27,12 @@ it("mostra os seis ranks e deixa montar a estante", () => {
     "Seu herói saiu da tela",
   );
   // O rank da frente é o próprio card; os outros cinco são botões do leque.
-  expect(screen.getAllByRole("button", { name: /^Ver o rank/ })).toHaveLength(
-    5,
+  expect(
+    screen.getAllByRole("button", { name: /ver este rank$/ }),
+  ).toHaveLength(5);
+  fireEvent.click(
+    screen.getByRole("button", { name: "A Mestre, ver este rank" }),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Ver o rank A, Mestre" }));
   expect(onRank).toHaveBeenCalledWith("A");
   fireEvent.change(screen.getByRole("slider"), { target: { value: "10" } });
   expect(onPieces).toHaveBeenCalledWith(10);
