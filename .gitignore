@@ -48,3 +48,6 @@ coverage
 
 # Estado local da Cloudflare
 .wrangler/
+
+# Cópia de segurança do painel: tem dados de clientes, nunca vai para o GitHub
+**/tonart-copia-*

@@ -1,3 +1,5 @@
+import { DEPOSIT_POLICY } from "@/config/deposit-policy";
+import { PUBLIC_ROUTES } from "@/config/routes";
 import { sizeText } from "@/components/home-rank/piece-size";
 import { useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
@@ -237,6 +239,12 @@ function Payment({
       <div className="hr-panel ac-pay" data-due="true">
         <h2>{PAY_TITLE[type]}</h2>
         {amount !== null && <strong>{formatMoney(amount)}</strong>}
+        {type === "deposit" && (
+          <p>
+            {DEPOSIT_POLICY.short}{" "}
+            <Link to={PUBLIC_ROUTES.homeRankTerms}>Ler a regra completa</Link>
+          </p>
+        )}
         {quote.paymentVoucherRejectionReason && (
           <p className="hr-error" role="alert">
             Não conseguimos aceitar o último comprovante:{" "}
@@ -438,8 +446,8 @@ function CancelOrder({
   return (
     <div className="hr-panel" role="group" aria-label="Confirmar cancelamento">
       <p>
-        Os Coins reservados voltam para o seu saldo. Se você já pagou algum
-        valor, fale com a equipe antes.
+        Os Coins reservados voltam para o seu saldo. Se você já pagou a entrada,
+        fale com a equipe antes: ela só é devolvida em até 7 dias do pagamento.
       </p>
       {error && (
         <p className="hr-error" role="alert">

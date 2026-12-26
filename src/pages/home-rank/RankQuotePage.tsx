@@ -1,3 +1,4 @@
+import { DEPOSIT_POLICY } from "@/config/deposit-policy";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -363,7 +364,7 @@ export default function RankQuotePage() {
               <span>
                 <b>Quero reservar com entrada</b>
                 Depois do orçamento, você paga a entrada no Pix e o restante com
-                a peça pronta.
+                a peça pronta. {DEPOSIT_POLICY.short}
               </span>
             </label>
           )}

@@ -1,3 +1,4 @@
+import { DEPOSIT_POLICY } from "@/config/deposit-policy";
 import { Link } from "react-router-dom";
 import {
   Hammer,
@@ -122,6 +123,7 @@ export default function RankHowPage() {
                 pronta. O frete é confirmado no orçamento.
               </p>
               <CardPrice price={EXAMPLE - deposit} />
+              <p className="hr-note">{DEPOSIT_POLICY.short}</p>
             </div>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { isCatalogPublicMvpEnabled } from "./catalog-public-mvp";
+import { DEPOSIT_POLICY } from "./deposit-policy";
 
 /**
  * Texto dos Termos e da Privacidade, em um lugar só. As páginas mudam o
@@ -293,20 +294,27 @@ export function termsSections(): LegalSection[] {
           },
           {
             num: "05",
+            title: "Entrada e desistência",
+            icon: "alert-triangle",
+            content: DEPOSIT_POLICY.full,
+            highlight: true,
+          },
+          {
+            num: "06",
             title: "TONART Coins",
             icon: "alert-triangle",
             content:
               "Coins são créditos virtuais da conta, sem saque ou transferência. A visualização de saldo não significa que compras, créditos ou abatimentos estejam liberados. Uso e eventual equivalência dependem de habilitação, elegibilidade e condições da oferta confirmadas antes da contratação; não presumir desconto por esta página. Frete, orçamentos, entrada de pré-venda e parcelas de planos não são elegíveis para abatimento.",
           },
           {
-            num: "06",
+            num: "07",
             title: "Imagens do catálogo",
             icon: "scale",
             content:
               "As imagens exibidas no catálogo podem não ter sido criadas pela TONART Studio e servem apenas como referência.",
           },
           {
-            num: "07",
+            num: "08",
             title: "Uso adequado",
             icon: "shield",
             content:
