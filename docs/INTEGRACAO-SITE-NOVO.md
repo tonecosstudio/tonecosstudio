@@ -142,4 +142,8 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   obrigatório e medidor de visitas da Cloudflare desligado. Endereços de teste
   retirados do Auth e de `ALLOWED_ORIGINS`; contas de teste apagadas.
 - `20261226013000_tonart_catalog_grouped_fast.sql`: vitrine de `/modelos` com
-  índice por personagem, mesma resposta. Ainda não aplicada no banco.
+  índice por personagem, mesma resposta. Aplicada em 25/12/2026 (de 2,8 s para
+  cerca de 0,5 s).
+- `20261226014500_tonart_catalog_search_order.sql`: na busca, o personagem
+  procurado vem primeiro. Aplicada em 25/12/2026. A busca rápida do menu usa a
+  mesma lista agrupada.
