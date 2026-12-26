@@ -307,7 +307,7 @@
   .ac-hero-copy > p { margin-top: 0.5rem; font-size: var(--lead); }
   .ac-hero .hr-actions { gap: 0.25rem 1.25rem; margin-top: 1rem; }
   .ac-hero .hr-actions .hr-button { width: 100%; justify-content: center; margin-bottom: 0.25rem; }
-  .ac-hero .hr-card-stage { width: min(68vw, 17rem); min-width: 0; padding-top: 1.5rem; }
+  .ac-hero .hr-card-stage { width: min(68vw, 17rem); min-width: 0; padding-top: 2.75rem; }
   .ac-road li { width: 2.75rem; }
   .ac-road b { width: 2.75rem; height: 2.75rem; font-size: 1.0625rem; }
   .ac-road::before, .ac-road::after { top: 1.125rem; }
