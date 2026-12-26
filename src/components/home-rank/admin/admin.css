@@ -524,13 +524,13 @@
 /* Estúdios e categorias na loja */
 .ad-shelves { display: grid; gap: 1rem; }
 .ad-shelves h2 { margin-top: 0.5rem; }
-.ad-shelf { background: #fff; border-radius: 14px; overflow: hidden; }
-.ad-shelf > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.625rem 1rem; }
-.ad-shelf > li + li { border-top: 2px solid var(--line); }
-.ad-shelf > li > div { flex: 1 1 14rem; min-width: 0; line-height: 1.4; }
-.ad-shelf strong { display: block; overflow-wrap: anywhere; }
-.ad-shelf span:not(.sr-only) { color: var(--soft); }
-.ad-shelf select { flex: 0 1 14rem; min-height: 2.75rem; padding-inline: 0.5rem; border: 2px solid var(--ink); border-radius: 6px; background: #fff; }
+.ad-controls { background: #fff; border-radius: 14px; overflow: hidden; }
+.ad-controls > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.625rem 1rem; }
+.ad-controls > li + li { border-top: 2px solid var(--line); }
+.ad-controls > li > div { flex: 1 1 14rem; min-width: 0; line-height: 1.4; }
+.ad-controls strong { display: block; overflow-wrap: anywhere; }
+.ad-controls span:not(.sr-only) { color: var(--soft); }
+.ad-controls select { flex: 0 1 14rem; min-height: 2.75rem; padding-inline: 0.5rem; border: 2px solid var(--ink); border-radius: 6px; background: #fff; }
 .ad-switch { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 700; }
 .ad-switch input { width: 1.375rem; height: 1.375rem; accent-color: var(--ink); }
-@media (max-width: 700px) { .ad-shelf select { flex: 1 1 100%; } }
+@media (max-width: 700px) { .ad-controls select { flex: 1 1 100%; } }

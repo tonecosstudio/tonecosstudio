@@ -60,7 +60,7 @@ export function ShelfDesk() {
       {busy && <p role="status">Aplicando na loja…</p>}
 
       <h2>Categorias</h2>
-      <ul className="ad-shelf">
+      <ul className="ad-controls">
         {categories.map((category) => (
           <li key={category.slug}>
             <div>
@@ -117,7 +117,7 @@ export function ShelfDesk() {
         </p>
       </div>
       {found.length === 0 && <Empty>Nenhum estúdio com esse nome.</Empty>}
-      <ul className="ad-shelf">
+      <ul className="ad-controls">
         {found.map((studio) => (
           <li key={studio.key}>
             <div>
