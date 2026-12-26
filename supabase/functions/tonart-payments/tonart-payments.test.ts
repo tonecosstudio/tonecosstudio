@@ -102,6 +102,7 @@ Deno.test("abre a página com o valor do banco e fecha a cobrança anterior", as
   const created = did("checkout/sessions")[0].body;
   strictEqual(created["line_items[0][price_data][unit_amount]"], "5249");
   strictEqual(created["payment_method_types[0]"], "card");
+  strictEqual(created["adaptive_pricing[enabled]"], "false");
   strictEqual(created.success_url, `https://loja.test/minha-conta/pedidos/${QUOTE}?pagamento={CHECKOUT_SESSION_ID}`);
   strictEqual(did("start_online_payment")[0].body.p_user_id, "u1");
   strictEqual(did("open_online_payment")[0].body.p_session_id, SESSION);
