@@ -1,3 +1,4 @@
+import { DEPOSIT_POLICY } from "@/config/deposit-policy";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AtSign, Copy, Mail } from "lucide-react";
@@ -78,6 +79,10 @@ const QUESTIONS = [
   {
     q: "Preciso pagar tudo de uma vez?",
     a: "Não. Uma entrada no Pix reserva sua vaga na produção e o restante é pago com a peça pronta, no Pix ou cartão.",
+  },
+  {
+    q: "E se eu desistir depois de pagar a entrada?",
+    a: DEPOSIT_POLICY.full,
   },
   {
     q: "Quanto tempo demora?",

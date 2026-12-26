@@ -1,5 +1,5 @@
 export const TONART_LEGAL_DOCUMENT_VERSIONS = {
-  terms: "2026-12-25",
+  terms: "2026-12-26",
   privacy: "2026-11-29",
 } as const;
 
