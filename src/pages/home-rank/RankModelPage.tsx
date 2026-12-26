@@ -228,7 +228,9 @@ export default function RankModelPage() {
                   </div>
                   <div>
                     <dt>Acabamento</dt>
-                    <dd>Pintura à mão ou sem pintura</dd>
+                    <dd>
+                      Pintura à mão nas cores que você quiser, ou sem pintura
+                    </dd>
                   </div>
                   {model.heightCm ? (
                     <div>
@@ -252,8 +254,9 @@ export default function RankModelPage() {
                 <WishButton model={model} label />
                 <ModelCollections model={model} />
                 <p className="hr-note">
-                  A imagem é uma referência. A peça final pode variar conforme
-                  escala e acabamento.
+                  A imagem é uma referência, inclusive nas cores: diga no
+                  orçamento como quer a pintura. A peça final pode variar
+                  conforme escala e acabamento.
                 </p>
               </div>
             </div>
