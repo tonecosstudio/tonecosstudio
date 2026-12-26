@@ -137,3 +137,9 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 - Troca do DNS: o domínio usa DNSSEC no Registro.br. Tirar o registro DS e
   esperar mais de uma hora antes de trocar os servidores, senão o site cai.
   Registros a levar: `send` (MX e SPF), `resend._domainkey` e `catalogo` (Vercel).
+- No ar pela Cloudflare desde 25/12/2026: servidores `kallie` e
+  `yevgen.ns.cloudflare.com`, domínio e `www` ligados ao projeto Pages, HTTPS
+  obrigatório e medidor de visitas da Cloudflare desligado. Endereços de teste
+  retirados do Auth e de `ALLOWED_ORIGINS`; contas de teste apagadas.
+- `20261226013000_tonart_catalog_grouped_fast.sql`: vitrine de `/modelos` com
+  índice por personagem, mesma resposta. Ainda não aplicada no banco.
