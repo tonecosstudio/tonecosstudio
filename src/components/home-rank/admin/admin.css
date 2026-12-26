@@ -309,7 +309,7 @@
 .ad-model { min-width: 0; line-height: 1.4; }
 .ad-model > :first-child { display: block; font-weight: 900; overflow-wrap: anywhere; }
 .ad-model a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.ad-model span { color: var(--soft); font-size: 0.9375rem; }
+.ad-model span { margin-right: 0.5rem; color: var(--soft); font-size: 0.9375rem; }
 .ad-row-tools { display: flex; gap: 0.25rem; }
 .ad-row-tools button { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding-inline: 0.75rem; border-radius: 6px; font-weight: 700; }
 .ad-row-tools button:hover:not(:disabled) { background: var(--paper); }
@@ -429,7 +429,7 @@
 .ad-add-list button { background: var(--rank); color: var(--on); }
 .ad-add-list button:hover:not(:disabled) { box-shadow: 0 0 0 3px var(--ink); }
 .ad-add-new { border: 2px dashed var(--ink); font-weight: 700; }
-.ad-model em { display: inline-block; margin-top: 0.25rem; padding: 0.0625rem 0.5rem; border-radius: 4px; background: #e6eaf4; font-style: normal; font-weight: 700; font-size: 0.9375rem; }
+.ad-model em { display: inline-block; margin: 0.25rem 0.5rem 0 0; padding: 0.0625rem 0.5rem; border-radius: 4px; background: #e6eaf4; font-style: normal; font-weight: 700; font-size: 0.9375rem; }
 .ad-bulk .ad-add { flex-basis: 100%; }
 .ad-bulk { max-width: 100%; }
 
