@@ -202,3 +202,10 @@ O que vale agora:
   categoria, série, formato, busca e ordem em uma chamada, um card por
   personagem.
 - Os valores de antes estão em `private_api.public_catalog_before_organizing`.
+
+## Estúdios e categorias na loja
+
+- O estúdio de cada peça fica só em `private_api.catalog_studios` e `private_api.catalog_piece_sources`. A loja nunca recebe o nome.
+- Painel, Catálogo, "Estúdios e categorias": lugar na loja (primeiro, normal, por último, fora), tipo (estátuas ou miniaturas de 32 mm) e categorias na loja.
+- Depois de publicar peças novas, use "Procurar peças novas" para ligá-las ao estúdio e tirar o nome da versão da legenda.
+- O que sai da loja vai para "Ocultos" com o motivo e volta sozinho quando a escolha muda.
