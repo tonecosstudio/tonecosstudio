@@ -47,7 +47,7 @@
 
 .hr-section { padding-block: var(--section); }
 /* Seções seguidas com o mesmo fundo dividem um respiro só. */
-.hr-section:not(.hr-white, .hr-how-bench, .hr-summon) + .hr-section:not(.hr-white, .hr-how-bench, .hr-summon), .hr-white + .hr-white { padding-top: 0; }
+.hr-section:not(.hr-white, .hr-how-bench, .hr-summon) + .hr-section:not(.hr-white, .hr-how-bench, .hr-summon), .hr-white + .hr-white { padding-top: 0; scroll-margin-top: calc(var(--bar) + 1rem); }
 .hr-white { background: #fff; }
 .hr-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: var(--head); }
 .hr-head p { max-width: 50ch; text-wrap: pretty; color: var(--soft); }
