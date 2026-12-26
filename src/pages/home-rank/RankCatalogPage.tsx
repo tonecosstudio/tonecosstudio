@@ -224,39 +224,41 @@ export default function RankCatalogPage() {
             <SeriesRail series={series.data} />
           )}
 
-          <div className="hr-filters">
-            {series.data && series.data.length > 1 && (
-              <SeriesPicker
-                series={series.data}
-                value={franchise}
-                label={franchiseLabel}
-                onChange={(item) =>
-                  go(
-                    item
-                      ? { category: item.category, franchise: item.id }
-                      : { franchise: "" },
-                  )
-                }
-              />
-            )}
-            <label className="hr-sort">
-              <span>Ordem</span>
-              <select
-                value={sort}
-                onChange={(event) =>
-                  go({ ordem: event.target.value === "az" ? "az" : "" })
-                }
-              >
-                <option value="popular">Mais versões</option>
-                <option value="az">A a Z</option>
-              </select>
-            </label>
+          <div className="hr-catalog-bar">
+            <div className="hr-filters">
+              {series.data && series.data.length > 1 && (
+                <SeriesPicker
+                  series={series.data}
+                  value={franchise}
+                  label={franchiseLabel}
+                  onChange={(item) =>
+                    go(
+                      item
+                        ? { category: item.category, franchise: item.id }
+                        : { franchise: "" },
+                    )
+                  }
+                />
+              )}
+              <label className="hr-sort">
+                <span>Ordem</span>
+                <select
+                  value={sort}
+                  onChange={(event) =>
+                    go({ ordem: event.target.value === "az" ? "az" : "" })
+                  }
+                >
+                  <option value="popular">Mais versões</option>
+                  <option value="az">A a Z</option>
+                </select>
+              </label>
+            </div>
+            <TypeFilter
+              types={first?.types ?? {}}
+              value={type}
+              onChange={(tipo) => go({ tipo })}
+            />
           </div>
-          <TypeFilter
-            types={first?.types ?? {}}
-            value={type}
-            onChange={(tipo) => go({ tipo })}
-          />
 
           <div className="hr-count">
             <p role="status">
