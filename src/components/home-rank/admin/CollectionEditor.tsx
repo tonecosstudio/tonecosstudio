@@ -375,6 +375,7 @@ function Editor({
     <div className="ad-editor" data-rank={draft.accent}>
       <div>
         <header className="ad-editor-top">
+          <h1 className="sr-only">{draft.name || "Nova coleção"}</h1>
           <label>
             <span className="sr-only">Nome da coleção</span>
             <input

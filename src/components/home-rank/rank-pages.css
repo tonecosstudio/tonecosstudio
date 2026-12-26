@@ -68,6 +68,7 @@
 .hr-owned-image { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 4px; background: radial-gradient(circle, rgb(255 255 255 / 0.28) 32%, transparent 36%) 0 0 / 11px 11px var(--rank); color: var(--on); }
 .hr-owned-image > span { font: 400 3.5rem/1 var(--display); }
 .hr-empty { display: grid; justify-items: start; gap: 1.25rem; max-width: 46ch; font-size: 1.1875rem; }
+.hr .hr-empty h1 { max-width: none; font-size: 1.75rem; line-height: 1.15; }
 .hr-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; padding-block: 1.125rem; border-top: 2px solid var(--line); }
 .hr-list li > div { flex: 1 1 18rem; }
 .hr-list strong { font-weight: 900; }
@@ -85,6 +86,7 @@
 .hr-find li button:hover { border-color: var(--ink); }
 .hr-find li b { display: block; font-weight: 900; }
 .hr-find-image { width: 3.5rem; height: 3.5rem; border-radius: 4px; object-fit: cover; background: var(--line); }
+.hr-find-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
 .hr-claim-items { margin-top: 2rem; }
 .hr-claim-items li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 1rem; padding-block: 0.75rem; border-top: 2px solid var(--line); }
 .hr-claim-items strong { font-weight: 900; overflow-wrap: anywhere; }

@@ -96,17 +96,15 @@ export function CatalogMvpShell({ extraRoutes }: { extraRoutes?: ReactNode }) {
           <Sonner />
           <PublicRouteScrollReset />
           <CatalogBrowsingProvider>
-            <main id="conteudo-principal">
-              {/* Mostra a abertura com a marca, definida em `index.html`. */}
-              <Suspense fallback={<div data-loading />}>
-                <Routes>
-                  {rankPages}
-                  {previousAddresses}
-                  {extraRoutes}
-                  <Route path="*" element={<RankNotFound />} />
-                </Routes>
-              </Suspense>
-            </main>
+            {/* Mostra a abertura com a marca, definida em `index.html`. */}
+            <Suspense fallback={<div data-loading />}>
+              <Routes>
+                {rankPages}
+                {previousAddresses}
+                {extraRoutes}
+                <Route path="*" element={<RankNotFound />} />
+              </Routes>
+            </Suspense>
           </CatalogBrowsingProvider>
         </BrowserRouter>
       </ThemeProvider>

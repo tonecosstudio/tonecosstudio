@@ -147,9 +147,12 @@ function Payment({ order }: { order: RealTonecosAccountOrder }) {
 export function OrderCard({
   order,
   data,
+  heading: Heading = "h3",
 }: {
   order: RealTonecosAccountOrder;
   data: AccountData;
+  /** Na lista de pedidos não há título de bloco acima: o nome é um `h2`. */
+  heading?: "h2" | "h3";
 }) {
   const view = orderView(order);
   return (
@@ -158,7 +161,7 @@ export function OrderCard({
       <div className="ac-order-body">
         <header>
           <div>
-            <h3>{order.modelSummary}</h3>
+            <Heading>{order.modelSummary}</Heading>
             <p>Pedido de {formatDate(order.createdAt)}</p>
           </div>
           <b className="ac-tag">{view.label}</b>

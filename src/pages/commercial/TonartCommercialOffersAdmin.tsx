@@ -202,9 +202,9 @@ export default function TonartCommercialOffersAdmin() {
       <section className={panelClass} aria-labelledby="offer-editor-title">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 id="offer-editor-title" className="text-lg font-semibold">
+            <h2 id="offer-editor-title" className="text-lg font-semibold">
               {form.id ? "Editar oferta" : "Nova oferta"}
-            </h3>
+            </h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-white/75">
               Escolha um modelo da loja e defina escala, acabamento, preço e
               prazo.
@@ -601,9 +601,9 @@ export default function TonartCommercialOffersAdmin() {
       <section className={panelClass} aria-labelledby="offer-directory-title">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 id="offer-directory-title" className="text-lg font-semibold">
+            <h2 id="offer-directory-title" className="text-lg font-semibold">
               Ofertas cadastradas
-            </h3>
+            </h2>
             <p className="mt-2 text-sm text-white/75">
               O que já está pronto para a loja.
             </p>

@@ -517,7 +517,7 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
   if (detail.data === null) {
     return (
       <div className="hr-empty">
-        <p>Esse pedido não está na sua conta.</p>
+        <h1>Esse pedido não está na sua conta.</h1>
         {back}
       </div>
     );

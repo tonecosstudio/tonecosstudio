@@ -79,6 +79,9 @@ export function RankChrome({
       noindex={noindex || inAccount}
     >
       <div className="hr" data-rank={rank}>
+        <a className="hr-skip" href="#conteudo-principal">
+          Pular para o conteúdo
+        </a>
         <header className="hr-header">
           <div className="hr-wrap">
             <Link className="hr-logo" to={PUBLIC_ROUTES.homeRank}>
@@ -161,7 +164,9 @@ export function RankChrome({
           </div>
         </header>
         <QuickSearch />
-        {children}
+        <main id="conteudo-principal" tabIndex={-1}>
+          {children}
+        </main>
         <footer className="hr-footer">
           <div className="hr-wrap">
             <div>

@@ -79,7 +79,7 @@ export function OrdersPanel({ data }: { data: AccountData }) {
       ) : (
         <div className="ac-orders">
           {rows.map((order) => (
-            <OrderCard key={order.id} order={order} data={data} />
+            <OrderCard key={order.id} order={order} data={data} heading="h2" />
           ))}
         </div>
       )}

@@ -124,7 +124,7 @@ export default function TelegramPrivateDraftBatchImport() {
 
   return (
     <section className={panel} aria-label="Importação privada da Curadoria">
-      <h4 className="text-lg text-white/75">Importar vários rascunhos</h4>
+      <h2 className="text-lg text-white/75">Importar vários rascunhos</h2>
       <p className="mt-2 text-xs leading-relaxed text-white/75">
         Envie o arquivo gerado pela Curadoria. Ele é conferido antes de entrar e
         para se houver qualquer conflito. Tudo entra como rascunho.

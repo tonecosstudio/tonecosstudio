@@ -146,9 +146,9 @@ export function AdminShell({
               </span>
             </button>
           </header>
-          <div id="painel" className="ac ad" tabIndex={-1}>
+          <main id="painel" className="ac ad" tabIndex={-1}>
             <div className="ac-main">{children}</div>
-          </div>
+          </main>
         </div>
         <nav className="ad-tabs" aria-label="Atalhos do painel">
           {TABS.map((key) => (

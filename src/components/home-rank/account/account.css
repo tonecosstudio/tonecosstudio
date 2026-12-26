@@ -65,6 +65,7 @@
 .ac-order > .ac-picture { min-height: 100%; position: relative; }
 .ac-order > .ac-picture img { position: absolute; inset: 0; object-position: 50% 18%; }
 .ac-order-body { display: grid; gap: 1.25rem; align-content: start; justify-items: start; padding: clamp(1.25rem, 2.2vw, 1.875rem); }
+.ac .ac-order-body h2 { font-size: 1.625rem; }
 .ac-order-body > * { width: 100%; }
 .ac-order-body > :is(.hr-link, .hr-button) { width: auto; }
 .ac-order header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 0.5rem 1rem; }
