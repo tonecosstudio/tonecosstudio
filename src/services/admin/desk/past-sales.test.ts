@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   findPastSales,
+  greetingName,
+  pastMessage,
   readPastSalesFile,
   viewPastSales,
   type PastCustomer,
@@ -82,5 +84,18 @@ describe("vendas antigas", () => {
     expect(() => readPastSalesFile(JSON.stringify(file))).toThrow("pedido 9");
     file.orders[0].customer = "Ana";
     expect(readPastSalesFile(JSON.stringify(file)).orders).toHaveLength(1);
+  });
+  it("cumprimenta só quando há um nome de verdade", () => {
+    expect(greetingName("Dra. Alessandra de Castro")).toBe("Alessandra");
+    expect(greetingName("𝒥𝒽𝑜𝓃𝓎")).toBe("Jhony");
+    expect(greetingName("m4ster_comm4nder")).toBe("");
+    expect(greetingName("Sem nome no Instagram (final 3683)")).toBe("");
+  });
+  it("monta a mensagem pelo que está aberto e cala quando não há nada", () => {
+    expect(pastMessage(views[0])).toContain(
+      "o seu (Batman) ainda aparece em aberto",
+    );
+    expect(pastMessage(views[1])).toContain("quero resolver o seu com você");
+    expect(pastMessage(views[2])).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Instagram, Upload } from "lucide-react";
+import { Copy, Instagram, Upload } from "lucide-react";
 import { useDeskAction } from "@/hooks/useDesk";
 import { usePastSales } from "@/hooks/usePastSales";
 import {
@@ -11,6 +11,7 @@ import {
   PAST_STATUS,
   PAST_STATUS_ORDER,
   pastGroupOf,
+  pastMessage,
   pastTotal,
   readPastSalesFile,
   type PastGroup,
@@ -83,10 +84,16 @@ function ImportList({ done }: { done: Refresh }) {
 
 function Order({ order, done }: { order: PastOrder; done: Refresh }) {
   const [status, setStatus] = useState(order.status);
+  const [amount, setAmount] = useState(order.amount?.toString() ?? "");
+  const [orderedOn, setOrderedOn] = useState(order.orderedOn ?? "");
   const [note, setNote] = useState(order.note ?? "");
   const { busy, error, run } = useDeskAction();
+  const value = amount === "" ? null : Number(amount);
   const changed =
-    status !== order.status || note.trim() !== (order.note ?? "").trim();
+    status !== order.status ||
+    value !== order.amount ||
+    orderedOn !== (order.orderedOn ?? "") ||
+    note.trim() !== (order.note ?? "").trim();
   return (
     <li>
       <form
@@ -94,7 +101,12 @@ function Order({ order, done }: { order: PastOrder; done: Refresh }) {
         onSubmit={(event) => {
           event.preventDefault();
           void run(async () => {
-            await savePastOrder(order.number, status, note);
+            await savePastOrder(order.number, {
+              status,
+              amount: value,
+              orderedOn: orderedOn || null,
+              note,
+            });
             await done();
           });
         }}
@@ -126,6 +138,29 @@ function Order({ order, done }: { order: PastOrder; done: Refresh }) {
             ))}
           </select>
         </label>
+        <div className="ad-two">
+          <label>
+            Valor (R$)
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0.01"
+              max="99999"
+              step="0.01"
+              placeholder="Não sei"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+            />
+          </label>
+          <label>
+            Data do pedido
+            <input
+              type="date"
+              value={orderedOn}
+              onChange={(event) => setOrderedOn(event.target.value)}
+            />
+          </label>
+        </div>
         <label>
           Anotação
           <textarea
@@ -192,8 +227,49 @@ function CustomerNote({ view, done }: { view: PastView; done: Refresh }) {
   );
 }
 
+/** Mensagem pronta para colar no direct. A equipe ajusta antes de mandar. */
+function Message({ text }: { text: string }) {
+  const [message, setMessage] = useState(text);
+  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopied("done");
+    } catch {
+      setCopied("failed");
+    }
+  };
+  return (
+    <section className="hr-panel ad-message">
+      <label>
+        Mensagem pronta
+        <textarea
+          rows={7}
+          value={message}
+          onChange={(event) => {
+            setMessage(event.target.value);
+            setCopied(null);
+          }}
+        />
+      </label>
+      <button type="button" className="hr-button ad-start" onClick={copy}>
+        <Copy size={20} aria-hidden="true" />
+        Copiar mensagem
+      </button>
+      <p className="hr-note" role="status">
+        {copied === "done"
+          ? "Copiada. Agora é só colar no direct."
+          : copied === "failed"
+            ? "Não deu para copiar. Selecione o texto e copie."
+            : "Nada é enviado sozinho. Leia e ajuste antes de mandar."}
+      </p>
+    </section>
+  );
+}
+
 function PastCustomer({ view, done }: { view: PastView; done: Refresh }) {
   const { customer, orders } = view;
+  const message = pastMessage(view);
   const pending = orders.filter(
     (order) => pastGroupOf(order.status) === "to_deliver",
   );
@@ -246,11 +322,7 @@ function PastCustomer({ view, done }: { view: PastView; done: Refresh }) {
           ) : (
             <ul className="ad-stack">
               {orders.map((order) => (
-                <Order
-                  key={`${order.number}-${order.status}-${order.note ?? ""}`}
-                  order={order}
-                  done={done}
-                />
+                <Order key={JSON.stringify(order)} order={order} done={done} />
               ))}
             </ul>
           )}
@@ -261,6 +333,7 @@ function PastCustomer({ view, done }: { view: PastView; done: Refresh }) {
             view={view}
             done={done}
           />
+          {message && <Message key={message} text={message} />}
         </aside>
       </div>
     </div>
