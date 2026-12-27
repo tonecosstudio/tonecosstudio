@@ -28,6 +28,7 @@ const MESSAGES: Record<string, string> = {
   CASHBACK_PERCENT_INVALID:
     "O percentual de cashback mudou nas regras. Recarregue a página e tente de novo.",
   CASHBACK_AMOUNT_INVALID: "O valor pago neste pedido não gera nenhum Coin.",
+  PAST_ORDER_DATE_FUTURE: "A data do pedido não pode ser no futuro.",
   PAST_SALES_CUSTOMER_MISSING: "Há pedido sem cliente nesse arquivo.",
   PAST_SALES_FILE_INVALID: "Esse arquivo não é uma lista de vendas antigas.",
   CATALOG_FEATURED_LIMIT: "Escolha no máximo 12 destaques.",

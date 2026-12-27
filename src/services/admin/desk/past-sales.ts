@@ -147,6 +147,41 @@ export function findPastSales(
     .sort((a, b) => order(a, b) || byName(a, b));
 }
 
+/** Primeiro nome para cumprimentar. Apelido de conta e registro sem nome ficam sem. */
+export function greetingName(name: string): string {
+  const first = name
+    .normalize("NFKC")
+    .replace(/^(dra?|sra?)\.?\s+/i, "")
+    .split(/\s+/)[0];
+  return name.startsWith("Sem nome") || !/^\p{Lu}\p{Ll}+$/u.test(first)
+    ? ""
+    : first;
+}
+
+const MESSAGE_ORDER = ["to_deliver", "shipped", "unpaid"] as const;
+const PAST_MESSAGE: Record<(typeof MESSAGE_ORDER)[number], string> = {
+  to_deliver:
+    "ainda aparece em aberto. Você já recebeu? Se não, me responde aqui que eu te passo a situação.",
+  shipped: "aparece como enviado. Chegou tudo certo?",
+  unpaid: "aparece sem pagamento confirmado. Você ainda quer seguir com ele?",
+};
+
+/** Texto para mandar no direct. Não promete prazo nem devolução. */
+export function pastMessage(view: PastView): string | null {
+  const name = greetingName(view.customer.name);
+  const hello = `Oi${name && `, ${name}`}! Aqui é da Tonart. Estou revendo os pedidos antigos, um por um`;
+  const group = MESSAGE_ORDER.find((key) => view.groups.has(key));
+  const pieces = view.orders
+    .filter((order) => GROUP_OF[order.status] === group)
+    .map((order) => order.piece)
+    .filter((piece) => !/não identificad/i.test(piece))
+    .join(", ");
+  const about = pieces ? `o seu (${pieces})` : "o seu";
+  if (view.customer.problem)
+    return `${hello}, e quero resolver ${about} com você. Pode me contar como está hoje e como prefere resolver?`;
+  return group ? `${hello}, e ${about} ${PAST_MESSAGE[group]}` : null;
+}
+
 export type PastSalesFile = {
   customers: Array<Omit<PastCustomer, "id">>;
   orders: Array<Omit<PastOrder, "customerId"> & { customer: string }>;

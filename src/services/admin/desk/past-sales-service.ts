@@ -1,7 +1,7 @@
 import { deskRpc } from "./desk-service";
 import { deskExample } from "./desk-example";
 import { isDeskExample } from "./example-mode";
-import type { PastSales, PastSalesFile, PastStatus } from "./past-sales";
+import type { PastOrder, PastSales, PastSalesFile } from "./past-sales";
 
 export async function loadPastSales(): Promise<PastSales> {
   if (isDeskExample()) return structuredClone(deskExample().pastSales);
@@ -21,20 +21,21 @@ export async function importPastSales(
 
 export async function savePastOrder(
   number: number,
-  status: PastStatus,
-  note: string,
+  change: Pick<PastOrder, "status" | "amount" | "orderedOn"> & { note: string },
 ): Promise<void> {
   if (isDeskExample()) {
     Object.assign(
       deskExample().pastSales.orders.find((item) => item.number === number)!,
-      { status, note: note.trim() || null },
+      { ...change, note: change.note.trim() || null },
     );
     return;
   }
   await deskRpc("admin_set_past_order", {
     p_number: number,
-    p_status: status,
-    p_note: note,
+    p_status: change.status,
+    p_amount: change.amount,
+    p_ordered_on: change.orderedOn,
+    p_note: change.note,
   });
 }
 

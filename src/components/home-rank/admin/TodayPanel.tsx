@@ -6,6 +6,8 @@ import {
   useDeskCollections,
   useDeskDeliveries,
 } from "@/hooks/useDeskCollections";
+import { usePastSales } from "@/hooks/usePastSales";
+import { pastGroupOf, type PastGroup } from "@/services/admin/desk/past-sales";
 import {
   collectionMoney,
   toMake,
@@ -67,6 +69,40 @@ function Months({ orders }: { orders: DeskOrder[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** O que ficou aberto de antes do site. Some quando não houver nada. */
+function PastPending() {
+  const { views } = usePastSales();
+  const orders = views.flatMap((view) => view.orders);
+  const inGroup = (group: PastGroup) =>
+    orders.filter((order) => pastGroupOf(order.status) === group).length;
+  const items = [
+    {
+      label: "Com reclamação",
+      value: count(
+        views.filter((view) => view.customer.problem).length,
+        "cliente",
+        "clientes",
+      ),
+      to: `${adminPath("antigas")}?situacao=problem&ordem=oldest`,
+    },
+    {
+      label: "Falta entregar",
+      value: count(inGroup("to_deliver"), "pedido", "pedidos"),
+      to: `${adminPath("antigas")}?situacao=to_deliver&ordem=oldest`,
+    },
+    {
+      label: "Falta confirmar",
+      value: count(inGroup("shipped"), "pedido", "pedidos"),
+      to: `${adminPath("antigas")}?situacao=shipped&ordem=oldest`,
+    },
+  ].filter((item) => !item.value.startsWith("0 "));
+  return items.length === 0 ? null : (
+    <Block title="Vendas antigas em aberto">
+      <Figures items={items} />
+    </Block>
   );
 }
 
@@ -282,6 +318,7 @@ export function TodayPanel({
           </div>
         )}
       </Block>
+      <PastPending />
       <div className="ac-pair">
         <Block title="Onde estão os pedidos">
           <ul className="ad-lanes">

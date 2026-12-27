@@ -570,3 +570,10 @@
   .ad-past td:nth-child(3), .ad-past td:nth-child(4) { grid-column: span 3; }
 }
 .ad-note .ad-switch { display: flex; }
+.ad-past-order input { width: 100%; font-weight: 500; }
+.ad-message { display: grid; gap: 0.75rem; }
+.ad-message label { display: grid; gap: 0.5rem; font-weight: 900; }
+.ad-message textarea { font-weight: 500; }
+.ad-message .hr-button { gap: 0.625rem; }
+.ad-past-order .ad-two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); }
+.ad-past-order .ad-two > label { min-width: 0; }
