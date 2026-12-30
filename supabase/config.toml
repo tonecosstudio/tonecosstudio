@@ -376,13 +376,7 @@ verify_jwt = true
 # padrão verify_jwt = true e quebraria os chamadores sem JWT (crons
 # externos, webhook de e-mail, bootstrap). Auditoria: ONDA-EDGE-DRIFT §3.
 
-[functions.auto-sync-groups]
-verify_jwt = false
-
 [functions.bootstrap-admin]
-verify_jwt = false
-
-[functions.cron-check-balance-deadlines]
 verify_jwt = false
 
 [functions.cron-create-deliveries]
