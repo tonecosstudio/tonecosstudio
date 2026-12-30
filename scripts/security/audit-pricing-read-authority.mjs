@@ -4,8 +4,9 @@
 // (admin-pricing-snapshot-service e pricing-tier-read-service). Eles liam
 // tabelas que nunca existiram no banco em uso (pricing_tiers, purchase_modes e
 // collection_tier_assignments) e saíram com aquele painel. O que continua
-// valendo, e agora para o código todo: o navegador nunca lê essas tabelas
-// direto, e as RPCs de preço ficam atrás do gateway admin-rpc.
+// valendo, e agora para o código todo: o navegador nunca lê essas tabelas nem
+// chama direto as RPCs de preço daquele painel. A lista do gateway admin-rpc
+// não as traz mais, porque também não existem no banco em uso.
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -32,16 +33,6 @@ for (const file of sources) {
     if (new RegExp(`\\.rpc\\(\\s*["']${rpc}["']`).test(source)) {
       failures.push(`src/${file}: ${rpc} só pode ser chamada por callAdminRpc`);
     }
-  }
-}
-
-const gateway = readFileSync(
-  path.join(ROOT, "supabase", "functions", "admin-rpc", "index.ts"),
-  "utf8",
-);
-for (const rpc of RPCS) {
-  if (!new RegExp(`["']${rpc}["']`).test(gateway)) {
-    failures.push(`admin-rpc: falta ${rpc} na lista de RPCs permitidas`);
   }
 }
 

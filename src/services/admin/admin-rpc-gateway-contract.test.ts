@@ -58,7 +58,9 @@ function getAdminRpcCalls(): Map<string, string[]> {
   for (const filePath of files) {
     const source = fs.readFileSync(filePath, "utf8");
 
-    for (const match of source.matchAll(/callAdminRpc\(\s*["']([a-z0-9_]+)["']/g)) {
+    for (const match of source.matchAll(
+      /callAdminRpc(?:<[^()]*>)?\(\s*["']([a-z0-9_]+)["']/g,
+    )) {
       const functionName = match[1];
       const existing = usages.get(functionName) ?? [];
 
@@ -74,6 +76,8 @@ describe("admin-rpc allowlist contract", () => {
   it("covers every frontend admin RPC call", () => {
     const allowlist = getAdminRpcAllowlist();
     const usages = getAdminRpcCalls();
+
+    expect(usages.size).toBeGreaterThan(0);
 
     const missing = [...usages.entries()]
       .filter(([functionName]) => !allowlist.has(functionName))
