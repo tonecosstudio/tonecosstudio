@@ -1,7 +1,7 @@
 import { serveCachedPublicMetadata } from './publicMetadataCache'
 import { createSharedCollection, getSharedCollection } from './sharedCollections'
 import { routeTelegramDrafts, type TelegramDraftAccessContext, type TelegramDraftEnv } from './telegramDrafts'
-import { routeTelegramStudioShowcase, TELEGRAM_PUBLIC_VISIBLE_SQL, TELEGRAM_PUBLIC_COVER_SHA_SQL, type TelegramPublicEnv } from './telegramPublic'
+import { routeTelegramStudioShowcase, TELEGRAM_GLOBAL_SCOPE_ENABLED, TELEGRAM_PUBLIC_VISIBLE_SQL, TELEGRAM_PUBLIC_COVER_SHA_SQL, type TelegramPublicEnv } from './telegramPublic'
 import { aggregateGallerySources, type GallerySourceState } from './galleryAggregation'
 import { type GalleryModelState } from './galleryValidation'
 import { catalogSchemaStatus } from './schemaContract'
@@ -382,7 +382,10 @@ async function listCatalog(request: Request, env: Env) {
   }
 
   // Explicit unified public browsing uses the same visibility gate as global search.
-  const globalSearch = url.searchParams.get('scope') === 'all'
+  // TELEGRAM_GLOBAL_SCOPE_ENABLED desligado (fecho de 21/12/2026): scope=all
+  // degrada pro escopo publicado puro — a fusão inteira (WHERE, UNION da
+  // busca e projeção telegram_preview) chaveia neste único booleano.
+  const globalSearch = TELEGRAM_GLOBAL_SCOPE_ENABLED && url.searchParams.get('scope') === 'all'
   const where = [globalSearch
     ? "((m.telegram_group_key IS NULL AND m.published=1) OR (" + TELEGRAM_PUBLIC_VISIBLE_SQL + "))"
     : 'm.published = 1']

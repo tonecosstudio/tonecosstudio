@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
-import {deploymentVersions,assertTraffic,rollbackPlan,uploadedVersion,readLiveDeployment,smoke,smokePreviousTelegram,smokeGlobalSearch} from './controlled_worker_release.mjs'
+import {deploymentVersions,assertTraffic,rollbackPlan,uploadedVersion,readLiveDeployment,smoke,smokePreviousTelegram,smokeGlobalSearch,smokeGlobalSearchClosed,expectedPublicSurface} from './controlled_worker_release.mjs'
 
 const previous='aa8fd20c-857c-4780-a15e-021569a32251'
 const candidate='dddddddd-1111-2222-3333-aaaaaaaaaaaa'
@@ -145,4 +145,50 @@ test('one existing workflow owns controlled release, protected by M5 and rollbac
   assert.ok(job.indexOf('rollback-plan') < job.indexOf('rollback-verify'))
   assert.ok(job.includes('ROLLBACK_PREVIOUS_VERSION'))
   assert.doesNotMatch(job,/wrangler d1|migrations apply|wrangler r2 object put/i)
+})
+
+test('expected public surface is read from the released source constants',()=>{
+  assert.deepEqual(expectedPublicSurface(
+    'export const TELEGRAM_PUBLIC_SHOWCASE_ENABLED = false\n' +
+    'export const TELEGRAM_GLOBAL_SCOPE_ENABLED = false'),
+    {showcase:false,globalScope:false})
+  assert.deepEqual(expectedPublicSurface(
+    'export const TELEGRAM_PUBLIC_SHOWCASE_ENABLED = true'),
+    {showcase:true,globalScope:true})
+  assert.deepEqual(expectedPublicSurface('// source predating both closes'),
+    {showcase:true,globalScope:true})
+})
+
+test('closed global-search smoke requires published-scope equivalence and zero previews',async()=>{
+  const base='https://tonecos-catalogo-api.tonecosstudio.workers.dev'
+  const published=[{id:'pub-1',cover_storage_key:'covers/a.webp'},{id:'pub-2',cover_storage_key:null}]
+  const respond=(scopedItems,publishedItems)=>async(url,init)=>{
+    assert.equal(init.headers['Cloudflare-Workers-Version-Overrides'],'tonecos-catalogo-api="'+candidate+'"')
+    if(url.endsWith('/api/catalog?q=Thanos&scope=all&limit=12'))return Response.json({items:scopedItems})
+    if(url.endsWith('/api/catalog?q=Thanos&limit=12'))return Response.json({items:publishedItems})
+    throw Error('unexpected URL '+url)
+  }
+  assert.deepEqual(await smokeGlobalSearchClosed(base,candidate,respond(published,published)),
+    {items:2,telegram:0,closed:true})
+  const leaked={id:'tg_'+'a'.repeat(24),cover_storage_key:null,telegram_preview:{pending:true,cover:null}}
+  await assert.rejects(smokeGlobalSearchClosed(base,candidate,respond([leaked,...published],published)))
+  await assert.rejects(smokeGlobalSearchClosed(base,candidate,respond([published[1],published[0]],published)))
+  await assert.rejects(smokeGlobalSearchClosed(base,candidate,respond([],[])))
+})
+
+test('version-override smoke verifies the closed Telegram showcase when the source closes it',async()=>{
+  const contract=JSON.parse(readFileSync(new URL('../config/catalog-schema-contract.json',import.meta.url)))
+  const health=()=>Response.json({ok:true,schema:{
+    ready:true,contractVersion:contract.version,latestMigration:contract.latestMigration,
+    requiredMigrations:contract.requiredMigrations.length,
+    appliedMigrations:contract.requiredMigrations.length,missingMigrations:[],missingStructures:[]}})
+  const closed=await smoke('https://tonecos-catalogo-api.tonecosstudio.workers.dev',candidate,async(url)=>{
+    if(url.endsWith('/api/health'))return health()
+    return new Response('not found',{status:404})
+  },{showcase:false,globalScope:false})
+  assert.equal(closed.showcaseClosed,true)
+  await assert.rejects(smoke('https://tonecos-catalogo-api.tonecosstudio.workers.dev',candidate,async(url)=>{
+    if(url.endsWith('/api/health'))return health()
+    return Response.json({total:4262,items:[{id:'tg_abcdef0123456789abcdef01',cover:null}]})
+  },{showcase:false,globalScope:false}))
 })

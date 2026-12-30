@@ -42,6 +42,21 @@ export const TELEGRAM_PUBLIC_COVER_SHA_SQL = "(SELECT s.source_sha256 FROM model
   " substr(s.source_sha256,1,2) || '/' || s.source_sha256 || '/display.webp')" +
   " THEN 0 ELSE 1 END, s.position LIMIT 1)"
 const VISIBLE = TELEGRAM_PUBLIC_VISIBLE_SQL
+
+// Kill-switch da superfície pública (decisão irmã do dono, 21/12/2026):
+// as páginas Em revisão / A identificar foram fechadas; a superfície
+// pública telegram-studios responde 404 até reabertura expressa.
+// A ferramenta de curadoria do admin (telegram-drafts) NÃO passa por aqui.
+export const TELEGRAM_PUBLIC_SHOWCASE_ENABLED = false
+// Fecho irmão — scope=all de /api/catalog (decisão do dono, 21/12/2026):
+// com scope=all, a listagem principal fundia as fichas em revisão com os
+// publicados — a mesma camada que o L-GLOBAL fechou no Supabase hoje.
+// Desligada, scope=all responde como o escopo publicado puro (200, sem
+// telegram_preview). Ninguém mantém o escopo: /api/catalog é rota
+// anônima por construção e a revisão do admin vive em telegram-drafts.
+// Religar é ato nomeado do dono, junto da restauração das asserções de
+// fusão nos testes.
+export const TELEGRAM_GLOBAL_SCOPE_ENABLED = false
 // Identification is independent from editorial confirmation (provisional=1
 // includes real, probable names). Only the canonical placeholder title is
 // classified as unidentified; keep the visibility/rights gate unchanged.
@@ -83,6 +98,7 @@ function normalize(m: ModelRow, tags: CanonicalPublicTag[] = []) {
 export async function routeTelegramStudioShowcase(
   request: Request, env: TelegramPublicEnv, background?: BackgroundTasks,
 ): Promise<Response> {
+  if (!TELEGRAM_PUBLIC_SHOWCASE_ENABLED) return json({ error: 'not_found' }, 404)
   const url = new URL(request.url)
   if (request.method !== 'GET') return json({ error: 'method_not_allowed' }, 405)
   if (!env.DB || !env.PRIVATE_TELEGRAM) return json({ error: 'catalog_studios_unavailable' }, 503)
