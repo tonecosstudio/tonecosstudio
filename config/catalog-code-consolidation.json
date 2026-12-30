@@ -231,8 +231,8 @@
       },
       "worker/index.ts": {
         "sourceBlob": "0e16fbecb305dabf6f2858865f1e518c3afbaa0c",
-        "localBlob": "61e8e32b40b08b12f5018c12a7e9c7b371d83e58",
-        "reason": "Reviewed TONART-local overlay routes Telegram public/private endpoints through the existing Worker, forwards Cloudflare execution context for Access authentication, and preserves public query budgets before D1 checks. No alternative Worker, storage or production cutover.; staged bounded public taxonomy reads and validated character/attribute filters retain parameterized SQL and published-model boundary; Public cross-catalog text search uses one bounded keyset page and retains commercial and Telegram visibility predicates, with protected cover routes. Shared anonymous discovery cache preserves the canonical query and schema gates on cache misses, without duplicating catalog storage. Explicit scope=all now supports bounded queryless browsing under the same existing public visibility and protected media rules."
+        "localBlob": "71a3f3731eddca64ccf48067fd47e9025dac7a4a",
+        "reason": "Reviewed TONART-local overlay routes Telegram public/private endpoints through the existing Worker, forwards Cloudflare execution context for Access authentication, and preserves public query budgets before D1 checks. No alternative Worker, storage or production cutover.; staged bounded public taxonomy reads and validated character/attribute filters retain parameterized SQL and published-model boundary; Public cross-catalog text search uses one bounded keyset page and retains commercial and Telegram visibility predicates, with protected cover routes. Shared anonymous discovery cache preserves the canonical query and schema gates on cache misses, without duplicating catalog storage. Explicit scope=all now supports bounded queryless browsing under the same existing public visibility and protected media rules.; Owner decision 2026-12-21 (PR #273): the scope=all fusion is closed - listCatalog only fuses when TELEGRAM_GLOBAL_SCOPE_ENABLED is true and the constant ships false, so scope=all answers with the published-only scope; this localBlob is the reviewed content of that act (telegram-studios kill-switch + scope=all gate)."
       },
       "wrangler.jsonc": {
         "sourceBlob": "30de26c6cf5dd743a5567cce3674b4d56cf71a4d",
@@ -266,8 +266,8 @@
       },
       "tools/test_worker_catalog_scale_sqlite.mjs": {
         "sourceBlob": "b4dca481759d53448f31aaaff879b01546c3c74f",
-        "localBlob": "57453802e9107b33d9351f104edae9ec8542b677",
-        "reason": "Reviewed TONART-only offline 20k SQLite scale regression fixture now derives unpublished canonical seed prerequisites from the already staged migrations and preserves D1 foreign keys, keyset budgets and source import pins. No Worker or D1 production change.; Offline full-schema regression proves combined sources, hidden drafts, literal wildcard handling and pagination on 20k synthetic models. Mixed-source browse regression verifies exact paginated IDs in an isolated fixture franchise."
+        "localBlob": "30f54628805ae47d02035f48febe302ea364dc95",
+        "reason": "Reviewed TONART-only offline 20k SQLite scale regression fixture now derives unpublished canonical seed prerequisites from the already staged migrations and preserves D1 foreign keys, keyset budgets and source import pins. No Worker or D1 production change.; Offline full-schema regression proves combined sources, hidden drafts, literal wildcard handling and pagination on 20k synthetic models. Mixed-source browse regression verifies exact paginated IDs in an isolated fixture franchise.; Owner decision 2026-12-21 (PR #273): the scope=all fusion blocks are rescoped to published-scope equivalence assertions, matching the closed global scope; this localBlob is the reviewed content of that act."
       },
       "worker/schemaContract.ts": {
         "sourceBlob": "6e9f77269e844849653b9314517c28df7ef3c976",
