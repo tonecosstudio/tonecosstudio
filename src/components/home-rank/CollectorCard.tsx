@@ -55,7 +55,7 @@ export function CollectorCard({
       <div ref={ref} className="hr-card" data-rank={rank.letter}>
         <div key={rank.letter} className="hr-card-spin">
           <div className="hr-card-back" aria-hidden="true">
-            <b>TONART</b>
+            <b>TONART STUDIO</b>
           </div>
           <div className="hr-card-base">
             <b className="hr-card-letter" aria-hidden="true">
@@ -120,7 +120,7 @@ export function CollectorCard({
                   ? `Faltam ${formatPoints(progress.missing)} para o rank ${progress.next}`
                   : "Rank máximo"}
               </small>
-              <b>TONART</b>
+              <b>TONART STUDIO</b>
             </footer>
           </div>
           <i className="hr-card-glare" aria-hidden="true" />

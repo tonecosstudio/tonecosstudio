@@ -128,7 +128,7 @@ export default function RankAccessPage() {
     <RankChrome
       rank="S"
       title={creating ? "Criar conta" : "Entrar"}
-      description="Crie sua conta Tonart para ter seu card de colecionador, acompanhar pedidos e juntar Coins."
+      description="Crie sua conta TONART Studio para ter seu card de colecionador, acompanhar pedidos e juntar Coins."
     >
       <section className="hr-hero hr-access">
         <div className="hr-wrap">

@@ -65,7 +65,7 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   `/api/admin/promotions/blackfriday` responde 404 (publicar a versão atual e a
   migration `0054`).
 - E-mails da conta (25/12/2026): SMTP do Resend ligado no Supabase Auth, na
-  conta tonecosstudio do Resend, com remetente `Tonart` e
+  conta tonecosstudio do Resend, com remetente `TONART Studio` e
   `contato@tonartstudio.com.br`. Modelos de confirmação e de nova senha
   aplicados a partir de `supabase/templates/`; mudou o arquivo, reaplicar no
   painel. Nova senha testada: entregue. Limite inicial de 30 e-mails por hora.
@@ -97,6 +97,8 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   guarda o `.json.gz` no cofre R2 `tonart-copias` (ligação `BACKUPS`, só em
   produção). Ficam 30 dias e o dia 1 de cada mês. Fotos e comprovantes não vão.
   Registro em `private_api.backup_runs`; 50 horas sem cópia geram e-mail.
+- O nome público é sempre TONART Studio, nunca só "Tonart" (dono, 01/01/2027: já existe
+  outro site chamado Tonart). Exceção: TONART Coins, nome do programa.
 - Tonart é a marca da loja e uma empresa nova; a Tonecos é quem fabrica (dono,
   01/01/2027). O nome do fabricante vem de `MAKER_NAME` (`src/config/brand.ts`).
   Entregas, comentários e compras antigas são da Tonecos: diga isso no texto.

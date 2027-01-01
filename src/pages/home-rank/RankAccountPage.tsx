@@ -69,7 +69,7 @@ const SECTIONS: Record<
   estante: {
     label: "Estante",
     title: "Minha estante",
-    intro: "Todas as peças da Tonart que são suas.",
+    intro: "Todas as peças da TONART Studio que são suas.",
     icon: Library,
     view: (data) => <ShelfPanel data={data} />,
   },
@@ -162,7 +162,7 @@ function Account({
     <RankChrome
       rank={data.rank}
       title={title || "Minha conta"}
-      description="Seu card, suas peças e seus pedidos na Tonart."
+      description="Seu card, suas peças e seus pedidos na TONART Studio."
       signedIn
       inAccount
     >

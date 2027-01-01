@@ -71,7 +71,7 @@ export function getEmailConfig(overrides?: EmailConfigOverrides): EmailServiceCo
     provider,
     apiKey,
     fromEmail,
-    fromName: overrides?.fromName || Deno.env.get("EMAIL_FROM_NAME") || "TONART",
+    fromName: overrides?.fromName || Deno.env.get("EMAIL_FROM_NAME") || "TONART Studio",
     baseUrl: overrides?.baseUrl || getPublicBaseUrl(overrides?.baseUrlEnvNames),
   };
 }

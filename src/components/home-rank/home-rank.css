@@ -73,9 +73,9 @@
 .hr-header nav { display: flex; align-items: center; gap: 1.75rem; margin-left: auto; font-weight: 700; }
 .hr-nav-more { display: none; }
 .hr-header nav a:not(.hr-button):hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
-.hr-logo { font: 400 1.5rem/1 var(--display); }
+.hr-logo { font: 400 1.5rem/1 var(--display); white-space: nowrap; text-transform: uppercase; }
 a.hr-logo { padding-block: 0.625rem; }
-.hr-logo small { display: block; margin-top: 0.125rem; font: 700 0.8125rem/1 "Zen Kaku Gothic New", system-ui, sans-serif; letter-spacing: 0.01em; }
+.hr-logo small { display: block; margin-top: 0.125rem; font: 700 0.8125rem/1 "Zen Kaku Gothic New", system-ui, sans-serif; letter-spacing: 0.01em; text-transform: none; }
 .hr-tools { display: flex; align-items: center; gap: 0.25rem; }
 .hr-tools > :is(button, a):not(.hr-menu) { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 8px; }
 .hr-tools > :is(button, a):not(.hr-menu):hover { background: rgb(20 22 59 / 0.16); }
@@ -114,7 +114,7 @@ a.hr-logo { padding-block: 0.625rem; }
 .hr-card-spin > * { position: absolute; backface-visibility: hidden; }
 @keyframes hr-spin { from { transform: rotateY(-200deg) scale(0.86); } }
 .hr-card-back { inset: 0; display: grid; place-items: center; border: 3.4cqw solid #fff; border-radius: 6cqw; background: radial-gradient(circle, rgb(255 255 255 / 0.18) 32%, transparent 36%) 0 0 / 12px 12px var(--ink); color: #ffc81a; transform: rotateY(180deg); }
-.hr-card-back b { font: 400 13cqw/1 var(--display); transform: rotate(-90deg); }
+.hr-card-back b { font: 400 9.5cqw/1 var(--display); transform: rotate(-90deg); }
 .hr-card-base { inset: 0; overflow: hidden; border: 3.4cqw solid #fff; border-radius: 6cqw; background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--rank) 42%, #fff), var(--rank) 48%, color-mix(in srgb, var(--rank) 62%, #0d0f2c)); box-shadow: 0 7cqw 12cqw -5cqw rgb(13 15 44 / 0.75), 0 0 0 1px rgb(20 22 59 / 0.18); }
 .hr-card-base::before { content: ""; position: absolute; inset: -30%; background: repeating-conic-gradient(from 0deg at 50% 38%, #fff 0 4deg, transparent 4deg 15deg); opacity: 0.2; }
 .hr-card-letter { position: absolute; z-index: 1; top: 1cqw; left: 4cqw; color: #fff; font: 400 40cqw/0.95 var(--display); -webkit-text-stroke: 2.4cqw var(--ink); paint-order: stroke fill; }
@@ -197,7 +197,7 @@ li:nth-child(2) > .hr-hand-card { transition-delay: 0.22s; } li:nth-child(3) > .
 .hr-hand-card > div { position: absolute; inset: 0; overflow: hidden; border: 5px solid #fff; border-radius: 14px; backface-visibility: hidden; }
 .hr-hand-back { display: grid; place-items: center; background: radial-gradient(circle, rgb(20 22 59 / 0.2) 32%, transparent 36%) 0 0 / 12px 12px #ffc81a; color: var(--ink); transform: rotateY(180deg); }
 .hr-hand li[data-open="false"] .hr-hand-back { transform: none; }
-.hr-hand-back b { font: 400 clamp(1rem, 2.6vw, 2.125rem)/1 var(--display); transform: rotate(-90deg); }
+.hr-hand-back b { font: 400 clamp(0.75rem, 1.7vw, 1.375rem)/1 var(--display); white-space: nowrap; transform: rotate(-90deg); }
 .hr-hand[data-state="drawing"] .hr-hand-card { animation: hr-shuffle 0.45s ease-in-out infinite alternate; }
 @keyframes hr-shuffle { from { transform: translateX(-6%) rotate(-5deg); } to { transform: translateX(6%) rotate(5deg); } }
 .hr-hand-front { display: flex; flex-direction: column; background: #fff; color: var(--ink); }
@@ -607,6 +607,12 @@ li:nth-child(2) > .hr-hand-card { transition-delay: 0.22s; } li:nth-child(3) > .
 .hr-card-price > p { margin-top: 0.5rem; font-size: 0.9375rem; }
 .hr-single { display: grid; gap: 0.25rem; justify-items: start; width: 100%; margin-top: 1.25rem; }
 .hr-join > .hr-single { margin-top: 0; padding-top: 1.25rem; border-top: 2px solid var(--line); }
+/* Onde o nome inteiro não cabe ao lado dos ícones ou do menu, "Studio" desce. */
+@media (max-width: 36rem), (min-width: 60rem) and (max-width: 72rem) {
+  .hr-header .hr-logo span { font-size: 0.8125rem; }
+  .hr-header .hr-logo span::before { content: "\A"; white-space: pre; }
+  .hr-header .hr-logo small { display: inline; font-size: 0.6875rem; }
+}
 /* Com o sino, o topo do celular tem três ícones além do menu. */
 @media (max-width: 30rem) {
   .hr-header .hr-wrap { gap: 0.5rem; }

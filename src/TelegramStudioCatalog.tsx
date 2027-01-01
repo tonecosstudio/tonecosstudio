@@ -604,7 +604,7 @@ export default function TelegramStudioCatalog({
                     : PUBLIC_ROUTES.catalogReview
                   : "/"
               }
-              aria-label="TONART — início do catálogo"
+              aria-label="TONART Studio — início do catálogo"
               className="flex items-center gap-3 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#efc792]"
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#c3a678] font-serif text-2xl text-[#e9ce9f]">
@@ -612,7 +612,7 @@ export default function TelegramStudioCatalog({
               </span>
               <span>
                 <span className="block text-lg font-bold tracking-[0.22em]">
-                  TONART
+                  TONART Studio
                 </span>
                 <span className="block text-[9px] uppercase tracking-[0.2em] text-[#bba888]">
                   Acervo de esculturas 3D
@@ -1242,7 +1242,7 @@ export default function TelegramStudioCatalog({
         <footer className="border-t border-[#ffffff20] bg-[#0a0e0b]">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-8 sm:px-8 lg:px-12">
             <div>
-              <p className="font-semibold tracking-[0.22em]">TONART</p>
+              <p className="font-semibold tracking-[0.22em]">TONART Studio</p>
               <p className="mt-1 text-xs text-[#a9afa5]">
                 Modelos 3D, estúdios e criatividade reunidos.
               </p>

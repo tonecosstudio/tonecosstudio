@@ -2,7 +2,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Page } from "@/components/layouts/Page";
 import { Bell, Heart, Search } from "lucide-react";
-import { BRAND_SHORT_NAME, MAKER_NAME } from "@/config/brand";
+import {
+  BRAND_SHORT_NAME,
+  BRAND_STUDIO_LABEL,
+  MAKER_NAME,
+} from "@/config/brand";
 import { CONTACT } from "@/config/constants";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { useCollectorSession } from "@/hooks/useCollectorSession";
@@ -86,7 +90,8 @@ export function RankChrome({
         <header className="hr-header">
           <div className="hr-wrap">
             <Link className="hr-logo" to={PUBLIC_ROUTES.homeRank}>
-              {BRAND_SHORT_NAME} <small>by {MAKER_NAME}</small>
+              {BRAND_SHORT_NAME} <span>{BRAND_STUDIO_LABEL}</span>{" "}
+              <small>by {MAKER_NAME}</small>
             </Link>
             <nav
               id="hr-nav"
@@ -178,7 +183,8 @@ export function RankChrome({
           <div className="hr-wrap">
             <div>
               <strong className="hr-logo">
-                {BRAND_SHORT_NAME} <small>by {MAKER_NAME}</small>
+                {BRAND_SHORT_NAME} <span>{BRAND_STUDIO_LABEL}</span>{" "}
+                <small>by {MAKER_NAME}</small>
               </strong>
               <p>
                 Estatuetas colecionáveis sob encomenda, fabricadas e pintadas à

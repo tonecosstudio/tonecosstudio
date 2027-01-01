@@ -64,7 +64,7 @@ export function DeliveriesSection() {
             <h2 id="hr-deliveries">Já estão na estante de alguém</h2>
             <p>
               Peças entregues pela {MAKER_NAME}, que fabrica as estatuetas da
-              Tonart.
+              TONART Studio.
             </p>
           </div>
           <a

@@ -28,7 +28,7 @@ const exact: Record<string, string> = {
   catalog_quote_row_invalid:
     "Um orçamento retornou dados inconsistentes. Tente novamente.",
   catalog_quote_promotion_invalid:
-    "O desconto registrado neste orçamento está inconsistente. Entre em contato com a equipe TONART.",
+    "O desconto registrado neste orçamento está inconsistente. Entre em contato com a equipe TONART Studio.",
   catalog_quote_rows_invalid:
     "Um orçamento retornou modelos inconsistentes. Tente novamente.",
   catalog_quote_history_ids_invalid:
@@ -65,17 +65,17 @@ const exact: Record<string, string> = {
   TONART_COMMERCIAL_OFFER_UNAVAILABLE:
     "Esta oferta não está mais disponível. Atualize a página para conferir as opções atuais.",
   TONART_EXTRA_ORDER_ITEM_PRICE_INVALID:
-    "Esta oferta está sem um preço final válido. A equipe TONART precisa revisar a configuração.",
+    "Esta oferta está sem um preço final válido. A equipe TONART Studio precisa revisar a configuração.",
   TONART_EXTRA_ORDER_PAYMENT_INSTRUCTIONS_ALREADY_SENT:
-    "As instruções de pagamento já foram enviadas. Fale com a equipe TONART para solicitar o cancelamento.",
+    "As instruções de pagamento já foram enviadas. Fale com a equipe TONART Studio para solicitar o cancelamento.",
   TONART_EXTRA_ORDER_CASH_PAYMENT_REQUIRES_MANUAL_REVIEW:
-    "Há um pagamento em reais ou comprovante em análise. Fale com a equipe TONART para continuar.",
+    "Há um pagamento em reais ou comprovante em análise. Fale com a equipe TONART Studio para continuar.",
   TONART_EXTRA_ORDER_COIN_ENTRY_INVALID:
-    "A reserva de Coins deste pedido precisa de conferência da equipe TONART.",
+    "A reserva de Coins deste pedido precisa de conferência da equipe TONART Studio.",
   TONART_EXTRA_ORDER_COIN_PAYMENT_INCONSISTENT:
-    "O registro de Coins deste pedido precisa de conferência da equipe TONART.",
+    "O registro de Coins deste pedido precisa de conferência da equipe TONART Studio.",
   TONART_EXTRA_ORDER_COIN_REVERSAL_INCONSISTENT:
-    "A devolução de Coins deste pedido precisa de conferência da equipe TONART.",
+    "A devolução de Coins deste pedido precisa de conferência da equipe TONART Studio.",
   "Select between 1 and 50 models":
     "Selecione entre 1 e 50 modelos válidos para solicitar um orçamento.",
   "Quote notes exceed 2000 characters":

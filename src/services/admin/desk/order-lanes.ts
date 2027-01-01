@@ -194,7 +194,7 @@ export function noticeFor(order: DeskOrder, link: string): string {
     done: `sua peça ${order.title} foi entregue! Manda uma foto dela na sua estante?`,
     closed: `seu pedido de ${order.title} foi encerrado. Se quiser retomar, é só chamar.`,
   };
-  return `Oi${name ? `, ${name}` : ""}! Aqui é da Tonart: ${text[laneOf(order)]}`.replace(
+  return `Oi${name ? `, ${name}` : ""}! Aqui é da TONART Studio: ${text[laneOf(order)]}`.replace(
     / {2,}/g,
     " ",
   );

@@ -108,7 +108,7 @@ function Person({
           className="hr-link"
           href={whatsappLink(
             delivery.whatsapp,
-            `Oi, ${name.split(" ")[0]}! Aqui é da Tonart, sobre a sua peça ${title}.`,
+            `Oi, ${name.split(" ")[0]}! Aqui é da TONART Studio, sobre a sua peça ${title}.`,
           )}
           target="_blank"
           rel="noreferrer"

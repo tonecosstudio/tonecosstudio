@@ -2,9 +2,9 @@ type CoinsErrorAudience = "customer" | "admin";
 
 const exact: Record<string, string> = {
   tonecos_commercial_mvp_disabled:
-    "A carteira TONART não está disponível neste ambiente.",
+    "A carteira TONART Studio não está disponível neste ambiente.",
   tonecos_supabase_project_mismatch:
-    "A carteira TONART não está configurada neste ambiente.",
+    "A carteira TONART Studio não está configurada neste ambiente.",
   tonecos_login_required:
     "Sua sessão expirou. Entre novamente para consultar a carteira.",
   tonecos_coin_balance_invalid:
@@ -22,7 +22,7 @@ const exact: Record<string, string> = {
   tonecos_coin_reversal_result_invalid:
     "O servidor não confirmou a reversão. Atualize o ledger antes de tentar novamente.",
   tonecos_local_preview_read_only:
-    "A prévia local permite apenas consulta; alterações de Coins exigem o serviço TONART conectado.",
+    "A prévia local permite apenas consulta; alterações de Coins exigem o serviço TONART Studio conectado.",
   tonecos_coin_recipient_email_invalid:
     "Informe um e-mail válido para localizar o cliente.",
   tonecos_coin_recipient_invalid:

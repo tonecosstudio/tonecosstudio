@@ -125,7 +125,7 @@ export default function TelegramModelGallery({
         <div className="mx-auto flex min-h-[68px] w-full max-w-[1600px] items-center justify-between gap-3 px-4 py-3 sm:px-7">
           <div className="min-w-0">
             <span className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-[#d8ba90]">
-              TONART · Acervo digital
+              TONART Studio · Acervo digital
             </span>
             <p className="mt-1 max-w-[48vw] truncate text-xs text-[#b7bfb6] sm:max-w-none sm:text-sm">
               {detail

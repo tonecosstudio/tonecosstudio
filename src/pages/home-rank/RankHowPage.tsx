@@ -64,7 +64,7 @@ export default function RankHowPage() {
     <RankChrome
       rank="C"
       title="Como funciona"
-      description="Como pedir, pagar e acompanhar uma estatueta da Tonart, do orçamento à entrega."
+      description="Como pedir, pagar e acompanhar uma estatueta da TONART Studio, do orçamento à entrega."
     >
       <PageTop title="Do seu pedido até a sua estante" figure="C">
         <p>

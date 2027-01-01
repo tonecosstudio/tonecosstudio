@@ -10,7 +10,7 @@ export default function RankNotFoundPage() {
     <RankChrome
       rank="E"
       title="Página não encontrada"
-      description="Este endereço não existe na Tonart."
+      description="Este endereço não existe na TONART Studio."
       noindex
     >
       <section className="hr-page-top hr-lost">

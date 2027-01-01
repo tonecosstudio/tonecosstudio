@@ -33,7 +33,7 @@ export default function RankCollectionPage() {
       <RankChrome
         rank="S"
         title="Coleção"
-        description="Coleções por assinatura da Tonart."
+        description="Coleções por assinatura da TONART Studio."
       >
         <section className="hr-section">
           <div className="hr-wrap">

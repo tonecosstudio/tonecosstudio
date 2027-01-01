@@ -19,7 +19,7 @@ export function renderOrderEmail({ title, message, button, url }: OrderEmail): s
     <tr><td align="center" style="padding:32px 16px;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#ffffff;border-radius:14px;overflow:hidden;">
         <tr><td bgcolor="#ffc81a" style="background-color:#ffc81a;padding:26px 36px;">
-          <span style="font-family:'Arial Black',Impact,Arial,sans-serif;font-size:28px;line-height:32px;font-weight:900;color:#14163b;">TONART</span>
+          <span style="font-family:'Arial Black',Impact,Arial,sans-serif;font-size:28px;line-height:32px;font-weight:900;color:#14163b;">TONART STUDIO</span>
         </td></tr>
         <tr><td style="padding:36px;">
           <h1 style="font-family:'Arial Black',Impact,Arial,sans-serif;font-size:30px;line-height:36px;font-style:italic;font-weight:900;color:#14163b;margin:0 0 16px;">${heading}</h1>

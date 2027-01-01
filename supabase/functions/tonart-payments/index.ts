@@ -136,7 +136,7 @@ async function turnOn(userId: string, acceptLive: boolean) {
   if (!hooks.data.some((hook) => hook.url === url && hook.status === "enabled")) {
     await stripe("POST", "webhook_endpoints", {
       url,
-      description: "Pedidos da Tonart",
+      description: "Pedidos da TONART Studio",
       ...Object.fromEntries(EVENTS.map((event, index) => [`enabled_events[${index}]`, event])),
     });
   }

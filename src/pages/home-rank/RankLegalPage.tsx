@@ -15,7 +15,7 @@ const PAGES = {
   terms: {
     title: "Termos de uso",
     intro: "O que vale quando você usa o site e pede um orçamento.",
-    description: "Termos e condições de uso da Tonart.",
+    description: "Termos e condições de uso da TONART Studio.",
     figure: "D",
     sections: termsSections,
     contact: () => CONTACT.CONTACT_EMAIL,
@@ -27,7 +27,8 @@ const PAGES = {
   privacy: {
     title: "Privacidade",
     intro: "Que dados seus usamos, para quê e como pedir mudanças.",
-    description: "Política de privacidade e proteção de dados da Tonart.",
+    description:
+      "Política de privacidade e proteção de dados da TONART Studio.",
     figure: "C",
     sections: privacySections,
     contact: () => CONTACT.PRIVACY_EMAIL || CONTACT.CONTACT_EMAIL,

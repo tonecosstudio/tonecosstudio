@@ -292,7 +292,7 @@ function Charge({ order, done }: Props) {
           <p>
             Você conferiu{" "}
             {charge.amount === null ? "o valor" : formatMoney(charge.amount)} na
-            conta da Tonart? Isso não pode ser desfeito por aqui.
+            conta da TONART Studio? Isso não pode ser desfeito por aqui.
           </p>
           <div className="hr-actions">
             <button
@@ -759,7 +759,7 @@ export function OrderDesk({
             )}
             <a
               className="hr-link"
-              href={`mailto:${order.customerEmail}?subject=${encodeURIComponent(`Tonart, pedido ${order.id.slice(0, 8)}`)}&body=${encodeURIComponent(noticeFor(order, link))}`}
+              href={`mailto:${order.customerEmail}?subject=${encodeURIComponent(`TONART Studio, pedido ${order.id.slice(0, 8)}`)}&body=${encodeURIComponent(noticeFor(order, link))}`}
             >
               Escrever e-mail
             </a>

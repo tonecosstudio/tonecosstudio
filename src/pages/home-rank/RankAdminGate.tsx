@@ -73,7 +73,7 @@ export default function RankAdminGate({
     <RankChrome
       rank="S"
       title="Painel"
-      description="Administração da Tonart."
+      description="Administração da TONART Studio."
       inAccount
     >
       <section className="hr-section">

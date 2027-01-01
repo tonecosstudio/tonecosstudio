@@ -272,7 +272,7 @@ export function CalculatorDesk() {
               aria-pressed={payer === "store"}
               onClick={() => setPayer("store")}
             >
-              Tonart paga a taxa
+              TONART Studio paga a taxa
             </button>
           </div>
           {options.length === 0 ? (
