@@ -131,6 +131,12 @@ export function commercialQuoteErrorText(
   if (normalized.startsWith("falha no upload")) {
     return "Não conseguimos guardar o comprovante. Atualize a página e envie de novo. Se continuar, fale com a equipe.";
   }
+  // Pode ter chegado ao banco: mandar repetir às cegas criaria outro pedido.
+  if (normalized.includes("request timeout")) {
+    return audience === "admin"
+      ? "A conexão demorou demais. Recarregue a página e confira se a mudança entrou antes de repetir."
+      : "A conexão demorou demais. Veja em Minha conta se ele entrou. Se não estiver lá, envie de novo.";
+  }
   if (
     normalized.includes("network") ||
     normalized.includes("failed to fetch") ||
