@@ -55,6 +55,7 @@
 .hr-section:not(.hr-white, .hr-how-bench, .hr-summon) + .hr-section:not(.hr-white, .hr-how-bench, .hr-summon), .hr-white + .hr-white { padding-top: 0; scroll-margin-top: calc(var(--bar) + 1rem); }
 .hr-white { background: #fff; }
 .hr-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: var(--head); }
+.hr-head h2 + p { margin-top: 0.5rem; }
 .hr-head p { max-width: 50ch; text-wrap: pretty; color: var(--soft); }
 .hr-lead { max-width: 44ch; margin-top: 1rem; font-size: var(--lead); color: var(--soft); }
 .hr-note { margin-top: 1.5rem; color: var(--soft); }
@@ -74,6 +75,7 @@
 .hr-header nav a:not(.hr-button):hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
 .hr-logo { font: 400 1.5rem/1 var(--display); }
 a.hr-logo { padding-block: 0.625rem; }
+.hr-logo small { display: block; margin-top: 0.125rem; font: 700 0.8125rem/1 "Zen Kaku Gothic New", system-ui, sans-serif; letter-spacing: 0.01em; }
 .hr-tools { display: flex; align-items: center; gap: 0.25rem; }
 .hr-tools > :is(button, a):not(.hr-menu) { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 8px; }
 .hr-tools > :is(button, a):not(.hr-menu):hover { background: rgb(20 22 59 / 0.16); }

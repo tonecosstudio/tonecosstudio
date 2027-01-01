@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { MAKER_NAME } from "@/config/brand";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { rankAccountsOpen } from "./access";
 
@@ -25,7 +26,7 @@ export function VeteranSection() {
           <div>
             <img
               src="/home-rank/estante.webp"
-              alt="Estante de um cliente com várias peças da Tonart"
+              alt={`Estante de um cliente com várias peças da ${MAKER_NAME}`}
               loading="lazy"
             />
             {MARKS.map(([left, top]) => (
@@ -42,11 +43,12 @@ export function VeteranSection() {
         </figure>
         <div>
           <h2 id="hr-veteran">
-            Já comprava com a gente? Seu rank não começa do zero
+            Já comprava da {MAKER_NAME}? Seu rank não começa do zero
           </h2>
           <p className="hr-lead">
-            Diga quais peças você tem e o contato que usava para comprar. Nós
-            conferimos e colocamos no seu card.
+            As peças da {MAKER_NAME} contam na Tonart. Diga quais você tem e o
+            contato que usava para comprar. Nós conferimos e colocamos no seu
+            card.
           </p>
           <p className="hr-note">
             Não lembra a data ou o valor? Tudo bem, não precisa.

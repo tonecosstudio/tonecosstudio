@@ -6,6 +6,7 @@ import { PieceSearch } from "@/components/home-rank/PieceSearch";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { SignedInOnly } from "@/components/home-rank/SignedInOnly";
 import { pieceLabel } from "@/components/home-rank/ranks";
+import { MAKER_NAME } from "@/config/brand";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { useCollectorRank } from "@/hooks/useCollectorRank";
 import {
@@ -89,7 +90,7 @@ function ClaimForm() {
     <RankChrome
       rank={rank}
       title="Registrar minhas peças"
-      description="Registre as peças que você comprou da Tonart antes do site."
+      description={`Registre as peças que você comprou da ${MAKER_NAME}.`}
       signedIn
     >
       <PageTop
@@ -99,7 +100,7 @@ function ClaimForm() {
         <p>
           {sent
             ? `Vamos conferir ${pieceLabel(sent)} com nosso histórico. Quando estiver pronto, elas aparecem na sua estante e somam pontos.`
-            : "Diga quais peças da Tonart você já tem. Nós conferimos com nosso histórico e elas entram no seu rank."}
+            : `Diga quais peças da ${MAKER_NAME} você já tem. Nós conferimos com o histórico e elas entram no seu rank.`}
         </p>
         {sent > 0 && (
           <Link className="hr-button hr-gap" to={PUBLIC_ROUTES.homeRankAccount}>
