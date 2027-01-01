@@ -18,6 +18,7 @@ import {
 import { PageTop } from "@/components/home-rank/PageTop";
 import { pieceLabel } from "@/components/home-rank/ranks";
 import { CONTACT } from "@/config/constants";
+import { PRODUCTION_TIME } from "@/config/production-time";
 import { homeRankModelPath, PUBLIC_ROUTES } from "@/config/routes";
 import { isTonartPreorderEntryPubliclyVisible } from "@/config/tonart-launch-visibility";
 import { useCatalogGateway } from "@/hooks/useCatalogGateway";
@@ -222,7 +223,7 @@ export default function RankQuotePage() {
 
   return page(
     "Seu pedido de orçamento",
-    "Respondemos com valor e prazo de cada peça. Você só paga se aprovar.",
+    `Respondemos com o valor de cada peça. A produção leva ${PRODUCTION_TIME.short} depois do pagamento, e você só paga se aprovar.`,
     <form className="hr-wrap hr-claim" onSubmit={submit}>
       <div>
         <h2>{pieceLabel(total)}</h2>

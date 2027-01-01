@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Page } from "@/components/layouts/Page";
 import { Bell, Heart, Search } from "lucide-react";
 import { BRAND_SHORT_NAME } from "@/config/brand";
+import { CONTACT } from "@/config/constants";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { useCollectorSession } from "@/hooks/useCollectorSession";
 import { useNotices } from "@/hooks/useNotices";
@@ -179,7 +180,7 @@ export function RankChrome({
               <strong className="hr-logo">{BRAND_SHORT_NAME}</strong>
               <p>
                 Estatuetas colecionáveis sob encomenda, com pintura feita à mão,
-                uma a uma.
+                uma a uma. {CONTACT.CITY}.
               </p>
               <a
                 className="hr-link"

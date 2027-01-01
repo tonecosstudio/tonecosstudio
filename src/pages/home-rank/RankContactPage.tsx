@@ -7,6 +7,7 @@ import { PageTop } from "@/components/home-rank/PageTop";
 import { openQuickSearch } from "@/components/home-rank/QuickSearch";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { CONTACT } from "@/config/constants";
+import { PRODUCTION_TIME } from "@/config/production-time";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { buildSafeMailtoHref } from "@/lib/security/safe-open";
 
@@ -86,7 +87,11 @@ const QUESTIONS = [
   },
   {
     q: "Quanto tempo demora?",
-    a: "O prazo vem junto com o orçamento, porque cada peça é impressa e pintada à mão, uma a uma.",
+    a: PRODUCTION_TIME.full,
+  },
+  {
+    q: "Onde vocês ficam?",
+    a: `Em ${CONTACT.CITY}. Cada peça é feita sob encomenda, e o frete é confirmado no orçamento.`,
   },
   {
     q: "Posso comprar sem pintura?",

@@ -26,8 +26,11 @@ export const SIZES = [
 export type SizeValue = (typeof SIZES)[number]["value"];
 export type SizeChoice = { value: SizeValue; cm: string };
 
-/** Alturas que o pedido aceita, em centímetros inteiros. */
-export const PIECE_CM = { min: 5, max: 120 };
+/**
+ * Alturas que o pedido aceita, em centímetros inteiros. A loja não tem altura
+ * mínima: o orçamento diz o que dá para fazer.
+ */
+export const PIECE_CM = { min: 1, max: 120 };
 export function validPieceCm(cm: string): number | null {
   const height = Number(cm);
   return Number.isInteger(height) &&
