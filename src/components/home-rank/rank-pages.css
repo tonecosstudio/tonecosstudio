@@ -248,7 +248,9 @@
 
 /* Orçamento */
 .hr-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
-.hr-ways .hr-panel > .hr-button { justify-self: start; }
+.hr-ways .hr-panel { display: flex; flex-direction: column; }
+.hr-ways .hr-panel > .hr-button { align-self: flex-start; }
+.hr-ways .hr-panel > p:not(.hr-note) { margin-bottom: auto; }
 .hr-order { margin-bottom: 1.5rem; }
 .hr-order li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto auto; align-items: center; gap: 1rem; padding-block: 0.875rem; border-top: 2px solid var(--line); }
 .hr-order .hr-find-image { width: 4.5rem; height: 4.5rem; }

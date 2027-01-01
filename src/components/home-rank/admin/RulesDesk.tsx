@@ -1,10 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCoinsRules } from "@/hooks/useCoinsRules";
-import { useCollectorSettings } from "@/hooks/useCollector";
 import { depositForPrice } from "@/services/pricing/deposit-tiers";
 import { formatMoney } from "../ranks";
-import { useDepositTiers } from "@/hooks/useDepositTiers";
 import {
   COINS_FIELDS,
   DEPOSIT_FIELDS,
@@ -13,21 +10,17 @@ import {
   type RuleField,
   type RuleGroup,
 } from "@/services/admin/desk/site-rules";
+import { fetchRuleValues } from "@/services/admin/desk/stored-rules";
 import { clearCoinsRulesCache } from "@/services/coins/coins-rules-service";
 import {
   COINS_ON_ORDERS_KEY,
   loadCoinsOnOrders,
 } from "@/services/collector/coins-on-order";
 import { isDeskExample } from "@/services/admin/desk/example-mode";
-import { getLocalFallbackSettings } from "@/services/commercial/tonart-commercial-fallback";
 import {
   collectorErrorText,
   saveSiteSettings,
 } from "@/services/collector/collector-service";
-import {
-  DEFAULT_COLLECTOR_SETTINGS,
-  toSettingValues,
-} from "@/services/collector/collector-settings-service";
 import { Block } from "../account/parts";
 import { BackupCard } from "./BackupCard";
 import { OnlinePayments } from "./OnlinePayments";
@@ -223,85 +216,49 @@ function CoinsSwitch() {
 
 /** Coins, entrada, rank e coleções: tudo que muda valor no site. */
 export function RulesDesk() {
-  const collector = useCollectorSettings();
-  const coins = useCoinsRules();
-  const tiers = useDepositTiers();
-  // Leitura que falha não vira formulário vazio: parte dos valores padrão do projeto.
-  const standard = getLocalFallbackSettings();
-  const fallback = (fields: RuleField[]) =>
-    Object.fromEntries(
-      fields.map(({ key }) => [key, String(standard.get(key) ?? "")]),
+  // Sempre do banco: abrir com um valor guardado e salvar desfaria outra mudança.
+  const { data, isError, isFetching, refetch } = useQuery({
+    queryKey: ["desk-rules"],
+    queryFn: fetchRuleValues,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  const form = (group: RuleGroup, fields: RuleField[]) =>
+    data ? (
+      <RuleForm group={group} fields={fields} initial={data[group]} />
+    ) : isError ? (
+      <p className="hr-note">Aparece quando a leitura voltar.</p>
+    ) : (
+      <div
+        className="ac-skeleton"
+        role="status"
+        aria-label="Carregando regras"
+      />
     );
-  const rules = coins.data?.rules;
-  const skeleton = (
-    <div className="ac-skeleton" role="status" aria-label="Carregando regras" />
-  );
   return (
     <>
       <Block title="Pagamento pelo site">
         <OnlinePayments />
       </Block>
+      {isError && !data && (
+        <div className="hr-panel">
+          <Fail text="Não deu para ler as regras gravadas. Nada foi mudado." />
+          <button
+            type="button"
+            className="hr-link"
+            disabled={isFetching}
+            onClick={() => void refetch()}
+          >
+            {isFetching ? "Lendo…" : "Tentar de novo"}
+          </button>
+        </div>
+      )}
       <Block title="Entrada para reservar">
-        {!tiers ? (
-          skeleton
-        ) : (
-          <RuleForm
-            group="deposit"
-            fields={DEPOSIT_FIELDS}
-            initial={{
-              deposit_tier_1_max_price: String(tiers.tier1MaxPrice),
-              deposit_tier_1_amount: String(tiers.tier1Amount),
-              deposit_tier_2_max_price: String(tiers.tier2MaxPrice),
-              deposit_tier_2_amount: String(tiers.tier2Amount),
-              deposit_tier_3_amount: String(tiers.tier3Amount),
-            }}
-          />
-        )}
+        {form("deposit", DEPOSIT_FIELDS)}
       </Block>
-      <Block title="Coins">
-        {coins.isPending ? (
-          skeleton
-        ) : (
-          <RuleForm
-            group="coins"
-            fields={COINS_FIELDS}
-            initial={
-              rules
-                ? {
-                    coins_cashback_base_percent: String(
-                      rules.cashbackBasePercent,
-                    ),
-                    coins_cashback_collector_percent: String(
-                      rules.cashbackCollectorPercent,
-                    ),
-                    coins_cashback_legend_percent: String(
-                      rules.cashbackLegendPercent,
-                    ),
-                    coins_usage_cap_percent: String(rules.usageCapPercent),
-                    coins_plan_bonus_per_piece: String(rules.planBonusPerPiece),
-                  }
-                : fallback(COINS_FIELDS)
-            }
-          />
-        )}
-      </Block>
+      <Block title="Coins">{form("coins", COINS_FIELDS)}</Block>
       <CoinsSwitch />
-      <Block title="Ranks e coleções">
-        {collector.isError && (
-          <Fail text="Há um valor inválido gravado. Corrija abaixo e salve." />
-        )}
-        {collector.isPlaceholderData ? (
-          skeleton
-        ) : (
-          <RuleForm
-            group="rank"
-            fields={RANK_FIELDS}
-            initial={toSettingValues(
-              collector.data ?? DEFAULT_COLLECTOR_SETTINGS,
-            )}
-          />
-        )}
-      </Block>
+      <Block title="Ranks e coleções">{form("rank", RANK_FIELDS)}</Block>
       <Block title="Cópia de segurança">
         <BackupCard />
       </Block>
