@@ -6,8 +6,9 @@ export const TIMEOUT_MESSAGE = "Failed to fetch: request timeout";
 
 /** Arquivos e funções que falam com outros serviços precisam de mais tempo. */
 export function requestTimeoutMs(url: string): number {
-  if (url.includes("/storage/v1/")) return 120_000;
-  if (url.includes("/functions/v1/")) return 60_000;
+  const service = new URL(url).pathname.split("/")[1];
+  if (service === "storage") return 120_000;
+  if (service === "functions") return 60_000;
   return 20_000;
 }
 

@@ -54,8 +54,8 @@ describe("limite de tempo das chamadas", () => {
   });
 
   it("dá mais tempo a arquivos e funções", () => {
-    expect(requestTimeoutMs("https://x/storage/v1/object/a")).toBe(120_000);
-    expect(requestTimeoutMs("https://x/functions/v1/tonart-payments")).toBe(
+    expect(requestTimeoutMs("https://x.co/storage/v1/object/a")).toBe(120_000);
+    expect(requestTimeoutMs("https://x.co/functions/v1/tonart-payments")).toBe(
       60_000,
     );
     expect(requestTimeoutMs(REST)).toBe(20_000);
