@@ -101,11 +101,21 @@ Deno.test("abre a página com o valor do banco e fecha a cobrança anterior", as
   strictEqual(did(`${OLD}/expire`).length, 1);
   const created = did("checkout/sessions")[0].body;
   strictEqual(created["line_items[0][price_data][unit_amount]"], "5249");
-  strictEqual(created["payment_method_types[0]"], "card");
+  strictEqual(created["allowed_payment_method_types[0]"], "card");
   strictEqual(created["adaptive_pricing[enabled]"], "false");
   strictEqual(created.success_url, `https://loja.test/minha-conta/pedidos/${QUOTE}?pagamento={CHECKOUT_SESSION_ID}`);
   strictEqual(did("start_online_payment")[0].body.p_user_id, "u1");
   strictEqual(did("open_online_payment")[0].body.p_session_id, SESSION);
+});
+
+Deno.test("meio que a conta da Stripe não aceita não abre página vazia", async () => {
+  session = { id: SESSION, url: "https://checkout.stripe.com/x", expires_at: 2000000000, payment_method_types: ["card"] };
+  started = { ...started, previous: [] };
+  const { status, body } = await post({ action: "pay", quoteId: QUOTE, method: "pix" });
+  strictEqual(status, 409);
+  strictEqual(body.error, "PAYMENT_METHOD_OFF");
+  strictEqual(did("open_online_payment").length, 0);
+  started = { ...started, previous: [OLD] };
 });
 
 Deno.test("Pix anterior ainda em andamento não abre outra cobrança", async () => {

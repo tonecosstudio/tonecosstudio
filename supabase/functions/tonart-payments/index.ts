@@ -88,7 +88,7 @@ async function pay(userId: string, quoteId: string, method: string): Promise<{ u
   const session = await stripe<StripeSession>("POST", "checkout/sessions", {
     mode: "payment",
     locale: "pt-BR",
-    "payment_method_types[0]": method,
+    "allowed_payment_method_types[0]": method,
     "line_items[0][quantity]": 1,
     "line_items[0][price_data][currency]": "brl",
     "line_items[0][price_data][unit_amount]": Math.round(started.charged * 100),
@@ -106,6 +106,10 @@ async function pay(userId: string, quoteId: string, method: string): Promise<{ u
     cancel_url: page,
   }, `tonart-${started.id}`);
   if (!session.url) throw new Error("Stripe session without url");
+  // A Stripe tira em silêncio o meio que a conta não aceita, e a página abriria vazia.
+  if (session.payment_method_types && !session.payment_method_types.includes(method)) {
+    throw new PaymentError("PAYMENT_METHOD_OFF");
+  }
   await rpc("open_online_payment", {
     p_id: started.id,
     p_session_id: session.id,
