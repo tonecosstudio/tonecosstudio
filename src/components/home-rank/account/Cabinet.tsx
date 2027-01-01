@@ -67,7 +67,7 @@ export function Cabinet({
             <Picture src={open.image} name={open.title} />
             <div>
               <h2 id="ac-piece-title">{open.title}</h2>
-              <p>Na estante de {owner || "colecionador Tonart"}</p>
+              <p>Na estante de {owner || "colecionador TONART Studio"}</p>
               <dl className="hr-summary">
                 <div>
                   <dt>Recebida</dt>

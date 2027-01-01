@@ -126,7 +126,7 @@ export function SummonSection() {
               <li key={`${round}-${index}`} data-open={model !== undefined}>
                 <div className="hr-hand-card">
                   <div className="hr-hand-back" aria-hidden="true">
-                    <b>TONART</b>
+                    <b>TONART STUDIO</b>
                   </div>
                   {model && (
                     <div className="hr-hand-front">

@@ -97,7 +97,7 @@ export default function RankCollectionsPage() {
     <RankChrome
       rank="A"
       title="Coleções"
-      description="Coleções da Tonart: um tema, um personagem por mês e preço fixo."
+      description="Coleções da TONART Studio: um tema, um personagem por mês e preço fixo."
     >
       <PageTop title="Um personagem por mês" figure="A">
         <p>

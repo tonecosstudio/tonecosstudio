@@ -31,7 +31,7 @@ export function guestQuoteEmailDraft(
     return `${index + 1}. ${name} — código ${code}`;
   });
   const body = [
-    "Olá, TONART! Quero solicitar um orçamento sem cadastro.",
+    "Olá, TONART Studio! Quero solicitar um orçamento sem cadastro.",
     "",
     "Modelos selecionados:",
     ...(references.length
@@ -48,7 +48,7 @@ export function guestQuoteEmailDraft(
   const href =
     recipient +
     "?subject=" +
-    encodeURIComponent("Orçamento TONART — consulta por e-mail") +
+    encodeURIComponent("Orçamento TONART Studio — consulta por e-mail") +
     "&body=" +
     encodeURIComponent(body);
   // Keep every model in the copyable body even when mailto URLs become too long.

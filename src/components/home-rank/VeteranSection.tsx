@@ -46,9 +46,9 @@ export function VeteranSection() {
             Já comprava da {MAKER_NAME}? Seu rank não começa do zero
           </h2>
           <p className="hr-lead">
-            As peças da {MAKER_NAME} contam na Tonart. Diga quais você tem e o
-            contato que usava para comprar. Nós conferimos e colocamos no seu
-            card.
+            As peças da {MAKER_NAME} contam na TONART Studio. Diga quais você
+            tem e o contato que usava para comprar. Nós conferimos e colocamos
+            no seu card.
           </p>
           <p className="hr-note">
             Não lembra a data ou o valor? Tudo bem, não precisa.

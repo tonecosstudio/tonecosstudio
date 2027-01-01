@@ -28,7 +28,7 @@ export function SignedInOnly({
     <RankChrome
       rank="S"
       title="Minha conta"
-      description="Conta de colecionador Tonart."
+      description="Conta de colecionador TONART Studio."
     >
       <section className="hr-section">
         <div className="hr-wrap" role="status">

@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, RefreshCw, Store, UserRound, X } from "lucide-react";
 import { Page } from "@/components/layouts/Page";
-import { BRAND_SHORT_NAME } from "@/config/brand";
+import { BRAND_NAME } from "@/config/brand";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import type { Desk } from "@/hooks/useDesk";
 import type { DeskCustomers } from "@/hooks/useDeskCustomers";
@@ -102,7 +102,7 @@ export function AdminShell({
   const loading = desk.orders.isFetching || customers.query.isFetching;
   const at = desk.orders.dataUpdatedAt;
   return (
-    <Page title={title} description="Administração da Tonart." noindex>
+    <Page title={title} description="Administração da TONART Studio." noindex>
       <div className="hr ad-shell" data-rank="S">
         <a className="ad-skip" href="#painel">
           Pular para o conteúdo
@@ -111,9 +111,9 @@ export function AdminShell({
           <Link
             className="hr-logo"
             to={PUBLIC_ROUTES.homeRankAdmin}
-            aria-label={`Painel ${BRAND_SHORT_NAME}`}
+            aria-label={`Painel ${BRAND_NAME}`}
           >
-            {BRAND_SHORT_NAME}
+            {BRAND_NAME}
           </Link>
           <nav aria-label="Painel">
             <Sections section={section} counts={counts} />
@@ -125,9 +125,9 @@ export function AdminShell({
             <Link
               className="hr-logo"
               to={PUBLIC_ROUTES.homeRankAdmin}
-              aria-label={`Painel ${BRAND_SHORT_NAME}`}
+              aria-label={`Painel ${BRAND_NAME}`}
             >
-              {BRAND_SHORT_NAME}
+              {BRAND_NAME}
             </Link>
             <AdminSearch desk={desk} customers={customers} />
             <button

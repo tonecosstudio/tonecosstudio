@@ -158,7 +158,7 @@ export function ShelfPanel({ data }: { data: AccountData }) {
                   </strong>
                   <span>Enviado em {formatDate(claim.createdAt)}</span>
                   {claim.reply && (
-                    <span>Resposta da Tonart: {claim.reply}</span>
+                    <span>Resposta da TONART Studio: {claim.reply}</span>
                   )}
                 </div>
                 <b>

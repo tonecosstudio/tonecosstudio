@@ -26,7 +26,7 @@ export default function RankWishesPage() {
 
   const share = async () => {
     const text = [
-      "Minha lista de desejos na Tonart:",
+      "Minha lista de desejos na TONART Studio:",
       ...wishes.map(
         (model) =>
           `${catalogModelDisplayName(model)} (${model.franchise}) ${window.location.origin}${homeRankModelPath(model.slug)}`,

@@ -279,7 +279,7 @@ function File({
                 className="hr-button"
                 href={whatsappLink(
                   phone,
-                  `Oi${customer.name ? `, ${customer.name.split(" ")[0]}` : ""}! Aqui é da Tonart.`,
+                  `Oi${customer.name ? `, ${customer.name.split(" ")[0]}` : ""}! Aqui é da TONART Studio.`,
                 )}
                 target="_blank"
                 rel="noreferrer"

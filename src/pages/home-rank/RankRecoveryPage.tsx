@@ -26,7 +26,7 @@ export default function RankRecoveryPage() {
     <RankChrome
       rank="C"
       title={update ? "Criar senha nova" : "Recuperar senha"}
-      description="Recupere o acesso à sua conta Tonart."
+      description="Recupere o acesso à sua conta TONART Studio."
     >
       <section className="hr-hero hr-access hr-recovery">
         <div className="hr-wrap">

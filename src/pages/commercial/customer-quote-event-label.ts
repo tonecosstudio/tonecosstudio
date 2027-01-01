@@ -13,7 +13,7 @@ export function customerQuoteEventLabel(event: CatalogQuoteEvent): string {
       ? "Orçamento respondido"
       : `Orçamento respondido: ${brl.format(event.amount)}`;
   }
-  if (event.toStatus === "reviewing") return "Em análise pela TONART";
+  if (event.toStatus === "reviewing") return "Em análise pela TONART Studio";
   if (event.toStatus === "archived") return "Atendimento arquivado";
   if (event.toStatus === "pending") return "Solicitação retornou para análise";
   return "Situação atualizada";

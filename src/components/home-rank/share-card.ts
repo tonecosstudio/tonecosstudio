@@ -121,8 +121,8 @@ export async function drawShareCard({
   );
   c.textAlign = "right";
   c.fillStyle = "#ffc81a";
-  c.font = display(46);
-  c.fillText("TONART", W - 70, 1262);
+  c.font = display(34);
+  c.fillText("TONART STUDIO", W - 70, 1262);
 
   return new Promise((resolve, reject) =>
     canvas.toBlob(

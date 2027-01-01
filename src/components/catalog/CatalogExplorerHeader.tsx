@@ -221,7 +221,7 @@ export function CatalogExplorerHeader({
           className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[hsl(0,0%,6%)] via-[hsl(0,0%,6%)/0.92] to-[hsl(0,0%,6%)/0.25]"
         />
         <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[hsl(var(--gold-accent))]">
-          {heroEyebrow ?? "ACERVO TONART"}
+          {heroEyebrow ?? "ACERVO TONART STUDIO"}
         </p>
         <h1
           className="mt-3 text-[clamp(1.9rem,8.5vw,3rem)] font-bold uppercase leading-[0.98] tracking-wide text-white sm:text-5xl"

@@ -29,7 +29,7 @@ function topics(): Topic[] {
       label: "Quero uma peça",
       subject: "Quero uma peça",
       message:
-        "Oi, Tonart! Quero uma peça.\n\nPersonagem ou link: \nTamanho: \nCom ou sem pintura: \nCEP para entrega: ",
+        "Oi, TONART Studio! Quero uma peça.\n\nPersonagem ou link: \nTamanho: \nCom ou sem pintura: \nCEP para entrega: ",
       shortcut: {
         text: "Pelo site o pedido já chega completo para a equipe.",
         label: "Pedir orçamento no site",
@@ -41,7 +41,7 @@ function topics(): Topic[] {
       label: "Meu pedido",
       subject: "Sobre meu pedido",
       message:
-        "Oi, Tonart! Queria saber do meu pedido.\n\nPeça: \nNome usado na compra: \nMinha dúvida: ",
+        "Oi, TONART Studio! Queria saber do meu pedido.\n\nPeça: \nNome usado na compra: \nMinha dúvida: ",
       shortcut: accounts
         ? {
             text: "Na sua conta você vê a etapa da produção e o rastreio.",
@@ -54,7 +54,7 @@ function topics(): Topic[] {
       id: "antigas",
       label: `Já comprei da ${MAKER_NAME}`,
       subject: "Registrar peças que já comprei",
-      message: `Oi, Tonart! Já comprei da ${MAKER_NAME} e quero registrar minhas peças.\n\nPeças: \nNome ou @ que eu usava: \nAno aproximado: `,
+      message: `Oi, TONART Studio! Já comprei da ${MAKER_NAME} e quero registrar minhas peças.\n\nPeças: \nNome ou @ que eu usava: \nAno aproximado: `,
       shortcut: accounts
         ? {
             text: "Dá para registrar todas de uma vez pelo site.",
@@ -67,7 +67,7 @@ function topics(): Topic[] {
       id: "outro",
       label: "Outro assunto",
       subject: "Contato pelo site",
-      message: "Oi, Tonart! ",
+      message: "Oi, TONART Studio! ",
     },
   ];
 }
@@ -91,7 +91,7 @@ const QUESTIONS = [
   },
   {
     q: "Quem fabrica as peças?",
-    a: `A ${MAKER_NAME}. A Tonart é a marca da loja, e a ${MAKER_NAME} imprime, pinta e dá acabamento em cada estatueta. As entregas e os comentários que mostramos no site são de peças da ${MAKER_NAME}.`,
+    a: `A ${MAKER_NAME}. A TONART Studio é a marca da loja, e a ${MAKER_NAME} imprime, pinta e dá acabamento em cada estatueta. As entregas e os comentários que mostramos no site são de peças da ${MAKER_NAME}.`,
   },
   {
     q: "Onde vocês ficam?",
@@ -132,7 +132,7 @@ export default function RankContactPage() {
     <RankChrome
       rank="B"
       title="Contato"
-      description="Fale com a Tonart sobre peças, pedidos e coleções."
+      description="Fale com a TONART Studio sobre peças, pedidos e coleções."
     >
       <PageTop title="Fale com a gente" figure="B">
         <p>Escolha o assunto e já deixamos a mensagem começada para você.</p>

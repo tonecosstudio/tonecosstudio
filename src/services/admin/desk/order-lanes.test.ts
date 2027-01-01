@@ -124,7 +124,7 @@ describe("aviso no WhatsApp", () => {
   it("cobra a entrada só quando ela existe e completa o DDI", () => {
     const base = { customerName: "Marina Oliveira", title: "Kratos" };
     expect(noticeFor(order(base), "LINK")).toBe(
-      "Oi, Marina! Aqui é da Tonart: o orçamento de Kratos está pronto: R$ 420,00. Para reservar, a entrada é de R$ 50,00. Está tudo na sua conta: LINK",
+      "Oi, Marina! Aqui é da TONART Studio: o orçamento de Kratos está pronto: R$ 420,00. Para reservar, a entrada é de R$ 50,00. Está tudo na sua conta: LINK",
     );
     expect(
       noticeFor(order({ ...base, isPreorder: false }), "LINK"),

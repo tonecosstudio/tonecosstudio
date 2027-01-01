@@ -169,7 +169,7 @@ const PAST_MESSAGE: Record<(typeof MESSAGE_ORDER)[number], string> = {
 /** Texto para mandar no direct. Não promete prazo nem devolução. */
 export function pastMessage(view: PastView): string | null {
   const name = greetingName(view.customer.name);
-  const hello = `Oi${name && `, ${name}`}! Aqui é da Tonart. Estou revendo os pedidos antigos, um por um`;
+  const hello = `Oi${name && `, ${name}`}! Aqui é da TONART Studio. Estou revendo os pedidos antigos, um por um`;
   const group = MESSAGE_ORDER.find((key) => view.groups.has(key));
   const pieces = view.orders
     .filter((order) => GROUP_OF[order.status] === group)

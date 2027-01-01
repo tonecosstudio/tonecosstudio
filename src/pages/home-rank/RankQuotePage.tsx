@@ -155,7 +155,7 @@ export default function RankQuotePage() {
     <RankChrome
       rank="S"
       title="Pedir orçamento"
-      description="Envie as peças que você quer e receba valor e prazo da Tonart."
+      description="Envie as peças que você quer e receba valor e prazo da TONART Studio."
       signedIn={user !== null}
     >
       <PageTop title={heading} figure="S">

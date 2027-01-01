@@ -260,7 +260,7 @@ function Payment({
           />
         )}
         {online && step.ready && (
-          <p className="ac-or">Ou pague direto para a Tonart</p>
+          <p className="ac-or">Ou pague direto para a TONART Studio</p>
         )}
         {!online &&
           step.type !== "deposit" &&
@@ -563,7 +563,7 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
           {message && (
             <blockquote className="ac-reply">
               <p>{message}</p>
-              <cite>Equipe Tonart</cite>
+              <cite>Equipe TONART Studio</cite>
             </blockquote>
           )}
           <section>
