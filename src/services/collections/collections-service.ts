@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { assertTonecosCommercialEnabled } from "@/config/tonecos-commercial-authority";
 import type { CollectionPaymentMode } from "@/services/collector/collection-payment";
 import { submitCollectionRequest } from "@/services/collector/collector-service";
+import type { CollectionPlanView } from "@/services/payments/online-payment-service";
 import type { RankLetter } from "@/services/collector/rank-points";
 import {
   monthOf,
@@ -124,6 +125,10 @@ export type MyCollection = {
   accent: RankLetter;
   mode: CollectionPaymentMode;
   total: number;
+  /** Frete já incluído no total. */
+  shipping?: number;
+  /** Nulo quando não há o que cobrar pelo site. */
+  plan?: CollectionPlanView | null;
   deliveries: MyDelivery[];
 };
 export type MyCollections = {

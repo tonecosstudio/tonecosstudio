@@ -11,6 +11,8 @@ import {
 import type { MyCollection } from "@/services/collections/collections-service";
 import { stateText } from "../CollectionJoin";
 import { formatMoney, pieceLabel } from "../ranks";
+import { CollectionPay } from "./CollectionPay";
+import { PaymentReturn } from "./OnlinePay";
 import { Block, formatDate, LoadError, Picture } from "./parts";
 
 const STATUS: Record<string, string> = {
@@ -23,8 +25,11 @@ const STATUS: Record<string, string> = {
 /** Assinatura do cliente: próxima peça, parcelas e o mês de cada uma. */
 export function MyCollectionCard({
   subscription,
+  onChange,
 }: {
   subscription: MyCollection;
+  /** Sem ele, o cartão só informa: é assim que o painel usa. */
+  onChange?: () => void;
 }) {
   const gateway = useCatalogGateway();
   const { deliveries, mode, total } = subscription;
@@ -54,7 +59,11 @@ export function MyCollectionCard({
               ? `${formatMoney(total)} pagos de uma vez.`
               : `Falta confirmar o pagamento de ${formatMoney(total)}.`
             : `${paid} de ${deliveries.length} parcelas de ${formatMoney(total / deliveries.length)} pagas.`}
+          {subscription.shipping ? " Frete incluído." : ""}
         </p>
+        {onChange && (
+          <CollectionPay subscription={subscription} onChange={onChange} />
+        )}
         <Link
           className="hr-button"
           to={homeRankCollectionPath(subscription.slug)}
@@ -112,11 +121,16 @@ export function CollectionsPanel({ data }: { data: AccountData }) {
     );
   return (
     <>
+      <PaymentReturn onChange={() => void mine.refetch()} paid={false} />
       {mine.isError && (
         <LoadError what="Suas coleções" retry={() => void mine.refetch()} />
       )}
       {subscriptions.map((subscription) => (
-        <MyCollectionCard key={subscription.id} subscription={subscription} />
+        <MyCollectionCard
+          key={subscription.id}
+          subscription={subscription}
+          onChange={() => void mine.refetch()}
+        />
       ))}
       {waiting.length > 0 && (
         <Block title="Assinaturas pedidas">
@@ -136,7 +150,7 @@ export function CollectionsPanel({ data }: { data: AccountData }) {
                 </div>
                 <b>
                   {request.status === "new"
-                    ? "Aguardando contato"
+                    ? "Conferindo o frete"
                     : "Respondida"}
                 </b>
               </li>

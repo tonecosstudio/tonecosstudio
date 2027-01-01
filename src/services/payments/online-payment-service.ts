@@ -92,6 +92,37 @@ export const startOnlinePayment = (quoteId: string, method: OnlineMethod) =>
     method,
   });
 
+/** Cobrança de uma coleção, vista da conta do cliente. */
+export type CollectionPlanView = {
+  /** `due`: dá para pagar agora. `late`: a Stripe não conseguiu cobrar. */
+  state: "due" | "active" | "late";
+  /** Cobrança mensal automática; `false` é pagamento único. */
+  recurring: boolean;
+  installments: number;
+  /** Parcelas que ainda faltam. */
+  left: number;
+  test?: boolean;
+  card?: number | null;
+  pix?: number | null;
+  method?: OnlineMethod;
+  charged?: number;
+};
+export const startCollectionPayment = (
+  subscriptionId: string,
+  method: OnlineMethod,
+) =>
+  call<{ url?: string; status?: OnlineStatus }>({
+    action: "pay-collection",
+    subscriptionId,
+    method,
+  });
+/** Para a cobrança e tira as peças que ainda não foram pagas. */
+export const cancelCollectionPlan = (subscriptionId: string) =>
+  call<{ removed: number }>({ action: "cancel-collection", subscriptionId });
+/** Página da Stripe para trocar o cartão ou pagar a parcela que falhou. */
+export const openCollectionPortal = (subscriptionId: string) =>
+  call<{ url: string }>({ action: "collection-portal", subscriptionId });
+
 export const confirmOnlinePayment = async (sessionId: string) =>
   (await call<{ status: OnlineStatus }>({ action: "confirm", sessionId }))
     .status;
@@ -138,9 +169,9 @@ export function exampleOnlineOptions(
 
 const MESSAGES: Record<string, string> = {
   PAYMENT_PENDING:
-    "Já existe um Pix esperando pagamento deste pedido. Pague por ele ou tente de novo em 30 minutos.",
+    "Já existe um pagamento em andamento. Conclua por ele ou tente de novo em 30 minutos.",
   PAYMENT_NOT_DUE:
-    "Este pedido não tem nada a pagar agora. Atualize a página para ver como ele está.",
+    "Não há nada a pagar agora. Atualize a página para ver como está.",
   PAYMENT_METHOD_OFF:
     "Essa forma de pagamento não está disponível agora. Atualize a página.",
   PAYMENT_NOT_FOUND: "Esse pedido não está na sua conta.",

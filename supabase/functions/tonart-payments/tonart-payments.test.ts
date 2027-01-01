@@ -14,6 +14,11 @@ let started: Record<string, unknown> = {};
 let expireFails = false;
 let hooks: unknown[] = [];
 let isAdmin = true;
+let plan: Record<string, unknown> | null = null;
+let invoices: Array<Record<string, unknown>> = [];
+let sub: Record<string, unknown> = {};
+let target: Record<string, unknown> | null = null;
+let left = 0;
 let back: Record<string, unknown> = {};
 let recent: Record<string, unknown[]> = {};
 
@@ -33,10 +38,19 @@ globalThis.fetch = (async (input: Request | URL | string, init?: RequestInit) =>
     if (name === "online_payment_known") return reply(known[String(body.p_session_id)] ?? null);
     if (name === "settle_online_payment") return reply("paid");
     if (name === "start_online_payment") return reply(started);
+    if (name === "collection_plan_known") return reply(plan);
+    if (name === "start_collection_payment") return reply(started);
+    if (name === "settle_collection_charge") return reply(left);
+    if (name === "collection_plan_for") return reply(target);
+    if (name === "cancel_collection_plan") return reply(2);
     if (name === "online_payment_intent_known") return reply(body.p_payment_intent === "pi_1");
     return reply(null);
   }
   if (name === "expire") return expireFails ? reply({ error: { message: "x" } }, 400) : reply({});
+  if (name === "invoices") return reply({ data: invoices });
+  if (name === "subscriptions") return reply({ data: [] });
+  if (name.startsWith("sub_")) return reply(sub);
+  if (name === "configurations") return reply(req.method === "GET" ? { data: [] } : { id: "bpc_1" });
   if (["refunds", "disputes"].includes(name)) return reply({ data: recent[name] ?? [] });
   if (/\/(refunds|disputes)\//.test(url.pathname)) return reply(back);
   if (name === "account") return reply({ charges_enabled: false });
@@ -68,7 +82,8 @@ const event = (type: string, id = SESSION) => ({ object: "event", type, data: { 
 Deno.test("aviso de sessão desconhecida não consulta a Stripe nem registra", async () => {
   known = {};
   deepStrictEqual((await post(event("checkout.session.completed"), false)).body, { received: true });
-  strictEqual(calls.length, 1);
+  strictEqual(calls.every((call) => call.path.includes("/rpc/")), true);
+  strictEqual(did("settle_online_payment").length, 0);
 });
 
 Deno.test("aviso falso de pago não registra: vale o que a Stripe responde", async () => {
@@ -189,4 +204,78 @@ Deno.test("conta real ainda não liberada não liga", async () => {
   strictEqual((await post({ action: "on" })).body.error, "PAYMENT_CONFIRM_LIVE");
   strictEqual((await post({ action: "on", live: true })).body.error, "PAYMENT_ACCOUNT_NOT_READY");
   strictEqual(did("set_online_payment_mode").length, 0);
+});
+
+const COLLECTION = "20000000-0000-4000-8000-000000000002";
+const paidInvoice = (id: string) => ({
+  id, status: "paid", amount_paid: 28163, currency: "brl", livemode: true,
+  payments: { data: [{ status: "paid", payment: { payment_intent: `pi_${id}` } }] },
+});
+const subscriptionEvent = (type: string, object: Record<string, unknown>) => ({ object: "event", type, data: { object } });
+
+Deno.test("coleção mensal abre assinatura com a parcela do banco; Pix leva o valor autorizado", async () => {
+  session = { id: SESSION, url: "https://checkout.stripe.com/y", expires_at: 2000000000 };
+  started = { id: "c1", url: null, recurring: true, installments: 3, charged: 270, title: "Dragões", email: "c@t.co", previous: [] };
+  await post({ action: "pay-collection", subscriptionId: COLLECTION, method: "pix", charged: 1 });
+  const created = did("checkout/sessions")[0].body;
+  strictEqual(created.mode, "subscription");
+  strictEqual(created["line_items[0][price_data][unit_amount]"], "27000");
+  strictEqual(created["line_items[0][price_data][recurring][interval]"], "month");
+  strictEqual(created["payment_method_options[pix][mandate_options][amount]"], "27000");
+  strictEqual("payment_method_options[pix][expires_after_seconds]" in created, false);
+  strictEqual(did("start_collection_payment")[0].body.p_user_id, "u1");
+  started = { ...started, recurring: false, installments: 1 };
+  await post({ action: "pay-collection", subscriptionId: COLLECTION, method: "card" });
+  strictEqual(did("checkout/sessions")[0].body.mode, "payment");
+});
+
+Deno.test("fatura paga registra com os dados da Stripe e só para quando não falta parcela", async () => {
+  plan = { id: "c1", status: "active", recurring: true, stripeSubscription: "sub_12345678", left: 3 };
+  sub = { status: "active", cancel_at_period_end: false };
+  invoices = [paidInvoice("in_1")];
+  left = 2;
+  const event = subscriptionEvent("invoice.paid", { object: "invoice", amount_paid: 1, parent: { subscription_details: { subscription: "sub_12345678" } } });
+  await post(event, false);
+  deepStrictEqual(did("settle_collection_charge")[0].body, {
+    p_plan_id: "c1", p_ref: "in_1", p_payment_intent: "pi_in_1", p_amount_cents: 28163, p_currency: "brl", p_livemode: true,
+  });
+  strictEqual(did("POST /v1/subscriptions/sub_12345678").length, 0);
+  // Duas pagas, a última atrasada: não pode nascer uma quarta.
+  invoices = [{ id: "in_3", status: "open", amount_paid: 0 }, paidInvoice("in_2"), paidInvoice("in_1")];
+  left = 1;
+  sub = { status: "past_due", cancel_at_period_end: false };
+  await post(event, false);
+  strictEqual(did("POST /v1/subscriptions/sub_12345678")[0].body.cancel_at_period_end, "true");
+  strictEqual(did("set_collection_plan_state")[0].body.p_status, "late");
+});
+
+Deno.test("assinatura desconhecida não consulta a Stripe", async () => {
+  plan = null;
+  await post(subscriptionEvent("customer.subscription.deleted", { object: "subscription", id: "sub_12345678" }), false);
+  strictEqual(calls.length, 1);
+});
+
+Deno.test("volta da assinatura liga a cobrança à coleção", async () => {
+  known = {};
+  plan = { id: "c1", status: "open", recurring: true, stripeSubscription: null, left: 3 };
+  session = { id: SESSION, status: "complete", payment_status: "paid", subscription: "sub_12345678", customer: "cus_1" };
+  sub = { status: "active", cancel_at_period_end: false };
+  invoices = [paidInvoice("in_1")];
+  left = 2;
+  deepStrictEqual((await post({ action: "confirm", sessionId: SESSION })).body, { data: { status: "paid" } });
+  strictEqual(did("bind_collection_plan")[0].body.p_stripe_customer, "cus_1");
+  strictEqual(did("settle_collection_charge").length, 1);
+});
+
+Deno.test("cancelar para a Stripe antes de mexer nas peças; conta dos outros não", async () => {
+  target = null;
+  strictEqual((await post({ action: "cancel-collection", subscriptionId: COLLECTION })).status, 404);
+  target = { left: 2, stripeSubscription: "sub_12345678", stripeCustomer: "cus_1", sessions: [] };
+  invoices = [{ id: "in_3", status: "open", amount_paid: 0 }, paidInvoice("in_1")];
+  deepStrictEqual((await post({ action: "cancel-collection", subscriptionId: COLLECTION })).body, { data: { removed: 2 } });
+  const order = calls.map((call) => call.path);
+  const at = (path: string) => order.findIndex((item) => item.endsWith(path));
+  strictEqual(at("DELETE /v1/subscriptions/sub_12345678") >= 0, true);
+  strictEqual(at("DELETE /v1/subscriptions/sub_12345678") < at("invoices/in_3/void"), true);
+  strictEqual(at("invoices/in_3/void") < at("cancel_collection_plan"), true);
 });

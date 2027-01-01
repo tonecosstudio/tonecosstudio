@@ -10,7 +10,9 @@ import {
   firstMonth,
   monthLong,
 } from "@/services/collections/collection-calendar";
+import { parseMoney } from "@/services/admin/desk/order-lanes";
 import type { AdminInbox } from "@/services/collector/collector-service";
+import { formatMoney } from "../ranks";
 import { Fail } from "./parts";
 
 /** Confirma a assinatura: mostra que peça cai em cada mês antes de gravar. */
@@ -25,6 +27,8 @@ export function StartCollection({
 }) {
   const [start, setStart] = useState(() => firstMonth(collection));
   const [skip, setSkip] = useState<ReadonlySet<string>>(new Set());
+  const [freight, setFreight] = useState("0");
+  const shipping = parseMoney(freight);
   const { busy, error, run } = useDeskAction();
   const base = firstMonth(collection);
   const options = [
@@ -51,6 +55,24 @@ export function StartCollection({
           ))}
         </select>
       </label>
+      <label>
+        Frete por peça (R$)
+        <input
+          inputMode="decimal"
+          value={freight}
+          onChange={(event) => setFreight(event.target.value)}
+        />
+      </label>
+      {shipping !== null && (
+        <p className="hr-note">
+          O cliente paga{" "}
+          {request.paymentMode === "monthly" && request.pieces > 1
+            ? `${request.pieces}x de ${formatMoney(request.shownTotal / request.pieces + shipping)}`
+            : formatMoney(request.shownTotal + shipping * request.pieces)}{" "}
+          no Pix, com o frete. Ao confirmar, ele recebe um e-mail e paga pela
+          conta dele.
+        </p>
+      )}
       <ol>
         {schedule.map(({ item, month }) => (
           <li key={item.id}>
@@ -86,12 +108,14 @@ export function StartCollection({
       <button
         type="button"
         className="hr-button ad-start"
-        disabled={busy || missing}
+        disabled={busy || missing || shipping === null}
         onClick={() =>
           void run(async () => {
+            if (shipping === null) return;
             await startCollection(
               request,
               schedule.map(({ item, month }) => ({ itemId: item.id, month })),
+              shipping,
             );
             await onDone();
           })

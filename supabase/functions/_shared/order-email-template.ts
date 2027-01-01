@@ -3,6 +3,7 @@ import { escapeHtml } from "./email.ts";
 export interface OrderEmail {
   title: string;
   message: string;
+  /** Vazio: e-mail sem botão. */
   button: string;
   url: string;
 }
@@ -10,6 +11,11 @@ export interface OrderEmail {
 /** Mesmo desenho de supabase/templates/confirmation.html. */
 export function renderOrderEmail({ title, message, button, url }: OrderEmail): string {
   const [heading, text, label, link] = [title, message, button, url].map(escapeHtml);
+  // Sem texto de botão, o e-mail só informa.
+  const action = !label ? "" : `
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-top:28px;"><tr><td bgcolor="#14163b" style="background-color:#14163b;border-radius:8px;">
+            <a href="${link}" style="display:inline-block;padding:16px 28px;color:#ffffff;text-decoration:none;font-size:16px;line-height:22px;font-weight:700;">${label}</a>
+          </td></tr></table>`;
   return `<!doctype html>
 <html lang="pt-BR">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${heading}</title></head>
@@ -23,10 +29,7 @@ export function renderOrderEmail({ title, message, button, url }: OrderEmail): s
         </td></tr>
         <tr><td style="padding:36px;">
           <h1 style="font-family:'Arial Black',Impact,Arial,sans-serif;font-size:30px;line-height:36px;font-style:italic;font-weight:900;color:#14163b;margin:0 0 16px;">${heading}</h1>
-          <p style="font-size:16px;line-height:26px;color:#3b3e63;margin:0 0 28px;">${text}</p>
-          <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#14163b" style="background-color:#14163b;border-radius:8px;">
-            <a href="${link}" style="display:inline-block;padding:16px 28px;color:#ffffff;text-decoration:none;font-size:16px;line-height:22px;font-weight:700;">${label}</a>
-          </td></tr></table>
+          <p style="font-size:16px;line-height:26px;color:#3b3e63;margin:0;">${text}</p>${action}
         </td></tr>
         <tr><td bgcolor="#14163b" style="background-color:#14163b;padding:22px 36px;">
           <p style="font-size:13px;line-height:21px;color:#d5d9ea;margin:0;">Estatuetas colecionáveis sob encomenda. <a href="https://www.instagram.com/tonecosstudios/" style="color:#ffc81a;">@tonecosstudios</a></p>

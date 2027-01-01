@@ -4,11 +4,21 @@
 //   pergunta à Stripe antes de registrar, então aviso falso não paga nem devolve nada;
 // - equipe: liga e desliga.
 // Valor, taxa e etapa vêm do banco. O navegador só diz qual pedido e qual meio.
+// Coleções ficam em collections.ts.
 
 import { getCorsHeaders, handleOptions } from "../_shared/cors.ts";
 import { checkRateLimit, RATE_LIMITS } from "../_shared/rate-limit.ts";
 import { stripe, StripeError, stripeIsLive, type StripeSession } from "../_shared/stripe.ts";
-import { assertAdmin, errorToStatus, getClaims, getFunctionUrl, getServiceClient } from "../_shared/supabase.ts";
+import { assertAdmin, errorToStatus, getClaims, getFunctionUrl } from "../_shared/supabase.ts";
+import {
+  cancelCollection,
+  type KnownPlan,
+  payCollection,
+  planPortal,
+  settleCollectionSession,
+  syncPlan,
+} from "./collections.ts";
+import { PaymentError, rpc, siteUrl } from "./core.ts";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const SESSION = /^cs_(test|live)_\w{10,200}$/;
@@ -24,7 +34,12 @@ const EVENTS = [
   "charge.dispute.created",
   "charge.dispute.updated",
   "charge.dispute.closed",
+  "invoice.paid",
+  "invoice.payment_failed",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
 ];
+const SUBSCRIPTION = /^sub_\w{8,200}$/;
 const MONEY_BACK = /^(re|pyr|du|dp|pdu)_\w{8,200}$/;
 type MoneyBack = {
   id: string;
@@ -34,28 +49,14 @@ type MoneyBack = {
   status: string;
   payment_intent: string | null;
 };
-const siteUrl = () => (Deno.env.get("SITE_URL") ?? "https://tonartstudio.com.br").replace(/\/+$/, "");
-
-/** Erro que o site sabe explicar pelo código. */
-class PaymentError extends Error {
-  constructor(code: string, readonly status = 409) {
-    super(code);
-  }
-}
-
-async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await getServiceClient().rpc(name, args);
-  if (error) {
-    if (/^(PAYMENT|CARD)_[A-Z_]+$/.test(error.message)) throw new PaymentError(error.message);
-    throw new Error(`${name}: ${error.message}`);
-  }
-  return data as T;
-}
 
 /** Pergunta à Stripe como a sessão está e registra. Pode repetir à vontade. */
 async function settle(sessionId: string): Promise<string> {
   const known = await rpc<string | null>("online_payment_known", { p_session_id: sessionId });
-  if (known === null) return "unknown";
+  if (known === null) {
+    const plan = await rpc<KnownPlan | null>("collection_plan_known", { p_ref: sessionId });
+    return plan ? await settleCollectionSession(sessionId, plan) : "unknown";
+  }
   if (known === "paid" || known === "attention") return known;
   const session = await stripe<StripeSession>("GET", `checkout/sessions/${sessionId}`);
   if (session.payment_status === "paid") {
@@ -150,6 +151,15 @@ async function recordMoneyBack(item: MoneyBack): Promise<string> {
   });
 }
 
+/** Fatura ou assinatura mudou: confere a coleção inteira na Stripe. */
+async function syncSubscription(event: Record<string, unknown>) {
+  const parent = event.parent as { subscription_details?: { subscription?: unknown } } | null | undefined;
+  const id = event.object === "subscription" ? event.id : parent?.subscription_details?.subscription;
+  if (typeof id !== "string" || !SUBSCRIPTION.test(id)) return;
+  const plan = await rpc<KnownPlan | null>("collection_plan_known", { p_ref: id });
+  if (plan) await syncPlan(plan);
+}
+
 async function syncMoneyBack(event: Record<string, unknown>) {
   const { id, payment_intent: intent } = event;
   if (typeof id !== "string" || !MONEY_BACK.test(id) || typeof intent !== "string") return;
@@ -183,6 +193,8 @@ async function turnOn(userId: string, acceptLive: boolean) {
     const recent = await stripe<{ data: MoneyBack[] }>("GET", path, { limit: 100 });
     for (const item of recent.data.reverse()) await recordMoneyBack(item);
   }
+  const plans = await stripe<{ data: Array<Record<string, unknown>> }>("GET", "subscriptions", { limit: 100, status: "all" });
+  for (const item of plans.data) await syncSubscription({ ...item, object: "subscription" });
   const mode = live ? "live" : "test";
   await rpc("set_online_payment_mode", { p_mode: mode, p_card: true, p_pix: pix, p_user_id: userId });
   return { mode, card: true, pix, account: account.settings?.dashboard?.display_name ?? null };
@@ -211,7 +223,7 @@ Deno.serve(async (req) => {
       const object = (body.data as { object?: Record<string, unknown> } | undefined)?.object ?? {};
       const id = object.id;
       if (EVENTS.includes(String(body.type)) && !String(body.type).startsWith("checkout.")) {
-        await syncMoneyBack(object);
+        await (/^(invoice|customer)\./.test(String(body.type)) ? syncSubscription(object) : syncMoneyBack(object));
         return json({ received: true });
       }
       if (!EVENTS.includes(String(body.type)) || typeof id !== "string" || !SESSION.test(id)) {
@@ -242,6 +254,14 @@ Deno.serve(async (req) => {
       (body.method === "card" || body.method === "pix")
     ) {
       return json({ data: await pay(userId, String(body.quoteId), body.method) });
+    }
+    const collection = String(body.subscriptionId);
+    if (UUID.test(collection)) {
+      if (body.action === "pay-collection" && (body.method === "card" || body.method === "pix")) {
+        return json({ data: await payCollection(userId, collection, body.method) });
+      }
+      if (body.action === "cancel-collection") return json({ data: await cancelCollection(userId, collection) });
+      if (body.action === "collection-portal") return json({ data: await planPortal(userId, collection) });
     }
     if (body.action === "confirm" && SESSION.test(String(body.sessionId))) {
       return json({ data: { status: await settle(String(body.sessionId)) } });
