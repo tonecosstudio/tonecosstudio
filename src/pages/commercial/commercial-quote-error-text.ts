@@ -135,7 +135,7 @@ export function commercialQuoteErrorText(
   if (normalized.includes("request timeout")) {
     return audience === "admin"
       ? "A conexão demorou demais. Recarregue a página e confira se a mudança entrou antes de repetir."
-      : "A conexão demorou demais. Veja em Minha conta se ele entrou. Se não estiver lá, envie de novo.";
+      : "A conexão demorou demais. Veja em Minha conta se o envio foi registrado. Se não foi, tente de novo.";
   }
   if (
     normalized.includes("network") ||
