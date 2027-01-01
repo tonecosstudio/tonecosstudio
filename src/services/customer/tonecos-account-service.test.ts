@@ -457,7 +457,7 @@ describe("Tonecos authenticated MVP account", () => {
       whatsapp: "", cpf: "111.111.111-11", birthDate: "1992-05-14",
     })).rejects.toThrow("tonecos_account_cpf_invalid");
     await expect(updateMyTonecosPersonalData({
-      whatsapp: "", cpf: "529.982.247-25", birthDate: "2027-01-01",
+      whatsapp: "", cpf: "529.982.247-25", birthDate: "2999-01-01",
     })).rejects.toThrow("tonecos_account_birth_date_invalid");
     await expect(updateMyTonecosDeliveryAddress({
       street: "Rua", number: "1", neighborhood: "Centro",
