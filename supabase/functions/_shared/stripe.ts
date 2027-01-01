@@ -11,7 +11,11 @@ export interface StripeSession {
   livemode: boolean;
   expires_at: number;
   payment_intent: string | null;
+  payment_method_types?: string[];
 }
+
+/** Fixa: cada conta nasce na versão do dia, e os campos mudam entre elas. */
+const STRIPE_VERSION = "2026-09-30.endive";
 
 export class StripeError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) {
@@ -38,7 +42,10 @@ export async function stripe<T>(
 ): Promise<T> {
   const body = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
   const query = method === "GET" && body.size ? `?${body}` : "";
-  const headers: Record<string, string> = { Authorization: `Bearer ${secretKey()}` };
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${secretKey()}`,
+    "Stripe-Version": STRIPE_VERSION,
+  };
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   const response = await fetch(`https://api.stripe.com/v1/${path}${query}`, {
     method,
