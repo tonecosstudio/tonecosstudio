@@ -7,6 +7,7 @@ import { RankChrome } from "@/components/home-rank/RankChrome";
 import { isPasswordPolicyCompliant } from "@/config/auth";
 import { rankAccountsOpen } from "@/components/home-rank/access";
 import { afterLogin } from "@/config/rank-routes";
+import { MAKER_NAME } from "@/config/brand";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { useTonecosSignupAvailability } from "@/hooks/auth/useTonecosSignupAvailability";
 import { useCoinsRules } from "@/hooks/useCoinsRules";
@@ -271,7 +272,7 @@ export default function RankAccessPage() {
                       onChange={(event) => setVeteran(event.target.checked)}
                     />
                     <span>
-                      <b>Já comprei da Tonart antes</b>
+                      <b>Já comprei da {MAKER_NAME}</b>
                       Depois do cadastro você registra as peças que já tem.
                     </span>
                   </label>

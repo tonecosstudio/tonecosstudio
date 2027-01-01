@@ -1,3 +1,4 @@
+import { MAKER_NAME } from "@/config/brand";
 import { approvedTestimonials } from "@/services/content/approved-testimonials";
 
 const HIGHLIGHTS_URL =
@@ -59,14 +60,20 @@ export function DeliveriesSection() {
     >
       <div className="hr-wrap">
         <div className="hr-head">
-          <h2 id="hr-deliveries">Já estão na estante de alguém</h2>
+          <div>
+            <h2 id="hr-deliveries">Já estão na estante de alguém</h2>
+            <p>
+              Peças entregues pela {MAKER_NAME}, que fabrica as estatuetas da
+              Tonart.
+            </p>
+          </div>
           <a
             className="hr-link"
             href={HIGHLIGHTS_URL}
             target="_blank"
             rel="noreferrer"
           >
-            Ver entregas no Instagram
+            Ver entregas da {MAKER_NAME} no Instagram
           </a>
         </div>
         <ul className="hr-manga">

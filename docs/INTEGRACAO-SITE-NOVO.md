@@ -92,6 +92,9 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 
 ## Cuidados
 
+- Tonart é a marca da loja e uma empresa nova; a Tonecos é quem fabrica (dono,
+  01/01/2027). O nome do fabricante vem de `MAKER_NAME` (`src/config/brand.ts`).
+  Entregas, comentários e compras antigas são da Tonecos: diga isso no texto.
 - Toda chamada ao Supabase tem limite de tempo (`src/integrations/supabase/timed-fetch.ts`):
   20 s, 60 s para funções e 120 s para arquivos. Não crie outro cliente sem ele.
 - Prazo de produção (45 dias úteis, decisão do dono de 31/12/2026) fica só em

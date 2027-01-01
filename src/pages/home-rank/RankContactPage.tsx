@@ -6,6 +6,7 @@ import { rankAccountsOpen } from "@/components/home-rank/access";
 import { PageTop } from "@/components/home-rank/PageTop";
 import { openQuickSearch } from "@/components/home-rank/QuickSearch";
 import { RankChrome } from "@/components/home-rank/RankChrome";
+import { MAKER_NAME } from "@/config/brand";
 import { CONTACT } from "@/config/constants";
 import { PRODUCTION_TIME } from "@/config/production-time";
 import { PUBLIC_ROUTES } from "@/config/routes";
@@ -51,10 +52,9 @@ function topics(): Topic[] {
     },
     {
       id: "antigas",
-      label: "Já comprei antes",
+      label: `Já comprei da ${MAKER_NAME}`,
       subject: "Registrar peças que já comprei",
-      message:
-        "Oi, Tonart! Já comprei com vocês e quero registrar minhas peças.\n\nPeças: \nNome ou @ que eu usava: \nAno aproximado: ",
+      message: `Oi, Tonart! Já comprei da ${MAKER_NAME} e quero registrar minhas peças.\n\nPeças: \nNome ou @ que eu usava: \nAno aproximado: `,
       shortcut: accounts
         ? {
             text: "Dá para registrar todas de uma vez pelo site.",
@@ -90,6 +90,10 @@ const QUESTIONS = [
     a: PRODUCTION_TIME.full,
   },
   {
+    q: "Quem fabrica as peças?",
+    a: `A ${MAKER_NAME}. A Tonart é a marca da loja, e a ${MAKER_NAME} imprime, pinta e dá acabamento em cada estatueta. As entregas e os comentários que mostramos no site são de peças da ${MAKER_NAME}.`,
+  },
+  {
     q: "Onde vocês ficam?",
     a: `Em ${CONTACT.CITY}. Cada peça é feita sob encomenda, e o frete é confirmado no orçamento.`,
   },
@@ -102,7 +106,7 @@ const QUESTIONS = [
     a: "Mande uma imagem ou o nome para a gente. Respondemos se conseguimos fazer, com valor e prazo.",
   },
   {
-    q: "Comprei antes de o site existir. Minhas peças contam?",
+    q: `Comprei da ${MAKER_NAME}. Minhas peças contam?`,
     a: "Contam. Registre quais você tem e nós conferimos. Depois disso elas entram na sua estante e somam pontos no rank.",
   },
 ];
