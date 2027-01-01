@@ -17,7 +17,7 @@ import {
 } from "../ranks";
 import { Cabinet } from "./Cabinet";
 import { Evolution } from "./Evolution";
-import { orderView } from "./order-status";
+import { orderView, sortOrders } from "./order-status";
 import { Block, formatDate, LoadError, OrderCard } from "./parts";
 import { RankRoad } from "./RankRoad";
 import { REPLAY } from "./RankUp";
@@ -39,14 +39,7 @@ export function OrdersPanel({ data }: { data: AccountData }) {
     );
   const open = account.data.orders.filter((order) => !orderView(order).done);
   const done = account.data.orders.filter((order) => orderView(order).done);
-  // Primeiro o que espera o cliente, depois o que está mais perto de chegar.
-  const rows = (filter === "open" ? open : done).sort((a, b) => {
-    const [x, y] = [orderView(a), orderView(b)];
-    return (
-      Number(y.waitingCustomer) - Number(x.waitingCustomer) ||
-      (y.step ?? -1) - (x.step ?? -1)
-    );
-  });
+  const rows = sortOrders(filter === "open" ? open : done);
   return (
     <>
       <div className="ac-bar">
@@ -124,28 +117,30 @@ export function ShelfPanel({ data }: { data: AccountData }) {
           <dd>{shelf.length}</dd>
         </div>
         <div>
-          <dt>Valor informado</dt>
+          <dt>Valor das peças</dt>
           <dd>{formatMoney(known.reduce((sum, value) => sum + value, 0))}</dd>
         </div>
         <div>
-          <dt>Destaque</dt>
+          <dt>Vale mais pontos</dt>
           <dd>{top?.title ?? "Nenhum ainda"}</dd>
         </div>
       </dl>
-      <div className="ac-bar">
-        <div className="hr-chips" role="group" aria-label="Ordenar estante">
-          {(Object.keys(SORTS) as Array<keyof typeof SORTS>).map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={sort === key}
-              onClick={() => setSort(key)}
-            >
-              {SORTS[key]}
-            </button>
-          ))}
+      {shelf.length > 2 && (
+        <div className="ac-bar">
+          <div className="hr-chips" role="group" aria-label="Ordenar estante">
+            {(Object.keys(SORTS) as Array<keyof typeof SORTS>).map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={sort === key}
+                onClick={() => setSort(key)}
+              >
+                {SORTS[key]}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
       <Cabinet pieces={pieces} owner={data.session.name} />
       {claims.length > 0 && (
         <Block title="Registros enviados">
@@ -199,16 +194,21 @@ export function RankPanel({ data }: { data: AccountData }) {
           </p>
         </div>
         <RankRoad points={points} rules={settings.points} />
-        <button
-          type="button"
-          className="hr-button"
-          onClick={() => window.dispatchEvent(new Event(REPLAY))}
-        >
-          Rever minha subida
-        </button>
+        {rank !== "E" && (
+          <button
+            type="button"
+            className="hr-button"
+            onClick={() => window.dispatchEvent(new Event(REPLAY))}
+          >
+            Rever minha subida
+          </button>
+        )}
       </section>
       {progress.next && (
         <Block title={`Como chegar ao rank ${progress.next}`}>
+          <p className="hr-note ac-ways-note">
+            Cada peça recebida vale pontos. Qualquer uma destas opções basta.
+          </p>
           <ul className="ac-ways">
             {examples.map((price) => {
               const count = Math.ceil(
@@ -280,9 +280,11 @@ export function RankPanel({ data }: { data: AccountData }) {
           </table>
         </div>
       </Block>
-      <Block title="Sua evolução">
-        <Evolution pieces={shelf} rules={settings.points} />
-      </Block>
+      {shelf.filter((piece) => piece.receivedOn).length > 1 && (
+        <Block title="Sua evolução">
+          <Evolution pieces={shelf} rules={settings.points} />
+        </Block>
+      )}
     </>
   );
 }

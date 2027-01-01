@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Page } from "@/components/layouts/Page";
 import { Bell, Heart, Search } from "lucide-react";
 import {
+  BRAND_NAME,
   BRAND_SHORT_NAME,
   BRAND_STUDIO_LABEL,
   MAKER_NAME,
@@ -20,8 +21,9 @@ import "./home-rank.css";
 import "./rank-pages.css";
 
 const NAV = [
-  { id: "ranks", label: "Ranks" },
-  { id: "entregas", label: "Entregas" },
+  { to: PUBLIC_ROUTES.homeRankCatalog, label: "Catálogo" },
+  { to: PUBLIC_ROUTES.homeRankCollections, label: "Coleções" },
+  { to: PUBLIC_ROUTES.homeRankHow, label: "Como funciona" },
 ];
 
 /** Topo, rodapé e cor de rank comuns a todas as páginas da nova identidade. */
@@ -41,7 +43,7 @@ export function RankChrome({
   title: string;
   description: string;
   signedIn?: boolean;
-  /** A conta tem menu próprio; o topo deixa de repetir as âncoras da home. */
+  /** A conta fica fora do Google. */
   inAccount?: boolean;
   /** Dados que o Google e as redes leem; sem eles, valem os da página. */
   image?: string;
@@ -59,6 +61,13 @@ export function RankChrome({
   const signedIn = known || Boolean(session.data);
   const { unread } = useNotices(accounts && signedIn);
   const [menuOpen, setMenuOpen] = useState(false);
+  /** Marca no menu onde a pessoa está, também nas páginas de dentro. */
+  const here = (path: string) =>
+    pathname === path
+      ? "page"
+      : pathname.startsWith(`${path}/`)
+        ? "true"
+        : undefined;
 
   useEffect(() => setMenuOpen(false), [pathname, hash]);
   useEffect(() => {
@@ -100,19 +109,17 @@ export function RankChrome({
               // Tocar na página em que já se está não muda o endereço.
               onClick={() => setMenuOpen(false)}
             >
-              <Link to={PUBLIC_ROUTES.homeRankCatalog}>Catálogo</Link>
-              {!inAccount && (
-                <Link to={PUBLIC_ROUTES.homeRankCollections}>Coleções</Link>
-              )}
-              {!inAccount &&
-                NAV.map((item) => (
-                  <Link
-                    key={item.id}
-                    to={`${PUBLIC_ROUTES.homeRank}#${item.id}`}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+              {NAV.map((item) => (
+                <Link key={item.to} to={item.to} aria-current={here(item.to)}>
+                  {item.label}
+                </Link>
+              ))}
+              <Link
+                className="hr-nav-wide"
+                to={`${PUBLIC_ROUTES.homeRank}#ranks`}
+              >
+                Ranks
+              </Link>
               {accounts && (
                 <Link
                   to={
@@ -120,13 +127,20 @@ export function RankChrome({
                       ? PUBLIC_ROUTES.homeRankAccount
                       : PUBLIC_ROUTES.homeRankAccess
                   }
+                  aria-current={here(
+                    signedIn
+                      ? PUBLIC_ROUTES.homeRankAccount
+                      : PUBLIC_ROUTES.homeRankAccess,
+                  )}
                 >
                   {signedIn ? "Minha conta" : "Entrar"}
                 </Link>
               )}
               {/* Só no menu do celular; no computador estes ficam no rodapé. */}
               <div className="hr-nav-more">
-                <Link to={PUBLIC_ROUTES.homeRankHow}>Como funciona</Link>
+                <Link to={`${PUBLIC_ROUTES.homeRank}#entregas`}>
+                  Peças entregues
+                </Link>
                 <Link to={PUBLIC_ROUTES.homeRankWishes}>Lista de desejos</Link>
                 <Link to={PUBLIC_ROUTES.homeRankContact}>Contato</Link>
               </div>
@@ -157,6 +171,7 @@ export function RankChrome({
                 </Link>
               )}
               <Link
+                className="hr-tool-wish"
                 to={PUBLIC_ROUTES.homeRankWishes}
                 aria-label={`Lista de desejos, ${wishes} ${wishes === 1 ? "peça" : "peças"}`}
               >
@@ -215,6 +230,9 @@ export function RankChrome({
               <Link to={`${PUBLIC_ROUTES.homeRank}#ja-sou-cliente`}>
                 Já sou cliente
               </Link>
+              <Link to={`${PUBLIC_ROUTES.homeRank}#entregas`}>
+                Peças entregues
+              </Link>
             </nav>
             <nav aria-label="Ajuda">
               <h2>Ajuda</h2>
@@ -223,6 +241,10 @@ export function RankChrome({
               <Link to={PUBLIC_ROUTES.homeRankTerms}>Termos</Link>
               <Link to={PUBLIC_ROUTES.homeRankPrivacy}>Privacidade</Link>
             </nav>
+            <p className="hr-footer-end">
+              © {new Date().getFullYear()} {BRAND_NAME}. Fabricação:{" "}
+              {MAKER_NAME}.
+            </p>
           </div>
         </footer>
       </div>

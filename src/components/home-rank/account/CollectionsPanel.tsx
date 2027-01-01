@@ -41,7 +41,8 @@ export function MyCollectionCard({
       <div>
         <h2>{subscription.name}</h2>
         <strong>
-          {owned} de {deliveries.length}
+          {owned} de {pieceLabel(deliveries.length)}{" "}
+          {deliveries.length === 1 ? "recebida" : "recebidas"}
         </strong>
         <p>
           {next
@@ -61,15 +62,15 @@ export function MyCollectionCard({
             : `${paid} de ${deliveries.length} parcelas de ${formatMoney(total / deliveries.length)} pagas.`}
           {subscription.shipping ? " Frete incluído." : ""}
         </p>
-        {onChange && (
-          <CollectionPay subscription={subscription} onChange={onChange} />
-        )}
         <Link
-          className="hr-button"
+          className={onChange ? "hr-link" : "hr-button"}
           to={homeRankCollectionPath(subscription.slug)}
         >
           Ver o calendário
         </Link>
+        {onChange && (
+          <CollectionPay subscription={subscription} onChange={onChange} />
+        )}
       </div>
       <ol aria-label="Suas peças">
         {deliveries.map((delivery) => (
@@ -85,6 +86,11 @@ export function MyCollectionCard({
               />
             )}
             <b>{monthShort(delivery.month)}</b>
+            <em>
+              {delivery.item.hiddenNow
+                ? "Surpresa"
+                : (delivery.item.name ?? "A revelar")}
+            </em>
             <span>
               {delivery.status === "delivered" && (
                 <Check size={16} strokeWidth={3} aria-hidden="true" />

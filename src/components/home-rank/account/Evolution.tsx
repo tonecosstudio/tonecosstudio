@@ -54,6 +54,9 @@ export function Evolution({
   const years = Array.from(
     { length: new Date(end).getFullYear() - new Date(start).getFullYear() },
     (_, index) => new Date(start).getFullYear() + index + 1,
+  ).filter(
+    // Ano que acabou de virar não cabe na ponta do gráfico.
+    (year) => (Date.parse(`${year}-01-01`) - start) / (end - start) < 0.93,
   );
   return (
     <figure className="ac-chart">

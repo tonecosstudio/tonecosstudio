@@ -12,7 +12,6 @@ import { RankSection } from "@/components/home-rank/RankSection";
 import { SummonSection } from "@/components/home-rank/SummonSection";
 import { VeteranSection } from "@/components/home-rank/VeteranSection";
 import { piecesForRank, rankInfo } from "@/components/home-rank/ranks";
-import { BRAND_NAME } from "@/config/brand";
 import { useCoinsRules } from "@/hooks/useCoinsRules";
 import { useCollectorSettings } from "@/hooks/useCollector";
 import { useDepositTiers } from "@/hooks/useDepositTiers";
@@ -47,7 +46,7 @@ export default function HomeRank() {
   return (
     <RankChrome
       rank={rank}
-      title={BRAND_NAME}
+      title="Estatuetas colecionáveis pintadas à mão"
       description="Estatuetas colecionáveis com pintura feita à mão, sob encomenda. Escolha no catálogo, peça seu orçamento e suba de rank a cada peça."
     >
       <HomeHero

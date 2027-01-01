@@ -251,37 +251,9 @@ function Payment({
   if (step.ready || online) {
     const type = online?.type ?? step.type;
     const amount = online?.amount ?? step.amount;
-    return (
-      <div className="hr-panel ac-pay" data-due="true">
-        <h2>{PAY_TITLE[type]}</h2>
-        {amount !== null && <strong>{formatMoney(amount)}</strong>}
-        {type === "deposit" && (
-          <p>
-            {DEPOSIT_POLICY.short}{" "}
-            <Link to={PUBLIC_ROUTES.homeRankTerms}>Ler a regra completa</Link>
-          </p>
-        )}
-        {quote.paymentVoucherRejectionReason && (
-          <p className="hr-error" role="alert">
-            Não conseguimos aceitar o último comprovante:{" "}
-            {quote.paymentVoucherRejectionReason}
-          </p>
-        )}
-        {online && (
-          <OnlinePay
-            quoteId={quote.id}
-            options={online}
-            example={example}
-            onChange={onChange}
-          />
-        )}
-        {online && step.ready && (
-          <p className="ac-or">Ou pague direto para a TONART Studio</p>
-        )}
-        {!online &&
-          step.type !== "deposit" &&
-          step.amount !== null &&
-          !quote.commercialOfferSnapshot && <CardPrice price={step.amount} />}
+    // Pelo site confirma sozinho; o Pix com comprovante fica como segunda opção.
+    const manual = (
+      <>
         {step.ready && step.pixKey && <CopyKey value={step.pixKey} />}
         {step.ready && step.link && (
           <a
@@ -298,6 +270,49 @@ function Payment({
         )}
         {step.canSendProof && (
           <Proof quote={quote} example={example} onSent={onChange} />
+        )}
+      </>
+    );
+    return (
+      <div className="hr-panel ac-pay" data-due="true">
+        <h2>{PAY_TITLE[type]}</h2>
+        {amount !== null && <strong>{formatMoney(amount)}</strong>}
+        {type === "deposit" && (
+          <p>
+            {DEPOSIT_POLICY.short}{" "}
+            <Link className="hr-link" to={PUBLIC_ROUTES.homeRankTerms}>
+              Ler a regra completa
+            </Link>
+          </p>
+        )}
+        {quote.paymentVoucherRejectionReason && (
+          <p className="hr-error" role="alert">
+            Não conseguimos aceitar o último comprovante:{" "}
+            {quote.paymentVoucherRejectionReason}
+          </p>
+        )}
+        {online && (
+          <OnlinePay
+            quoteId={quote.id}
+            options={online}
+            example={example}
+            onChange={onChange}
+          />
+        )}
+        {!online &&
+          step.type !== "deposit" &&
+          step.amount !== null &&
+          !quote.commercialOfferSnapshot && <CardPrice price={step.amount} />}
+        {online && step.ready ? (
+          <details
+            className="ac-direct"
+            open={Boolean(quote.paymentVoucherRejectionReason)}
+          >
+            <summary>Prefiro pagar direto, com comprovante</summary>
+            <div>{manual}</div>
+          </details>
+        ) : (
+          manual
         )}
       </div>
     );
@@ -406,7 +421,7 @@ function Values({ quote }: { quote: CustomerCatalogQuote }) {
   }
   if (quote.remainingAmount !== null)
     rows.push([
-      quote.isPreorder ? "Com a peça pronta" : "Falta pagar",
+      quote.isPreorder ? "Restante, com a peça pronta" : "Falta pagar",
       formatMoney(quote.remainingAmount),
     ]);
   rows.push([
@@ -613,7 +628,7 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
                 <dd>{finishText(finish)}</dd>
               </div>
               <div>
-                <dt>Número</dt>
+                <dt>Número do pedido</dt>
                 <dd>{quote.id.slice(0, 8)}</dd>
               </div>
             </dl>
@@ -647,7 +662,10 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
             onChange={refresh}
           />
           <UseCoins quote={quote} data={data} onChange={refresh} />
-          <Values quote={quote} />
+          <section className="ac-values">
+            <h2>Valores</h2>
+            <Values quote={quote} />
+          </section>
           {!example && <Refunds orderId={quote.id} />}
           {quote.isPreorder &&
             quote.paymentStatus === "deposit_paid" &&

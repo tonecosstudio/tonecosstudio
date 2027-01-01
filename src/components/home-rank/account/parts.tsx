@@ -42,7 +42,7 @@ export function Block({
 
 export function Picture({ src, name }: { src: string | null; name: string }) {
   return (
-    <div className="ac-picture">
+    <div className="ac-picture" data-empty={!src}>
       {src ? (
         <CanonicalCatalogImage
           src={src}
@@ -94,14 +94,18 @@ export function Tracker({ step }: { step: number }) {
 }
 
 function Payment({ order }: { order: RealTonecosAccountOrder }) {
-  if (order.quotedAmount === null) return null;
+  if (order.quotedAmount === null || order.paymentStatus === "refunded")
+    return null;
+  if (order.paymentStatus === "fully_paid")
+    return (
+      <p className="ac-paid">
+        <Check size={20} strokeWidth={3} aria-hidden="true" />
+        Tudo pago: {formatMoney(order.quotedAmount)}
+      </p>
+    );
   const total = order.quotedAmount;
   const paid =
-    order.paymentStatus === "fully_paid"
-      ? total
-      : order.paymentStatus === "deposit_paid"
-        ? (order.depositAmount ?? 0)
-        : 0;
+    order.paymentStatus === "deposit_paid" ? (order.depositAmount ?? 0) : 0;
   return (
     <div className="ac-payment">
       <div
@@ -123,7 +127,7 @@ function Payment({ order }: { order: RealTonecosAccountOrder }) {
         <div>
           <dt>
             {paid === 0 && order.depositAmount
-              ? "Entrada no Pix"
+              ? "Entrada para reservar"
               : "Falta pagar"}
           </dt>
           <dd>
@@ -179,9 +183,7 @@ export function OrderCard({
           className={view.waitingCustomer ? "hr-button" : "hr-link"}
           to={homeRankOrderPath(order.id)}
         >
-          {view.waitingCustomer
-            ? "Ver orçamento e reservar"
-            : "Detalhes e pagamento"}
+          {view.waitingCustomer ? "Ver orçamento e reservar" : "Ver o pedido"}
         </Link>
       </div>
     </article>

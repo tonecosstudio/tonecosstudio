@@ -97,3 +97,13 @@ export function orderView(order: RealTonecosAccountOrder): OrderView {
     );
   return before("Em análise", "Estamos calculando valor e prazo.");
 }
+
+/** Primeiro o que espera o cliente, depois o que está mais perto de chegar. */
+export const sortOrders = (orders: readonly RealTonecosAccountOrder[]) =>
+  [...orders].sort((a, b) => {
+    const [x, y] = [orderView(a), orderView(b)];
+    return (
+      Number(y.waitingCustomer) - Number(x.waitingCustomer) ||
+      (y.step ?? -1) - (x.step ?? -1)
+    );
+  });
