@@ -47,6 +47,14 @@ export type OrderView = {
 };
 
 export function orderView(order: RealTonecosAccountOrder): OrderView {
+  if (order.paymentStatus === "refunded" && order.status === "archived")
+    return {
+      step: null,
+      label: "Devolvido",
+      text: "Devolvemos o pagamento e encerramos este pedido.",
+      waitingCustomer: false,
+      done: true,
+    };
   const step = order.currentStage ? STEP_OF[order.currentStage] : -1;
   if (step >= 0) {
     return {

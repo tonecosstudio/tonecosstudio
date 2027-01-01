@@ -14,6 +14,8 @@ let started: Record<string, unknown> = {};
 let expireFails = false;
 let hooks: unknown[] = [];
 let isAdmin = true;
+let back: Record<string, unknown> = {};
+let recent: Record<string, unknown[]> = {};
 
 globalThis.fetch = (async (input: Request | URL | string, init?: RequestInit) => {
   const req = new Request(input, init);
@@ -31,9 +33,12 @@ globalThis.fetch = (async (input: Request | URL | string, init?: RequestInit) =>
     if (name === "online_payment_known") return reply(known[String(body.p_session_id)] ?? null);
     if (name === "settle_online_payment") return reply("paid");
     if (name === "start_online_payment") return reply(started);
+    if (name === "online_payment_intent_known") return reply(body.p_payment_intent === "pi_1");
     return reply(null);
   }
   if (name === "expire") return expireFails ? reply({ error: { message: "x" } }, 400) : reply({});
+  if (["refunds", "disputes"].includes(name)) return reply({ data: recent[name] ?? [] });
+  if (/\/(refunds|disputes)\//.test(url.pathname)) return reply(back);
   if (name === "account") return reply({ charges_enabled: false });
   if (name === "payment_method_configurations") return reply({ data: [{ is_default: true, pix: { available: false } }] });
   if (name === "webhook_endpoints") return req.method === "GET" ? reply({ data: hooks }) : reply({ id: "we_1" });
@@ -88,6 +93,36 @@ Deno.test("Pix vencido fecha a cobrança", async () => {
   strictEqual(did("close_online_payment")[0].body.p_status, "failed");
 });
 
+const refundEvent = (object: Record<string, unknown>, type = "refund.updated") =>
+  ({ object: "event", type, data: { object: { object: "refund", payment_intent: "pi_1", ...object } } });
+
+Deno.test("devolução registra o que a Stripe responde, não o que o aviso diz", async () => {
+  back = { id: "re_12345678", object: "refund", amount: 500, currency: "brl", status: "pending", payment_intent: "pi_1" };
+  await post(refundEvent({ id: "re_12345678", amount: 999999, status: "succeeded" }), false);
+  deepStrictEqual(did("register_stripe_refund")[0].body, {
+    p_stripe_id: "re_12345678", p_kind: "refund", p_payment_intent: "pi_1", p_amount_cents: 500, p_currency: "brl", p_status: "pending",
+  });
+  back.status = "canceled";
+  await post(refundEvent({ id: "re_12345678" }), false);
+  strictEqual(did("register_stripe_refund")[0].body.p_status, "failed");
+});
+
+Deno.test("devolução de outro pagamento ou código estranho não consulta a Stripe", async () => {
+  await post(refundEvent({ id: "re_12345678", payment_intent: "pi_2" }), false);
+  strictEqual(calls.length, 1);
+  await post(refundEvent({ id: "../charges/ch_1" }), false);
+  strictEqual(calls.length, 0);
+});
+
+Deno.test("contestação só conta como devolvida quando a loja perde", async () => {
+  for (const [status, expected] of [["needs_response", "pending"], ["won", "failed"], ["lost", "succeeded"]]) {
+    back = { id: "du_12345678", object: "dispute", amount: 500, currency: "brl", status, payment_intent: "pi_1" };
+    await post(refundEvent({ id: "du_12345678", object: "dispute" }, "charge.dispute.updated"), false);
+    strictEqual(did("disputes/du_12345678").length, 1);
+    strictEqual(did("register_stripe_refund")[0].body.p_status, expected);
+  }
+});
+
 Deno.test("pagar exige login", async () => {
   strictEqual((await post({ action: "pay", quoteId: QUOTE, method: "card" }, false)).status, 401);
 });
@@ -133,9 +168,13 @@ Deno.test("ligar cria o aviso uma vez só e entende que a chave é de teste", as
   const { body } = await post({ action: "on" });
   deepStrictEqual(body.data, { mode: "test", card: true, pix: false, account: null });
   strictEqual(did("POST /v1/webhook_endpoints").length, 1);
-  hooks = [{ url: "https://banco.test/functions/v1/tonart-payments", status: "enabled" }];
+  hooks = [{ id: "we_1", url: "https://banco.test/functions/v1/tonart-payments", status: "enabled" }];
+  recent = { refunds: [{ id: "re_12345678", object: "refund", amount: 500, currency: "brl", status: "succeeded", payment_intent: "pi_1" }] };
   await post({ action: "on" });
   strictEqual(did("POST /v1/webhook_endpoints").length, 0);
+  // Aviso antigo passa a receber devoluções, e as que já aconteceram entram.
+  strictEqual(did("webhook_endpoints/we_1")[0].body["enabled_events[4]"], "refund.created");
+  strictEqual(did("register_stripe_refund").length, 1);
 });
 
 Deno.test("quem não é da equipe não liga nem desliga", async () => {

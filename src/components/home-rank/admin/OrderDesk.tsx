@@ -49,7 +49,9 @@ import { formatMoney, pieceLabel } from "../ranks";
 import { formatDate, LoadError, Picture } from "../account/parts";
 import { age, coinText, Fail, nameOf } from "./parts";
 import { adminPath } from "./sections";
-import { OnlineProblem } from "./OnlinePayments";
+import { OnlineProblem, useOnlineSettings } from "./OnlinePayments";
+import { Refunds } from "../account/Refunds";
+import { registerRefund } from "@/services/payments/online-payment-service";
 
 type Props = { order: DeskOrder; done: () => Promise<unknown> };
 const CHARGE_NAME = {
@@ -632,6 +634,93 @@ function Cashback({ order, done }: Props) {
   );
 }
 
+/** Devoluções do pedido. As da Stripe entram sozinhas; as outras, por aqui. */
+function RefundDesk({ order, done }: Props) {
+  const online = useOnlineSettings().data?.payments.some(
+    (payment) => payment.quoteId === order.id && payment.status === "paid",
+  );
+  const [asking, setAsking] = useState(false);
+  const [value, setValue] = useState("");
+  const [note, setNote] = useState("");
+  const { busy, error, run } = useDeskAction();
+  const left = paidOf(order);
+  const amount = parseMoney(value);
+  const valid = amount !== null && amount > 0 && amount <= left;
+  return (
+    <>
+      <Refunds orderId={order.id} total={order.refunded} />
+      {left > 0 && !asking && (
+        <button
+          type="button"
+          className="hr-link"
+          onClick={() => setAsking(true)}
+        >
+          Registrar devolução
+        </button>
+      )}
+      {left > 0 && asking && (
+        <section className="hr-panel ad-act">
+          <h2>Registrar devolução</h2>
+          <p>
+            {online &&
+              "Pagamento feito pelo site se devolve na Stripe, e aparece aqui sozinho. "}
+            Use este registro só para o que você já devolveu direto, por Pix ou
+            dinheiro. Nada é transferido, e o cliente é avisado.
+          </p>
+          <label>
+            Valor devolvido (R$)
+            <input
+              inputMode="decimal"
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+            />
+          </label>
+          <label>
+            Anotação da equipe
+            <input
+              maxLength={300}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+          <p className="hr-note">
+            Até {formatMoney(left)}. Devolver tudo encerra o pedido, a não ser
+            que a peça já tenha sido enviada.
+          </p>
+          <Fail text={error} />
+          <div className="hr-actions">
+            <button
+              type="button"
+              className="hr-button"
+              disabled={busy || !valid}
+              onClick={() =>
+                void run(async () => {
+                  if (amount === null) return;
+                  await registerRefund(order.id, amount, note);
+                  await done();
+                })
+              }
+            >
+              {busy
+                ? "Registrando…"
+                : valid
+                  ? `Registrar ${formatMoney(amount)}`
+                  : "Registrar"}
+            </button>
+            <button
+              type="button"
+              className="hr-link"
+              onClick={() => setAsking(false)}
+            >
+              Voltar
+            </button>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
 function Archive({ order, done }: Props) {
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");
@@ -845,10 +934,25 @@ export function OrderDesk({
                       <dd>{formatMoney(order.coinsUsed)}</dd>
                     </div>
                   )}
-                  <div>
-                    <dt>Falta</dt>
-                    <dd>{formatMoney(order.total - order.coinsUsed - paid)}</dd>
-                  </div>
+                  {order.refunded ? (
+                    <div>
+                      <dt>Devolvido</dt>
+                      <dd>{formatMoney(order.refunded)}</dd>
+                    </div>
+                  ) : null}
+                  {order.paymentStatus !== "refunded" && (
+                    <div>
+                      <dt>Falta</dt>
+                      <dd>
+                        {formatMoney(
+                          order.total -
+                            order.coinsUsed -
+                            paid -
+                            (order.refunded ?? 0),
+                        )}
+                      </dd>
+                    </div>
+                  )}
                   <div>
                     <dt>Total</dt>
                     <dd>{formatMoney(order.total)}</dd>
@@ -881,6 +985,9 @@ export function OrderDesk({
             order.paymentStatus === "deposit_paid" && <Release {...props} />}
           {lane === "done" && <Cashback {...props} />}
           {lane === "closed" && <p className="hr-panel">Pedido encerrado.</p>}
+          {!example && (paid > 0 || Boolean(order.refunded)) && (
+            <RefundDesk key={`${order.id}-${order.refunded}`} {...props} />
+          )}
         </aside>
       </div>
     </article>

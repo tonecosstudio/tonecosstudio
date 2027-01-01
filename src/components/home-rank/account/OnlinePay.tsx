@@ -128,10 +128,19 @@ const RETURN_TEXT: Record<OnlineStatus | "checking" | "failed", string> = {
 };
 
 /** Aviso na volta da página de pagamento. */
-export function PaymentReturn({ onChange }: { onChange: () => void }) {
+export function PaymentReturn({
+  onChange,
+  paid,
+}: {
+  onChange: () => void;
+  /** O pedido já consta pago: a Stripe pode avisar antes desta conferência. */
+  paid: boolean;
+}) {
   const [params, setParams] = useSearchParams();
   const [session] = useState(() => params.get("pagamento"));
-  const [status, setStatus] = useState<keyof typeof RETURN_TEXT>("checking");
+  const [checked, setStatus] = useState<keyof typeof RETURN_TEXT>("checking");
+  const status =
+    paid && (checked === "checking" || checked === "failed") ? "paid" : checked;
   const started = useRef(false);
   useEffect(() => {
     if (!session || started.current) return;

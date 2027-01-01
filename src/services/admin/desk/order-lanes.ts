@@ -21,6 +21,8 @@ export type DeskOrder = {
   remaining: number | null;
   /** Quanto do total foi pago com Coins. */
   coinsUsed: number;
+  /** Dinheiro que já voltou para o cliente. */
+  refunded?: number;
   paymentStatus: string | null;
   readyForFinal: boolean;
   voucher: { type: "deposit" | "final" | "full"; path: string | null } | null;
@@ -136,12 +138,16 @@ export function chargeOf(order: DeskOrder): Charge {
 
 /** Só dinheiro: Coins usados não entram no que foi recebido nem no cashback. */
 export function paidOf(order: DeskOrder): number {
+  if (order.paymentStatus === "refunded") return 0;
+  const back = order.refunded ?? 0;
   if (order.paymentStatus === "fully_paid")
-    return (order.total ?? 0) - order.coinsUsed;
+    return Math.max(0, (order.total ?? 0) - order.coinsUsed - back);
   const depositIn =
     order.paymentStatus === "deposit_paid" ||
     (order.paymentStatus === "under_review" && order.voucher?.type === "final");
-  return depositIn && order.isPreorder ? (order.deposit ?? 0) : 0;
+  return depositIn && order.isPreorder
+    ? Math.max(0, (order.deposit ?? 0) - back)
+    : 0;
 }
 
 /** Aceita 1234, 1234.56, 1.234,56 e 1234,56; o resto é inválido. */

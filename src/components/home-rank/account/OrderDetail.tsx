@@ -12,6 +12,7 @@ import {
   Hourglass,
   PackageCheck,
   SearchCheck,
+  Undo2,
   type LucideIcon,
 } from "lucide-react";
 import { homeRankModelPath } from "@/config/routes";
@@ -41,6 +42,7 @@ import { CardPrice } from "../CardPrice";
 import { formatMoney } from "../ranks";
 import { orderView, type OrderView } from "./order-status";
 import { formatDate, LoadError, Picture, Tracker } from "./parts";
+import { Refunds } from "./Refunds";
 import { paymentStep } from "./payment-step";
 import { accountPath } from "./sections";
 import { UseCoins } from "./UseCoins";
@@ -220,6 +222,20 @@ function Payment({
   const step = paymentStep(quote);
   const status = quote.paymentStatus ?? "pending";
   const online = useOnlineOptions(quote, example);
+  if (status === "refunded") {
+    return (
+      <div className="hr-panel ac-pay ac-state" data-tone="ok" role="status">
+        <Undo2 size={40} strokeWidth={2.25} aria-hidden="true" />
+        <div>
+          <h2>Pagamento devolvido</h2>
+          <p>
+            O dinheiro volta por onde você pagou. Se usou Coins, eles voltam
+            quando o pedido é encerrado.
+          </p>
+        </div>
+      </div>
+    );
+  }
   if (quote.status === "archived") {
     return (
       <div className="hr-panel ac-pay">
@@ -542,7 +558,14 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
   return (
     <article className="ac-detail">
       {back}
-      <PaymentReturn onChange={refresh} />
+      <PaymentReturn
+        onChange={refresh}
+        paid={
+          quote.paymentStatus === "fully_paid" ||
+          (quote.paymentStatus === "deposit_paid" &&
+            !quote.readyForFinalPayment)
+        }
+      />
       <header className="ac-detail-top">
         <Picture src={data.orderCover(quote.id)} name={order.modelSummary} />
         <div>
@@ -625,6 +648,7 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
           />
           <UseCoins quote={quote} data={data} onChange={refresh} />
           <Values quote={quote} />
+          {!example && <Refunds orderId={quote.id} />}
           {quote.isPreorder &&
             quote.paymentStatus === "deposit_paid" &&
             !paymentStep(quote).ready &&
