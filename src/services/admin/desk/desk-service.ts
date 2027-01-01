@@ -88,6 +88,7 @@ type PaymentRow = {
   payment_voucher_rejection_reason: string | null;
   payment_link_sent_at: string | null;
   final_payment_notified_at: string | null;
+  refunded_amount: number;
 };
 type QuoteReader = {
   from(table: "quotes"): {
@@ -109,7 +110,7 @@ async function loadPayments(ids: string[]): Promise<PaymentRow[]> {
   const { data, error } = await (supabase as unknown as QuoteReader)
     .from("quotes")
     .select(
-      "id,payment_status,ready_for_final_payment,payment_voucher_path,payment_voucher_type,payment_voucher_rejection_reason,payment_link_sent_at,final_payment_notified_at",
+      "id,payment_status,ready_for_final_payment,payment_voucher_path,payment_voucher_type,payment_voucher_rejection_reason,payment_link_sent_at,final_payment_notified_at,refunded_amount",
     )
     .in("id", ids);
   if (error) throw new Error(error.message);
@@ -218,6 +219,7 @@ export async function loadDesk(): Promise<DeskOrder[]> {
       deposit: quote.depositAmount,
       remaining: quote.remainingAmount,
       coinsUsed: coinsUsed.get(quote.id) ?? 0,
+      refunded: Number(payment?.refunded_amount ?? 0),
       paymentStatus: payment?.payment_status ?? null,
       readyForFinal: payment?.ready_for_final_payment ?? false,
       voucher: payment?.payment_voucher_type
@@ -477,7 +479,13 @@ export async function creditCoins(input: {
 
 /** Quanto o pedido devolve: só sobre o que entrou em dinheiro, sem frete. */
 export const cashbackBase = (order: DeskOrder) =>
-  Math.max(0, (order.total ?? 0) - (order.shipping ?? 0) - order.coinsUsed);
+  Math.max(
+    0,
+    (order.total ?? 0) -
+      (order.shipping ?? 0) -
+      order.coinsUsed -
+      (order.refunded ?? 0),
+  );
 
 /** O banco recalcula o valor, credita uma vez só e carimba os 12 meses de validade. */
 export async function grantCashback(

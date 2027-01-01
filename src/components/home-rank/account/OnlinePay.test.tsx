@@ -55,6 +55,15 @@ describe("pagar pelo site", () => {
       method: "card",
     });
   });
+  it("não fica confirmando se o pedido já consta pago", () => {
+    call.mockReturnValue(new Promise(() => {}));
+    render(
+      <MemoryRouter initialEntries={["/?pagamento=cs_live_1"]}>
+        <PaymentReturn onChange={vi.fn()} paid />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("status").textContent).toContain("confirmado");
+  });
   it("na volta confere uma vez e atualiza o pedido", async () => {
     call.mockResolvedValue({ status: "paid" });
     const onChange = vi.fn();
@@ -62,7 +71,7 @@ describe("pagar pelo site", () => {
       <MemoryRouter
         initialEntries={["/minha-conta/pedidos/q1?pagamento=cs_test_1"]}
       >
-        <PaymentReturn onChange={onChange} />
+        <PaymentReturn onChange={onChange} paid={false} />
       </MemoryRouter>,
     );
     await screen.findByText(/Pagamento confirmado/);

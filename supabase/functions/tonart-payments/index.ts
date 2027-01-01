@@ -1,7 +1,7 @@
 // Pagamento pelo site. Três portas:
 // - cliente: abre a página de pagamento da Stripe e confere na volta;
 // - Stripe: avisa que algo mudou. O aviso não vale nada sozinho: a função
-//   pergunta à Stripe pela sessão antes de registrar, então aviso falso não paga nada;
+//   pergunta à Stripe antes de registrar, então aviso falso não paga nem devolve nada;
 // - equipe: liga e desliga.
 // Valor, taxa e etapa vêm do banco. O navegador só diz qual pedido e qual meio.
 
@@ -18,7 +18,22 @@ const EVENTS = [
   "checkout.session.async_payment_succeeded",
   "checkout.session.async_payment_failed",
   "checkout.session.expired",
+  "refund.created",
+  "refund.updated",
+  "refund.failed",
+  "charge.dispute.created",
+  "charge.dispute.updated",
+  "charge.dispute.closed",
 ];
+const MONEY_BACK = /^(re|pyr|du|dp|pdu)_\w{8,200}$/;
+type MoneyBack = {
+  id: string;
+  object: "refund" | "dispute";
+  amount: number;
+  currency: string;
+  status: string;
+  payment_intent: string | null;
+};
 const siteUrl = () => (Deno.env.get("SITE_URL") ?? "https://tonartstudio.com.br").replace(/\/+$/, "");
 
 /** Erro que o site sabe explicar pelo código. */
@@ -119,6 +134,30 @@ async function pay(userId: string, quoteId: string, method: string): Promise<{ u
   return { url: session.url };
 }
 
+/** Devolução ou contestação: pergunta à Stripe como está e registra no pedido. */
+async function recordMoneyBack(item: MoneyBack): Promise<string> {
+  const outcome = item.object === "refund"
+    ? { succeeded: "succeeded", failed: "failed", canceled: "failed" }[item.status]
+    // Aviso prévio do banco não tira dinheiro; só a derrota tira.
+    : { lost: "succeeded", won: "failed", warning_closed: "failed", prevented: "failed" }[item.status];
+  return await rpc<string>("register_stripe_refund", {
+    p_stripe_id: item.id,
+    p_kind: item.object,
+    p_payment_intent: item.payment_intent,
+    p_amount_cents: item.amount,
+    p_currency: item.currency,
+    p_status: outcome ?? "pending",
+  });
+}
+
+async function syncMoneyBack(event: Record<string, unknown>) {
+  const { id, payment_intent: intent } = event;
+  if (typeof id !== "string" || !MONEY_BACK.test(id) || typeof intent !== "string") return;
+  if (!(await rpc<boolean>("online_payment_intent_known", { p_payment_intent: intent }))) return;
+  const path = event.object === "dispute" ? "disputes" : "refunds";
+  await recordMoneyBack(await stripe<MoneyBack>("GET", `${path}/${id}`));
+}
+
 /** Liga conferindo a conta, os meios disponíveis e o aviso automático. */
 async function turnOn(userId: string, acceptLive: boolean) {
   const live = stripeIsLive();
@@ -132,13 +171,17 @@ async function turnOn(userId: string, acceptLive: boolean) {
   );
   const pix = configs.data.some((config) => config.is_default && config.pix?.available === true);
   const url = getFunctionUrl("tonart-payments");
-  const hooks = await stripe<{ data: Array<{ url: string; status: string }> }>("GET", "webhook_endpoints", { limit: 100 });
-  if (!hooks.data.some((hook) => hook.url === url && hook.status === "enabled")) {
-    await stripe("POST", "webhook_endpoints", {
-      url,
-      description: "Pedidos da TONART Studio",
-      ...Object.fromEntries(EVENTS.map((event, index) => [`enabled_events[${index}]`, event])),
-    });
+  const hooks = await stripe<{ data: Array<{ id: string; url: string; status: string }> }>("GET", "webhook_endpoints", { limit: 100 });
+  const hook = hooks.data.find((item) => item.url === url && item.status === "enabled");
+  await stripe("POST", hook ? `webhook_endpoints/${hook.id}` : "webhook_endpoints", {
+    url,
+    description: "Pedidos da TONART Studio",
+    ...Object.fromEntries(EVENTS.map((event, index) => [`enabled_events[${index}]`, event])),
+  });
+  // Recupera o que aconteceu enquanto o aviso não existia ou falhou.
+  for (const path of ["refunds", "disputes"]) {
+    const recent = await stripe<{ data: MoneyBack[] }>("GET", path, { limit: 100 });
+    for (const item of recent.data.reverse()) await recordMoneyBack(item);
   }
   const mode = live ? "live" : "test";
   await rpc("set_online_payment_mode", { p_mode: mode, p_card: true, p_pix: pix, p_user_id: userId });
@@ -165,7 +208,12 @@ Deno.serve(async (req) => {
     }
 
     if (body.object === "event") {
-      const id = (body.data as { object?: { id?: unknown } } | undefined)?.object?.id;
+      const object = (body.data as { object?: Record<string, unknown> } | undefined)?.object ?? {};
+      const id = object.id;
+      if (EVENTS.includes(String(body.type)) && !String(body.type).startsWith("checkout.")) {
+        await syncMoneyBack(object);
+        return json({ received: true });
+      }
       if (!EVENTS.includes(String(body.type)) || typeof id !== "string" || !SESSION.test(id)) {
         return json({ received: true });
       }

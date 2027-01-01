@@ -184,6 +184,12 @@ chave Pix da Tonart com comprovante continua valendo como segunda opção.
 - **Pagamento que não bate** (pedido mudou ou já estava pago): fica como
   `attention`, aparece no pedido e avisa a equipe por e-mail. Nada é devolvido
   sozinho.
+- **Devoluções e contestações (01/01/2027):** `20270101220000_tonart_refunds.sql`.
+  A devolução é feita na Stripe e a loja registra sozinha em
+  `private_api.order_refunds`; fora da Stripe, a equipe registra no pedido.
+  Devolver tudo encerra o pedido (menos se a peça já foi enviada) e devolve os
+  Coins. Ao mudar `EVENTS` na função, publicar e clicar em Conferir a conta de
+  novo: é isso que atualiza os avisos na Stripe e busca o que ficou para trás.
 - **Limites:** a Stripe não parcela no Brasil. Coleções ainda não cobram pelo site.
 
 ## Catálogo organizado (26/12/2026)

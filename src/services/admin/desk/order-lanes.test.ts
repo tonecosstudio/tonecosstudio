@@ -100,6 +100,13 @@ describe("caminho do pedido", () => {
       ),
     ).toBe(50);
     expect(paidOf(order({ paymentStatus: "fully_paid" }))).toBe(420);
+    // Devolução parcial sai do recebido; total zera e tira o pedido do quadro.
+    expect(paidOf(order({ paymentStatus: "fully_paid", refunded: 20 }))).toBe(
+      400,
+    );
+    const back = order({ status: "archived", paymentStatus: "refunded" });
+    expect(paidOf(back)).toBe(0);
+    expect(laneOf(back)).toBe("closed");
   });
 });
 describe("parseMoney", () => {

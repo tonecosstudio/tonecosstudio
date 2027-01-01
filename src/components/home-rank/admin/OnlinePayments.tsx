@@ -49,7 +49,7 @@ const MODE = {
 } as const;
 const TYPE = { deposit: "Entrada", final: "Restante", full: "Integral" };
 
-const useOnlineSettings = () =>
+export const useOnlineSettings = () =>
   useQuery({
     queryKey: ["online-payments"],
     queryFn: () => (isDeskExample() ? EXAMPLE : loadOnlineSettings()),
@@ -173,6 +173,13 @@ export function OnlinePayments() {
                 {TYPE[payment.type]} no{" "}
                 {payment.method === "pix" ? "Pix" : "cartão"},{" "}
                 {formatDate(payment.createdAt)}
+                {payment.refunded ? (
+                  <b>
+                    {payment.refunded >= payment.charged
+                      ? "Devolvido"
+                      : `${formatMoney(payment.refunded)} devolvidos`}
+                  </b>
+                ) : null}
                 {payment.problem && <b>{payment.problem}</b>}
               </span>
               <strong>{formatMoney(payment.charged)}</strong>
@@ -188,7 +195,10 @@ export function OnlinePayments() {
 export function OnlineProblem({ orderId }: { orderId: string }) {
   const { data } = useOnlineSettings();
   const found = data?.payments.find(
-    (payment) => payment.quoteId === orderId && payment.status === "attention",
+    (payment) =>
+      payment.quoteId === orderId &&
+      payment.status === "attention" &&
+      (payment.refunded ?? 0) < payment.charged,
   );
   if (!found) return null;
   return (

@@ -33,6 +33,8 @@ export type OnlinePaymentRow = {
   type: OnlineOptions["type"];
   method: OnlineMethod;
   charged: number;
+  /** Quanto já voltou para o cliente. */
+  refunded?: number;
   status: "paid" | "attention";
   test: boolean;
   problem: string | null;
@@ -45,6 +47,17 @@ export type OnlineSettings = {
   pix: boolean;
   cardRate: boolean;
   payments: OnlinePaymentRow[];
+};
+
+export type OrderRefund = {
+  id: string;
+  /** `dispute`: o cliente pediu o dinheiro ao banco. */
+  kind: "refund" | "dispute";
+  method: OnlineMethod | "manual";
+  amount: number;
+  status: "pending" | "succeeded" | "failed";
+  note: string | null;
+  createdAt: string;
 };
 
 type RpcClient = {
@@ -82,6 +95,17 @@ export const startOnlinePayment = (quoteId: string, method: OnlineMethod) =>
 export const confirmOnlinePayment = async (sessionId: string) =>
   (await call<{ status: OnlineStatus }>({ action: "confirm", sessionId }))
     .status;
+
+export const loadOrderRefunds = (quoteId: string) =>
+  rpc<OrderRefund[]>("order_refunds", { p_quote_id: quoteId });
+
+/** Só registra uma devolução que a equipe já fez fora da Stripe. */
+export const registerRefund = (quoteId: string, amount: number, note: string) =>
+  rpc<null>("admin_register_refund", {
+    p_quote_id: quoteId,
+    p_amount: amount,
+    p_note: note,
+  });
 
 export const loadOnlineSettings = () =>
   rpc<OnlineSettings>("admin_online_payments");
