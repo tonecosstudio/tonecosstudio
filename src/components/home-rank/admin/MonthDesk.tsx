@@ -19,6 +19,10 @@ import {
   monthShort,
   type Month,
 } from "@/services/collections/collection-calendar";
+import {
+  cancelCollectionPlan,
+  onlinePaymentErrorText,
+} from "@/services/payments/online-payment-service";
 import { LoadError, Picture } from "../account/parts";
 import { formatMoney } from "../ranks";
 import { count, Empty, Fail } from "./parts";
@@ -30,12 +34,15 @@ function Person({
   busy,
   title,
   onChange,
+  onCancel,
 }: {
   delivery: DeskDelivery;
   busy: boolean;
   title: string;
   onChange: (change: Parameters<typeof updateDeliveries>[1]) => void;
+  onCancel: () => void;
 }) {
+  const [asking, setAsking] = useState(false);
   const [code, setCode] = useState(delivery.trackingCode ?? "");
   const name = delivery.customerName || delivery.customerEmail;
   const paid =
@@ -48,7 +55,9 @@ function Person({
         <strong>{name}</strong>
         <span>
           Peça {delivery.number} de {delivery.pieces}
+          {delivery.charge === "active" && ", cobrança automática"}
         </span>
+        {delivery.charge === "late" && <b>Parcela não entrou</b>}
       </p>
       <label className="hr-check">
         <input
@@ -115,6 +124,18 @@ function Person({
         >
           WhatsApp
         </a>
+      )}
+      {!delivery.paid && delivery.status === "scheduled" && (
+        <button
+          type="button"
+          className="hr-link"
+          disabled={busy}
+          onClick={() => (asking ? onCancel() : setAsking(true))}
+        >
+          {asking
+            ? "Confirmar: parar a cobrança e tirar as peças não pagas"
+            : "Cancelar assinatura"}
+        </button>
       )}
     </li>
   );
@@ -212,6 +233,16 @@ function Batch({
             busy={busy}
             title={title ?? collection.name}
             onChange={(patch) => change([delivery.id], patch)}
+            onCancel={() =>
+              void run(async () => {
+                try {
+                  await cancelCollectionPlan(delivery.subscriptionId);
+                } catch (reason) {
+                  throw new Error(`Confira: ${onlinePaymentErrorText(reason)}`);
+                }
+                await onDone();
+              })
+            }
           />
         ))}
       </ul>

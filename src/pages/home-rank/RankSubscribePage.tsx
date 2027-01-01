@@ -80,7 +80,7 @@ function Subscribe({ collection }: { collection: Collection }) {
       >
         <p>
           {sent
-            ? "Vamos falar com você para combinar o pagamento. Nada foi cobrado. O mês de cada peça aparece na sua conta quando a assinatura começar."
+            ? "Nada foi cobrado. Vamos conferir o frete e avisar por e-mail. Aí é só pagar pela sua conta, e o mês de cada peça aparece lá."
             : "Você recebe uma peça por vez, pelo mesmo preço até o fim do plano."}
         </p>
         {sent && (
@@ -178,8 +178,11 @@ function Subscribe({ collection }: { collection: Collection }) {
                   {busy ? "Enviando…" : "Pedir esta assinatura"}
                 </button>
                 <p className="hr-note">
-                  Nenhuma cobrança agora. Confirmamos o valor e o frete antes de
-                  você pagar.
+                  Nenhuma cobrança agora. Confirmamos o frete antes de você
+                  pagar.
+                  {mode === "monthly" &&
+                    plan.pieces > 1 &&
+                    " No mensal, a cobrança é automática, para sozinha na última parcela e você cancela quando quiser."}
                 </p>
               </div>
             )}

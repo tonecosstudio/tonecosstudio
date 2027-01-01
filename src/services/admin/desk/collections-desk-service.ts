@@ -37,6 +37,8 @@ export type DeskDelivery = {
   status: DeliveryStatus;
   paid: boolean;
   trackingCode: string | null;
+  /** Cobrança mensal automática em dia ou atrasada; nulo sem cobrança. */
+  charge?: "active" | "late" | null;
   mode: CollectionPaymentMode;
   total: number;
   userId: string;
@@ -289,6 +291,7 @@ export async function deleteCollection(id: string) {
 export async function startCollection(
   request: AdminInbox["requests"][number],
   schedule: Array<{ itemId: string; month: Month }>,
+  shippingPerPiece = 0,
 ) {
   const local = collectionsExample();
   if (local) {
@@ -306,7 +309,7 @@ export async function startCollection(
         paid: false,
         trackingCode: null,
         mode: request.paymentMode,
-        total: request.shownTotal,
+        total: request.shownTotal + shippingPerPiece * request.pieces,
         userId: "marina",
         customerName: request.customerName ?? "",
         customerEmail: request.customerEmail,
@@ -319,6 +322,7 @@ export async function startCollection(
   await collectionRpc("admin_start_collection", {
     p_request_id: request.id,
     p_schedule: schedule,
+    p_shipping_per_piece: shippingPerPiece,
   });
 }
 

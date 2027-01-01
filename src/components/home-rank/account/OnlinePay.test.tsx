@@ -46,7 +46,7 @@ describe("pagar pelo site", () => {
     expect(screen.getByText(/Modo de teste/)).toBeTruthy();
     fireEvent.click(screen.getByText("Cartão à vista"));
     expect((await screen.findByRole("alert")).textContent).toContain(
-      "Já existe um Pix",
+      "Já existe um pagamento",
     );
     // Só pedido e meio saem do navegador; o valor é do banco.
     expect(call.mock.calls[0][1]).toEqual({

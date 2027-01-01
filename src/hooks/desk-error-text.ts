@@ -22,6 +22,8 @@ const MESSAGES: Record<string, string> = {
   COLLECTION_DELIVERY_UNPAID: "Há peça sem pagamento confirmado na seleção.",
   COLLECTION_ITEM_UNDEFINED:
     "Defina o personagem deste mês antes de começar a produção.",
+  COLLECTION_SHIPPING_INVALID: "Confira o frete por peça.",
+  REFUND_AMOUNT_INVALID: "O valor não pode passar do que o cliente pagou.",
   COLLECTION_DELIVERY_INVALID: "Confira o código de rastreio.",
   CASHBACK_ORDER_NOT_DELIVERED:
     "O cashback entra depois que o pedido está pago por inteiro e marcado como entregue.",

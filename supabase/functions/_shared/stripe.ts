@@ -12,6 +12,9 @@ export interface StripeSession {
   expires_at: number;
   payment_intent: string | null;
   payment_method_types?: string[];
+  /** Só nas sessões de assinatura. */
+  subscription?: string | null;
+  customer?: string | null;
 }
 
 /** Fixa: cada conta nasce na versão do dia, e os campos mudam entre elas. */
@@ -35,7 +38,7 @@ export const stripeIsLive = () => /^(sk|rk)_live_/.test(secretKey());
 type Params = Record<string, string | number | boolean>;
 
 export async function stripe<T>(
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "DELETE",
   path: string,
   params: Params = {},
   idempotencyKey?: string,

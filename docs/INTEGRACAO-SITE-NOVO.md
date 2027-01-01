@@ -190,7 +190,13 @@ chave Pix da Tonart com comprovante continua valendo como segunda opção.
   Devolver tudo encerra o pedido (menos se a peça já foi enviada) e devolve os
   Coins. Ao mudar `EVENTS` na função, publicar e clicar em Conferir a conta de
   novo: é isso que atualiza os avisos na Stripe e busca o que ficou para trás.
-- **Limites:** a Stripe não parcela no Brasil. Coleções ainda não cobram pelo site.
+- **Coleções (01/01/2027):** `20270101233000_tonart_collection_billing.sql` e
+  `collections.ts` na função. A equipe confirma o pedido com o frete e o cliente
+  paga na conta: cartão mensal, Pix Automático ou de uma vez. O banco conta as
+  parcelas; a função pede `cancel_at_period_end` na última. Não use `cancel_at`
+  com data: a Stripe cobra a última parcela pela metade. Cancelar é na conta do
+  cliente ou no painel, em Coleções, no mês.
+- **Limites:** a Stripe não parcela no Brasil.
 
 ## Catálogo organizado (26/12/2026)
 
