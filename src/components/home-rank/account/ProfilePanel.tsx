@@ -23,7 +23,7 @@ const EMPTY: TonecosDeliveryAddress = {
   complement: "",
   neighborhood: "",
   city: "",
-  state: "SP",
+  state: "",
   zipCode: "",
   country: "BR",
 };
@@ -122,6 +122,57 @@ function Forms({ data }: { data: AccountData }) {
 
   return (
     <div className="ac-forms">
+      <Block title="Endereço de entrega">
+        <form
+          className="hr-panel ac-flat"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault();
+            void delivery.run(async () => {
+              await updateMyTonecosDeliveryAddress({
+                ...address,
+                zipCode: address.zipCode.replace(/\D/g, ""),
+              });
+              await refresh();
+            }, "Endereço salvo.");
+          }}
+        >
+          <div className="ac-address">
+            {field("zipCode", "CEP", {
+              inputMode: "numeric",
+              autoComplete: "postal-code",
+              pattern: "[0-9]{5}-?[0-9]{3}",
+              title: "8 números",
+            })}
+            {field("street", "Rua", { autoComplete: "address-line1" })}
+            {field("number", "Número", { maxLength: 20 })}
+            {field("complement", "Complemento")}
+            {field("neighborhood", "Bairro")}
+            {field("city", "Cidade", { autoComplete: "address-level2" })}
+            <label data-field="state">
+              Estado
+              <select
+                required
+                value={address.state}
+                onChange={(event) =>
+                  setAddress((now) => ({ ...now, state: event.target.value }))
+                }
+              >
+                <option value="" disabled>
+                  Escolha
+                </option>
+                {STATES.map((state) => (
+                  <option key={state}>{state}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <Message status={delivery.status} />
+          <button type="submit" className="hr-button" disabled={delivery.busy}>
+            {delivery.busy ? "Salvando…" : "Salvar endereço"}
+          </button>
+        </form>
+      </Block>
+
       <Block title="Contato">
         <form
           className="hr-panel ac-flat"
@@ -157,53 +208,6 @@ function Forms({ data }: { data: AccountData }) {
           <Message status={contact.status} />
           <button type="submit" className="hr-button" disabled={contact.busy}>
             {contact.busy ? "Salvando…" : "Salvar contato"}
-          </button>
-        </form>
-      </Block>
-
-      <Block title="Endereço de entrega">
-        <form
-          className="hr-panel ac-flat"
-          onSubmit={(event: FormEvent) => {
-            event.preventDefault();
-            void delivery.run(async () => {
-              await updateMyTonecosDeliveryAddress({
-                ...address,
-                zipCode: address.zipCode.replace(/\D/g, ""),
-              });
-              await refresh();
-            }, "Endereço salvo.");
-          }}
-        >
-          <div className="ac-address">
-            {field("zipCode", "CEP", {
-              inputMode: "numeric",
-              autoComplete: "postal-code",
-              pattern: "[0-9]{5}-?[0-9]{3}",
-              title: "8 números",
-            })}
-            {field("street", "Rua", { autoComplete: "address-line1" })}
-            {field("number", "Número", { maxLength: 20 })}
-            {field("complement", "Complemento")}
-            {field("neighborhood", "Bairro")}
-            {field("city", "Cidade", { autoComplete: "address-level2" })}
-            <label data-field="state">
-              Estado
-              <select
-                value={address.state}
-                onChange={(event) =>
-                  setAddress((now) => ({ ...now, state: event.target.value }))
-                }
-              >
-                {STATES.map((state) => (
-                  <option key={state}>{state}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <Message status={delivery.status} />
-          <button type="submit" className="hr-button" disabled={delivery.busy}>
-            {delivery.busy ? "Salvando…" : "Salvar endereço"}
           </button>
         </form>
       </Block>

@@ -198,6 +198,17 @@ chave Pix da Tonart com comprovante continua valendo como segunda opção.
   cliente ou no painel, em Coleções, no mês.
 - **Limites:** a Stripe não parcela no Brasil.
 
+## Minha conta, topo e rodapé (01/01/2027)
+
+- **Início** responde primeiro "o que depende de mim": orçamento pronto, coleção
+  a pagar ou com parcela recusada, endereço faltando. Depois vêm pedidos,
+  coleções, card e estante. Extrato e evolução ficam só em Coins e Rank.
+- **Celular:** Início, Pedidos e Coleções sempre à vista; o resto abre em "Mais".
+- **Pagar um pedido:** com a Stripe ligada, o Pix com comprovante fica recolhido.
+- **Topo e rodapé** são os mesmos em todas as páginas, com a atual sublinhada.
+- **Título, descrição e foto** do HTML são trocados pelos da página ao abrir
+  (`src/lib/page-head.ts`). `robots` não entra na troca.
+
 ## Catálogo organizado (26/12/2026)
 
 Cinco migrações, nesta ordem:

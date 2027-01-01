@@ -80,7 +80,7 @@ export default function RankHowPage() {
               Escolha no catálogo ou mande o nome do personagem. Respondemos com
               valor e prazo, e você decide.
             </p>
-            <p>{PRODUCTION_TIME.full}</p>
+            <p className="hr-note">{PRODUCTION_TIME.full}</p>
             <div className="hr-actions">
               <Link className="hr-button" to={PUBLIC_ROUTES.homeRankQuote}>
                 Pedir orçamento

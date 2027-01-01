@@ -18,7 +18,9 @@
 .ac-side nav a[aria-current] { background: #fff; color: var(--ink); }
 .ac-side nav span { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 500; }
 .ac-side :is(a, button):focus-visible { outline-color: #ffc81a; }
-.ac-side nav button { margin-top: 1.25rem; }
+.ac-side nav #ac-more { display: grid; gap: 0.25rem; }
+.ac-side nav #ac-more button { margin-top: 1.25rem; }
+.ac-side nav .ac-more { display: none; }
 .ac-demo { padding: 0.375rem 0.875rem; border: 2px dashed #6f75b3; border-radius: 6px; color: #dfe2f5; font-size: 0.9375rem; }
 
 .ac-title h1 { font-size: clamp(2.6rem, 4.42vw, 3.575rem); }
@@ -33,7 +35,17 @@
 /* Abertura */
 .ac-hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 2rem clamp(1.5rem, 3vw, 3rem); padding: clamp(1.5rem, 3vw, 2.75rem); overflow: hidden; border-radius: 18px; background: var(--rank); color: var(--on); }
 .ac-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle, currentColor 32%, transparent 34%) 0 0 / 14px 14px; opacity: 0.16; mask-image: linear-gradient(200deg, #000, transparent 62%); }
-.ac-hero h1 { font-size: clamp(2.925rem, 5.2vw, 4.55rem); overflow-wrap: anywhere; }
+.ac .ac-hero h2 { font-size: clamp(2.275rem, 4vw, 3.25rem); }
+.ac-hello { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; }
+.ac-hello h1 { font-size: clamp(2.6rem, 4.42vw, 3.575rem); overflow-wrap: anywhere; }
+.ac-hello p { margin-top: 0.5rem; font-size: 1.125rem; color: var(--soft); }
+.ac-hello + .ac-tasks { margin-top: -1rem; }
+.ac-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.ac-tiles a { display: flex; align-items: center; gap: 0.875rem; height: 100%; padding: 1rem 1.25rem; border-radius: 10px; background: #fff; line-height: 1.35; }
+.ac-tiles a:hover { box-shadow: 0 0 0 3px var(--ink); }
+.ac-tiles svg { flex: none; }
+.ac-tiles span { color: var(--soft); font-size: 0.9375rem; }
+.ac-tiles b { display: block; color: var(--ink); font-size: 1.125rem; font-weight: 900; }
 .ac-hero-copy > p { margin-top: 1rem; font-size: 1.125rem; }
 .ac-hero-road { grid-column: 1 / -1; }
 .ac-hero-road > p { margin-top: 1.25rem; font-size: 1.0625rem; }
@@ -75,7 +87,7 @@
 .ac-tag { padding: 0.25rem 0.75rem; border-radius: 6px; background: var(--ink); color: #fff; font-weight: 700; }
 .ac-order[data-waiting="true"] .ac-tag { background: #ffc81a; color: var(--ink); }
 .ac-tracker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.ac-tracker li { position: relative; display: grid; justify-items: center; gap: 0.5rem; color: #666b8c; font-size: 0.9375rem; font-weight: 700; text-align: center; }
+.ac-tracker li { position: relative; display: grid; grid-template-columns: 100%; justify-items: center; gap: 0.5rem; color: #666b8c; font-size: 0.9375rem; font-weight: 700; text-align: center; }
 .ac-tracker li:not(:first-child)::before { content: ""; position: absolute; top: 0.6875rem; right: calc(50% + 0.875rem); left: calc(-50% + 0.875rem); height: 4px; border-radius: 4px; background: var(--line); }
 .ac-tracker li:not([data-state="next"])::before { background: var(--ink); }
 .ac-tracker i { display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border: 3px solid var(--line); border-radius: 50%; background: #fff; }
@@ -89,6 +101,7 @@
 .ac-payment dl { display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; margin-top: 0.75rem; }
 .ac-payment dt { font-size: 0.9375rem; color: var(--soft); }
 .ac-payment dd { font-weight: 900; font-variant-numeric: tabular-nums; }
+.ac-paid { display: flex; align-items: center; gap: 0.5rem; color: #08664c; font-weight: 900; }
 .ac-tracking { padding: 0.75rem 1rem; border-radius: 8px; background: var(--paper); }
 .ac-tracking b { font-weight: 900; user-select: all; }
 
@@ -126,6 +139,10 @@
 .ac-pix > b { grid-column: 1; font-weight: 900; overflow-wrap: anywhere; user-select: all; }
 .ac-pix .hr-button { grid-column: 2; grid-row: 1 / span 2; }
 .ac-instructions { white-space: pre-wrap; }
+.ac-direct { padding-top: 0.25rem; }
+.ac-direct summary { min-height: 2.75rem; padding-block: 0.625rem; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: pointer; }
+.ac-direct > div { display: grid; gap: 0.75rem; margin-top: 0.5rem; }
+.ac .ac-values h2 { margin-bottom: 0.75rem; font-size: 1.7875rem; }
 .ac-proof { display: grid; gap: 0.75rem; }
 .ac-drop { display: flex; align-items: center; gap: 1rem; width: 100%; padding: 1rem; border: 3px dashed var(--ink); border-radius: 10px; text-align: left; line-height: 1.35; }
 .ac-drop:is(:hover, [data-over="true"]) { background: #fff; }
@@ -230,7 +247,7 @@
 /* Coleções */
 .ac-album { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: clamp(1.5rem, 3vw, 3rem); align-items: center; padding: clamp(1.5rem, 3vw, 2.5rem); border-radius: 18px; background: var(--rank); color: var(--on); }
 .ac .ac-album h2 { font-size: clamp(2.6rem, 5.2vw, 3.9rem); }
-.ac-album strong { display: block; margin-top: 1.5rem; font: var(--title-face) 2.6rem/1.02 var(--title); }
+.ac-album strong { display: block; margin-top: 1.5rem; font: var(--title-face) 1.95rem/1.05 var(--title); }
 .ac-album .hr-button { margin-top: 1.5rem; }
 .ac-album ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
 .ac-album li { display: grid; place-content: center; justify-items: center; gap: 0.25rem; aspect-ratio: 0.72; border: 2px dashed rgb(255 255 255 / 0.65); border-radius: 6px; font-size: 0.875rem; font-weight: 700; text-align: center; line-height: 1.2; }
@@ -245,6 +262,7 @@
 .ac-rank p { font-size: 1.125rem; }
 .ac-rank > .hr-button { justify-self: start; }
 .ac-rank strong { display: block; font: var(--title-face) clamp(1.95rem, 3.9vw, 2.925rem)/1.12 var(--title); }
+.ac .ac-ways-note { margin: -0.5rem 0 1rem; }
 .ac-ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
 .ac-ways li { padding: 1.25rem; border-radius: 10px; background: #fff; }
 .ac-ways strong { display: block; font: var(--title-face) 1.95rem/1.12 var(--title); }
@@ -262,7 +280,7 @@
 
 /* Dados */
 .ac-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem; align-items: start; }
-.ac-forms > :nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+.ac-forms > :first-child { grid-row: 1 / span 2; }
 .ac-address { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.125rem; }
 .ac-address label { display: grid; gap: 0.375rem; grid-column: span 3; font-weight: 700; }
 .ac-address select { min-height: 3rem; }
@@ -274,19 +292,28 @@
 @media (max-width: 1180px) {
   .ac-detail-grid aside { position: static; grid-row: 1; }
   .ac-pair, .ac-forms, .ac-album, .ac-detail-grid { grid-template-columns: minmax(0, 1fr); }
-  .ac-forms > :nth-child(2) { grid-column: auto; grid-row: auto; }
+  .ac-forms > :first-child { grid-row: auto; }
 }
 @media (max-width: 960px) {
   /* Sete nomes não cabem lado a lado aqui: fica só o da etapa atual. */
-  .ac-tracker li { font-size: 0.8125rem; }
+  .ac-tracker li { font-size: 0.875rem; }
+  .ac-tracker span { width: max-content; }
+  .ac-tracker li:first-child span { justify-self: start; }
+  .ac-tracker li:last-child span { justify-self: end; }
   .ac-tracker li:not([data-state="now"]) > span:last-child { visibility: hidden; }
 }
 @media (max-width: 960px) {
   .ac { grid-template-columns: minmax(0, 1fr); background: none; }
   .ac-side { z-index: 10; gap: 0; min-height: 0; padding: 0.25rem 0; background: var(--ink); }
   .ac-id, .ac-demo { display: none; }
-  .ac-side nav { display: flex; padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; }
-  .ac-side nav :is(a, button) { flex: none; gap: 0.5rem; min-height: 2.75rem; margin: 0; }
+  /* Três seções sempre à vista e "Mais" com o resto: nada escondido ao lado. */
+  .ac-side nav { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem; padding-inline: calc(var(--gutter) - 0.375rem); }
+  .ac-side nav > :is(a, button), .ac-side nav .ac-more { position: relative; display: grid; justify-items: center; align-content: center; gap: 0.125rem; min-height: 3.5rem; padding: 0.375rem 0.25rem; font-size: 0.875rem; line-height: 1.2; text-align: center; }
+  .ac-side nav > a > span { position: absolute; top: 0.25rem; left: calc(50% + 0.5rem); min-width: 1.125rem; margin: 0; padding-inline: 0.25rem; border-radius: 9px; background: #ffc81a; color: var(--ink); font-size: 0.75rem; font-weight: 900; line-height: 1.125rem; }
+  .ac-side nav .ac-more:is([data-on="true"], [aria-expanded="true"]) { background: #fff; color: var(--ink); }
+  .ac-side nav #ac-more { position: absolute; inset: calc(100% + 0.25rem) 0 auto; display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem; max-height: calc(100dvh - var(--bar) - 4rem); padding: 0.75rem var(--gutter) 1rem; overflow-y: auto; background: var(--ink); box-shadow: 0 18px 24px -12px rgb(13 15 44 / 0.6); }
+  .ac-side nav #ac-more[data-open="true"] { display: grid; }
+  .ac-side nav #ac-more button { margin: 0; }
   .ac-hero { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
@@ -307,7 +334,7 @@
   .ac-title p { margin-top: 0.25rem; font-size: var(--lead); }
   .ac-block > header { margin-bottom: 0.875rem; }
   .ac-hero { gap: 1.25rem; padding: 1.25rem 1rem; border-radius: 14px; }
-  .ac-hero h1 { font-size: 2.5rem; }
+  .ac .ac-hero h2 { font-size: 2rem; }
   .ac-hero-copy > p { margin-top: 0.5rem; font-size: var(--lead); }
   .ac-hero .hr-actions { gap: 0.25rem 1.25rem; margin-top: 1rem; }
   .ac-hero .hr-actions .hr-button { width: 100%; justify-content: center; margin-bottom: 0.25rem; }
@@ -331,6 +358,13 @@
   .ac-strip > div:last-child { grid-column: 1 / -1; border-top: 2px solid var(--line); border-left: 0; }
   .ac-album ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ac-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ac-hello .hr-button { width: 100%; justify-content: center; }
+  .ac-tiles { gap: 0.5rem; }
+  .ac-tiles a { display: grid; gap: 0.375rem; align-content: start; padding: 0.75rem; }
+  .ac-tiles b { font-size: 1rem; line-height: 1.25; }
+  .ac-tiles span { font-size: 0.875rem; }
+  /* Sem foto, a letra enorme só empurrava o pedido para baixo. */
+  .ac-order > .ac-picture[data-empty="true"], .ac-detail-top > .ac-picture[data-empty="true"] { display: none; }
   .ac-tasks a { flex-wrap: wrap; }
   .ac-tasks em { width: 100%; padding-left: 2.625rem; }
 }
@@ -340,6 +374,7 @@
 .hr .ac-saga li { display: grid; place-content: start stretch; gap: 0.125rem; align-content: start; aspect-ratio: auto; padding: 0; border: 0; background: none; color: inherit; text-align: left; place-items: stretch; box-shadow: none; line-height: 1.35; }
 .hr .ac-saga li .ac-picture { display: grid; place-items: center; aspect-ratio: 0.8; margin-bottom: 0.375rem; background-color: rgb(13 15 44 / 0.35); overflow: hidden; border-radius: 8px; }
 .hr .ac-saga li b { font-family: inherit; font-size: 1rem; font-weight: 900; line-height: 1.35; }
+.hr .ac-saga li > em { overflow-wrap: anywhere; font-style: normal; font-weight: 700; }
 .hr .ac-saga li > span { display: flex; align-items: center; gap: 0.25rem; font-size: 0.9375rem; color: inherit; opacity: 1; }
 .hr .ac-saga li:not([data-status="delivered"]) .ac-picture img { filter: grayscale(1) brightness(1.15); }
 @media (max-width: 700px) {
@@ -369,11 +404,14 @@
 /* Pagamento pelo site */
 .ac-online { display: grid; gap: 0.75rem; }
 .ac-method { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 1rem; width: 100%; padding: 1rem 1.125rem; border-radius: 10px; background: var(--ink); color: #fff; text-align: left; line-height: 1.3; }
+/* Dentro da coleção, o valor não herda o título grande do cartão. */
+.ac-album .ac-online { margin-block: 1rem; }
+.ac-album .ac-method { gap: 0 0.75rem; padding: 0.875rem; }
+.ac-album .ac-method strong { margin: 0; font: 900 1.1875rem/1.3 "Zen Kaku Gothic New", system-ui, sans-serif; white-space: nowrap; }
 .ac-method:hover:not(:disabled) { background: #1b56f5; }
 .ac-method:disabled { opacity: 0.65; }
 .ac-method b { display: block; font-size: 1.1875rem; font-weight: 900; }
 .ac-method strong { font-size: 1.375rem; font-weight: 900; font-variant-numeric: tabular-nums; }
-.ac-or { padding-top: 0.5rem; border-top: 3px solid var(--ink); font-weight: 900; }
 .ac-test { padding: 0.5rem 0.75rem; border-radius: 8px; background: #fff; font-weight: 900; }
 .ac-return { padding: 1rem 1.25rem; border-radius: 12px; background: #fff; font-size: 1.125rem; font-weight: 900; }
 .ac-return[data-status="paid"] { background: #08795a; color: #fff; }

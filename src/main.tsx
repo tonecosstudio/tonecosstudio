@@ -5,9 +5,11 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import "./index.css";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { handOverHead } from "./lib/page-head";
 import { watchForNewBuild } from "./lib/stale-build";
 
 watchForNewBuild();
+handOverHead();
 
 // Escolha de build: a loja, ou a biblioteca somente leitura de
 // catalogo.tonartstudio.com.br, que não pode carregar conta nem compra.

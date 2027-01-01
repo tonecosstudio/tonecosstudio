@@ -148,6 +148,7 @@ export function NoticesPanel() {
                 <button
                   type="button"
                   className="ac-notice-x"
+                  title="Apagar aviso"
                   aria-label={`Apagar aviso: ${item.title}`}
                   disabled={actions.busy}
                   onClick={() => actions.remove(item.id)}

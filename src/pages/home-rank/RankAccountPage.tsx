@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   Coins,
+  Ellipsis,
   Gauge,
   House,
   Layers,
@@ -61,38 +62,24 @@ const SECTIONS: Record<
   },
   pedidos: {
     label: "Pedidos",
-    title: "Pedidos",
-    intro: "Do orçamento à entrega, em que etapa está cada peça.",
+    title: "Meus pedidos",
+    intro: "Valor, pagamento e etapa de cada peça que você pediu.",
     icon: Package,
     view: (data) => <OrdersPanel data={data} />,
+  },
+  colecoes: {
+    label: "Coleções",
+    title: "Minhas coleções",
+    intro: "Suas assinaturas: pagamento, próxima peça e o que já chegou.",
+    icon: Layers,
+    view: (data) => <CollectionsPanel data={data} />,
   },
   estante: {
     label: "Estante",
     title: "Minha estante",
-    intro: "Todas as peças da TONART Studio que são suas.",
+    intro: "As peças que você já recebeu. Cada uma soma pontos no seu rank.",
     icon: Library,
     view: (data) => <ShelfPanel data={data} />,
-  },
-  colecoes: {
-    label: "Coleções",
-    title: "Coleções",
-    intro: "O que você já completou e o que está a caminho.",
-    icon: Layers,
-    view: (data) => <CollectionsPanel data={data} />,
-  },
-  avisos: {
-    label: "Avisos",
-    title: "Avisos",
-    intro: "O que mudou nos seus pedidos e coleções.",
-    icon: Bell,
-    view: () => <NoticesPanel />,
-  },
-  coins: {
-    label: "Coins",
-    title: "Coins",
-    intro: "Cada Coin vale R$ 1 de desconto na próxima peça.",
-    icon: Coins,
-    view: (data) => <CoinsPanel data={data} />,
   },
   rank: {
     label: "Rank",
@@ -101,15 +88,32 @@ const SECTIONS: Record<
     icon: Trophy,
     view: (data) => <RankPanel data={data} />,
   },
+  coins: {
+    label: "Coins",
+    title: "Meus Coins",
+    intro: "Cada Coin vale R$ 1 de desconto na próxima peça.",
+    icon: Coins,
+    view: (data) => <CoinsPanel data={data} />,
+  },
+  avisos: {
+    label: "Avisos",
+    title: "Avisos",
+    intro: "O que mudou nos seus pedidos e coleções.",
+    icon: Bell,
+    view: () => <NoticesPanel />,
+  },
   dados: {
     label: "Meus dados",
     title: "Meus dados",
-    intro: "Contato, entrega e senha.",
+    intro: "Entrega, contato e senha.",
     icon: UserRound,
     view: (data) => <ProfilePanel data={data} />,
   },
 };
 const ORDER = Object.keys(SECTIONS) as AccountSection[];
+/** As que ficam sempre à vista no celular; as outras abrem em "Mais". */
+const MAIN = ORDER.slice(0, 3);
+const MORE = ORDER.slice(3);
 
 function Account({
   session,
@@ -130,13 +134,30 @@ function Account({
     staleTime: 5 * 60_000,
   });
   const [leaving, setLeaving] = useState(false);
-  // No celular o menu rola de lado: mantém a seção atual à vista.
+  // No celular só cabem as três principais: o resto abre em "Mais".
+  const [more, setMore] = useState(false);
   const menu = useRef<HTMLElement>(null);
   useEffect(() => {
-    const current = menu.current?.querySelector<HTMLElement>("[aria-current]");
-    if (current) menu.current!.scrollLeft = current.offsetLeft - 20;
+    setMore(false);
     window.scrollTo(0, 0);
   }, [section, order]);
+  useEffect(() => {
+    if (!more) return;
+    const close = (event: Event) => {
+      if (
+        event instanceof KeyboardEvent
+          ? event.key === "Escape"
+          : !menu.current?.contains(event.target as Node)
+      )
+        setMore(false);
+    };
+    addEventListener("keydown", close);
+    addEventListener("pointerdown", close);
+    return () => {
+      removeEventListener("keydown", close);
+      removeEventListener("pointerdown", close);
+    };
+  }, [more]);
   const { title, intro, view } = SECTIONS[section];
   const { unread } = useNotices();
   const counts: Partial<Record<AccountSection, number>> = {
@@ -145,6 +166,24 @@ function Account({
     estante: data.shelf.length,
     avisos: unread,
     coins: data.account.data?.coinsBalance,
+  };
+
+  const item = (key: AccountSection) => {
+    const Icon = SECTIONS[key].icon;
+    return (
+      <Link
+        key={key}
+        to={accountPath(key)}
+        aria-current={key === section ? "page" : undefined}
+        onClick={() => setMore(false)}
+      >
+        <Icon size={20} aria-hidden="true" />
+        {SECTIONS[key].label}
+        {counts[key] ? (
+          <span>{counts[key]!.toLocaleString("pt-BR")}</span>
+        ) : null}
+      </Link>
+    );
   };
 
   const signOut = async () => {
@@ -186,36 +225,35 @@ function Account({
             </p>
           </div>
           <nav ref={menu} aria-label="Minha conta">
-            {ORDER.map((key) => {
-              const Icon = SECTIONS[key].icon;
-              return (
-                <Link
-                  key={key}
-                  to={accountPath(key)}
-                  aria-current={key === section ? "page" : undefined}
-                >
-                  <Icon size={20} aria-hidden="true" />
-                  {SECTIONS[key].label}
-                  {counts[key] ? (
-                    <span>{counts[key]!.toLocaleString("pt-BR")}</span>
-                  ) : null}
-                </Link>
-              );
-            })}
-            {admin.data && (
-              <Link to={PUBLIC_ROUTES.homeRankAdmin}>
-                <Gauge size={20} aria-hidden="true" />
-                Painel da loja
-              </Link>
-            )}
+            {MAIN.map(item)}
             <button
               type="button"
-              disabled={leaving}
-              onClick={() => void signOut()}
+              className="ac-more"
+              aria-expanded={more}
+              aria-controls="ac-more"
+              data-on={MORE.includes(section)}
+              onClick={() => setMore((open) => !open)}
             >
-              <LogOut size={20} aria-hidden="true" />
-              Sair
+              <Ellipsis size={20} aria-hidden="true" />
+              Mais
             </button>
+            <div id="ac-more" data-open={more}>
+              {MORE.map(item)}
+              {admin.data && (
+                <Link to={PUBLIC_ROUTES.homeRankAdmin}>
+                  <Gauge size={20} aria-hidden="true" />
+                  Painel da loja
+                </Link>
+              )}
+              <button
+                type="button"
+                disabled={leaving}
+                onClick={() => void signOut()}
+              >
+                <LogOut size={20} aria-hidden="true" />
+                Sair
+              </button>
+            </div>
           </nav>
           {data.example && <p className="ac-demo">Dados de exemplo</p>}
         </aside>

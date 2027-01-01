@@ -6,6 +6,7 @@
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
     <meta name="theme-color" content="#14163b" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- Letras do título e dos botões: chegam junto com a página, para nada pular de lugar. -->
     <link rel="preload" as="font" type="font/woff2" href="/fonts/barlow-condensed-900-italic.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/dela-gothic-one.woff2" crossorigin />
@@ -30,14 +31,17 @@
       .splash { display: none; position: fixed; inset: 0; z-index: 99; place-items: center; background: #14163b; }
       .splash img { width: min(60vw, 18rem); animation: splash 1.1s ease-in-out infinite alternate; }
       #root:empty + .splash, #root:has([data-loading]) + .splash { display: grid; }
+      /* Internet lenta ou arquivo preso: depois de um tempo, aparece uma saída. */
+      .splash a { position: fixed; bottom: 18vh; padding: 0.75rem 1.25rem; border-radius: 6px; background: #ffc81a; color: #14163b; font: 700 1rem/1.3 system-ui, sans-serif; text-decoration: none; visibility: hidden; animation: splash-exit 0s 12s forwards; }
       @keyframes splash { to { opacity: 0.35; } }
+      @keyframes splash-exit { to { visibility: visible; } }
       @media (prefers-reduced-motion: reduce) { .splash img { animation: none; } }
     </style>
   </head>
 
   <body>
     <div id="root"></div>
-    <div class="splash" role="status" aria-label="Carregando"><img src="/tonart-wordmark.svg" alt="" /></div>
+    <div class="splash" role="status" aria-label="Carregando"><img src="/tonart-wordmark.svg" alt="" /><a href="">Está demorando. Tentar de novo</a></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
