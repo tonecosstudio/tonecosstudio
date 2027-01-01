@@ -92,6 +92,10 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 
 ## Cuidados
 
+- Prazo de produção (45 dias úteis, decisão do dono de 31/12/2026) fica só em
+  `src/config/production-time.ts`. A cidade mostrada no site (Salvador, Bahia)
+  fica em `CONTACT.CITY`. O pedido por altura não tem mínimo comercial: aceita de
+  1 a 120 cm, e o orçamento diz o que dá para fazer.
 - O painel antigo saiu. Todo endereço `/admin/...` leva à página equivalente
   em `/painel` (`src/config/rank-routes.ts`).
 - O banco aceita só as escalas conhecidas. Pedido por altura vai como `outro`,

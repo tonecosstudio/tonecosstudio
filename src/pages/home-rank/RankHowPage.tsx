@@ -15,6 +15,7 @@ import { openQuickSearch } from "@/components/home-rank/QuickSearch";
 import { RankChrome } from "@/components/home-rank/RankChrome";
 import { formatMoney } from "@/components/home-rank/ranks";
 import { SizeTool } from "@/components/home-rank/SizeTool";
+import { PRODUCTION_TIME } from "@/config/production-time";
 import { PUBLIC_ROUTES } from "@/config/routes";
 import { useDepositTiers } from "@/hooks/useDepositTiers";
 import { depositForPrice } from "@/services/pricing/deposit-tiers";
@@ -79,6 +80,7 @@ export default function RankHowPage() {
               Escolha no catálogo ou mande o nome do personagem. Respondemos com
               valor e prazo, e você decide.
             </p>
+            <p>{PRODUCTION_TIME.full}</p>
             <div className="hr-actions">
               <Link className="hr-button" to={PUBLIC_ROUTES.homeRankQuote}>
                 Pedir orçamento

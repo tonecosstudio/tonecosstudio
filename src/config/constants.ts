@@ -57,6 +57,7 @@ export const ASSETS = {
 } as const;
 
 export const CONTACT = {
+  CITY: "Salvador, Bahia",
   SUPPORT_EMAIL: import.meta.env.VITE_SUPPORT_EMAIL || "",
   CONTACT_EMAIL: import.meta.env.VITE_CONTACT_EMAIL || "",
   PRIVACY_EMAIL: import.meta.env.VITE_PRIVACY_EMAIL || "",
