@@ -92,6 +92,11 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 
 ## Cuidados
 
+- Cópia diária (dono, 01/01/2027: a loja fica no plano grátis por enquanto): o banco chama
+  `/copia-diaria` às 3h40 com um código de uso único, e `cloudflare/daily-backup.mjs`
+  guarda o `.json.gz` no cofre R2 `tonart-copias` (ligação `BACKUPS`, só em
+  produção). Ficam 30 dias e o dia 1 de cada mês. Fotos e comprovantes não vão.
+  Registro em `private_api.backup_runs`; 50 horas sem cópia geram e-mail.
 - Tonart é a marca da loja e uma empresa nova; a Tonecos é quem fabrica (dono,
   01/01/2027). O nome do fabricante vem de `MAKER_NAME` (`src/config/brand.ts`).
   Entregas, comentários e compras antigas são da Tonecos: diga isso no texto.

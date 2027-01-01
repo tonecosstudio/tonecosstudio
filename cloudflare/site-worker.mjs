@@ -6,7 +6,8 @@
  * - `/modelos/*`: página da peça e do personagem já com título e foto para o
  *   Google e para o link compartilhado;
  * - as outras telas: o mesmo `index.html`, como na Vercel. Endereço com cara de
- *   arquivo responde 404, senão uma versão antiga ficaria guardada como página.
+ *   arquivo responde 404, senão uma versão antiga ficaria guardada como página;
+ * - `/copia-diaria`: o banco pede para guardar a cópia do dia.
  *
  * As regras vivem nos módulos importados. Aqui fica só o encaixe.
  */
@@ -14,6 +15,7 @@ import vercel from "../vercel.json" with { type: "json" };
 import { handleModelShellRequest, resolveModelShellConfig } from "../api/modelo-shell.js";
 import { handleCharacterShellRequest, resolvePersonagemShellConfig } from "../api/personagem-shell.js";
 import { onRequest as catalogRequest } from "../functions/catalogo-api/[[path]].js";
+import { BACKUP_PATH, handleDailyBackup } from "./daily-backup.mjs";
 import { headersFor } from "./site-headers.mjs";
 import { STORE_CONTACT, STORE_SUPABASE } from "./store-env.mjs";
 
@@ -44,6 +46,7 @@ async function shellResponse(request, url, env, match, handle, resolveConfig) {
 }
 
 async function route(request, url, env) {
+  if (url.pathname === BACKUP_PATH) return handleDailyBackup(request, env);
   if (url.pathname.startsWith("/catalogo-api/")) return catalogRequest({ request, env });
   for (const [pattern, handle, resolveConfig] of SHELL_ROUTES) {
     const match = pattern.exec(url.pathname);
