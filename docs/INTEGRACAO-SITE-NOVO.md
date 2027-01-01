@@ -92,6 +92,8 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
 
 ## Cuidados
 
+- Toda chamada ao Supabase tem limite de tempo (`src/integrations/supabase/timed-fetch.ts`):
+  20 s, 60 s para funções e 120 s para arquivos. Não crie outro cliente sem ele.
 - Prazo de produção (45 dias úteis, decisão do dono de 31/12/2026) fica só em
   `src/config/production-time.ts`. A cidade mostrada no site (Salvador, Bahia)
   fica em `CONTACT.CITY`. O pedido por altura não tem mínimo comercial: aceita de

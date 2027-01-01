@@ -2,6 +2,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
 import { createPreviewReadOnlyFetch } from "./preview-readonly-transport";
+import { createTimedFetch } from "./timed-fetch";
 import {
   PREVIEW_READ_ONLY,
   SUPABASE_PUBLISHABLE_KEY,
@@ -17,17 +18,20 @@ if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
   throw new Error(
     `Missing required environment variables: ${missing.join(", ")}. ` +
       `Please ensure these are defined in your .env.local or .env file. ` +
-      `Check .env.example for the required format.`
+      `Check .env.example for the required format.`,
   );
 }
 
 // Validate URL format. Production must use HTTPS.
 const parsedSupabaseUrl = new URL(SUPABASE_URL);
-const isLocalSupabase =
-  ["localhost", "127.0.0.1", "[::1]"].includes(parsedSupabaseUrl.hostname.toLowerCase());
+const isLocalSupabase = ["localhost", "127.0.0.1", "[::1]"].includes(
+  parsedSupabaseUrl.hostname.toLowerCase(),
+);
 const isLocalBrowser =
   typeof window !== "undefined" &&
-  ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname.toLowerCase());
+  ["localhost", "127.0.0.1", "[::1]"].includes(
+    window.location.hostname.toLowerCase(),
+  );
 
 if (
   parsedSupabaseUrl.protocol !== "https:" &&
@@ -35,22 +39,30 @@ if (
 ) {
   throw new Error(
     `Invalid VITE_SUPABASE_URL format: "${SUPABASE_URL}". ` +
-      `Must use HTTPS outside local development.`
+      `Must use HTTPS outside local development.`,
   );
 }
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  global: PREVIEW_READ_ONLY
-    ? { fetch: createPreviewReadOnlyFetch(SUPABASE_URL, fetch) }
-    : undefined,
-  auth: {
-    storage: localStorage,
-    persistSession: !PREVIEW_READ_ONLY,
-    autoRefreshToken: !PREVIEW_READ_ONLY,
-    detectSessionInUrl: !PREVIEW_READ_ONLY,
-    flowType: "pkce",
+export const supabase = createClient<Database>(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
+  {
+    global: {
+      fetch: createTimedFetch(
+        PREVIEW_READ_ONLY
+          ? createPreviewReadOnlyFetch(SUPABASE_URL, fetch)
+          : (input, init) => fetch(input, init),
+      ),
+    },
+    auth: {
+      storage: localStorage,
+      persistSession: !PREVIEW_READ_ONLY,
+      autoRefreshToken: !PREVIEW_READ_ONLY,
+      detectSessionInUrl: !PREVIEW_READ_ONLY,
+      flowType: "pkce",
+    },
   },
-});
+);
