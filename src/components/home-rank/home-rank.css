@@ -335,6 +335,9 @@ li:nth-child(2) > .hr-hand-card { transition-delay: 0.22s; } li:nth-child(3) > .
 .hr-footer p { max-width: 30ch; margin-block: 1rem; color: #c3c7e4; }
 .hr-footer nav { display: grid; align-content: start; justify-items: start; gap: 0.125rem; }
 .hr-footer h2 { margin-bottom: 0.5rem; font-size: 1.4625rem; }
+.hr-gift { margin-top: 1.5rem; padding: 1.125rem 1.25rem; border-radius: 10px; background: #fff; }
+.hr-gift strong { display: block; font-size: 1.125rem; font-weight: 900; }
+.hr-footer .hr-wrap > div > .hr-link { display: table; margin-top: 0.625rem; overflow-wrap: anywhere; }
 .hr-footer .hr-footer-end { grid-column: 1 / -1; max-width: none; margin: 0; padding-top: 1.5rem; border-top: 2px solid #2f3563; font-size: 0.9375rem; }
 .hr-footer nav a { padding-block: 0.375rem; color: #dfe2f5; }
 .hr-footer a:hover { color: #fff; text-decoration: underline; text-underline-offset: 5px; }

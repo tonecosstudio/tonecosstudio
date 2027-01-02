@@ -217,6 +217,10 @@ cashback e desconto (`coinsOnSingleOrders`). Subir os percentuais em Regras traz
 tudo de volta; antes, atualizar o item de Coins dos Termos. O uso do saldo ainda
 não existe para assinatura. Coleção paga de uma vez tem 5% de desconto.
 
+Vantagens dos ranks, do dono em 02/01/2027: voto nas coleções (C) e desconto em
+extras (A), sem frete grátis. O brinde saiu do rank S: vale ao receber 21 peças ou
+completar uma coleção, e a equipe coloca na caixa à mão.
+
 ## Catálogo organizado (26/12/2026)
 
 Cinco migrações, nesta ordem:

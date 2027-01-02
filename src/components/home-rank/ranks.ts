@@ -27,6 +27,12 @@ const photo = (file: string, alt: string, position: string) => ({
   position,
 });
 
+/** Decisão do dono, 02/01/2027. O brinde não depende do rank. */
+export const GIFT = {
+  title: "Seu brinde de colecionador",
+  text: "Recebeu 21 peças ou completou uma coleção inteira? Você ganha um brinde da TONART Studio.",
+};
+
 export const RANKS: readonly Rank[] = [
   {
     letter: "E",
@@ -75,7 +81,7 @@ export const RANKS: readonly Rank[] = [
   {
     letter: "A",
     level: "Mestre",
-    perk: "Desconto em extras e frete grátis",
+    perk: "Desconto em extras",
     photo: photo(
       "kratos.webp",
       "Estatueta do Kratos entregue a um cliente",
@@ -86,7 +92,7 @@ export const RANKS: readonly Rank[] = [
   {
     letter: "S",
     level: "Imortal",
-    perk: "Brinde exclusivo do rank",
+    perk: null,
     photo: photo(
       "hulk.webp",
       "Estatueta gigante do Hulk na loja de um cliente",
