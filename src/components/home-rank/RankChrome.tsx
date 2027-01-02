@@ -213,6 +213,11 @@ export function RankChrome({
               >
                 @tonecosstudios
               </a>
+              {CONTACT.CONTACT_EMAIL && (
+                <a className="hr-link" href={`mailto:${CONTACT.CONTACT_EMAIL}`}>
+                  {CONTACT.CONTACT_EMAIL}
+                </a>
+              )}
             </div>
             <nav aria-label="Comprar">
               <h2>Comprar</h2>

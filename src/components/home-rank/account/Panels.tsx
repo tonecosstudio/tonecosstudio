@@ -15,6 +15,7 @@ import {
   pieceLabel,
   RANKS,
   rankProgress,
+  GIFT,
 } from "../ranks";
 import { Cabinet } from "./Cabinet";
 import { Evolution } from "./Evolution";
@@ -179,8 +180,7 @@ export function RankPanel({ data }: { data: AccountData }) {
     RANK_ORDER.indexOf(letter as never) >= RANK_ORDER.indexOf(from as never);
   const perks = [
     { label: "Voto nas próximas coleções", from: "C" },
-    { label: "Desconto em extras e frete grátis", from: "A" },
-    { label: "Brinde exclusivo", from: "S" },
+    { label: "Desconto em extras", from: "A" },
   ];
   return (
     <>
@@ -280,6 +280,10 @@ export function RankPanel({ data }: { data: AccountData }) {
             </tbody>
           </table>
         </div>
+        <p className="hr-gift">
+          <strong>{GIFT.title}</strong>
+          {GIFT.text}
+        </p>
       </Block>
       {shelf.filter((piece) => piece.receivedOn).length > 1 && (
         <Block title="Sua evolução">

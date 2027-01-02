@@ -5,7 +5,7 @@ import {
   type RankLetter,
   type RankPointsRules,
 } from "@/services/collector/rank-points";
-import { formatPoints, RANKS } from "./ranks";
+import { formatPoints, GIFT, RANKS } from "./ranks";
 
 /** Escada de ranks: ranks ainda não alcançados ficam em silhueta. Escolher um degrau atualiza o card e a página toda. */
 export function RankSection({
@@ -63,6 +63,10 @@ export function RankSection({
             </li>
           ))}
         </ol>
+        <p className="hr-gift">
+          <strong>{GIFT.title}</strong>
+          {GIFT.text}
+        </p>
       </div>
     </section>
   );
