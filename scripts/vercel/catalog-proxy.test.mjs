@@ -512,7 +512,8 @@ test("public catalog build keeps read-only gates without requiring blanket image
     const result = run(env);
     assert.equal(result.status, 0, result.stderr);
   }
-  assert.equal(run({ VITE_PUBLIC_CATALOG_MVP: "false" }).status, 0);
+  // Um build precisa dizer se publica a loja ou a biblioteca.
+  assert.equal(run({ VITE_PUBLIC_CATALOG_MVP: "false" }).status, 1);
   assert.equal(run({ ...base, VITE_PREVIEW_READ_ONLY: "false" }).status, 1);
 });
 
@@ -650,8 +651,12 @@ test("Vercel private Telegram WebP response remains non-cacheable and strips ups
 
 test("the Telegram-only Vercel host rejects commercial browser routes without changing the commercial site", async () => {
   const config = JSON.parse(readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"));
-  assert.equal(config.rewrites.length, 5);
-  const [rule, apiRewrite, modelRewrite, modelRewriteSlash, spaFallback] = config.rewrites;
+  assert.equal(config.rewrites.length, 7);
+  const [rule, apiRewrite, characterRewrite, characterRewriteSlash, modelRewrite, modelRewriteSlash, spaFallback] = config.rewrites;
+  assert.deepEqual([characterRewrite, characterRewriteSlash], [
+    { source: "/modelos/personagem/:slug", destination: "/api/personagem-shell?slug=:slug" },
+    { source: "/modelos/personagem/:slug/", destination: "/api/personagem-shell?slug=:slug" },
+  ]);
   assert.equal(apiRewrite.source, "/catalogo-api/:path*");
   assert.deepEqual(modelRewrite, {
     source: "/modelos/:slug",

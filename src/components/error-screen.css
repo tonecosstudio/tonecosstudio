@@ -1,0 +1,15 @@
+/* Precisa funcionar mesmo quando o resto do site não carregou. */
+@font-face { font-family: "Barlow Condensed"; font-style: italic; font-weight: 900; src: url("/fonts/barlow-condensed-900-italic.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Zen Kaku Gothic New"; font-weight: 500; src: url("/fonts/zen-kaku-500.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Zen Kaku Gothic New"; font-weight: 700; src: url("/fonts/zen-kaku-700.woff2") format("woff2"); font-display: swap; }
+.fail { display: grid; align-content: center; min-height: 100vh; min-height: 100dvh; padding: 2rem 1.25rem; background: #ffc81a; color: #14163b; font: 500 1.125rem/1.6 "Zen Kaku Gothic New", sans-serif; }
+.fail > div { width: 100%; max-width: 38rem; margin: 0 auto; }
+.fail h1 { margin: 0; font: italic 900 clamp(2.75rem, 11vw, 4.5rem)/0.95 "Barlow Condensed", sans-serif; }
+.fail p { max-width: 32rem; margin: 1.25rem 0 0; }
+.fail-actions { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; margin-top: 2rem; }
+.fail button, .fail a { min-height: 3rem; font: 700 1.0625rem/1.2 "Zen Kaku Gothic New", sans-serif; color: inherit; }
+.fail button { padding: 0.75rem 1.5rem; border: 0; border-radius: 6px; background: #14163b; color: #fff; cursor: pointer; }
+.fail a { display: inline-flex; align-items: center; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+.fail :focus-visible { outline: 3px solid #14163b; outline-offset: 3px; }
+.fail details { margin-top: 2rem; }
+.fail pre { overflow: auto; font-size: 0.8125rem; white-space: pre-wrap; }

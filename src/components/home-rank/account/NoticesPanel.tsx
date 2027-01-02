@@ -1,12 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, Coins, Layers, Library, Package, X, type LucideIcon } from "lucide-react";
-import { legacyTarget, RANK_SITE_LIVE } from "@/config/rank-routes";
+import {
+  Bell,
+  Coins,
+  Layers,
+  Library,
+  Package,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import { legacyTarget } from "@/config/rank-routes";
 import { useNoticeActions, useNotices } from "@/hooks/useNotices";
 import { formatDate, LoadError } from "./parts";
-
-/** Avisos antigos guardam o endereço de quando foram escritos. */
-const legacyPath = (url: string) => (RANK_SITE_LIVE ? legacyTarget(url) : null);
 
 const ICONS: ReadonlyArray<[string, LucideIcon]> = [
   ["collector", Library],
@@ -16,7 +21,8 @@ const ICONS: ReadonlyArray<[string, LucideIcon]> = [
   ["quote", Package],
   ["payment", Package],
 ];
-const iconOf = (type: string) => ICONS.find(([start]) => type.startsWith(start))?.[1] ?? Bell;
+const iconOf = (type: string) =>
+  ICONS.find(([start]) => type.startsWith(start))?.[1] ?? Bell;
 
 /** "há 3 horas", "ontem"; depois de uma semana, a data. */
 export function when(iso: string, now = Date.now()): string {
@@ -28,19 +34,36 @@ export function when(iso: string, now = Date.now()): string {
   return days === 1 ? "ontem" : days < 7 ? `há ${days} dias` : formatDate(iso);
 }
 
-/** Só caminhos do próprio site viram link. */
-export const safePath = (url: string | undefined) => (url && /^\/(?![/\\])/.test(url) ? (legacyPath(url) ?? url) : null);
+/** Só caminhos do próprio site viram link; os antigos vão para o atual. */
+export const safePath = (url: string | undefined) =>
+  url && /^\/(?![/\\])/.test(url) ? (legacyTarget(url) ?? url) : null;
 
 export function NoticesPanel() {
   const notices = useNotices();
   const actions = useNoticeActions();
   const [only, setOnly] = useState<"all" | "unread">("all");
-  if (notices.isError) return <LoadError what="Sua lista de avisos" retry={() => void notices.refetch()} />;
-  if (!notices.data) return <div className="ac-skeleton" role="status" aria-label="Carregando avisos" />;
+  if (notices.isError)
+    return (
+      <LoadError
+        what="Sua lista de avisos"
+        retry={() => void notices.refetch()}
+      />
+    );
+  if (!notices.data)
+    return (
+      <div
+        className="ac-skeleton"
+        role="status"
+        aria-label="Carregando avisos"
+      />
+    );
   if (notices.data.length === 0) {
     return (
       <div className="hr-empty">
-        <p>Nenhum aviso por enquanto. Quando seu pedido mudar de etapa ou uma coleção que você espera abrir, contamos aqui.</p>
+        <p>
+          Nenhum aviso por enquanto. Quando seu pedido mudar de etapa ou uma
+          coleção que você espera abrir, contamos aqui.
+        </p>
       </div>
     );
   }
@@ -49,20 +72,37 @@ export function NoticesPanel() {
     <>
       <div className="ac-notice-bar">
         <div className="hr-chips" role="group" aria-label="Filtrar avisos">
-          <button type="button" aria-pressed={only === "all"} onClick={() => setOnly("all")}>
+          <button
+            type="button"
+            aria-pressed={only === "all"}
+            onClick={() => setOnly("all")}
+          >
             Todos
           </button>
-          <button type="button" aria-pressed={only === "unread"} onClick={() => setOnly("unread")}>
+          <button
+            type="button"
+            aria-pressed={only === "unread"}
+            onClick={() => setOnly("unread")}
+          >
             Não lidos{notices.unread > 0 ? ` (${notices.unread})` : ""}
           </button>
         </div>
         {notices.unread > 0 && (
-          <button type="button" className="hr-link" disabled={actions.busy} onClick={() => actions.read()}>
+          <button
+            type="button"
+            className="hr-link"
+            disabled={actions.busy}
+            onClick={() => actions.read()}
+          >
             Marcar todos como lidos
           </button>
         )}
       </div>
-      {actions.failed && <p className="hr-error" role="alert">Não deu para salvar agora. Tente de novo.</p>}
+      {actions.failed && (
+        <p className="hr-error" role="alert">
+          Não deu para salvar agora. Tente de novo.
+        </p>
+      )}
       {list.length === 0 ? (
         <p className="hr-note">Você já leu tudo.</p>
       ) : (
@@ -83,7 +123,10 @@ export function NoticesPanel() {
                   <Icon size={22} />
                 </i>
                 {path ? (
-                  <Link to={path} onClick={() => !item.is_read && actions.read(item.id)}>
+                  <Link
+                    to={path}
+                    onClick={() => !item.is_read && actions.read(item.id)}
+                  >
                     {!item.is_read && <span className="sr-only">Novo: </span>}
                     {body}
                   </Link>
@@ -94,11 +137,21 @@ export function NoticesPanel() {
                   </div>
                 )}
                 {!item.is_read && !path && (
-                  <button type="button" className="hr-link" onClick={() => actions.read(item.id)}>
+                  <button
+                    type="button"
+                    className="hr-link"
+                    onClick={() => actions.read(item.id)}
+                  >
                     Marcar como lido
                   </button>
                 )}
-                <button type="button" className="ac-notice-x" aria-label={`Apagar aviso: ${item.title}`} disabled={actions.busy} onClick={() => actions.remove(item.id)}>
+                <button
+                  type="button"
+                  className="ac-notice-x"
+                  aria-label={`Apagar aviso: ${item.title}`}
+                  disabled={actions.busy}
+                  onClick={() => actions.remove(item.id)}
+                >
                   <X size={20} aria-hidden="true" />
                 </button>
               </li>

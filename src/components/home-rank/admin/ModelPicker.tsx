@@ -1,8 +1,9 @@
 import { useDeferredValue, useState } from "react";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
 import { nextCatalogCursor, useCatalogGateway } from "@/hooks/useCatalogGateway";
+import { useCatalogUniverses } from "@/hooks/useCatalogUniverses";
 import type { PublicCatalogModel } from "@/services/catalog/public-catalog-gateway";
 
 const PAGE = 24;
@@ -23,13 +24,7 @@ export function ModelPicker({
   const [category, setCategory] = useState("");
   const query = useDeferredValue(search.trim());
   const searchable = query === "" || query.length >= 3;
-  const categories = useQuery({
-    queryKey: ["home-rank-categories"],
-    queryFn: ({ signal }) => gateway!.listCategories(signal),
-    enabled: gateway !== null,
-    retry: false,
-    staleTime: 15 * 60_000,
-  });
+  const categories = useCatalogUniverses();
   const list = useInfiniteQuery({
     queryKey: ["desk-picker", query, category],
     initialPageParam: "",

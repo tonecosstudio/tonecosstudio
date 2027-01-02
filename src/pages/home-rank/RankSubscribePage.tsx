@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { rankQuotePath } from "@/components/home-rank/access";
 import { CollectionCalendar } from "@/components/home-rank/CollectionCalendar";
 import { usePlanChoice } from "@/components/home-rank/CollectionJoin";
 import { PageTop } from "@/components/home-rank/PageTop";
@@ -11,13 +10,20 @@ import { formatMoney, pieceLabel } from "@/components/home-rank/ranks";
 import { SignedInOnly } from "@/components/home-rank/SignedInOnly";
 import { homeRankCollectionPath, PUBLIC_ROUTES } from "@/config/routes";
 import { useCollections } from "@/hooks/useCollections";
-import { monthLong, type Collection } from "@/services/collections/collection-calendar";
+import {
+  monthLong,
+  type Collection,
+} from "@/services/collections/collection-calendar";
 import { requestCollection } from "@/services/collections/collections-service";
 import { collectionPayment } from "@/services/collector/collection-payment";
 import { collectorErrorText } from "@/services/collector/collector-service";
 
 /** Endereços antigos usavam o nome do plano em vez do número de peças. */
-const OLD_PLANS: Record<string, number> = { trimestral: 3, semestral: 6, completa: 12 };
+const OLD_PLANS: Record<string, number> = {
+  trimestral: 3,
+  semestral: 6,
+  completa: 12,
+};
 
 function Subscribe({ collection }: { collection: Collection }) {
   const queryClient = useQueryClient();
@@ -27,7 +33,8 @@ function Subscribe({ collection }: { collection: Collection }) {
     pieces: OLD_PLANS[wanted] ?? (Number(wanted) || undefined),
     mode: params.get("pagamento") === "full" ? "full" : "monthly",
   });
-  const { plans, plan, failed, payment, mode, setMode, setPieces, schedule } = choice;
+  const { plans, plan, failed, payment, mode, setMode, setPieces, schedule } =
+    choice;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -39,8 +46,17 @@ function Subscribe({ collection }: { collection: Collection }) {
     setBusy(true);
     setError("");
     try {
-      await requestCollection({ collection, pieces: plan.pieces, paymentMode: mode, shownTotal: cost.total });
-      await Promise.all(["my-collector-card", "admin-collector-inbox"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+      await requestCollection({
+        collection,
+        pieces: plan.pieces,
+        paymentMode: mode,
+        shownTotal: cost.total,
+      });
+      await Promise.all(
+        ["my-collector-card", "admin-collector-inbox"].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
       setSent(true);
       window.scrollTo(0, 0);
     } catch (reason) {
@@ -51,15 +67,27 @@ function Subscribe({ collection }: { collection: Collection }) {
   };
 
   return (
-    <RankChrome rank={collection.accent} title={`Assinar a coleção ${collection.name}`} description="Escolha quantas peças quer receber e como prefere pagar." signedIn>
-      <PageTop title={sent ? "Pedido recebido" : `Assinar a coleção ${collection.name}`}>
+    <RankChrome
+      rank={collection.accent}
+      title={`Assinar a coleção ${collection.name}`}
+      description="Escolha quantas peças quer receber e como prefere pagar."
+      signedIn
+    >
+      <PageTop
+        title={
+          sent ? "Pedido recebido" : `Assinar a coleção ${collection.name}`
+        }
+      >
         <p>
           {sent
             ? "Vamos falar com você para combinar o pagamento. Nada foi cobrado. O mês de cada peça aparece na sua conta quando a assinatura começar."
             : "Você recebe uma peça por vez, pelo mesmo preço até o fim do plano."}
         </p>
         {sent && (
-          <Link className="hr-button hr-gap" to={`${PUBLIC_ROUTES.homeRankAccount}/colecoes`}>
+          <Link
+            className="hr-button hr-gap"
+            to={`${PUBLIC_ROUTES.homeRankAccount}/colecoes`}
+          >
             Ver minhas coleções
           </Link>
         )}
@@ -72,19 +100,33 @@ function Subscribe({ collection }: { collection: Collection }) {
               {failed ? (
                 <p className="hr-note" role="alert">
                   Os valores estão indisponíveis agora.{" "}
-                  <Link className="hr-link" to={rankQuotePath()}>
+                  <Link className="hr-link" to={PUBLIC_ROUTES.homeRankQuote}>
                     Peça um orçamento
                   </Link>
                 </p>
               ) : plan ? (
-                <PlanPicker collection={collection.name} size={collection.items.length} plans={plans} selected={plan.pieces} onSelect={setPieces} mode={mode} onModeChange={setMode} payment={payment} />
+                <PlanPicker
+                  collection={collection.name}
+                  size={collection.items.length}
+                  plans={plans}
+                  selected={plan.pieces}
+                  onSelect={setPieces}
+                  mode={mode}
+                  onModeChange={setMode}
+                  payment={payment}
+                />
               ) : (
                 <p role="status">Carregando os planos…</p>
               )}
               {schedule.length > 0 && dated && (
                 <>
                   <h3 className="hr-gap">Suas peças</h3>
-                  <CollectionCalendar items={schedule.map(({ item, month }) => ({ ...item, month }))} />
+                  <CollectionCalendar
+                    items={schedule.map(({ item, month }) => ({
+                      ...item,
+                      month,
+                    }))}
+                  />
                 </>
               )}
             </div>
@@ -100,12 +142,15 @@ function Subscribe({ collection }: { collection: Collection }) {
                     <div>
                       <dt>De</dt>
                       <dd>
-                        {monthLong(schedule[0].month)} a {monthLong(schedule.at(-1)!.month)}
+                        {monthLong(schedule[0].month)} a{" "}
+                        {monthLong(schedule.at(-1)!.month)}
                       </dd>
                     </div>
                   )}
                   <div>
-                    <dt>{mode === "monthly" ? "Por mês" : "Pagamento único"}</dt>
+                    <dt>
+                      {mode === "monthly" ? "Por mês" : "Pagamento único"}
+                    </dt>
                     <dd>{formatMoney(cost.installment)}</dd>
                   </div>
                   <div>
@@ -119,11 +164,23 @@ function Subscribe({ collection }: { collection: Collection }) {
                     </div>
                   )}
                 </dl>
-                {error && <p className="hr-error" role="alert">{error}</p>}
-                <button type="button" className="hr-button" disabled={busy} onClick={() => void send()}>
+                {error && (
+                  <p className="hr-error" role="alert">
+                    {error}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="hr-button"
+                  disabled={busy}
+                  onClick={() => void send()}
+                >
                   {busy ? "Enviando…" : "Pedir esta assinatura"}
                 </button>
-                <p className="hr-note">Nenhuma cobrança agora. Confirmamos o valor e o frete antes de você pagar.</p>
+                <p className="hr-note">
+                  Nenhuma cobrança agora. Confirmamos o valor e o frete antes de
+                  você pagar.
+                </p>
               </div>
             )}
           </div>
@@ -138,10 +195,20 @@ function Choose() {
   const collections = useCollections();
   if (collections.isPending) return null;
   const slug = params.get("colecao");
-  const open = collections.data?.filter((item) => item.state === "open" && item.slotsLeft !== 0) ?? [];
+  const open =
+    collections.data?.filter(
+      (item) => item.state === "open" && item.slotsLeft !== 0,
+    ) ?? [];
   const collection = slug ? open.find((item) => item.slug === slug) : open[0];
   if (collection) return <Subscribe collection={collection} />;
-  return <Navigate to={slug ? homeRankCollectionPath(slug) : PUBLIC_ROUTES.homeRankCollections} replace />;
+  return (
+    <Navigate
+      to={
+        slug ? homeRankCollectionPath(slug) : PUBLIC_ROUTES.homeRankCollections
+      }
+      replace
+    />
+  );
 }
 
 export default function RankSubscribePage() {

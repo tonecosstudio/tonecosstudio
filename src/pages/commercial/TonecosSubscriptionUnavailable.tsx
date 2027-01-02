@@ -54,13 +54,13 @@ export function TonecosSubscriptionUnavailablePanel({
           </>
         ) : (
           <>
-            <Link className={actionClass} to={PUBLIC_ROUTES.quoteRequest}>
+            <Link className={actionClass} to={PUBLIC_ROUTES.homeRankQuote}>
               Solicitar orçamento
             </Link>
-            <Link className={secondaryClass} to={PUBLIC_ROUTES.catalogModels}>
+            <Link className={secondaryClass} to={PUBLIC_ROUTES.homeRankCatalog}>
               Ver modelos
             </Link>
-            <Link className={secondaryClass} to={PUBLIC_ROUTES.contact}>
+            <Link className={secondaryClass} to={PUBLIC_ROUTES.homeRankContact}>
               Falar com a equipe
             </Link>
           </>

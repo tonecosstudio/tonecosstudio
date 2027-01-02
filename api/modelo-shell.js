@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { isRestrictedCatalogMediaPath } from "../scripts/security/catalog-public-media-approval-policy.mjs";
 
 // Per-model HTML shell for /modelos/:slug (SEO casca fix).
@@ -347,6 +346,9 @@ export async function handleModelShellRequest(
  */
 async function readDeploymentShell(requestUrl) {
   try {
+    // Só a Vercel chega aqui. Importar no topo impediria a Cloudflare, que usa
+    // as funções deste arquivo sem ter disco, de montar o site.
+    const { readFile } = process.getBuiltinModule("node:fs/promises");
     return await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
   } catch {
     const shellUrl = new URL("/index.html", requestUrl);

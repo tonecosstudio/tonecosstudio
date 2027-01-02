@@ -65,6 +65,7 @@ export function Evolution({
             type="button"
             className="ac-dot"
             data-side={step.x > 60 ? "left" : "right"}
+            aria-label={`${step.piece.title}, ${formatDate(step.piece.receivedOn!)}: ${formatPoints(step.total)}`}
             style={{ left: `${step.x}%`, top: `${y(step.total)}%` }}
           >
             <span>

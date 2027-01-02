@@ -24,7 +24,7 @@ Com elas, o site passa a ler os valores oficiais do banco.
 | `coins_plan_bonus_per_piece`       | `10`   | Bônus do plano: 10 Coins por peça          |
 
 Conferência feita em 09/12/2026: as 10 chaves são as mesmas que o código lê
-(`coins-rules-service.ts`, `pricing-settings-service.ts`,
+(`coins-rules-service.ts`, `deposit-tiers.ts`,
 `novaHomePricing.ts`, `AdminSystemSettings.tsx`) e a tabela existe com
 `key TEXT PRIMARY KEY, value TEXT NOT NULL`
 (`supabase/migrations/20260309143736_create_core_tables.sql`).

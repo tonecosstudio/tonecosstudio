@@ -199,6 +199,8 @@ export type OrderProgress = {
 /** Etapa e rastreio dos próprios pedidos. */
 export const getMyOrderProgress = () => call<OrderProgress[]>("get_my_order_progress");
 
+export const exampleCollectorPieces = (): CollectorPiece[] => structuredClone(localExample()?.pieces ?? []);
+
 /** Peça entregue pelo painel de exemplo entra na estante de exemplo. */
 export function addExamplePiece(title: string, priceBrl: number | null, origin: "order" | "collection" = "order") {
   const local = localExample();

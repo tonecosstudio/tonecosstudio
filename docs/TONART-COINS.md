@@ -21,7 +21,7 @@ Crédito manual do painel continua sem prazo. O orçamento comum não separa o f
 2. Feito: as chaves de `docs/TONART-COMMERCIAL-SETTINGS.sql` já estavam gravadas.
 3. Publicar o site com as telas novas.
 4. Revisar e publicar os Termos (texto abaixo). A versão dos documentos legais é conferida pelo banco no cadastro: `src/config` e as migrations 20261129232225 e 20261129232440 precisam mudar juntas.
-5. Ligar “Clientes podem usar Coins no restante dos pedidos” em `/home-rank/admin/regras` (`coins_quotes_enabled`). Desligar para novos usos é no mesmo lugar; Coins já aplicados continuam valendo.
+5. Ligar “Clientes podem usar Coins no restante dos pedidos” em `/painel/regras` (`coins_quotes_enabled`). Desligar para novos usos é no mesmo lugar; Coins já aplicados continuam valendo.
 
 ## Proposta de texto para os Termos, item TONART Coins
 

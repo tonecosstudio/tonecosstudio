@@ -402,7 +402,7 @@ export default function TelegramStudioCatalog({
   useEffect(() => {
     if (query && isEmbeddedCatalogRoute(window.location.pathname)) {
       window.location.replace(
-        PUBLIC_ROUTES.catalogModels + "?q=" + encodeURIComponent(query),
+        PUBLIC_ROUTES.homeRankCatalog + "?q=" + encodeURIComponent(query),
       );
       return;
     }
@@ -486,7 +486,7 @@ export default function TelegramStudioCatalog({
     setSearchError("");
     if (term && isEmbeddedCatalogRoute(window.location.pathname)) {
       window.location.assign(
-        PUBLIC_ROUTES.catalogModels + "?q=" + encodeURIComponent(term),
+        PUBLIC_ROUTES.homeRankCatalog + "?q=" + encodeURIComponent(term),
       );
       return;
     }

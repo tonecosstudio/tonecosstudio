@@ -162,15 +162,6 @@
       ]
     },
     {
-      "source": "/nova-home/minha-conta",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow, noarchive"
-        }
-      ]
-    },
-    {
       "source": "/meus-orcamentos",
       "headers": [
         {
@@ -424,24 +415,6 @@
     },
     {
       "source": "/home-rank/:path*",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow, noarchive"
-        }
-      ]
-    },
-    {
-      "source": "/arcade-lab",
-      "headers": [
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow, noarchive"
-        }
-      ]
-    },
-    {
-      "source": "/pre-lancamento",
       "headers": [
         {
           "key": "X-Robots-Tag",

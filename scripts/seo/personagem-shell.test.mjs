@@ -222,6 +222,10 @@ test("display name mirrors the SPA's editorial special case and hides provisiona
   assert.equal(characterDisplayName({ slug: "a-mascara-a-mascara", name: "A Máscara" }), "O Máscara");
   assert.equal(characterDisplayName({ slug: "zuko-4754", name: "Zuko" }), "Zuko");
   assert.equal(
+    characterDisplayName({ slug: "goku-1", name: "Goku Super Saiyajin 4", character_name: "Goku" }),
+    "Goku",
+  );
+  assert.equal(
     characterDisplayName({ slug: "sem-nome-1", name: "— (A CONFIRMAR, D)" }),
     "Referência do acervo",
   );

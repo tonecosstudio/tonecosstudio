@@ -92,7 +92,7 @@ export function CatalogExplorerHeader({
             ? unidentified
               ? PUBLIC_ROUTES.catalogUnidentified
               : PUBLIC_ROUTES.catalogReview
-            : PUBLIC_ROUTES.catalogModels,
+            : PUBLIC_ROUTES.homeRankCatalog,
       active: activeTab === "explore",
     },
     {
@@ -117,7 +117,7 @@ export function CatalogExplorerHeader({
       ? [
           {
             label: PUBLIC_CATALOG_LABELS.historical,
-            href: PUBLIC_ROUTES.catalogModels,
+            href: PUBLIC_ROUTES.homeRankCatalog,
             active: false,
           },
         ]

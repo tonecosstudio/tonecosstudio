@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import { catalogModelDisplayName } from "@/components/catalog/CatalogTaxonomy";
 import { homeRankModelPath } from "@/config/routes";
 import { useCatalogGateway } from "@/hooks/useCatalogGateway";
+import { useCatalogUniverses } from "@/hooks/useCatalogUniverses";
 import type { PublicCatalogModel } from "@/services/catalog/public-catalog-gateway";
 import { ChooseButton } from "./ModelCard";
 import { WishButton } from "./WishButton";
@@ -40,13 +40,7 @@ export function SummonSection() {
   const [round, setRound] = useState(0);
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const [state, setState] = useState<"idle" | "drawing" | "open" | "failed">("idle");
-  const categories = useQuery({
-    queryKey: ["home-rank-categories"],
-    queryFn: ({ signal }) => gateway!.listCategories(signal),
-    enabled: gateway !== null,
-    retry: false,
-    staleTime: 5 * 60_000,
-  });
+  const categories = useCatalogUniverses();
   const options = (categories.data ?? []).filter((item) => item.count >= HAND);
 
   const summon = async () => {

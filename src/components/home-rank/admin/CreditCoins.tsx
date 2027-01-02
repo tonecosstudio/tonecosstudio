@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useDeskAction } from "@/hooks/useDesk";
 import { creditCoins } from "@/services/admin/desk/desk-service";
-import type { TonartAdminDirectoryProfile } from "@/services/admin/overview/tonart-admin-profiles-service";
+import type { DeskCustomer } from "@/services/admin/desk/customers";
 import { Fail } from "./parts";
 
 const MAX = 10_000;
 
-export function CreditCoins({ customer, done }: { customer: TonartAdminDirectoryProfile; done: () => Promise<unknown> }) {
+export function CreditCoins({ customer, done }: { customer: Pick<DeskCustomer, "id" | "email" | "name">; done: () => Promise<unknown> }) {
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   // Mesma chave enquanto o crédito não der certo: repetir o clique não dobra.
@@ -22,7 +22,7 @@ export function CreditCoins({ customer, done }: { customer: TonartAdminDirectory
     void run(async () => {
       await creditCoins({ userId: customer.id, email: customer.email, amount: value, reason: reason.trim(), referenceKey: key });
       setKey(crypto.randomUUID());
-      setResult(`${value.toLocaleString("pt-BR")} Coins no saldo de ${customer.fullName || customer.email}.`);
+      setResult(`${value.toLocaleString("pt-BR")} Coins no saldo de ${customer.name || customer.email}.`);
       setAmount("");
       setReason("");
       await done();

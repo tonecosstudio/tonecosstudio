@@ -1,34 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import { homeRankCollectionPath } from "@/config/routes";
-import { useCatalogGateway } from "@/hooks/useCatalogGateway";
 import { useCollections } from "@/hooks/useCollections";
-import type { Collection } from "@/services/collections/collection-calendar";
 import { collectionPayment } from "@/services/collector/collection-payment";
 import { CollectionCalendar } from "./CollectionCalendar";
+import { CollectionFan } from "./CollectionFan";
 import { CollectionJoin, stateText, usePlanChoice } from "./CollectionJoin";
 import { pieceLabel } from "./ranks";
 
 /** Capas lacradas até a vitrine ter três coleções; não prometem tema. */
 const SEALED = ["C", "D"] as const;
 const SHELF = 3;
-
-/** Leque com as primeiras peças reveladas. */
-export function CollectionFan({ collection }: { collection: Collection }) {
-  const gateway = useCatalogGateway();
-  const art = collection.items.filter((item) => item.coverStorageKey).slice(0, 3);
-  if (art.length === 0) return null;
-  return (
-    <span className="hr-fan" aria-hidden="true">
-      {art.map((item) => (
-        <span key={item.id}>
-          <CanonicalCatalogImage src={gateway?.mediaUrl(item.coverStorageKey) ?? null} alt="" imageClassName="h-full w-full object-cover" fallbackLabel="" />
-        </span>
-      ))}
-    </span>
-  );
-}
 
 /**
  * Coleções da vitrine. A Tonart escolhe o tema, os modelos e o mês de cada

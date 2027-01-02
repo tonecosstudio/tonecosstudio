@@ -40,7 +40,7 @@ export function CollectionCalendar({
             </span>
             <span className="hr-slot-art">
               {src ? (
-                <CanonicalCatalogImage src={src} alt="" imageClassName="h-full w-full object-cover" fallbackLabel="" />
+                <CanonicalCatalogImage src={src} alt="" imageClassName="h-full w-full object-cover" fallbackLabel="" fallbackClassName="hr-no-art" fallbackIcon={<b aria-hidden="true">{item.name?.slice(0, 1) ?? "?"}</b>} />
               ) : item.hiddenNow ? (
                 <Lock size={36} strokeWidth={2.5} aria-hidden="true" />
               ) : (

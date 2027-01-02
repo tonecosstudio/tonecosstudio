@@ -1,8 +1,17 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { PUBLIC_ROUTES, homeRankCatalogPath, homeRankModelPath } from "@/config/routes";
+import {
+  PUBLIC_ROUTES,
+  homeRankCatalogPath,
+  homeRankModelPath,
+} from "@/config/routes";
+import { CanonicalCatalogImage } from "@/components/catalog/CanonicalCatalogImage";
 import { useCatalogGateway } from "@/hooks/useCatalogGateway";
-import { HOME_EXCLUDED_MODEL_IDS, takeLandingRecentPrefetch } from "@/services/catalog/prefetch-landing-recent";
+import { useCatalogUniverses } from "@/hooks/useCatalogUniverses";
+import {
+  HOME_EXCLUDED_MODEL_IDS,
+  takeLandingRecentPrefetch,
+} from "@/services/catalog/prefetch-landing-recent";
 import { ModelCard } from "./ModelCard";
 
 const CARDS = 10;
@@ -16,25 +25,18 @@ export function CatalogSection() {
   const gateway = useCatalogGateway();
   const recent = useQuery({
     queryKey: ["tonecos-landing-recent-models", 24],
-    queryFn: ({ signal }) => takeLandingRecentPrefetch() ?? gateway!.listRecent(24, signal),
+    queryFn: ({ signal }) =>
+      takeLandingRecentPrefetch() ?? gateway!.listRecent(24, signal),
     enabled: gateway !== null,
-    retry: false,
+    // O banco grátis pode demorar na primeira leitura; a segunda costuma vir.
+    retry: 2,
     staleTime: 60_000,
   });
-  const categoriesQuery = useQuery({
-    queryKey: ["home-rank-categories"],
-    queryFn: ({ signal }) => gateway!.listCategories(signal),
-    enabled: gateway !== null,
-    retry: false,
-    staleTime: 5 * 60_000,
-  });
+  const categoriesQuery = useCatalogUniverses();
   const models = (recent.data ?? [])
     .filter((model) => !HOME_EXCLUDED_MODEL_IDS.has(model.id))
     .slice(0, CARDS);
-  const categories = (categoriesQuery.data ?? [])
-    .filter((category) => category.count > 0)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, CATEGORIES);
+  const categories = (categoriesQuery.data ?? []).slice(0, CATEGORIES);
   const failed = gateway === null || recent.isError;
 
   return (
@@ -61,7 +63,12 @@ export function CatalogSection() {
             )}
           </p>
         ) : (
-          <ul className="hr-models hr-rail" tabIndex={0} aria-label="Modelos recentes" aria-busy={recent.isPending}>
+          <ul
+            className="hr-models hr-rail"
+            tabIndex={0}
+            aria-label="Modelos recentes"
+            aria-busy={recent.isPending}
+          >
             {recent.isPending
               ? Array.from({ length: CARDS }, (_, index) => (
                   <li key={index} className="hr-model hr-model-empty" />
@@ -83,10 +90,23 @@ export function CatalogSection() {
             <h3>Escolha por universo</h3>
             <ul>
               {categories.map((category, index) => (
-                <li key={category.id} data-rank={TILE_COLORS[index % TILE_COLORS.length]}>
-                  <Link
-                    to={homeRankCatalogPath({ category: category.id })}
-                  >
+                <li
+                  key={category.id}
+                  data-rank={TILE_COLORS[index % TILE_COLORS.length]}
+                >
+                  <Link to={homeRankCatalogPath({ category: category.id })}>
+                    <i>
+                      <CanonicalCatalogImage
+                        src={
+                          gateway?.mediaUrl(category.coverStorageKey ?? null) ??
+                          null
+                        }
+                        alt=""
+                        imageClassName="h-full w-full object-cover"
+                        fallbackIcon={<></>}
+                        fallbackLabel=""
+                      />
+                    </i>
                     <span>{category.label}</span>
                     <b>{count.format(category.count)}</b>
                   </Link>

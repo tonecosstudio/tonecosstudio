@@ -1,12 +1,27 @@
+import { DEPOSIT_POLICY } from "@/config/deposit-policy";
+import { PUBLIC_ROUTES } from "@/config/routes";
+import { sizeText } from "@/components/home-rank/piece-size";
 import { useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, FileUp } from "lucide-react";
+import {
+  BadgeCheck,
+  Check,
+  Copy,
+  FileUp,
+  Hourglass,
+  PackageCheck,
+  SearchCheck,
+  type LucideIcon,
+} from "lucide-react";
 import { homeRankModelPath } from "@/config/routes";
 import type { AccountData } from "@/hooks/useAccountData";
 import { commercialQuoteErrorText } from "@/pages/commercial/commercial-quote-error-text";
 import { customerQuoteEventLabel } from "@/pages/commercial/customer-quote-event-label";
-import type { RealTonecosAccountOrder } from "@/services/account/tonart-real-account";
+import {
+  toRealOrder,
+  type RealTonecosAccountOrder,
+} from "@/services/account/tonart-real-account";
 import { exampleAccount } from "@/services/collector/account-example";
 import { exampleOrderDetail } from "@/services/collector/order-example";
 import { cancelTonartExtraOrder } from "@/services/commercial/tonart-extra-order-service";
@@ -21,6 +36,7 @@ import {
   validatePaymentVoucher,
 } from "@/services/payments/payment-voucher-storage-service";
 import { loadCatalogQuoteHistory } from "@/services/quotes/catalog-quote-history-service";
+import { finishText } from "@/services/quotes/order-pieces";
 import { CardPrice } from "../CardPrice";
 import { formatMoney } from "../ranks";
 import { orderView, type OrderView } from "./order-status";
@@ -28,9 +44,13 @@ import { formatDate, LoadError, Picture, Tracker } from "./parts";
 import { paymentStep } from "./payment-step";
 import { accountPath } from "./sections";
 import { UseCoins } from "./UseCoins";
+import { OnlinePay, PaymentReturn, useOnlineOptions } from "./OnlinePay";
 
-const FINISH: Record<string, string> = { pintado: "Pintada à mão", painted: "Pintada à mão", "sem pintura": "Sem pintura", unpainted: "Sem pintura" };
-const PAY_TITLE = { deposit: "Pague a entrada para reservar", final: "Pague o restante", full: "Pague seu pedido" } as const;
+const PAY_TITLE = {
+  deposit: "Pague a entrada para reservar",
+  final: "Pague o restante",
+  full: "Pague seu pedido",
+} as const;
 
 function CopyKey({ value }: { value: string }) {
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
@@ -48,14 +68,32 @@ function CopyKey({ value }: { value: string }) {
       <span>Chave Pix</span>
       <b>{value}</b>
       <button type="button" className="hr-button" onClick={() => void copy()}>
-        {state === "done" ? <Check size={20} aria-hidden="true" /> : <Copy size={20} aria-hidden="true" />}
-        <span aria-live="polite">{state === "done" ? "Copiada" : state === "failed" ? "Selecione e copie" : "Copiar chave"}</span>
+        {state === "done" ? (
+          <Check size={20} aria-hidden="true" />
+        ) : (
+          <Copy size={20} aria-hidden="true" />
+        )}
+        <span aria-live="polite">
+          {state === "done"
+            ? "Copiada"
+            : state === "failed"
+              ? "Selecione e copie"
+              : "Copiar chave"}
+        </span>
       </button>
     </div>
   );
 }
 
-function Proof({ quote, example, onSent }: { quote: CustomerCatalogQuote; example: boolean; onSent: () => void }) {
+function Proof({
+  quote,
+  example,
+  onSent,
+}: {
+  quote: CustomerCatalogQuote;
+  example: boolean;
+  onSent: () => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [over, setOver] = useState(false);
@@ -69,7 +107,11 @@ function Proof({ quote, example, onSent }: { quote: CustomerCatalogQuote; exampl
       validatePaymentVoucher(next);
       setFile(next);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Esse arquivo não serve. Use JPG, PNG ou PDF.");
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Esse arquivo não serve. Use JPG, PNG ou PDF.",
+      );
     }
   };
   const drop = (event: DragEvent) => {
@@ -97,7 +139,11 @@ function Proof({ quote, example, onSent }: { quote: CustomerCatalogQuote; exampl
     } catch (reason) {
       setError(commercialQuoteErrorText(reason));
       // O envio pode ter valido mesmo com resposta inesperada: confere no servidor.
-      if (reason instanceof Error && reason.message === "catalog_preorder_voucher_response_invalid") onSent();
+      if (
+        reason instanceof Error &&
+        reason.message === "catalog_preorder_voucher_response_invalid"
+      )
+        onSent();
     } finally {
       setBusy(false);
     }
@@ -118,8 +164,16 @@ function Proof({ quote, example, onSent }: { quote: CustomerCatalogQuote; exampl
       >
         <FileUp size={28} aria-hidden="true" />
         <span>
-          <b>{file ? file.name : quote.paymentVoucherRejectionReason ? "Enviar comprovante corrigido" : "Já pagou? Envie o comprovante"}</b>
-          {file ? "Toque para trocar" : `JPG, PNG ou PDF de até ${Math.round(MAX_PAYMENT_VOUCHER_SIZE / 1048576)} MB`}
+          <b>
+            {file
+              ? file.name
+              : quote.paymentVoucherRejectionReason
+                ? "Enviar comprovante corrigido"
+                : "Já pagou? Envie o comprovante"}
+          </b>
+          {file
+            ? "Toque para trocar"
+            : `JPG, PNG ou PDF de até ${Math.round(MAX_PAYMENT_VOUCHER_SIZE / 1048576)} MB`}
         </span>
       </button>
       <input
@@ -133,9 +187,18 @@ function Proof({ quote, example, onSent }: { quote: CustomerCatalogQuote; exampl
           event.target.value = "";
         }}
       />
-      {error && <p className="hr-error" role="alert">{error}</p>}
+      {error && (
+        <p className="hr-error" role="alert">
+          {error}
+        </p>
+      )}
       {file && (
-        <button type="button" className="hr-button" disabled={busy} onClick={() => void send()}>
+        <button
+          type="button"
+          className="hr-button"
+          disabled={busy}
+          onClick={() => void send()}
+        >
           {busy ? "Enviando…" : "Enviar comprovante"}
         </button>
       )}
@@ -143,57 +206,155 @@ function Proof({ quote, example, onSent }: { quote: CustomerCatalogQuote; exampl
   );
 }
 
-function Payment({ quote, view, example, onChange }: { quote: CustomerCatalogQuote; view: OrderView; example: boolean; onChange: () => void }) {
+function Payment({
+  quote,
+  view,
+  example,
+  onChange,
+}: {
+  quote: CustomerCatalogQuote;
+  view: OrderView;
+  example: boolean;
+  onChange: () => void;
+}) {
   const step = paymentStep(quote);
   const status = quote.paymentStatus ?? "pending";
+  const online = useOnlineOptions(quote, example);
   if (quote.status === "archived") {
     return (
       <div className="hr-panel ac-pay">
         <h2>Pedido encerrado</h2>
-        <p>{quote.commercialOfferSnapshot ? "Se havia Coins reservados, eles voltaram para o seu saldo." : "Não há nada a pagar."}</p>
+        <p>
+          {quote.commercialOfferSnapshot
+            ? "Se havia Coins reservados, eles voltaram para o seu saldo."
+            : "Não há nada a pagar."}
+        </p>
       </div>
     );
   }
-  if (step.ready) {
+  if (step.ready || online) {
+    const type = online?.type ?? step.type;
+    const amount = online?.amount ?? step.amount;
     return (
       <div className="hr-panel ac-pay" data-due="true">
-        <h2>{PAY_TITLE[step.type]}</h2>
-        {step.amount !== null && <strong>{formatMoney(step.amount)}</strong>}
-        {quote.paymentVoucherRejectionReason && (
-          <p className="hr-error" role="alert">
-            Não conseguimos aceitar o último comprovante: {quote.paymentVoucherRejectionReason}
+        <h2>{PAY_TITLE[type]}</h2>
+        {amount !== null && <strong>{formatMoney(amount)}</strong>}
+        {type === "deposit" && (
+          <p>
+            {DEPOSIT_POLICY.short}{" "}
+            <Link to={PUBLIC_ROUTES.homeRankTerms}>Ler a regra completa</Link>
           </p>
         )}
-        {step.type !== "deposit" && step.amount !== null && !quote.commercialOfferSnapshot && <CardPrice price={step.amount} />}
-        {step.pixKey && <CopyKey value={step.pixKey} />}
-        {step.link && (
-          <a className="hr-button" href={step.link} target="_blank" rel="noreferrer">
+        {quote.paymentVoucherRejectionReason && (
+          <p className="hr-error" role="alert">
+            Não conseguimos aceitar o último comprovante:{" "}
+            {quote.paymentVoucherRejectionReason}
+          </p>
+        )}
+        {online && (
+          <OnlinePay
+            quoteId={quote.id}
+            options={online}
+            example={example}
+            onChange={onChange}
+          />
+        )}
+        {online && step.ready && (
+          <p className="ac-or">Ou pague direto para a Tonart</p>
+        )}
+        {!online &&
+          step.type !== "deposit" &&
+          step.amount !== null &&
+          !quote.commercialOfferSnapshot && <CardPrice price={step.amount} />}
+        {step.ready && step.pixKey && <CopyKey value={step.pixKey} />}
+        {step.ready && step.link && (
+          <a
+            className="hr-button"
+            href={step.link}
+            target="_blank"
+            rel="noreferrer"
+          >
             Abrir link de pagamento
           </a>
         )}
-        {quote.paymentInstructions && <p className="ac-instructions">{quote.paymentInstructions}</p>}
-        {step.canSendProof && <Proof quote={quote} example={example} onSent={onChange} />}
+        {step.ready && quote.paymentInstructions && (
+          <p className="ac-instructions">{quote.paymentInstructions}</p>
+        )}
+        {step.canSendProof && (
+          <Proof quote={quote} example={example} onSent={onChange} />
+        )}
       </div>
     );
   }
-  const [title, text] =
-    status === "under_review"
-      ? ["Conferindo seu pagamento", "Recebemos o comprovante. Avisamos aqui assim que a equipe confirmar."]
-      : status === "fully_paid"
-        ? ["Tudo pago", view.done ? "Obrigado por mais uma peça na estante." : "Agora é com a gente. Acompanhe cada etapa por aqui."]
-        : status === "deposit_paid" && quote.readyForFinalPayment
-          ? ["Sua peça ficou pronta", `${quote.remainingAmount === null ? "O restante" : `Faltam ${formatMoney(quote.remainingAmount)}`}. Os dados para pagar aparecem aqui em breve.`]
-        : status === "deposit_paid"
-          ? ["Entrada confirmada", "O restante só é cobrado quando a peça estiver pronta."]
-          : quote.quotedAmount === null
-            ? ["Calculando seu orçamento", "A equipe está definindo valor e prazo. Nada foi cobrado."]
-            : ["Pagamento chegando", "O valor está definido. Os dados para pagar aparecem aqui em breve."];
+  const [tone, Icon, title, text] = payNotice(quote, status, view.done);
   return (
-    <div className="hr-panel ac-pay">
-      <h2>{title}</h2>
-      <p>{text}</p>
+    <div className="hr-panel ac-pay ac-state" data-tone={tone} role="status">
+      <Icon size={40} strokeWidth={2.25} aria-hidden="true" />
+      <div>
+        <h2>{title}</h2>
+        {status === "under_review" && step.amount !== null && (
+          <strong>{formatMoney(step.amount)}</strong>
+        )}
+        <p>{text}</p>
+      </div>
     </div>
   );
+}
+
+/** Cor e ícone dizem de quem é a vez antes de ler: azul com a equipe, verde resolvido, claro esperando. */
+function payNotice(
+  quote: CustomerCatalogQuote,
+  status: string,
+  done: boolean,
+): [
+  tone: "team" | "ok" | "wait",
+  icon: LucideIcon,
+  title: string,
+  text: string,
+] {
+  if (status === "under_review")
+    return [
+      "team",
+      SearchCheck,
+      "Comprovante recebido",
+      "Agora é com a gente. Conferimos na conta e avisamos por e-mail e no sininho. Você não precisa fazer mais nada.",
+    ];
+  if (status === "fully_paid")
+    return [
+      "ok",
+      BadgeCheck,
+      "Tudo pago",
+      done
+        ? "Obrigado por mais uma peça na estante."
+        : "Agora é com a gente. Acompanhe cada etapa por aqui.",
+    ];
+  if (status === "deposit_paid" && quote.readyForFinalPayment)
+    return [
+      "ok",
+      PackageCheck,
+      "Sua peça ficou pronta",
+      `${quote.remainingAmount === null ? "O restante" : `Faltam ${formatMoney(quote.remainingAmount)}`}. Os dados para pagar aparecem aqui em breve.`,
+    ];
+  if (status === "deposit_paid")
+    return [
+      "ok",
+      BadgeCheck,
+      "Entrada confirmada",
+      "Sua vaga está garantida. O restante só é cobrado quando a peça estiver pronta.",
+    ];
+  if (quote.quotedAmount === null)
+    return [
+      "wait",
+      Hourglass,
+      "Calculando seu orçamento",
+      "A equipe está definindo valor e prazo. Nada foi cobrado.",
+    ];
+  return [
+    "wait",
+    Hourglass,
+    "Pagamento chegando",
+    "O valor está definido. Os dados para pagar aparecem aqui em breve.",
+  ];
 }
 
 function Values({ quote }: { quote: CustomerCatalogQuote }) {
@@ -201,19 +362,43 @@ function Values({ quote }: { quote: CustomerCatalogQuote }) {
   const rows: Array<[string, string]> = [];
   if (offer) {
     rows.push(["Preço da peça", formatMoney(offer.itemListPriceBrl)]);
-    if (offer.itemDiscountBrl > 0) rows.push([`Desconto de assinante (${offer.subscriberDiscountBasisPoints / 100}%)`, `−${formatMoney(offer.itemDiscountBrl)}`]);
-    rows.push(["Frete", quote.commercialShippingAmountBrl === null ? "A confirmar" : formatMoney(quote.commercialShippingAmountBrl)]);
-    if (offer.coinsApplied > 0) rows.push(["Coins usados", `−${formatMoney(offer.coinsApplied)}`]);
+    if (offer.itemDiscountBrl > 0)
+      rows.push([
+        `Desconto de assinante (${offer.subscriberDiscountBasisPoints / 100}%)`,
+        `−${formatMoney(offer.itemDiscountBrl)}`,
+      ]);
+    rows.push([
+      "Frete",
+      quote.commercialShippingAmountBrl === null
+        ? "A confirmar"
+        : formatMoney(quote.commercialShippingAmountBrl),
+    ]);
+    if (offer.coinsApplied > 0)
+      rows.push(["Coins usados", `−${formatMoney(offer.coinsApplied)}`]);
   } else {
     if (quote.discountAmount > 0 && quote.listAmount !== null) {
       rows.push(["Valor antes do desconto", formatMoney(quote.listAmount)]);
-      rows.push([`Desconto (${quote.discountPercent}%)`, `−${formatMoney(quote.discountAmount)}`]);
+      rows.push([
+        `Desconto (${quote.discountPercent}%)`,
+        `−${formatMoney(quote.discountAmount)}`,
+      ]);
     }
-    if (quote.coinAmountApplied > 0) rows.push(["Coins usados", `−${formatMoney(quote.coinAmountApplied)}`]);
-    if (quote.isPreorder && quote.depositAmount !== null) rows.push(["Entrada", formatMoney(quote.depositAmount)]);
+    if (quote.coinAmountApplied > 0)
+      rows.push(["Coins usados", `−${formatMoney(quote.coinAmountApplied)}`]);
+    if (quote.isPreorder && quote.depositAmount !== null)
+      rows.push(["Entrada", formatMoney(quote.depositAmount)]);
   }
-  if (quote.remainingAmount !== null) rows.push([quote.isPreorder ? "Com a peça pronta" : "Falta pagar", formatMoney(quote.remainingAmount)]);
-  rows.push(["Total", quote.quotedAmount === null ? "Em análise" : formatMoney(quote.quotedAmount)]);
+  if (quote.remainingAmount !== null)
+    rows.push([
+      quote.isPreorder ? "Com a peça pronta" : "Falta pagar",
+      formatMoney(quote.remainingAmount),
+    ]);
+  rows.push([
+    "Total",
+    quote.quotedAmount === null
+      ? "Em análise"
+      : formatMoney(quote.quotedAmount),
+  ]);
   return (
     <dl className="hr-summary">
       {rows.map(([label, value]) => (
@@ -226,7 +411,15 @@ function Values({ quote }: { quote: CustomerCatalogQuote }) {
   );
 }
 
-function CancelOrder({ id, example, onDone }: { id: string; example: boolean; onDone: () => void }) {
+function CancelOrder({
+  id,
+  example,
+  onDone,
+}: {
+  id: string;
+  example: boolean;
+  onDone: () => void;
+}) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -252,13 +445,30 @@ function CancelOrder({ id, example, onDone }: { id: string; example: boolean; on
   }
   return (
     <div className="hr-panel" role="group" aria-label="Confirmar cancelamento">
-      <p>Os Coins reservados voltam para o seu saldo. Se você já pagou algum valor, fale com a equipe antes.</p>
-      {error && <p className="hr-error" role="alert">{error}</p>}
+      <p>
+        Os Coins reservados voltam para o seu saldo. Se você já pagou a entrada,
+        fale com a equipe antes: ela só é devolvida em até 7 dias do pagamento.
+      </p>
+      {error && (
+        <p className="hr-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="hr-actions">
-        <button type="button" className="hr-button" disabled={busy} onClick={() => void cancel()}>
+        <button
+          type="button"
+          className="hr-button"
+          disabled={busy}
+          onClick={() => void cancel()}
+        >
           {busy ? "Cancelando…" : "Cancelar mesmo assim"}
         </button>
-        <button type="button" className="hr-link" disabled={busy} onClick={() => setAsking(false)}>
+        <button
+          type="button"
+          className="hr-link"
+          disabled={busy}
+          onClick={() => setAsking(false)}
+        >
           Manter pedido
         </button>
       </div>
@@ -278,7 +488,11 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
         const fresh = exampleAccount().orders.find((order) => order.id === id);
         return fresh ? exampleOrderDetail(fresh) : null;
       }
-      const page = await loadMyCatalogQuotePage(session.id, { limit: 1, offset: 0, quoteId: id });
+      const page = await loadMyCatalogQuotePage(session.id, {
+        limit: 1,
+        offset: 0,
+        quoteId: id,
+      });
       const quote = page.rows[0];
       if (!quote) return null;
       const history = await loadCatalogQuoteHistory([quote.id]);
@@ -298,33 +512,27 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
       Voltar aos pedidos
     </Link>
   );
-  if (detail.isError) return <LoadError what="O pedido" retry={() => void detail.refetch()} />;
-  if (detail.isPending) return <div className="ac-skeleton" role="status" aria-label="Carregando pedido" />;
+  if (detail.isError)
+    return <LoadError what="O pedido" retry={() => void detail.refetch()} />;
+  if (detail.isPending)
+    return (
+      <div
+        className="ac-skeleton"
+        role="status"
+        aria-label="Carregando pedido"
+      />
+    );
   if (detail.data === null) {
     return (
       <div className="hr-empty">
-        <p>Esse pedido não está na sua conta.</p>
+        <h1>Esse pedido não está na sua conta.</h1>
         {back}
       </div>
     );
   }
   const { quote, events } = detail.data;
   // Pedidos antigos podem não estar na página carregada da conta.
-  const order: RealTonecosAccountOrder = known ?? {
-    id: quote.id,
-    kind: "quote",
-    createdAt: quote.createdAt,
-    status: quote.status as RealTonecosAccountOrder["status"],
-    modelSummary: quote.items.map((item) => item.slug.replace(/-/g, " ")).join(", ") || "Pedido",
-    itemsCount: quote.items.length,
-    quotedAmount: quote.quotedAmount,
-    depositAmount: quote.depositAmount,
-    remainingAmount: quote.remainingAmount,
-    paymentStatus: quote.paymentStatus as RealTonecosAccountOrder["paymentStatus"],
-    currentStage: null,
-    trackingCode: null,
-    trackingCarrier: null,
-  };
+  const order: RealTonecosAccountOrder = known ?? toRealOrder(quote);
   const view = orderView(order);
   const offer = quote.commercialOfferSnapshot;
   const scale = offer?.scale ?? quote.scale;
@@ -334,6 +542,7 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
   return (
     <article className="ac-detail">
       {back}
+      <PaymentReturn onChange={refresh} />
       <header className="ac-detail-top">
         <Picture src={data.orderCover(quote.id)} name={order.modelSummary} />
         <div>
@@ -343,7 +552,8 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
           {view.step !== null && <Tracker step={view.step} />}
           {order.trackingCode && (
             <p className="ac-tracking">
-              Rastreio{order.trackingCarrier ? ` ${order.trackingCarrier}` : ""}: <b>{order.trackingCode}</b>
+              Rastreio{order.trackingCarrier ? ` ${order.trackingCarrier}` : ""}
+              : <b>{order.trackingCode}</b>
             </p>
           )}
         </div>
@@ -358,12 +568,12 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
           )}
           <section>
             <h2>Seu pedido</h2>
-            {quote.items.length > 0 && (
+            {order.items.length > 0 && (
               <ul className="ac-items">
-                {quote.items.map((item) => (
+                {order.items.map((item) => (
                   <li key={item.slug}>
                     <Link className="hr-link" to={homeRankModelPath(item.slug)}>
-                      {item.slug.replace(/-/g, " ")}
+                      {item.name}
                     </Link>
                     {item.quantity > 1 && <b>{item.quantity} unidades</b>}
                   </li>
@@ -373,11 +583,11 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
             <dl className="hr-summary">
               <div>
                 <dt>Tamanho</dt>
-                <dd>{scale === "a definir" ? "A combinar" : `Escala ${scale}`}</dd>
+                <dd>{sizeText(scale, quote.notes)}</dd>
               </div>
               <div>
                 <dt>Acabamento</dt>
-                <dd>{FINISH[finish] ?? "A combinar"}</dd>
+                <dd>{finishText(finish)}</dd>
               </div>
               <div>
                 <dt>Número</dt>
@@ -402,16 +612,33 @@ export function OrderDetail({ id, data }: { id: string; data: AccountData }) {
               </ol>
             </section>
           )}
-          {paymentStep(quote).canCancel && <CancelOrder id={quote.id} example={example} onDone={refresh} />}
+          {paymentStep(quote).canCancel && (
+            <CancelOrder id={quote.id} example={example} onDone={refresh} />
+          )}
         </div>
         <aside>
-          <Payment quote={quote} view={view} example={example} onChange={refresh} />
+          <Payment
+            quote={quote}
+            view={view}
+            example={example}
+            onChange={refresh}
+          />
           <UseCoins quote={quote} data={data} onChange={refresh} />
           <Values quote={quote} />
-          {quote.isPreorder && quote.paymentStatus === "deposit_paid" && !paymentStep(quote).ready && quote.remainingAmount !== null && <CardPrice price={quote.remainingAmount} />}
+          {quote.isPreorder &&
+            quote.paymentStatus === "deposit_paid" &&
+            !paymentStep(quote).ready &&
+            quote.remainingAmount !== null && (
+              <CardPrice price={quote.remainingAmount} />
+            )}
           <p className="hr-note">
             Dúvida sobre este pedido?{" "}
-            <a className="hr-link" href="https://ig.me/m/tonecosstudios" target="_blank" rel="noreferrer">
+            <a
+              className="hr-link"
+              href="https://ig.me/m/tonecosstudios"
+              target="_blank"
+              rel="noreferrer"
+            >
               Fale com a equipe
             </a>
           </p>

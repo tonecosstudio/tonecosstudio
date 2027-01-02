@@ -2,14 +2,12 @@ import { isCatalogMediaUnderReview } from "@/config/catalog-public-mvp";
 import { createCanonicalPublicCatalogGateway } from "./catalog-gateway-provider";
 import { cardCoverUrl } from "./catalog-card-cover";
 import { preloadCatalogImage } from "./preload-catalog-image";
-import {
-  type PublicCatalogGroupedPage,
-} from "./public-catalog-gateway";
+import { type PublicCatalogBrowsePage } from "./public-catalog-gateway";
 
 /**
  * Early start for the /modelos first page.
  *
- * The grouped showcase read (public_catalog_grouped_page, limit 36)
+ * The showcase read (public_catalog_browse, limit 36)
  * used to start only after the entry, the commercial shell AND the
  * page chunk had downloaded and the page had mounted — the longest
  * serial chain in the catalog. Measured on production (2026-12-22,
@@ -41,16 +39,18 @@ const CATALOG_MODELS_PREFETCH_MAX_AGE_MS = 30_000;
 const CATALOG_MODELS_PRELOAD_COVER_COUNT = 2;
 
 let slot: {
-  promise: Promise<PublicCatalogGroupedPage>;
+  promise: Promise<PublicCatalogBrowsePage>;
   startedAt: number;
 } | null = null;
 
 /**
- * Starts the first-page grouped read once, as early as the caller
+ * Starts the first-page read once, as early as the caller
  * can. Never throws: an unconfigured gateway or a media hold simply
  * leaves the slot empty and the page keeps its previous behaviour.
  */
-export function startCatalogModelsPrefetch({ header = true }: {
+export function startCatalogModelsPrefetch({
+  header = true,
+}: {
   /** The current header paints the first group's full cover; the new identity's does not. */
   header?: boolean;
 } = {}): void {
@@ -63,7 +63,7 @@ export function startCatalogModelsPrefetch({ header = true }: {
     if (isCatalogMediaUnderReview()) return;
     const gateway = createCanonicalPublicCatalogGateway(fetch);
     if (!gateway) return;
-    const promise = gateway.listGroupedPage({
+    const promise = gateway.browse({
       limit: CATALOG_MODELS_PAGE_LIMIT,
     });
     // A prefetch nobody consumes must never surface as an unhandled
@@ -86,7 +86,9 @@ export function startCatalogModelsPrefetch({ header = true }: {
           0,
           CATALOG_MODELS_PRELOAD_COVER_COUNT,
         )) {
-          preloadCatalogImage(cardCoverUrl(group.representative, gateway.mediaUrl));
+          preloadCatalogImage(
+            cardCoverUrl(group.representative, gateway.mediaUrl),
+          );
         }
       })
       .catch(() => undefined);
@@ -102,7 +104,7 @@ export function startCatalogModelsPrefetch({ header = true }: {
  * page turn always performs a real read instead of reusing this
  * promise.
  */
-export function takeCatalogModelsPrefetch(): Promise<PublicCatalogGroupedPage> | null {
+export function takeCatalogModelsPrefetch(): Promise<PublicCatalogBrowsePage> | null {
   const current = slot;
   slot = null;
   if (!current) return null;

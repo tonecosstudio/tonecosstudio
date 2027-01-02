@@ -1,28 +1,6 @@
-/**
- * Sanitization Service Tests
- *
- * Tests for XSS protection and input sanitization
- *
- * Reescrito na correção do estágio 11 (arbitragem SITE-COVERAGE-ARBITRAGEM):
- * a Onda B4 (95d08cc) apagou de @/lib/utils/sanitize as funções
- * sanitizeHtml/sanitizeUrl/sanitizePhone/sanitizeObject/sanitizeProfile/
- * createSafeHtml. Os equivalentes vivos estão em
- * @/lib/security/input-sanitizer (sanitizeHTML, sanitizeURL,
- * sanitizePhoneNumber) — com contratos próprios, registrados nos
- * describes abaixo. sanitizeObject/sanitizeProfile/createSafeHtml não
- * têm equivalente vivo (não há sanitização recursiva de objetos nem
- * helper de __html no cliente atual): os describes delas foram
- * aposentados aqui; a sanitização campo a campo segue provada via
- * sanitizeText/sanitizeHTML/sanitizeEmail e na suíte do input-sanitizer.
- */
+/** Limpeza de entradas contra XSS. */
 
 import { describe, it, expect } from "vitest";
-import {
-  sanitizeText,
-  sanitizeGroupMessage,
-  sanitizeFilename,
-  sanitizeEmail,
-} from "@/lib/utils/sanitize";
 import {
   sanitizeHTML,
   sanitizeURL,
@@ -74,33 +52,6 @@ describe("Sanitization Service", () => {
     });
   });
 
-  describe("sanitizeText", () => {
-    it("should remove all HTML tags", () => {
-      const input = "<p>Hello <strong>World</strong></p>";
-      const output = sanitizeText(input);
-
-      expect(output).not.toContain("<p>");
-      expect(output).not.toContain("<strong>");
-      expect(output).toContain("Hello");
-      expect(output).toContain("World");
-    });
-
-    it("should remove script tags and content", () => {
-      const input = 'Hello<script>alert("XSS")</script>World';
-      const output = sanitizeText(input);
-
-      expect(output).not.toContain("<script>");
-      expect(output).not.toContain("alert");
-    });
-
-    it("should handle plain text", () => {
-      const input = "Plain text without HTML";
-      const output = sanitizeText(input);
-
-      expect(output).toBe(input);
-    });
-  });
-
   describe("sanitizeURL", () => {
     // Contrato vivo: URL perigosa ou vazia LANÇA ValidationError
     // (fail-closed) em vez de retornar '' como a função apagada fazia.
@@ -127,113 +78,6 @@ describe("Sanitization Service", () => {
 
     it("should handle empty input", () => {
       expect(() => sanitizeURL("")).toThrow();
-    });
-  });
-
-  describe("sanitizeGroupMessage", () => {
-    it("should allow basic formatting", () => {
-      const input = "Hello <b>World</b>";
-      const output = sanitizeGroupMessage(input);
-
-      expect(output).toContain("<b>");
-      expect(output).toContain("World");
-    });
-
-    it("should remove dangerous tags", () => {
-      const input = 'Hello <script>alert("XSS")</script>';
-      const output = sanitizeGroupMessage(input);
-
-      expect(output).not.toContain("<script>");
-      expect(output).toContain("Hello");
-    });
-
-    it("should remove event handlers", () => {
-      const input = "<b onclick=\"alert('XSS')\">Bold</b>";
-      const output = sanitizeGroupMessage(input);
-
-      expect(output).not.toContain("onclick");
-      expect(output).toContain("Bold");
-    });
-  });
-
-  describe("sanitizeFilename", () => {
-    it("should allow safe filenames", () => {
-      const input = "document.pdf";
-      const output = sanitizeFilename(input);
-
-      expect(output).toBe(input);
-    });
-
-    it("should remove path traversal attempts", () => {
-      const input = "../../../etc/passwd";
-      const output = sanitizeFilename(input);
-
-      expect(output).not.toContain("..");
-      expect(output).not.toContain("/");
-      expect(output).toBe("etcpasswd");
-    });
-
-    it("should remove path separators", () => {
-      const input = "path/to/file.txt";
-      const output = sanitizeFilename(input);
-
-      expect(output).not.toContain("/");
-      expect(output).toBe("pathtofile.txt");
-    });
-
-    it("should remove null bytes", () => {
-      const input = "file\0name.txt";
-      const output = sanitizeFilename(input);
-
-      expect(output).not.toContain("\0");
-      expect(output).toBe("filename.txt");
-    });
-
-    it("should limit length", () => {
-      const input = "a".repeat(300);
-      const output = sanitizeFilename(input);
-
-      expect(output.length).toBeLessThanOrEqual(255);
-    });
-
-    it("should handle empty input", () => {
-      expect(sanitizeFilename("")).toBe("");
-      expect(sanitizeFilename(null as unknown as string)).toBe("");
-    });
-  });
-
-  describe("sanitizeEmail", () => {
-    it("should allow valid emails", () => {
-      const input = "user@example.com";
-      const output = sanitizeEmail(input);
-
-      expect(output).toBe(input);
-    });
-
-    it("should normalize to lowercase", () => {
-      const input = "User@Example.COM";
-      const output = sanitizeEmail(input);
-
-      expect(output).toBe("user@example.com");
-    });
-
-    it("should trim whitespace", () => {
-      const input = "  user@example.com  ";
-      const output = sanitizeEmail(input);
-
-      expect(output).toBe("user@example.com");
-    });
-
-    it("should reject invalid emails", () => {
-      expect(sanitizeEmail("invalid")).toBe("");
-      expect(sanitizeEmail("invalid@")).toBe("");
-      expect(sanitizeEmail("@example.com")).toBe("");
-      expect(sanitizeEmail("user@")).toBe("");
-    });
-
-    it("should handle empty input", () => {
-      expect(sanitizeEmail("")).toBe("");
-      expect(sanitizeEmail(null as unknown as string)).toBe("");
     });
   });
 

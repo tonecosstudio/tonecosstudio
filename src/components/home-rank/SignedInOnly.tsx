@@ -19,7 +19,7 @@ export function SignedInOnly({
   if (session.data === null) {
     return (
       <Navigate
-        to={`${PUBLIC_ROUTES.homeRankAccess}?depois=${encodeURIComponent(pathname + search)}`}
+        to={`${PUBLIC_ROUTES.homeRankAccess}?modo=entrar&depois=${encodeURIComponent(pathname + search)}`}
         replace
       />
     );

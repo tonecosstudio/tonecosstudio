@@ -67,6 +67,7 @@ export function CollectorCard({
             className="hr-card-figure"
             src={rank.cutout.src}
             alt={rank.photo.alt}
+            {...{ fetchpriority: "high" }}
             style={
               {
                 "--h": `${rank.cutout.height}%`,
@@ -101,7 +102,11 @@ export function CollectorCard({
               </div>
               <div>
                 <dt>Cashback</dt>
-                <dd>{coinsRules ? `${cashbackForRank(rank.letter, coinsRules)}%` : "…"}</dd>
+                <dd>
+                  {coinsRules
+                    ? `${cashbackForRank(rank.letter, coinsRules)}%`
+                    : "…"}
+                </dd>
               </div>
             </dl>
             <div className="hr-bar" aria-hidden="true">

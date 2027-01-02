@@ -1,11 +1,12 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { copyFile, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
 
-// The white TONART logo SVG is the single source for the generated social image.
-// Render offline at build time; never fetch catalog assets or user data.
+// The store shares its own artwork; the read-only catalog keeps the white TONART
+// logo. Render offline at build time; never fetch catalog assets or user data.
 const output = fileURLToPath(new URL("../../dist/og-image.png", import.meta.url));
 const logoSource = fileURLToPath(new URL("../../public/tonart-logo-white.svg", import.meta.url));
+const storeArtwork = fileURLToPath(new URL("./loja-compartilhamento.png", import.meta.url));
 export function resolveSocialOrigin(env = process.env) {
   if (env.CF_PAGES === "1") {
     const branch = (env.CF_PAGES_BRANCH || "").trim();
@@ -79,16 +80,20 @@ export function injectSocialMeta(html, origin, env = process.env) {
 }
 
 async function main() {
-  const logo = await sharp(await readFile(logoSource))
-    .resize({ width: 860 })
-    .png()
-    .toBuffer();
-  await sharp({
-    create: { width: 1200, height: 630, channels: 4, background: "#111111" },
-  })
-    .composite([{ input: logo, left: 170, top: 48 }])
-    .png({ palette: true, compressionLevel: 9 })
-    .toFile(output);
+  if (process.env.VITE_PUBLIC_CATALOG_MVP === "true") {
+    const logo = await sharp(await readFile(logoSource))
+      .resize({ width: 860 })
+      .png()
+      .toBuffer();
+    await sharp({
+      create: { width: 1200, height: 630, channels: 4, background: "#111111" },
+    })
+      .composite([{ input: logo, left: 170, top: 48 }])
+      .png({ palette: true, compressionLevel: 9 })
+      .toFile(output);
+  } else {
+    await copyFile(storeArtwork, output);
+  }
   const origin = resolveSocialOrigin();
   if (!origin) return;
   const indexPath = fileURLToPath(new URL("../../dist/index.html", import.meta.url));

@@ -1,4 +1,3 @@
-import { APP_ROUTES } from "./routes";
 import { BRAND_NAME } from "./brand";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabase-environment";
 
@@ -121,8 +120,6 @@ export const LOCALE = {
   TIMEZONE: import.meta.env.VITE_TIMEZONE || "America/Sao_Paulo",
 } as const;
 
-const ROUTES = APP_ROUTES;
-
 const THEME = {
   STATUS_COLORS: {
     pending: "yellow",
@@ -166,7 +163,6 @@ export default {
   SECURITY,
   ANALYTICS,
   LOCALE,
-  ROUTES,
   THEME,
   VALIDATION,
 } as const;

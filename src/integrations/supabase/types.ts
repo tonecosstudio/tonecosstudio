@@ -1301,6 +1301,8 @@ export type Database = {
         Row: {
           category_name: string;
           category_slug: string;
+          character_key: string;
+          character_name: string;
           code: string;
           collection: string | null;
           cover_storage_key: string | null;
@@ -1314,6 +1316,7 @@ export type Database = {
           image_count: number;
           material: string | null;
           name: string;
+          piece_type: string;
           recent_rank: number | null;
           search_normalized: string;
           search_text: string;
@@ -1327,6 +1330,8 @@ export type Database = {
         Insert: {
           category_name: string;
           category_slug: string;
+          character_key?: string;
+          character_name?: string;
           code: string;
           collection?: string | null;
           cover_storage_key?: string | null;
@@ -1340,6 +1345,7 @@ export type Database = {
           image_count?: number;
           material?: string | null;
           name: string;
+          piece_type?: string;
           recent_rank?: number | null;
           search_normalized?: string;
           search_text?: string;
@@ -1351,6 +1357,8 @@ export type Database = {
         Update: {
           category_name?: string;
           category_slug?: string;
+          character_key?: string;
+          character_name?: string;
           code?: string;
           collection?: string | null;
           cover_storage_key?: string | null;
@@ -1364,6 +1372,7 @@ export type Database = {
           image_count?: number;
           material?: string | null;
           name?: string;
+          piece_type?: string;
           recent_rank?: number | null;
           search_normalized?: string;
           search_text?: string;
@@ -3029,6 +3038,18 @@ export type Database = {
         Args: { p_notification_id: string };
         Returns: undefined;
       };
+      public_catalog_browse: {
+        Args: {
+          p_category?: string;
+          p_franchise?: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_query?: string;
+          p_sort?: string;
+          p_type?: string;
+        };
+        Returns: Json;
+      };
       public_catalog_categories: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
@@ -3039,14 +3060,11 @@ export type Database = {
           p_franchise?: string;
           p_limit?: number;
           p_name: string;
+          p_type?: string;
         };
         Returns: Json;
       };
       public_catalog_decode_cursor: {
-        Args: { p_cursor: string };
-        Returns: Json;
-      };
-      public_catalog_decode_group_cursor: {
         Args: { p_cursor: string };
         Returns: Json;
       };
@@ -3056,10 +3074,6 @@ export type Database = {
       };
       public_catalog_encode_cursor: {
         Args: { p_id: string; p_name: string };
-        Returns: string;
-      };
-      public_catalog_encode_group_cursor: {
-        Args: { p_franchise: string; p_name: string };
         Returns: string;
       };
       public_catalog_folders: {
@@ -3076,20 +3090,6 @@ export type Database = {
           p_limit?: number;
           p_slug: string;
           p_version?: number;
-        };
-        Returns: Json;
-      };
-      public_catalog_grouped_page: {
-        Args: {
-          p_attribute_id?: string;
-          p_category?: string;
-          p_character_id?: string;
-          p_cursor?: string;
-          p_folder?: string;
-          p_franchise?: string;
-          p_global?: boolean;
-          p_limit?: number;
-          p_query?: string;
         };
         Returns: Json;
       };
@@ -3121,6 +3121,10 @@ export type Database = {
       public_catalog_published_count: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      public_catalog_rebuild: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
       };
       public_catalog_recent: { Args: { p_limit?: number }; Returns: Json };
       public_catalog_sitemap_slugs: {
