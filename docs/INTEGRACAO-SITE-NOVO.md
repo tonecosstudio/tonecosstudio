@@ -209,6 +209,14 @@ chave Pix da Tonart com comprovante continua valendo como segunda opção.
 - **Título, descrição e foto** do HTML são trocados pelos da página ao abrir
   (`src/lib/page-head.ts`). `robots` não entra na troca.
 
+## Coins só na assinatura (02/01/2027)
+
+Decisão do dono: Coins são só o bônus de quem assina coleção. Com
+`coins_cashback_*_percent` em 0, a loja, a conta e o painel deixam de falar de
+cashback e desconto (`coinsOnSingleOrders`). Subir os percentuais em Regras traz
+tudo de volta; antes, atualizar o item de Coins dos Termos. O uso do saldo ainda
+não existe para assinatura. Coleção paga de uma vez tem 5% de desconto.
+
 ## Catálogo organizado (26/12/2026)
 
 Cinco migrações, nesta ordem:

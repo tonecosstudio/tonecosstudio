@@ -81,9 +81,9 @@ describe("TONART commercial fallback — local SSOT (temporary, no Supabase)", (
     expect(settings.get("deposit_tier_2_max_price")).toBe(1500);
     expect(settings.get("deposit_tier_2_amount")).toBe(100);
     expect(settings.get("deposit_tier_3_amount")).toBe(200);
-    expect(settings.get("coins_cashback_base_percent")).toBe(5);
-    expect(settings.get("coins_cashback_collector_percent")).toBe(7);
-    expect(settings.get("coins_cashback_legend_percent")).toBe(8);
+    expect(settings.get("coins_cashback_base_percent")).toBe(0);
+    expect(settings.get("coins_cashback_collector_percent")).toBe(0);
+    expect(settings.get("coins_cashback_legend_percent")).toBe(0);
     expect(settings.get("coins_usage_cap_percent")).toBe(40);
     expect(settings.get("coins_plan_bonus_per_piece")).toBe(10);
     expect(settings.size).toBe(10);

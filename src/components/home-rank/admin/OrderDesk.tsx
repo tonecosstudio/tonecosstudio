@@ -587,7 +587,8 @@ function Cashback({ order, done }: Props) {
     customer.cashback === null
       ? 0
       : Math.round((base * customer.cashback) / 100);
-  if (customer.pending) return null;
+  // Cashback em 0%: pedido avulso não dá Coins.
+  if (customer.pending || customer.cashback === 0) return null;
   return (
     <section className="hr-panel ad-act">
       <h2>Coins desta compra</h2>

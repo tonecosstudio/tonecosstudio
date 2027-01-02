@@ -304,7 +304,7 @@ export function termsSections(): LegalSection[] {
             title: "TONART Coins",
             icon: "alert-triangle",
             content:
-              "Coins são créditos virtuais da conta, sem saque ou transferência. A visualização de saldo não significa que compras, créditos ou abatimentos estejam liberados. Uso e eventual equivalência dependem de habilitação, elegibilidade e condições da oferta confirmadas antes da contratação; não presumir desconto por esta página. Frete, orçamentos, entrada de pré-venda e parcelas de planos não são elegíveis para abatimento.",
+              "Coins são o bônus de quem assina uma coleção: entram na conta a cada peça da coleção recebida. Pedidos avulsos não dão nem aceitam Coins. Não há saque nem transferência. O uso dos Coins ainda não está aberto, e ter saldo não garante desconto; quando abrir, as condições serão publicadas aqui antes. Os Coins valem por 12 meses.",
           },
           {
             num: "07",

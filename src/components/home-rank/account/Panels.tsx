@@ -5,6 +5,7 @@ import { Check, Minus } from "lucide-react";
 import type { AccountData } from "@/hooks/useAccountData";
 import {
   cashbackForRank,
+  coinsOnSingleOrders,
   pointsForPiece,
   RANK_ORDER,
 } from "@/services/collector/rank-points";
@@ -252,16 +253,16 @@ export function RankPanel({ data }: { data: AccountData }) {
                   </td>
                 ))}
               </tr>
-              <tr>
-                <th scope="row">Cashback em Coins</th>
-                {RANKS.map((item) => (
-                  <td key={item.letter} data-now={item.letter === rank}>
-                    {coinsRules
-                      ? `${cashbackForRank(item.letter, coinsRules)}%`
-                      : "…"}
-                  </td>
-                ))}
-              </tr>
+              {coinsRules && coinsOnSingleOrders(coinsRules) && (
+                <tr>
+                  <th scope="row">Cashback em Coins</th>
+                  {RANKS.map((item) => (
+                    <td key={item.letter} data-now={item.letter === rank}>
+                      {cashbackForRank(item.letter, coinsRules)}%
+                    </td>
+                  ))}
+                </tr>
+              )}
               {perks.map((perk) => (
                 <tr key={perk.label}>
                   <th scope="row">{perk.label}</th>

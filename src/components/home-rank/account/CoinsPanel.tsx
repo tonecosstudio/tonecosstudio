@@ -1,7 +1,12 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { PUBLIC_ROUTES } from "@/config/routes";
 import type { AccountData } from "@/hooks/useAccountData";
 import type { TonecosCoinEntry } from "@/services/coins/tonecos-coins-service";
-import { cashbackForRank } from "@/services/collector/rank-points";
+import {
+  cashbackForRank,
+  coinsOnSingleOrders,
+} from "@/services/collector/rank-points";
 import { formatMoney } from "../ranks";
 import { Block, formatDate, LoadError } from "./parts";
 
@@ -55,6 +60,7 @@ export function CoinsPanel({ data }: { data: AccountData }) {
       />
     );
 
+  const singles = coinsOnSingleOrders(coinsRules);
   const value = Number(price);
   const usable =
     coinsRules && value > 0
@@ -71,9 +77,13 @@ export function CoinsPanel({ data }: { data: AccountData }) {
     <>
       <section className="ac-wallet">
         <div>
-          <span>Saldo para usar</span>
+          <span>{singles ? "Saldo para usar" : "Coins guardados"}</span>
           <strong>{coins(real.coinsBalance)}</strong>
-          <p>Equivale a {formatMoney(real.coinsBalance)} de desconto.</p>
+          <p>
+            {singles
+              ? `Equivale a ${formatMoney(real.coinsBalance)} de desconto.`
+              : "O uso ainda não abriu. Avisamos por aqui quando abrir."}
+          </p>
           {real.coinsNextExpiryAt && (
             <p className="ac-wallet-expiry">
               Próximo vencimento em {formatDate(real.coinsNextExpiryAt)}
@@ -124,43 +134,64 @@ export function CoinsPanel({ data }: { data: AccountData }) {
             <p className="hr-note">Mostrando os 20 movimentos mais recentes.</p>
           )}
         </Block>
-        <Block title="Quanto dá para usar?">
-          <div className="hr-panel ac-flat">
-            <label>
-              Valor da próxima peça, em reais
-              <input
-                type="number"
-                min="1"
-                inputMode="numeric"
-                value={price}
-                onChange={(event) => setPrice(event.target.value)}
-              />
-            </label>
-            <dl className="hr-summary" aria-live="polite">
-              <div>
-                <dt>Você pode abater</dt>
-                <dd>{usable === null ? "A confirmar" : formatMoney(usable)}</dd>
-              </div>
-              <div>
-                <dt>Sairia por</dt>
-                <dd>
-                  {usable === null
-                    ? "A confirmar"
-                    : formatMoney(value - usable)}
-                </dd>
-              </div>
-            </dl>
-            <p className="hr-note">
-              {coinsRules
-                ? `Coins pagam até ${coinsRules.usageCapPercent}% da peça. No rank ${rank}, cada pedido avulso devolve ${cashbackForRank(rank, coinsRules)}% do que você paga em dinheiro.`
-                : "O limite de uso é confirmado no orçamento."}
-            </p>
-            <p className="hr-note">
-              A entrada e as coleções são pagas em dinheiro. Cashback e bônus
-              valem por 12 meses, e os mais antigos saem primeiro.
-            </p>
-          </div>
-        </Block>
+        {singles ? (
+          <Block title="Quanto dá para usar?">
+            <div className="hr-panel ac-flat">
+              <label>
+                Valor da próxima peça, em reais
+                <input
+                  type="number"
+                  min="1"
+                  inputMode="numeric"
+                  value={price}
+                  onChange={(event) => setPrice(event.target.value)}
+                />
+              </label>
+              <dl className="hr-summary" aria-live="polite">
+                <div>
+                  <dt>Você pode abater</dt>
+                  <dd>
+                    {usable === null ? "A confirmar" : formatMoney(usable)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Sairia por</dt>
+                  <dd>
+                    {usable === null
+                      ? "A confirmar"
+                      : formatMoney(value - usable)}
+                  </dd>
+                </div>
+              </dl>
+              <p className="hr-note">
+                {coinsRules
+                  ? `Coins pagam até ${coinsRules.usageCapPercent}% da peça. No rank ${rank}, cada pedido avulso devolve ${cashbackForRank(rank, coinsRules)}% do que você paga em dinheiro.`
+                  : "O limite de uso é confirmado no orçamento."}
+              </p>
+              <p className="hr-note">
+                A entrada e as coleções são pagas em dinheiro. Cashback e bônus
+                valem por 12 meses, e os mais antigos saem primeiro.
+              </p>
+            </div>
+          </Block>
+        ) : (
+          <Block title="Como ganhar Coins">
+            <div className="hr-panel ac-flat">
+              <p>
+                {coinsRules && coinsRules.planBonusPerPiece > 0
+                  ? `Cada peça de coleção que você recebe soma ${coinsRules.planBonusPerPiece} Coins ao seu saldo.`
+                  : "Os Coins são o bônus de quem assina uma coleção."}
+              </p>
+              <p className="hr-note">
+                Pedidos avulsos não dão nem aceitam Coins. Eles valem por 12
+                meses, e os mais antigos saem primeiro.
+              </p>
+              <Link className="hr-link" to={PUBLIC_ROUTES.homeRankCollections}>
+                Ver coleções
+              </Link>
+            </div>
+          </Block>
+        )}
       </div>
     </>
   );

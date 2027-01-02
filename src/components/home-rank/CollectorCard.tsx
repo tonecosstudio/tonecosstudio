@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type PointerEvent } from "react";
 import {
   cashbackForRank,
+  coinsOnSingleOrders,
   type RankPointsRules,
 } from "@/services/collector/rank-points";
 import type { CoinsRules } from "@/services/coins/coins-rules-service";
@@ -100,14 +101,12 @@ export function CollectorCard({
                 <dt>Pontos</dt>
                 <dd>{Math.round(points).toLocaleString("pt-BR")}</dd>
               </div>
-              <div>
-                <dt>Cashback</dt>
-                <dd>
-                  {coinsRules
-                    ? `${cashbackForRank(rank.letter, coinsRules)}%`
-                    : "…"}
-                </dd>
-              </div>
+              {coinsRules && coinsOnSingleOrders(coinsRules) && (
+                <div>
+                  <dt>Cashback</dt>
+                  <dd>{cashbackForRank(rank.letter, coinsRules)}%</dd>
+                </div>
+              )}
             </dl>
             <div className="hr-bar" aria-hidden="true">
               {Array.from({ length: SLOTS }, (_, index) => (
