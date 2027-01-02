@@ -83,6 +83,11 @@ branch é `lancamento/site-novo`. Regras do repositório: `AGENTS.md`.
   Os textos nascem na migration, junto com o aviso do
   sininho; o desenho fica em `supabase/functions/_shared/order-email-template.ts`.
   Os botões usam `SITE_URL`: antes do lançamento, abrem o site antigo.
+- E-mails com os dados do pedido (02/01/2027): `20270102150000_tonart_email_details.sql`.
+  `claim_order_emails` devolve `details`, montado na hora do envio a partir do id no
+  endereço do botão: foto da peça, parcelas, valores e, só para a equipe, o contato
+  do cliente. Sem id no endereço, o e-mail sai só com o texto. Resposta ao e-mail da
+  equipe vai para o cliente; a do cliente, para `tonecosstudio@gmail.com`.
 - O projeto está no plano gratuito, com o período de tolerância encerrado: se
   passar da cota, o banco para de responder (402). Em 24/12/2026 o maior uso
   era o tamanho do banco, 247 MB de 500 MB.

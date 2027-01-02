@@ -23,9 +23,14 @@ export interface SendEmailParams {
   html: string;
   /** Repetir a mesma chave em até 24 horas não envia de novo (Resend). */
   idempotencyKey?: string;
+  /** Quem recebe se a pessoa apertar "Responder". */
+  replyTo?: string;
 }
 
-const SUPPORTED_EMAIL_PROVIDERS = new Set<EmailProvider>(["resend", "sendgrid"]);
+const SUPPORTED_EMAIL_PROVIDERS = new Set<EmailProvider>([
+  "resend",
+  "sendgrid",
+]);
 
 export function escapeHtml(value: string): string {
   return value
@@ -51,8 +56,12 @@ export function sanitizeEmailSubject(value: string): string {
   return subject.trim().slice(0, 200);
 }
 
-export function getEmailConfig(overrides?: EmailConfigOverrides): EmailServiceConfig {
-  const provider = (Deno.env.get("EMAIL_PROVIDER") || "resend").toLowerCase() as EmailProvider;
+export function getEmailConfig(
+  overrides?: EmailConfigOverrides,
+): EmailServiceConfig {
+  const provider = (
+    Deno.env.get("EMAIL_PROVIDER") || "resend"
+  ).toLowerCase() as EmailProvider;
   if (!SUPPORTED_EMAIL_PROVIDERS.has(provider)) {
     throw new Error(`Unsupported EMAIL_PROVIDER: ${provider}`);
   }
@@ -71,7 +80,8 @@ export function getEmailConfig(overrides?: EmailConfigOverrides): EmailServiceCo
     provider,
     apiKey,
     fromEmail,
-    fromName: overrides?.fromName || Deno.env.get("EMAIL_FROM_NAME") || "TONART Studio",
+    fromName:
+      overrides?.fromName || Deno.env.get("EMAIL_FROM_NAME") || "TONART Studio",
     baseUrl: overrides?.baseUrl || getPublicBaseUrl(overrides?.baseUrlEnvNames),
   };
 }
@@ -91,19 +101,24 @@ export class EmailService {
     return this.sendViaSendGrid(params);
   }
 
-  private async sendViaResend(params: SendEmailParams): Promise<{ id: string }> {
+  private async sendViaResend(
+    params: SendEmailParams,
+  ): Promise<{ id: string }> {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${this.config.apiKey}`,
         "Content-Type": "application/json",
-        ...(params.idempotencyKey ? { "Idempotency-Key": params.idempotencyKey } : {}),
+        ...(params.idempotencyKey
+          ? { "Idempotency-Key": params.idempotencyKey }
+          : {}),
       },
       body: JSON.stringify({
         from: `${this.config.fromName} <${this.config.fromEmail}>`,
         to: params.to,
         subject: params.subject,
         html: params.html,
+        ...(params.replyTo ? { reply_to: params.replyTo } : {}),
       }),
     });
 
@@ -116,7 +131,9 @@ export class EmailService {
     return { id: data.id || "unknown" };
   }
 
-  private async sendViaSendGrid(params: SendEmailParams): Promise<{ id: string }> {
+  private async sendViaSendGrid(
+    params: SendEmailParams,
+  ): Promise<{ id: string }> {
     const response = await fetch("https://api.sendgrid.com/v3/mail/send", {
       method: "POST",
       headers: {
@@ -129,6 +146,7 @@ export class EmailService {
           email: this.config.fromEmail,
           name: this.config.fromName,
         },
+        ...(params.replyTo ? { reply_to: { email: params.replyTo } } : {}),
         subject: params.subject,
         content: [{ type: "text/html", value: params.html }],
       }),
