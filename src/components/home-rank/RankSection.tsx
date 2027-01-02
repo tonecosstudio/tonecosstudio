@@ -1,6 +1,7 @@
 import type { CoinsRules } from "@/services/coins/coins-rules-service";
 import {
   cashbackForRank,
+  coinsOnSingleOrders,
   type RankLetter,
   type RankPointsRules,
 } from "@/services/collector/rank-points";
@@ -52,11 +53,11 @@ export function RankSection({
                     ? "Primeira peça"
                     : formatPoints(pointsRules.minimum[rank.letter])}
                 </span>
-                <span>
-                  {coinsRules
-                    ? `${cashbackForRank(rank.letter, coinsRules)}% de cashback`
-                    : "Cashback a confirmar"}
-                </span>
+                {coinsRules && coinsOnSingleOrders(coinsRules) && (
+                  <span>
+                    {cashbackForRank(rank.letter, coinsRules)}% de cashback
+                  </span>
+                )}
                 {rank.perk && <span>{rank.perk}</span>}
               </button>
             </li>

@@ -45,6 +45,14 @@ function rows(source: Record<string, unknown> = official) {
   return Object.entries(source).map(([key, value]) => ({ key, value }));
 }
 
+/** Reserva local: Coins só na assinatura, sem cashback em pedido avulso. */
+const localRules: CoinsRules = {
+  ...rules,
+  cashbackBasePercent: 0,
+  cashbackCollectorPercent: 0,
+  cashbackLegendPercent: 0,
+};
+
 describe("TONART Coins rules — single authority", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -93,7 +101,7 @@ describe("TONART Coins rules — single authority", () => {
     const input = { ...official };
     delete (input as Record<string, unknown>)[key];
     mocks.in.mockResolvedValue({ data: rows(input), error: null });
-    await expect(fetchCoinsRules()).resolves.toEqual(rules);
+    await expect(fetchCoinsRules()).resolves.toEqual(localRules);
     const sourced = await fetchCoinsRulesWithSource();
     expect(sourced.source).toBe("local-fallback");
     expect(mocks.warn).toHaveBeenCalled();
@@ -105,14 +113,20 @@ describe("TONART Coins rules — single authority", () => {
       error: { message: "offline" },
     });
     const result = await fetchCoinsRulesWithSource();
-    expect(result).toEqual({ rules, source: "local-fallback" });
+    expect(result).toEqual({
+      rules: localRules,
+      source: "local-fallback",
+    });
     expect(mocks.warn).toHaveBeenCalled();
   });
 
   it("uses the local fallback when the bank read throws", async () => {
     mocks.in.mockRejectedValueOnce(new Error("network down"));
     const result = await fetchCoinsRulesWithSource();
-    expect(result).toEqual({ rules, source: "local-fallback" });
+    expect(result).toEqual({
+      rules: localRules,
+      source: "local-fallback",
+    });
   });
 
   it.each([

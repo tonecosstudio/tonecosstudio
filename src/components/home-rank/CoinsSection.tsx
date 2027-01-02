@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { PUBLIC_ROUTES } from "@/config/routes";
 import type { CoinsRules } from "@/services/coins/coins-rules-service";
 import {
   cashbackForRank,
+  coinsOnSingleOrders,
   type RankLetter,
 } from "@/services/collector/rank-points";
 import {
@@ -9,21 +12,69 @@ import {
   type DepositTiers,
 } from "@/services/pricing/deposit-tiers";
 import { isTonartCoinsPubliclyVisible } from "@/config/tonart-launch-visibility";
-import { formatMoney } from "./ranks";
+import { formatMoney, pieceLabel } from "./ranks";
 
 const PRESETS = [250, 500, 880, 1500];
 const MIN = 50;
 const MAX = 20000;
 
-export function CoinsSection({
-  rank,
-  rules,
-  depositTiers,
-}: {
+type Props = {
   rank: RankLetter;
   rules?: CoinsRules;
   depositTiers?: DepositTiers;
-}) {
+};
+
+/** Coins só de quem assina: sem cashback nem desconto em pedido avulso. */
+function SubscriberCoins({ bonus }: { bonus: number }) {
+  return (
+    <section
+      id="coins"
+      className="hr-section hr-white"
+      aria-labelledby="hr-coins"
+    >
+      <div className="hr-wrap hr-coins">
+        <div>
+          <h2 id="hr-coins">Quem assina junta Coins</h2>
+          <p className="hr-lead">
+            TONART Coins são o bônus das coleções. Cada peça que chega na sua
+            casa soma {bonus.toLocaleString("pt-BR")} ao seu saldo.
+          </p>
+          <p className="hr-note">
+            O uso dos Coins ainda não abriu. Até lá, eles ficam guardados na sua
+            conta. Pedidos avulsos não dão nem aceitam Coins.
+          </p>
+          <div className="hr-actions">
+            <Link className="hr-button" to={PUBLIC_ROUTES.homeRankCollections}>
+              Ver coleções
+            </Link>
+          </div>
+        </div>
+        <div className="hr-calc">
+          <h3>Quanto cada plano dá</h3>
+          <dl>
+            {[3, 6, 12].map((pieces) => (
+              <div key={pieces}>
+                <dt>{pieceLabel(pieces)}</dt>
+                <dd>{(pieces * bonus).toLocaleString("pt-BR")} Coins</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function CoinsSection(props: Props) {
+  const { rules } = props;
+  if (!rules) return null;
+  if (coinsOnSingleOrders(rules)) return <OrderCoins {...props} />;
+  return rules.planBonusPerPiece > 0 ? (
+    <SubscriberCoins bonus={rules.planBonusPerPiece} />
+  ) : null;
+}
+
+function OrderCoins({ rank, rules, depositTiers }: Props) {
   const [amount, setAmount] = useState("500");
   const value = Number(amount);
   const valid = amount !== "" && value >= MIN && value <= MAX;

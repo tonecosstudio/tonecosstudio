@@ -64,7 +64,7 @@ export const RANKS: readonly Rank[] = [
   {
     letter: "B",
     level: "Lenda",
-    perk: "Cashback máximo",
+    perk: null,
     photo: photo(
       "mulher-hulk.webp",
       "Estatueta da Mulher-Hulk entregue a um cliente",

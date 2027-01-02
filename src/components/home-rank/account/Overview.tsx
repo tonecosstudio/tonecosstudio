@@ -105,9 +105,7 @@ export function Overview({ data }: { data: AccountData }) {
         cashbackForRank(progress.letter, coinsRules)
         ? `cashback de ${cashbackForRank(next.letter, coinsRules)}%`
         : null,
-      next.perk && next.perk !== "Cashback máximo"
-        ? next.perk.toLowerCase()
-        : null,
+      next.perk?.toLowerCase(),
     ].filter(Boolean);
 
   return (
@@ -156,7 +154,7 @@ export function Overview({ data }: { data: AccountData }) {
               "coins",
               Coins,
               `${(account.data?.coinsBalance ?? 0).toLocaleString("pt-BR")} Coins`,
-              "para usar",
+              "guardados",
             ],
           ] as const
         ).map(([section, Icon, value, label]) => (

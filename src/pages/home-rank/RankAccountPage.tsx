@@ -91,7 +91,7 @@ const SECTIONS: Record<
   coins: {
     label: "Coins",
     title: "Meus Coins",
-    intro: "Cada Coin vale R$ 1 de desconto na próxima peça.",
+    intro: "O bônus de quem assina uma coleção.",
     icon: Coins,
     view: (data) => <CoinsPanel data={data} />,
   },

@@ -19,9 +19,9 @@ insert into system_settings (key, value) values
   ('deposit_tier_2_max_price', '1500'),
   ('deposit_tier_2_amount', '100'),
   ('deposit_tier_3_amount', '200'),
-  ('coins_cashback_base_percent', '5'),
-  ('coins_cashback_collector_percent', '7'),
-  ('coins_cashback_legend_percent', '8'),
+  ('coins_cashback_base_percent', '0'),
+  ('coins_cashback_collector_percent', '0'),
+  ('coins_cashback_legend_percent', '0'),
   ('coins_usage_cap_percent', '40'),
   ('coins_plan_bonus_per_piece', '10')
 on conflict (key) do update set value = excluded.value;

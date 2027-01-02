@@ -83,3 +83,11 @@ export function cashbackForRank(letter: RankLetter, rules: CoinsRules): number {
   if (letter === "D" || letter === "C") return rules.cashbackCollectorPercent;
   return rules.cashbackLegendPercent;
 }
+
+/**
+ * Coins nos pedidos avulsos. Com o cashback em 0% (decisão do dono, 02/01/2027),
+ * eles são só o bônus de quem assina coleção, e o site não fala de cashback nem
+ * de desconto. Subir o percentual em Regras traz tudo de volta.
+ */
+export const coinsOnSingleOrders = (rules: CoinsRules | undefined): boolean =>
+  rules !== undefined && rules.cashbackLegendPercent > 0;
